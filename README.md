@@ -1,14 +1,16 @@
 # Самолёты для Blockbench и Minecraft Bedrock
 
-## Су-33, МиГ-29 и Су-24М с пиксельными текстурами
+## Су-33, украинский МиГ-29 и Су-24М в масштабе 1∶1
 
 [Скачать весь комплект](https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/main/Flight-Pixel.zip) · [Модели и превью](flight/README.md) · [Скачать геометрию и текстуры Bedrock](https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/main/Flight-Bedrock.zip)
 
-[![Су-33 и МиГ-29](flight/fighters.jpg)](flight/README.md)
+[![Размеры в блоках](flight/scale.png)](flight/README.md)
+
+На один блок приходится один метр при масштабе сущности 1. Обновляй геометрию и текстуру вместе. [Смотреть украинский МиГ-29](flight/mig_29/preview.png)
 
 Для каждого самолёта в папке `flight` есть полигональный проект Blockbench, отдельная версия Bedrock и GLB со сглаженными поверхностями. Текстуры встроены в проекты. Для геометрии Bedrock используй соответствующий PNG и материал с поддержкой прозрачности.
 
-[Версия с прежней окраской](https://github.com/nikita1235531/bedrock-aircraft-models/tree/f7cc678db784db2a59286c48b530f6a4e07c69b6/flight)
+[Прежний размер и пиксельные текстуры](https://github.com/nikita1235531/bedrock-aircraft-models/tree/42ca92350fa415a9980b7fe9c33975b064faa4a6/flight) · [Версия с прежней окраской](https://github.com/nikita1235531/bedrock-aircraft-models/tree/f7cc678db784db2a59286c48b530f6a4e07c69b6/flight)
 
 ## Предыдущие модели
 
