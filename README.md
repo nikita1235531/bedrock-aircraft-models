@@ -1,6 +1,6 @@
 # Самолёты для Blockbench и Minecraft Bedrock
 
-[Тестовый мод для Minecraft Java 1.21.1](NeoForge/README.md) · [JAR](NeoForge/FlightBlocks-0.2.3.jar)
+[Тестовый мод для Minecraft Java 1.21.1](NeoForge/README.md) · [JAR](NeoForge/FlightBlocks-0.2.4.jar)
 
 ## Flight Blocks · Блочные модели
 
