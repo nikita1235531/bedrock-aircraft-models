@@ -30,6 +30,8 @@ public final class FlightMap extends Screen {
     private final List<Projectile> contacts = new ArrayList<>();
     private int radius=128, size, left, top, refresh;
     private double centerX,centerZ;
+    private static final int ROW=26;
+    private int panel, panelWidth, first, rows;
     private final int[][] terrain=new int[48][48];
 
     private FlightMap(FlightPlane plane) {
@@ -74,7 +76,10 @@ public final class FlightMap extends Screen {
     }
 
     @Override protected void init(){
-        size=Math.max(48,Math.min(width-24,height-58));left=(width-size)/2;top=25;
+        panelWidth=Math.clamp(width/3,108,162);
+        size=Math.max(48,Math.min(width-panelWidth-24,height-58));
+        left=(width-size-panelWidth-8)/2;top=25;panel=left+size+8;
+        rows=Math.max(1,(size-20)/ROW);
         sample();
     }
     @Override public void tick(){
@@ -91,7 +96,8 @@ public final class FlightMap extends Screen {
             Entity owner=p.getOwner();
             if(owner==plane || owner==minecraft.player || (owner!=null && owner.getVehicle()==plane))contacts.add(p);
         }
-        contacts.sort(Comparator.comparingInt(p->p.tickCount));
+        contacts.sort(Comparator.comparingInt(Entity::getId));
+        first=Math.clamp(first,0,Math.max(0,contacts.size()-rows));
         for(int x=0;x<48;x++)for(int z=0;z<48;z++){
             int wx=(int)Math.floor(centerX+((x+.5)/24-1)*radius);
             int wz=(int)Math.floor(centerZ+((z+.5)/24-1)*radius);
@@ -115,7 +121,42 @@ public final class FlightMap extends Screen {
         }
         return best;
     }
+    private boolean inPanel(double x,double y){
+        return x>=panel && x<panel+panelWidth && y>=top && y<top+size;
+    }
+    private Projectile rowAt(double x,double y){
+        if(!inPanel(x,y) || y<top+20)return null;
+        int row=(int)(y-top-20)/ROW;
+        if(row>=rows || first+row>=contacts.size())return null;
+        Projectile p=contacts.get(first+row);
+        return p.isRemoved()?null:p;
+    }
+    private void drawList(GuiGraphics g,Projectile hover){
+        g.fill(panel,top,panel+panelWidth,top+size,0xff122434);
+        g.drawString(font,Component.translatable("flightblocks.map.list",contacts.size()),panel+6,top+5,0xff96ebf4);
+        if(contacts.isEmpty())g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,top+26,0xffadc1ce);
+        for(int i=0;i<rows && first+i<contacts.size();i++){
+            Projectile p=contacts.get(first+i);
+            if(p.isRemoved())continue;
+            int y=top+20+i*ROW;
+            boolean selected=hover==p;
+            g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,selected?0xff345670:0xff1d3649);
+            g.fill(panel+3,y,panel+5,y+ROW-2,selected?0xffffffff:0xffffae47);
+            String name=font.plainSubstrByWidth(p.getName().getString(),panelWidth-16);
+            g.drawString(font,name,panel+8,y+3,0xfff0f8ff);
+            g.drawString(font,Component.translatable("flightblocks.map.distance",p.getId(),Math.round(p.distanceTo(plane))),panel+8,y+14,0xffafccda);
+        }
+        if(contacts.size()>rows){
+            int span=rows*ROW,thumb=Math.max(6,span*rows/contacts.size());
+            int y=top+20+(span-thumb)*first/(contacts.size()-rows);
+            g.fill(panel+panelWidth-3,y,panel+panelWidth-1,y+thumb,0xff83dbdf);
+        }
+    }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        if(inPanel(x,y)){
+            first=Math.clamp(first-(int)Math.signum(dy),0,Math.max(0,contacts.size()-rows));
+            return true;
+        }
         radius=Math.clamp(dy>0?radius/2:radius*2,32,1024);sample();return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
@@ -123,8 +164,8 @@ public final class FlightMap extends Screen {
         return super.keyPressed(key,scan,mods);
     }
     @Override public boolean mouseClicked(double x,double y,int button){
-        if(button!=1)return super.mouseClicked(x,y,button);
-        Projectile p=nearest(x,y);
+        if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
+        Projectile p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
         if(p!=null){
             follow=p;source=plane;previous=minecraft.options.getCameraType();
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -147,7 +188,8 @@ public final class FlightMap extends Screen {
         g.drawString(font,"N",cx-3,top+3,0xffffffff);
         g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
         g.fill(cx-1,cy-6,cx+2,cy+7,0xff78f8ff);
-        var hover=nearest(x,y);
+        var hover=inPanel(x,y)?rowAt(x,y):nearest(x,y);
+        drawList(g,hover);
         for(var p:contacts)if(!p.isRemoved()){
             int u=mx(p),v=my(p);
             g.fill(u-4,v-4,u+5,v+5,0xff101724);

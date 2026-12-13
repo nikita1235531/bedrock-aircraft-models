@@ -8,5 +8,8 @@
   "key.flightblocks.map": "Flight map / return to aircraft",
   "flightblocks.map.title": "Flight map",
   "flightblocks.map.count": "Airborne: %s  •  Range: %s",
-  "flightblocks.map.hint": "Right-click marker to follow   •   Scroll to zoom"
+  "flightblocks.map.hint": "Click row or right-click marker to follow",
+  "flightblocks.map.list": "Missiles (%s)",
+  "flightblocks.map.empty": "None in flight",
+  "flightblocks.map.distance": "#%s  ·  %s m"
 }

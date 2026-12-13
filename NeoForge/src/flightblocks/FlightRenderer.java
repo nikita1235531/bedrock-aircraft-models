@@ -24,6 +24,12 @@ final class FlightRenderer extends BasicVehicleRenderer {
         double time = plane.tickCount + (double)partial;
         boolean parked = plane.onGround() && !plane.isVehicle() && speed < .035f;
         m.update(time, parked, plane.isWreck(), plane.getSynchedGearRot(), speed, plane.getPower());
+        var storm = plane.getGunData(0,2);
+        int stores = storm == null ? 0 : storm.ammo.get();
+        for (int slot=1;slot<=2;slot++) {
+            BoneState store = model.getBone("move_fb_store_"+slot);
+            if (store!=null) store.visible = !plane.isWreck() && slot<=stores;
+        }
         var rockets = plane.getGunData(0,0);
         int remaining = rockets == null ? 0 : rockets.ammo.get();
         for (int i=0; i<28; i++) {
@@ -38,7 +44,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             float t = FlightMotion.ease(m.gear);
             leg.visible = t < .999f;
             leg.rotation.rotateX(-1.55f*t);
-            leg.y += 5.6f*t;
+            if (plane.getType() != FlightBlocks.FENCER.get()) leg.y += 5.6f*t;
         }
         for (int side : new int[]{-1,1}) {
             String suffix = side==1 ? "l" : "r";

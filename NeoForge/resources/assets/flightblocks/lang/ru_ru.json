@@ -8,5 +8,8 @@
   "key.flightblocks.map": "Карта полёта / возврат к самолёту",
   "flightblocks.map.title": "Карта полёта",
   "flightblocks.map.count": "В полёте: %s  •  Радиус: %s",
-  "flightblocks.map.hint": "ПКМ по метке — камера   •   Колесо — масштаб"
+  "flightblocks.map.hint": "Клик по строке или ПКМ по метке — камера",
+  "flightblocks.map.list": "Ракеты (%s)",
+  "flightblocks.map.empty": "Нет в полёте",
+  "flightblocks.map.distance": "#%s  ·  %s м"
 }
