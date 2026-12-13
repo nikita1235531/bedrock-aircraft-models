@@ -57,7 +57,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             String suffix = side==1 ? "l" : "r";
             if (plane.getType() == FlightBlocks.FENCER.get()) {
                 BoneState wing = model.getBone("move_fb_sweep_"+suffix);
-                if (wing != null) wing.rotation.rotateY(side*.49f*m.sweep);
+                if (wing != null) wing.rotation.rotateY(side*.49f*((FlightPlane)plane).sweep(partial));
             }
             BoneState jet = model.getBone("move_fb_jet_"+suffix);
             if (jet != null) {

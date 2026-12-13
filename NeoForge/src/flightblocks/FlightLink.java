@@ -1,0 +1,85 @@
+package flightblocks;
+
+import java.util.*;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.*;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+@EventBusSubscriber(modid="flightblocks")
+public final class FlightLink {
+    private static final TicketType<Integer> CAMERA=TicketType.create("flightblocks_camera",Integer::compare,8);
+    private static final Map<ServerPlayer,Feed> feeds=new WeakHashMap<>();
+    static final class Feed {
+        final UUID target;
+        final Set<ChunkPos> sent=new HashSet<>();
+        Feed(UUID target){this.target=target;}
+    }
+    public record Select(int id) implements CustomPacketPayload {
+        static final Type<Select> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","select"));
+        public Type<Select> type(){return TYPE;}
+    }
+    public record Tile(ClientboundLevelChunkWithLightPacket data) implements CustomPacketPayload {
+        static final Type<Tile> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","tile"));
+        public Type<Tile> type(){return TYPE;}
+    }
+    static void network(RegisterPayloadHandlersEvent event){
+        var r=event.registrar("1");
+        r.playToServer(Select.TYPE,ByteBufCodecs.VAR_INT.map(Select::new,Select::id),(msg,ctx)->{
+            ServerPlayer p=(ServerPlayer)ctx.player();
+            if(msg.id()<0){feeds.remove(p);return;}
+            Entity e=p.level().getEntity(msg.id());
+            if(e!=null && own(p,e)){
+                var old=feeds.get(p);
+                if(old==null || !old.target.equals(e.getUUID()))feeds.put(p,new Feed(e.getUUID()));
+            }
+        });
+        r.playToClient(Tile.TYPE,ClientboundLevelChunkWithLightPacket.STREAM_CODEC.map(Tile::new,Tile::data),
+            (msg,ctx)->RemoteView.receive(msg.data()));
+    }
+    public static boolean own(ServerPlayer player,Entity e){
+        if(!(player.getVehicle() instanceof FlightPlane plane) || e.isRemoved() || e.level()!=plane.level())return false;
+        if(e instanceof Projectile p && (p instanceof StormEntity || p instanceof com.atsuishio.superbwarfare.entity.projectile.Agm65Entity ||
+            p instanceof com.atsuishio.superbwarfare.entity.projectile.SmallRocketEntity)){
+            Entity owner=p.getOwner();
+            return owner!=null && owner.getRootVehicle()==plane;
+        }
+        if(!e.hasCustomName())return false;
+        String id=StormEntity.marker(e);
+        return id!=null && id.startsWith("flightblocks/"+plane.getUUID()+"/");
+    }
+    @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
+        if(!(event.getEntity() instanceof ServerPlayer p))return;
+        Feed feed=feeds.get(p);
+        if(feed==null)return;
+        ServerLevel world=p.serverLevel();
+        Entity e=world.getEntity(feed.target);
+        if(e==null || !own(p,e)){feeds.remove(p);return;}
+        ChunkPos center=e.chunkPosition();
+        var cache=world.getChunkSource();
+        cache.addRegionTicket(CAMERA,center,2,p.getId());
+        feed.sent.removeIf(c->c.getChessboardDistance(center)>3);
+        if(p.chunkPosition().getChessboardDistance(center)<4){feed.sent.clear();return;}
+        int count=0;
+        for(int r=0;r<=2;r++)for(int x=-r;x<=r;x++)for(int z=-r;z<=r;z++){
+            if(Math.max(Math.abs(x),Math.abs(z))!=r)continue;
+            var pos=new ChunkPos(center.x+x,center.z+z);
+            if(feed.sent.contains(pos))continue;
+            var chunk=cache.getChunkNow(pos.x,pos.z);
+            if(chunk==null)continue;
+            PacketDistributor.sendToPlayer(p,new Tile(new ClientboundLevelChunkWithLightPacket(chunk,cache.getLightEngine(),null,null)));
+            feed.sent.add(pos);
+            if(++count>=2)return;
+        }
+    }
+}

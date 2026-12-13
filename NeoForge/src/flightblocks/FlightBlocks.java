@@ -21,7 +21,7 @@ public final class FlightBlocks {
     static final Supplier<EntityType<A10Entity>> FLANKER = plane("su_33");
     static final Supplier<EntityType<A10Entity>> FENCER = plane("su_24m");
     static final Supplier<EntityType<Ru3m14MissileEntity>> STORM = TYPES.register("storm_shadow",
-        () -> EntityType.Builder.<Ru3m14MissileEntity>of(Ru3m14MissileEntity::new, MobCategory.MISC)
+        () -> EntityType.Builder.<Ru3m14MissileEntity>of(StormEntity::new, MobCategory.MISC)
             .sized(.5f,.5f).clientTrackingRange(16).updateInterval(1).build("flightblocks:storm_shadow"));
 
     private static Supplier<EntityType<A10Entity>> plane(String id) {
@@ -30,6 +30,8 @@ public final class FlightBlocks {
     }
 
     public FlightBlocks(IEventBus bus) {
+        bus.addListener(FlightLink::network);
+        Hangar.register(bus);
         DeferredRegister<SoundEvent> sounds = DeferredRegister.create(Registries.SOUND_EVENT, "flightblocks");
         for (String id : new String[]{"mig_29", "su_33", "su_24m"}) {
             for (String suffix : new String[]{"_engine", "_start"}) {

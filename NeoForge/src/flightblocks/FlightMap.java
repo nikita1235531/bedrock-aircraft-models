@@ -23,11 +23,11 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid="flightblocks", value=Dist.CLIENT)
 public final class FlightMap extends Screen {
     static final KeyMapping KEY = new KeyMapping("key.flightblocks.map", GLFW.GLFW_KEY_J, "key.categories.flightblocks");
-    private static Projectile follow;
+    private static Entity follow;
     private static FlightPlane source;
     private static CameraType previous;
     private final FlightPlane plane;
-    private final List<Projectile> contacts = new ArrayList<>();
+    private final List<Entity> contacts = new ArrayList<>();
     private int radius=128, size, left, top, refresh;
     private double centerX,centerZ;
     private static final int ROW=26;
@@ -40,6 +40,7 @@ public final class FlightMap extends Screen {
     }
     @Override public boolean isPauseScreen(){return false;}
 
+    static boolean active(){return follow!=null;}
     static boolean tracking(FlightPlane p) {
         return source==p && follow!=null && !follow.isRemoved() && p.level()==follow.level();
     }
@@ -58,6 +59,8 @@ public final class FlightMap extends Screen {
             (float)Math.clamp(10-Math.toDegrees(Math.asin(Math.clamp(d.y,-1,1))),-89,89));
     }
     private static void stop(Minecraft mc) {
+        if(mc.getConnection()!=null)net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(-1));
+        RemoteView.clear();
         if(previous!=null)mc.options.setCameraType(previous);
         follow=null;source=null;previous=null;
     }
@@ -91,7 +94,10 @@ public final class FlightMap extends Screen {
         if(level==null)return;
         centerX=plane.getX();centerZ=plane.getZ();
         for(Entity e:level.entitiesForRendering()){
-            if(!(e instanceof Projectile p) || p.isRemoved())continue;
+            if(e.isRemoved())continue;
+            String marker=StormEntity.marker(e);
+            if(marker!=null && marker.startsWith("flightblocks/"+plane.getUUID()+"/"))contacts.add(e);
+            if(!(e instanceof Projectile p))continue;
             if(!(p instanceof Agm65Entity || p instanceof SmallRocketEntity || p.getType()==FlightBlocks.STORM.get()))continue;
             Entity owner=p.getOwner();
             if(owner==plane || owner==minecraft.player || (owner!=null && owner.getVehicle()==plane))contacts.add(p);
@@ -113,8 +119,8 @@ public final class FlightMap extends Screen {
     }
     private int mx(Entity e){return left+size/2+(int)Math.clamp((e.getX()-centerX)*size/(2*radius),5-size/2,size/2-5);}
     private int my(Entity e){return top+size/2+(int)Math.clamp((e.getZ()-centerZ)*size/(2*radius),5-size/2,size/2-5);}
-    private Projectile nearest(double x,double y){
-        Projectile best=null;double dist=100;
+    private Entity nearest(double x,double y){
+        Entity best=null;double dist=100;
         for(var p:contacts){
             double d=Math.pow(mx(p)-x,2)+Math.pow(my(p)-y,2);
             if(!p.isRemoved() && d<dist){best=p;dist=d;}
@@ -124,19 +130,19 @@ public final class FlightMap extends Screen {
     private boolean inPanel(double x,double y){
         return x>=panel && x<panel+panelWidth && y>=top && y<top+size;
     }
-    private Projectile rowAt(double x,double y){
+    private Entity rowAt(double x,double y){
         if(!inPanel(x,y) || y<top+20)return null;
         int row=(int)(y-top-20)/ROW;
         if(row>=rows || first+row>=contacts.size())return null;
-        Projectile p=contacts.get(first+row);
+        Entity p=contacts.get(first+row);
         return p.isRemoved()?null:p;
     }
-    private void drawList(GuiGraphics g,Projectile hover){
+    private void drawList(GuiGraphics g,Entity hover){
         g.fill(panel,top,panel+panelWidth,top+size,0xff122434);
         g.drawString(font,Component.translatable("flightblocks.map.list",contacts.size()),panel+6,top+5,0xff96ebf4);
         if(contacts.isEmpty())g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,top+26,0xffadc1ce);
         for(int i=0;i<rows && first+i<contacts.size();i++){
-            Projectile p=contacts.get(first+i);
+            Entity p=contacts.get(first+i);
             if(p.isRemoved())continue;
             int y=top+20+i*ROW;
             boolean selected=hover==p;
@@ -165,9 +171,10 @@ public final class FlightMap extends Screen {
     }
     @Override public boolean mouseClicked(double x,double y,int button){
         if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
-        Projectile p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
+        Entity p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
         if(p!=null){
             follow=p;source=plane;previous=minecraft.options.getCameraType();
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(p.getId()));
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             onClose();
         }

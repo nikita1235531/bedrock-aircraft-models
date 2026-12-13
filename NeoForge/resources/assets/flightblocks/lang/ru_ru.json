@@ -11,5 +11,10 @@
   "flightblocks.map.hint": "Клик по строке или ПКМ по метке — камера",
   "flightblocks.map.list": "Ракеты (%s)",
   "flightblocks.map.empty": "Нет в полёте",
-  "flightblocks.map.distance": "#%s  ·  %s м"
+  "flightblocks.map.distance": "#%s  ·  %s м",
+  "itemGroup.flightblocks": "Flight Blocks",
+  "item.flightblocks.mig_29": "МиГ-29",
+  "item.flightblocks.su_33": "Су-33",
+  "item.flightblocks.su_24m": "Су-24М",
+  "item.flightblocks.storm_shadow": "Storm Shadow"
 }
