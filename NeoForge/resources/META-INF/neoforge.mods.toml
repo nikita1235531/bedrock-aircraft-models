@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0-only"
+[[mods]]
+modId="flightblocks"
+version="0.1.0"
+displayName="Flight Blocks Test"
+description="Flight Blocks for Superb Warfare"
+[[dependencies.flightblocks]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+[[dependencies.flightblocks]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.206,)"
+side="BOTH"
+[[dependencies.flightblocks]]
+modId="superbwarfare"
+type="required"
+versionRange="[0.8.9.2]"
+ordering="AFTER"
+side="BOTH"

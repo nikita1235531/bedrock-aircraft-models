@@ -1,0 +1,14 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge { version = '21.1.219' }
+sourceSets.main.java.srcDirs = ['src']
+sourceSets.main.resources.srcDirs = ['resources']
+repositories { maven { url = 'https://api.modrinth.com/maven' } }
+dependencies {
+    compileOnly 'maven.modrinth:superb-warfare:izD7dnxq'
+    compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.1.21'
+}
