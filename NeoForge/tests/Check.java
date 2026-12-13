@@ -25,7 +25,7 @@ public class Check {
       var pojo=gson.fromJson(Files.readString(Path.of(file)),BedrockModelPOJO.class);
       var model=BakedBedrockModel.bake(pojo,BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*","^dummy_.*")));
       var instance=model.createInstance();
-      for(String key:new String[]{"gear_-1","gear_0","gear_1","fb_canopy","fb_jet_l","fb_jet_r","fb_sweep_l","fb_sweep_r"}) {
+      for(String key:new String[]{"gear_-1","gear_0","gear_1","fb_canopy","fb_glass","fb_jet_l","fb_jet_r","fb_sweep_l","fb_sweep_r"}) {
         if(key.contains("sweep") && !file.contains("su_24m"))continue;
         assert instance.getBone("move_"+key)!=null:key;
       }

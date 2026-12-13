@@ -7,6 +7,10 @@ import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.Bone
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 final class FlightRenderer extends BasicVehicleRenderer {
     private final WeakHashMap<VehicleEntity,FlightMotion> states = new WeakHashMap<>();
@@ -19,6 +23,9 @@ final class FlightRenderer extends BasicVehicleRenderer {
     public void transformCustomModelPart(VehicleEntity plane, VehicleModelInstance model,
                                           PoseStack stack, float yaw, float partial) {
         super.transformCustomModelPart(plane, model, stack, yaw, partial);
+        // Keep glass out of the depth buffer until all opaque mesh and cockpit parts are drawn.
+        BoneState glass = model.getBone("move_fb_glass");
+        if (glass != null) glass.visible = false;
         FlightMotion m = states.computeIfAbsent(plane, key -> new FlightMotion());
         float speed = (float)plane.getDeltaMovement().length();
         double time = plane.tickCount + (double)partial;
@@ -59,6 +66,25 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 jet.zScale = m.flame*(1f+.075f*(float)Math.sin(time*1.77+side));
                 jet.xScale = jet.yScale = .68f+.32f*m.flame;
             }
+        }
+    }
+
+    @Override
+    public void renderCustomPart(VehicleEntity plane, VehicleModelInstance model, PoseStack stack,
+                                 float yaw, float partial, MultiBufferSource buffers, int light) {
+        super.renderCustomPart(plane, model, stack, yaw, partial, buffers, light);
+        BoneState glass = model.getBone("move_fb_glass");
+        if (glass == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.getCameraType().isFirstPerson() && mc.player != null
+                && mc.player.getVehicle() == plane) return;
+        glass.visible = true;
+        try {
+            model.renderSingleBonePass(stack, model.getIndex("move_fb_glass"),
+                buffers.getBuffer(RenderType.entityTranslucentCull(getTextureLocation(plane))),
+                light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, .68f, true, false);
+        } finally {
+            glass.visible = false;
         }
     }
 }

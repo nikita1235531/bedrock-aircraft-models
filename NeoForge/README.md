@@ -1,12 +1,14 @@
-# Flight Blocks 0.2.1 · тестовая сборка
+# Flight Blocks 0.2.2 · тестовая сборка
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи FlightBlocks-0.2.1.jar, [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи FlightBlocks-0.2.2.jar, [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
 
 Создание в тестовом мире с разрешёнными командами
 
     /summon flightblocks:mig_29 ~ ~2 ~
     /summon flightblocks:su_33 ~ ~2 ~
     /summon flightblocks:su_24m ~ ~2 ~
+
+В 0.2.2 под лобовым стеклом всех трёх моделей установлена сплошная панель. При виде из кабины стекло скрыто, рама остаётся видимой. Снаружи стекло отрисовывается отдельным проходом.
 
 ### Управление
 
@@ -18,6 +20,6 @@ Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиен
 - Шасси следует команде Superb Warfare. Фонарь открывается на стоянке без пассажиров. Крылья Су-24М меняют стреловидность с игровой скоростью при убранном шасси. Визуальный форсаж начинается при тяге выше 100 %. У каждого самолёта свои синтезированные звуки запуска и работы двигателя.
 - На самолёте два места Missile, два Storm и 28 индикаторов Rocket. При расходовании и пополнении игрового боезапаса подвески обновляются через Superb Warfare. Storm Shadow использует собственную модель и визуальный крен. Игровая физика унаследована от Ru3m14MissileEntity.
 
-Модели обшивки теперь используют poly_mesh. Тест в tests/Check.java проверяет анимационные состояния и загрузку геометрии через SimpleBedrockModel. В Minecraft с клиентом сборка пока не проверена. Для повторной генерации ресурсов из каталога NeoForge запусти python tools/effects.py, затем python tools/stations.py и python tools/fit.py. Нужны NumPy, Pillow и ffmpeg.
+Модели обшивки теперь используют poly_mesh. Тест в tests/Check.java проверяет анимационные состояния и загрузку геометрии через SimpleBedrockModel. В Minecraft с клиентом сборка пока не проверена. Для повторной генерации ресурсов из каталога NeoForge запусти python tools/effects.py, затем python tools/stations.py, python tools/fit.py и python tools/canopy.py. Нужны NumPy, Pillow и ffmpeg.
 
 Исходный код в src, готовые ресурсы в resources. Для пересборки с установленным Gradle 8.14 и Java 21 используй gradle build. Файлы конфигурации техники адаптированы из data/superbwarfare/sbw/vehicles/a_10a.json проекта Superb Warfare (GPL-3.0). Авторы Superb Warfare — Atsuishio, Roki27, Light_Quanta и другие участники проекта. Исходные модели и текстуры самолётов из архива пользователя, сведения об источниках в ../Flight-Blocks/README.md.
