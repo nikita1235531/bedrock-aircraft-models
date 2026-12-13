@@ -1,1 +1,12 @@
-{"entity.flightblocks.storm_shadow": "Storm Shadow", "weapon.flightblocks.storm_shadow": "Storm Shadow", "entity.flightblocks.mig_29": "МиГ-29", "entity.flightblocks.su_33": "Су-33", "entity.flightblocks.su_24m": "Су-24М"}
+{
+  "entity.flightblocks.storm_shadow": "Storm Shadow",
+  "weapon.flightblocks.storm_shadow": "Storm Shadow",
+  "entity.flightblocks.mig_29": "МиГ-29",
+  "entity.flightblocks.su_33": "Су-33",
+  "entity.flightblocks.su_24m": "Су-24М",
+  "key.categories.flightblocks": "Flight Blocks",
+  "key.flightblocks.map": "Карта полёта / возврат к самолёту",
+  "flightblocks.map.title": "Карта полёта",
+  "flightblocks.map.count": "В полёте: %s  •  Радиус: %s",
+  "flightblocks.map.hint": "ПКМ по метке — камера   •   Колесо — масштаб"
+}

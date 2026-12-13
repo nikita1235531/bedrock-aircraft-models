@@ -3,6 +3,8 @@ package flightblocks;
 import com.atsuishio.superbwarfare.entity.vehicle.A10Entity;
 import com.atsuishio.superbwarfare.entity.projectile.Ru3m14MissileEntity;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.bus.api.IEventBus;
@@ -23,11 +25,19 @@ public final class FlightBlocks {
             .sized(.5f,.5f).clientTrackingRange(16).updateInterval(1).build("flightblocks:storm_shadow"));
 
     private static Supplier<EntityType<A10Entity>> plane(String id) {
-        return TYPES.register(id, () -> EntityType.Builder.<A10Entity>of(A10Entity::new, MobCategory.MISC)
+        return TYPES.register(id, () -> EntityType.Builder.<A10Entity>of(FlightPlane::new, MobCategory.MISC)
             .sized(4f,3.8f).clientTrackingRange(16).updateInterval(1).build("flightblocks:"+id));
     }
 
     public FlightBlocks(IEventBus bus) {
+        DeferredRegister<SoundEvent> sounds = DeferredRegister.create(Registries.SOUND_EVENT, "flightblocks");
+        for (String id : new String[]{"mig_29", "su_33", "su_24m"}) {
+            for (String suffix : new String[]{"_engine", "_start"}) {
+                String key = id + suffix;
+                sounds.register(key, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks", key)));
+            }
+        }
+        sounds.register(bus);
         TYPES.register(bus);
     }
 }

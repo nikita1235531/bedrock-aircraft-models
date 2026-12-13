@@ -1,0 +1,46 @@
+package flightblocks;
+import java.nio.file.*;
+import java.util.Set;
+import com.google.gson.GsonBuilder;
+import com.github.mcmodderanchor.simplebedrockmodel.v1.common.resource.pojo.*;
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.baked.*;
+
+public class Check {
+  public static void main(String[] args) throws Exception {
+    FlightMotion a = new FlightMotion();
+    a.update(0,true,false,0,0,0);
+    assert a.canopy==1 && a.flame==0 && a.gear==0 && a.sweep==0;
+    for(int t=1;t<=90;t++){
+      a.update(t,false,false,Math.min(1,t/20f),3,1.6f);
+      if(t==12)assert Math.abs(a.canopy-.5f)<.001 && a.gear>.5f && a.gear<1;
+    }
+    assert a.flame==1 && a.canopy==0 && a.sweep==1 && a.gear==1;
+    a.update(91,false,true,1,1,2);
+    assert a.flame==0;
+    for(int t=92;t<=160;t++)a.update(t,true,false,0,0,0);
+    assert a.sweep==0 && a.canopy==1 && a.gear==0;
+    System.out.println("Motion OK");
+    var gson=new GsonBuilder().registerTypeAdapter(CubesItem.class,new CubesItem.Deserializer()).create();
+    for(String file:args) {
+      var pojo=gson.fromJson(Files.readString(Path.of(file)),BedrockModelPOJO.class);
+      var model=BakedBedrockModel.bake(pojo,BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*","^dummy_.*")));
+      var instance=model.createInstance();
+      for(String key:new String[]{"gear_-1","gear_0","gear_1","fb_canopy","fb_jet_l","fb_jet_r","fb_sweep_l","fb_sweep_r"}) {
+        if(key.contains("sweep") && !file.contains("su_24m"))continue;
+        assert instance.getBone("move_"+key)!=null:key;
+      }
+      int count=0;
+      var parts=new java.util.ArrayList<Object>();
+      for(var c:model.chunks()){
+        count+=c.vertexCount();
+        String key=c.isRootAttached()?"root":model.bones()[c.attachBoneIndex()].name();
+        parts.add(java.util.List.of(key,c.vertices(),c.quads()));
+      }
+      assert count>1500;
+      for(int k=1;k<=2;k++)for(int j=1;j<=2;j++) assert instance.getBone("dummy_0_"+k+"_"+j)!=null;
+      for(int i=0;i<28;i++)assert instance.getBone("move_fb_round_"+i)!=null;
+      if(Boolean.getBoolean("export"))Files.writeString(Path.of(Path.of(file).getFileName()+".baked"),gson.toJson(parts));
+      System.out.println("Baked "+file);
+    }
+  }
+}

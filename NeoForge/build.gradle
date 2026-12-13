@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.1.0'
+version = '0.2.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.219' }
 sourceSets.main.java.srcDirs = ['src']
@@ -12,3 +12,25 @@ dependencies {
     compileOnly 'maven.modrinth:superb-warfare:izD7dnxq'
     compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.1.21'
 }
+
+// SBW bundles its renderer and animation library inside nested JARs.
+configurations { sbwArchive }
+dependencies { sbwArchive 'maven.modrinth:superb-warfare:izD7dnxq' }
+def embedded = layout.buildDirectory.dir('embedded')
+def extractRenderer = tasks.register('extractRenderer') {
+    inputs.files(configurations.sbwArchive)
+    outputs.dir(embedded)
+    doLast {
+        def model = zipTree(configurations.sbwArchive.singleFile).matching {
+            include 'META-INF/jarjar/simplebedrockmodel-*.jar'
+        }.singleFile
+        copy { from model; into embedded }
+        copy {
+            from zipTree(model)
+            include 'META-INF/jarjar/mae-*.jar'
+            eachFile { path = name }
+            into embedded
+        }
+    }
+}
+dependencies { compileOnly files(fileTree(embedded) { include '*.jar' }).builtBy(extractRenderer) }

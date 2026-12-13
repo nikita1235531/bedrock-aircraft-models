@@ -1,0 +1,58 @@
+package flightblocks;
+
+import com.atsuishio.superbwarfare.client.model.entity.VehicleModelInstance;
+import com.atsuishio.superbwarfare.client.renderer.entity.BasicVehicleRenderer;
+import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import java.util.WeakHashMap;
+
+final class FlightRenderer extends BasicVehicleRenderer {
+    private final WeakHashMap<VehicleEntity,FlightMotion> states = new WeakHashMap<>();
+
+    FlightRenderer(EntityRendererProvider.Context context) {
+        super(context);
+    }
+
+    @Override
+    public void transformCustomModelPart(VehicleEntity plane, VehicleModelInstance model,
+                                          PoseStack stack, float yaw, float partial) {
+        super.transformCustomModelPart(plane, model, stack, yaw, partial);
+        FlightMotion m = states.computeIfAbsent(plane, key -> new FlightMotion());
+        float speed = (float)plane.getDeltaMovement().length();
+        double time = plane.tickCount + (double)partial;
+        boolean parked = plane.onGround() && !plane.isVehicle() && speed < .035f;
+        m.update(time, parked, plane.isWreck(), plane.getSynchedGearRot(), speed, plane.getPower());
+        var rockets = plane.getGunData(0,0);
+        int remaining = rockets == null ? 0 : rockets.ammo.get();
+        for (int i=0; i<28; i++) {
+            BoneState tip = model.getBone("move_fb_round_"+i);
+            if (tip != null) tip.visible = !plane.isWreck() && i < remaining;
+        }
+        BoneState hood = model.getBone("move_fb_canopy");
+        if (hood != null) hood.rotation.rotateX(.79f*FlightMotion.ease(m.canopy));
+        for (int i=-1; i<=1; i++) {
+            BoneState leg = model.getBone("move_gear_"+i);
+            if (leg == null) continue;
+            float t = FlightMotion.ease(m.gear);
+            leg.visible = t < .999f;
+            leg.rotation.rotateX(-1.55f*t);
+            leg.y += 5.6f*t;
+        }
+        for (int side : new int[]{-1,1}) {
+            String suffix = side==1 ? "l" : "r";
+            if (plane.getType() == FlightBlocks.FENCER.get()) {
+                BoneState wing = model.getBone("move_fb_sweep_"+suffix);
+                if (wing != null) wing.rotation.rotateY(side*.49f*m.sweep);
+            }
+            BoneState jet = model.getBone("move_fb_jet_"+suffix);
+            if (jet != null) {
+                jet.visible = m.flame > .01f;
+                jet.illuminated = true;
+                jet.zScale = m.flame*(1f+.075f*(float)Math.sin(time*1.77+side));
+                jet.xScale = jet.yScale = .68f+.32f*m.flame;
+            }
+        }
+    }
+}
