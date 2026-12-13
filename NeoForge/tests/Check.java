@@ -37,7 +37,7 @@ public class Check {
         parts.add(java.util.List.of(key,c.vertices(),c.quads()));
       }
       assert count>1500;
-      for(int k=1;k<=2;k++)for(int j=1;j<=2;j++) assert instance.getBone(k==1?"dummy_0_1_"+j:"move_fb_store_"+j)!=null;
+      for(int k=1;k<=2;k++)for(int j=1;j<=2;j++) assert (instance.getBone(k==1?"dummy_0_1_"+j:"move_fb_store_"+j)!=null)==(k==1 || file.contains("su_24m"));
       for(int i=0;i<28;i++)assert instance.getBone("move_fb_round_"+i)!=null;
       if(Boolean.getBoolean("export"))Files.writeString(Path.of(Path.of(file).getFileName()+".baked"),gson.toJson(parts));
       System.out.println("Baked "+file);

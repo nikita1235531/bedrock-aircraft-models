@@ -61,7 +61,7 @@ final class FlightPlane extends A10Entity {
 
     @Override @OnlyIn(Dist.CLIENT)
     public Vec2 getCameraRotation(float partial, Player player, boolean zoom, boolean firstPerson) {
-        if (FlightMap.tracking(this)) return FlightMap.rotation();
+        if (FlightMap.tracking(this)) return FlightMap.rotation(partial);
         return super.getCameraRotation(partial, player, zoom && firstPerson, firstPerson);
     }
 }

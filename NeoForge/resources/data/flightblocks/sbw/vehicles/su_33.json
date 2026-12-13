@@ -404,8 +404,7 @@
     "HasThermalImaging": true,
     "Weapons": [
       "Rocket",
-      "Missile",
-      "Storm"
+      "Missile"
     ]
   },
   "HudType": "@Aircraft",
@@ -828,103 +827,6 @@
             -5.34,
             2.1774999999999998,
             -2.45
-          ]
-        ],
-        "BoundUpWithAmmoAmount": true,
-        "ViewPosition": [
-          0,
-          0.88,
-          0.047
-        ]
-      },
-      "SoundInfo": {
-        "Fire1P": "superbwarfare:bomb_release",
-        "Fire3P": "superbwarfare:bomb_release",
-        "VehicleReload3p": "superbwarfare:bomb_reload",
-        "VehicleReloadSoundTime": 11,
-        "Change": "superbwarfare:into_missile",
-        "Locking": "superbwarfare:missile_locking",
-        "Locked": "superbwarfare:missile_locked"
-      },
-      "Crosshair": "@AirCraftMissile",
-      "CrosshairZooming": "@AirCraftNacelle",
-      "CrosshairColor": "0x66FF00",
-      "SoundRadius": 8
-    },
-    "Storm": {
-      "Icon": "flightblocks:textures/overlay/storm_shadow.png",
-      "DefaultZoom": 1.25,
-      "UseNacelleCamera": true,
-      "DefaultFireMode": "Semi",
-      "AvailableFireModes": "Semi",
-      "Magazine": 2,
-      "EmptyReloadTime": 200,
-      "Projectile": "flightblocks:storm_shadow",
-      "Name": "weapon.flightblocks.storm_shadow",
-      "Damage": 1100,
-      "ExplosionDamage": 180,
-      "ExplosionRadius": 12,
-      "AddShooterDeltaMovement": true,
-      "Velocity": 1.05,
-      "ProjectileLife": 3600,
-      "SeekWeaponInfo": {
-        "SeekDirection": "ClientCamera",
-        "MaxGuidedRange": 48000,
-        "SeekRange": 1024,
-        "SeekAngle": 20,
-        "SeekTime": 10,
-        "MaxTargetHeight": 32,
-        "MinTargetSize": 0.9,
-        "OnlyLockEntity": true
-      },
-      "AmmoType": [
-        {
-          "Ammo": "flightblocks:storm_shadow",
-          "ShouldUnload": false
-        },
-        {
-          "Ammo": "flightblocks:storm_shadow",
-          "ShouldUnload": false,
-          "Override": {
-            "SeekWeaponInfo": {
-              "SeekDirection": "ClientCamera",
-              "SeekRange": 512,
-              "SeekAngle": 20,
-              "SeekTime": 10,
-              "MaxTargetHeight": 32,
-              "MinTargetSize": 0.9,
-              "OnlyLockBlock": true
-            }
-          }
-        },
-        {
-          "Ammo": "flightblocks:storm_shadow",
-          "ShouldUnload": false,
-          "Override": {
-            "SeekWeaponInfo": {
-              "SeekDirection": "ClientCamera",
-              "InputBlockPos": true
-            }
-          }
-        }
-      ],
-      "ShootPos": {
-        "Transform": "Vehicle",
-        "ShootPositionForHud": [
-          0,
-          1.1475,
-          0
-        ],
-        "Positions": [
-          [
-            3.3,
-            1.93125,
-            -1.63
-          ],
-          [
-            -3.3,
-            1.93125,
-            -1.63
           ]
         ],
         "BoundUpWithAmmoAmount": true,

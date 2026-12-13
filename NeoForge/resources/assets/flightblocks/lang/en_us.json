@@ -8,7 +8,7 @@
   "key.flightblocks.map": "Flight map / return to aircraft",
   "flightblocks.map.title": "Flight map",
   "flightblocks.map.count": "Airborne: %s  •  Range: %s",
-  "flightblocks.map.hint": "Click row or right-click marker to follow",
+  "flightblocks.map.hint": "Drag to pan  ·  Right click to view  ·  R to reset",
   "flightblocks.map.list": "Missiles (%s)",
   "flightblocks.map.empty": "None in flight",
   "flightblocks.map.distance": "#%s  ·  %s m",
@@ -16,5 +16,9 @@
   "item.flightblocks.mig_29": "MiG-29",
   "item.flightblocks.su_33": "Su-33",
   "item.flightblocks.su_24m": "Su-24M",
-  "item.flightblocks.storm_shadow": "Storm Shadow"
+  "item.flightblocks.storm_shadow": "Storm Shadow",
+  "flightblocks.camera.orbit": "Orbit",
+  "flightblocks.camera.chase": "Chase",
+  "flightblocks.camera.side": "Side",
+  "flightblocks.camera.fixed": "Fixed"
 }

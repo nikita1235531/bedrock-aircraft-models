@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.2.4'
+version = '0.2.5'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.219' }
 sourceSets.main.java.srcDirs = ['src']
@@ -34,3 +34,6 @@ def extractRenderer = tasks.register('extractRenderer') {
     }
 }
 dependencies { compileOnly files(fileTree(embedded) { include '*.jar' }).builtBy(extractRenderer) }
+
+// The owner-supplied AMW movement component is included by processResources.
+dependencies { compileOnly files('resources') }

@@ -1,6 +1,6 @@
 package flightblocks;
 
-import com.atsuishio.superbwarfare.entity.projectile.Ru3m14MissileEntity;
+
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
@@ -12,10 +12,30 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import java.util.List;
 
-public final class StormEntity extends Ru3m14MissileEntity {
+public final class StormEntity extends com.atsuishio.superbwarfare.entity.projectile.MissileProjectile {
+    private flightblocks.compat.amw.movement.MountedReleaseFlight release;
+    private double gameSpeed;
+    @Override protected net.minecraft.world.item.Item getDefaultItem(){
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("flightblocks","storm_shadow"));
+    }
+    @Override public net.minecraft.sounds.SoundEvent getSound(){
+        return com.atsuishio.superbwarfare.init.ModSounds.ROCKET_FLY.get();
+    }
+    @Override public float getMaxHealth(){return 200f;}
+    @Override public int getNoHitTicks(){return 9;}
+    @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
+        super.addAdditionalSaveData(tag);
+        if(release!=null)tag.put("FlightBlocksRelease",release.save());
+        tag.putDouble("FlightBlocksSpeed",gameSpeed);
+    }
+    @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
+        super.readAdditionalSaveData(tag);
+        if(tag.contains("FlightBlocksRelease"))release=flightblocks.compat.amw.movement.MountedReleaseFlight.load(tag.getCompound("FlightBlocksRelease"));
+        gameSpeed=tag.getDouble("FlightBlocksSpeed");
+    }
     private static final ResourceLocation AMW=ResourceLocation.fromNamespaceAndPath("cruisemissiles","missile_storm_shadow");
     private static final String PREFIX="flightblocks/";
-    public StormEntity(EntityType<? extends Ru3m14MissileEntity> type,Level level){super(type,level);}
+    public StormEntity(EntityType<? extends StormEntity> type,Level level){super(type,level);}
 
     // Synchronize the carrier identity and animation epoch with vanilla entity metadata.
     public static String marker(Entity e) {
@@ -64,9 +84,18 @@ public final class StormEntity extends Ru3m14MissileEntity {
         }
     }
     @Override public void tick(){
-        if(tickCount==1 && level() instanceof ServerLevel server && transfer(server)){
-            discard();
-            return;
+        if(level() instanceof ServerLevel server){
+            if(release==null && getSyncedTick()==0){
+                if(transfer(server)){discard();return;}
+                Entity rider=getOwner();
+                Vec3 inherited=rider==null?Vec3.ZERO:rider.getRootVehicle().getDeltaMovement();
+                gameSpeed=Math.max(.1,getDeltaMovement().subtract(inherited).length());
+                release=new flightblocks.compat.amw.movement.MountedReleaseFlight(getLookAngle(),inherited,12);
+                setDeltaMovement(release.initial);
+            }
+            if(release!=null && !release.finished()){
+                setDeltaMovement(release.step(getDeltaMovement(),gameSpeed));
+            }
         }
         super.tick();
     }

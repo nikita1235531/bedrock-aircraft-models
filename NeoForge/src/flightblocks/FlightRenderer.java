@@ -31,11 +31,13 @@ final class FlightRenderer extends BasicVehicleRenderer {
         double time = plane.tickCount + (double)partial;
         boolean parked = plane.onGround() && !plane.isVehicle() && speed < .035f;
         m.update(time, parked, plane.isWreck(), plane.getSynchedGearRot(), speed, plane.getPower());
-        var storm = plane.getGunData(0,2);
-        int stores = storm == null ? 0 : storm.ammo.get();
-        for (int slot=1;slot<=2;slot++) {
-            BoneState store = model.getBone("move_fb_store_"+slot);
-            if (store!=null) store.visible = !plane.isWreck() && slot<=stores;
+        if(plane.getType()==FlightBlocks.FENCER.get()){
+            var storm = plane.getGunData(0,2);
+            int stores = storm == null ? 0 : storm.ammo.get();
+            for (int slot=1;slot<=2;slot++) {
+                BoneState store = model.getBone("move_fb_store_"+slot);
+                if (store!=null) store.visible = !plane.isWreck() && slot<=stores;
+            }
         }
         var rockets = plane.getGunData(0,0);
         int remaining = rockets == null ? 0 : rockets.ammo.get();

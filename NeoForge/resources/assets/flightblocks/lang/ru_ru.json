@@ -8,7 +8,7 @@
   "key.flightblocks.map": "Карта полёта / возврат к самолёту",
   "flightblocks.map.title": "Карта полёта",
   "flightblocks.map.count": "В полёте: %s  •  Радиус: %s",
-  "flightblocks.map.hint": "Клик по строке или ПКМ по метке — камера",
+  "flightblocks.map.hint": "ЛКМ — сдвиг  ·  ПКМ — вид  ·  R — центр",
   "flightblocks.map.list": "Ракеты (%s)",
   "flightblocks.map.empty": "Нет в полёте",
   "flightblocks.map.distance": "#%s  ·  %s м",
@@ -16,5 +16,9 @@
   "item.flightblocks.mig_29": "МиГ-29",
   "item.flightblocks.su_33": "Су-33",
   "item.flightblocks.su_24m": "Су-24М",
-  "item.flightblocks.storm_shadow": "Storm Shadow"
+  "item.flightblocks.storm_shadow": "Storm Shadow",
+  "flightblocks.camera.orbit": "Орбита",
+  "flightblocks.camera.chase": "Сзади",
+  "flightblocks.camera.side": "Сбоку",
+  "flightblocks.camera.fixed": "Фиксированная"
 }

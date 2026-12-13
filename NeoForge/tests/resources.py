@@ -13,6 +13,14 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  for n,count in [('mig_29',27),('su_33',29),('su_24m',27)]:
   d=read('data/flightblocks/sbw/vehicles/'+n+'.json')
   assert len(d['OBB'])==count and all(min(b['Size'])>0 for b in d['OBB'])
+  seats=d['Seats'] if isinstance(d['Seats'],list) else [d['Seats']]
+  slots=['Rocket','Missile']+(['Storm'] if n=='su_24m' else [])
+  assert list(d['Weapons'])==slots and seats[0]['Weapons']==slots
+  if n!='su_24m':
+   assert 'storm' not in json.dumps(d).lower()
+   assert 'move_fb_store_' not in z.read(a+'models/bedrock/vehicle/'+n+'.geo.json').decode()
+   print(n,slots,'no Storm')
+   continue
   w=d['Weapons']['Storm']
   assert all(t['Ammo']=='flightblocks:storm_shadow' for t in w['AmmoType'])
   assert Image.open(io.BytesIO(z.read(a+w['Icon'].split(':')[1]))).size==(300,64)

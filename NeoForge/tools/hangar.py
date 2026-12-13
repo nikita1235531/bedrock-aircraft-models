@@ -14,6 +14,17 @@ for p in (assets/'lang').glob('*.json'):
  put(p,d)
 for p in (base/'data/flightblocks/sbw/vehicles').glob('*.json'):
  d=json.loads(p.read_text())
+ if p.stem in ('mig_29','su_33'):
+  d['Weapons'].pop('Storm',None)
+  seat=d['Seats']
+  seat['Weapons']=[slot for slot in seat['Weapons'] if slot!='Storm']
+  put(p,d)
+  geo=assets/('models/bedrock/vehicle/'+p.stem+'.geo.json')
+  g=json.loads(geo.read_text())
+  bones=g['minecraft:geometry'][0]['bones']
+  bones[:]=[b for b in bones if not b['name'].startswith('move_fb_store_')]
+  geo.write_text(json.dumps(g,separators=(',',':')))
+  continue
  w=d['Weapons']['Storm']
  for entry in w['AmmoType']:entry['Ammo']='flightblocks:storm_shadow'
  w['Icon']='flightblocks:textures/overlay/storm_shadow.png'

@@ -28,11 +28,20 @@ public final class FlightMap extends Screen {
     private static CameraType previous;
     private final FlightPlane plane;
     private final List<Entity> contacts = new ArrayList<>();
-    private int radius=128, size, left, top, refresh;
+    private int size, left, top, refresh;
     private double centerX,centerZ;
     private static final int ROW=26;
     private int panel, panelWidth, first, rows;
-    private final int[][] terrain=new int[48][48];
+    private static final int GRID=144;
+    private net.minecraft.client.renderer.texture.DynamicTexture map;
+    private net.minecraft.resources.ResourceLocation texture;
+    private double radius=128,goal=128,panX,panZ,originX,originZ,extent;
+    private long lastFrame;
+    private float partialFrame;
+    private boolean dragging;
+    private double dragX,dragZ;
+    private int hovered=-1;
+    private double highlight;
 
     private FlightMap(FlightPlane plane) {
         super(Component.translatable("flightblocks.map.title"));
@@ -44,20 +53,29 @@ public final class FlightMap extends Screen {
     static boolean tracking(FlightPlane p) {
         return source==p && follow!=null && !follow.isRemoved() && p.level()==follow.level();
     }
-    private static Vec3 heading() {
-        Vec3 velocity=follow.getDeltaMovement();
-        return velocity.lengthSqr()<.0001 ? follow.getLookAngle() : velocity.normalize();
+    private static final ViewRig rig=new ViewRig();
+    static Vec3 camera(float partial){rig.update(follow,partial);return rig.eye;}
+    static Vec2 rotation(float partial){rig.update(follow,partial);return rig.angles;}
+    @SubscribeEvent public static void wheel(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent ev){
+        if(active() && Minecraft.getInstance().screen==null){rig.zoom(ev.getScrollDeltaY());ev.setCanceled(true);}
     }
-    static Vec3 camera(float partial) {
-        Vec3 d=heading();
-        Vec3 up=new Vec3(0,1,0).subtract(d.scale(d.y)).normalize();
-        return follow.getPosition(partial).subtract(d.scale(5.5)).add(up.scale(1.45));
+    @SubscribeEvent public static void fov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov ev){
+        if(active())ev.setFOV(rig.fov());
     }
-    static Vec2 rotation() {
-        Vec3 d=heading();
-        return new Vec2((float)Math.toDegrees(Math.atan2(-d.x,d.z)),
-            (float)Math.clamp(10-Math.toDegrees(Math.asin(Math.clamp(d.y,-1,1))),-89,89));
+    @SubscribeEvent public static void resetView(net.neoforged.neoforge.client.event.InputEvent.Key ev){
+        if(active() && Minecraft.getInstance().screen==null && ev.getAction()==GLFW.GLFW_PRESS && ev.getKey()==GLFW.GLFW_KEY_R)rig.reset(follow);
     }
+    @SubscribeEvent public static void hud(net.neoforged.neoforge.client.event.RenderGuiEvent.Post ev){
+        var mc=Minecraft.getInstance();
+        if(!active() || !rig.show() || mc.screen!=null || mc.options.hideGui)return;
+        var g=ev.getGuiGraphics();
+        var label=Component.translatable("flightblocks.camera."+rig.mode.name().toLowerCase(java.util.Locale.ROOT))
+            .append("   ·   F5   /   R   /   J");
+        int cx=g.guiWidth()/2,half=mc.font.width(label)/2+8;
+        g.fill(cx-half,12,cx+half,31,0xd8091c28);
+        g.drawCenteredString(mc.font,label,cx,18,0xff9cf3e7);
+    }
+
     private static void stop(Minecraft mc) {
         if(mc.getConnection()!=null)net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(-1));
         RemoteView.clear();
@@ -68,8 +86,11 @@ public final class FlightMap extends Screen {
     @SubscribeEvent public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
-        if(follow!=null && (p==null || !tracking(p) || mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK))
-            stop(mc);
+        if(follow!=null && (p==null || !tracking(p)))stop(mc);
+        if(active() && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            rig.cycle(follow);
+        }
         if(mc.screen instanceof FlightMap map && map.plane!=p)map.onClose();
         while(KEY.consumeClick()){
             if(p==null || mc.screen!=null)continue;
@@ -83,16 +104,23 @@ public final class FlightMap extends Screen {
         size=Math.max(48,Math.min(width-panelWidth-24,height-58));
         left=(width-size-panelWidth-8)/2;top=25;panel=left+size+8;
         rows=Math.max(1,(size-20)/ROW);
+        centerX=plane.getX()+panX;centerZ=plane.getZ()+panZ;
+        if(map==null){
+            map=new net.minecraft.client.renderer.texture.DynamicTexture(GRID,GRID,false);
+            texture=minecraft.getTextureManager().register("flightblocks_map",map);
+        }
         sample();
+        rebuild();
     }
     @Override public void tick(){
-        if(++refresh%5==0)sample();
+        if(++refresh%2==0)sample();
+        if(refresh%15==0 || Math.abs(centerX-originX)+radius>extent || Math.abs(centerZ-originZ)+radius>extent || radius<extent*.42)rebuild();
     }
     private void sample(){
         var level=minecraft.level;
         contacts.clear();
         if(level==null)return;
-        centerX=plane.getX();centerZ=plane.getZ();
+
         for(Entity e:level.entitiesForRendering()){
             if(e.isRemoved())continue;
             String marker=StormEntity.marker(e);
@@ -104,21 +132,63 @@ public final class FlightMap extends Screen {
         }
         contacts.sort(Comparator.comparingInt(Entity::getId));
         first=Math.clamp(first,0,Math.max(0,contacts.size()-rows));
-        for(int x=0;x<48;x++)for(int z=0;z<48;z++){
-            int wx=(int)Math.floor(centerX+((x+.5)/24-1)*radius);
-            int wz=(int)Math.floor(centerZ+((z+.5)/24-1)*radius);
-            int color=0xff162432;
-            if(level.hasChunkAt(new BlockPos(wx,0,wz))){
-                int y=level.getHeight(Heightmap.Types.WORLD_SURFACE,wx,wz)-1;
-                BlockPos pos=new BlockPos(wx,y,wz);
-                int rgb=level.getBlockState(pos).getMapColor(level,pos).col;
-                if(rgb!=0)color=0xff000000|((rgb&0xfefefe)>>1);
-            }
-            terrain[x][z]=color;
-        }
     }
-    private int mx(Entity e){return left+size/2+(int)Math.clamp((e.getX()-centerX)*size/(2*radius),5-size/2,size/2-5);}
-    private int my(Entity e){return top+size/2+(int)Math.clamp((e.getZ()-centerZ)*size/(2*radius),5-size/2,size/2-5);}
+    @Override public void removed(){
+        if(texture!=null)minecraft.getTextureManager().release(texture);
+        texture=null;map=null;
+        super.removed();
+    }
+    private void rebuild(){
+        if(map==null || minecraft.level==null)return;
+        var level=minecraft.level;
+        originX=centerX;originZ=centerZ;extent=radius*1.35;
+        var pixels=map.getPixels();
+        int[] lastHeight=new int[GRID];
+        var pos=new BlockPos.MutableBlockPos();
+        for(int z=0;z<GRID;z++)for(int x=0;x<GRID;x++){
+            int wx=(int)Math.floor(originX+((2*x+1.0)/GRID-1)*extent);
+            int wz=(int)Math.floor(originZ+((2*z+1.0)/GRID-1)*extent);
+            int color=0xff291b10;
+            if(level.hasChunkAt(pos.set(wx,0,wz))){
+                int y=level.getHeight(Heightmap.Types.WORLD_SURFACE,wx,wz)-1;
+                pos.set(wx,y,wz);
+                int rgb=level.getBlockState(pos).getMapColor(level,pos).col;
+                double shade=.62+Math.clamp(z==0?0:y-lastHeight[x],-3,3)*.06;
+                lastHeight[x]=y;
+                if(rgb!=0){
+                    int red=(int)((rgb>>16&255)*shade),green=(int)((rgb>>8&255)*shade),blue=(int)((rgb&255)*shade);
+                    color=0xff000000|((blue+16)<<16)|((green+10)<<8)|red;
+                }
+            }
+            pixels.setPixelRGBA(x,z,color);
+        }
+        map.upload();
+        map.setFilter(true,false);
+    }
+    private void surface(GuiGraphics g){
+        g.fill(left,top,left+size,top+size,0xff101b29);
+        if(texture==null)return;
+        double scale=size/(2*radius);
+        int x=left+(int)Math.round((originX-centerX-extent+radius)*scale);
+        int z=top+(int)Math.round((originZ-centerZ-extent+radius)*scale);
+        int side=(int)Math.round(2*extent*scale);
+        g.enableScissor(left,top,left+size,top+size);
+        g.blit(texture,x,z,side,side,0,0,GRID,GRID,GRID,GRID);
+        g.disableScissor();
+    }
+    private int project(double offset){return size/2+(int)Math.clamp(Math.round(offset*size/(2*radius)),5-size/2,size/2-5);}
+    private int mx(Entity e){return left+project(e.getPosition(partialFrame).x-centerX);}
+    private int my(Entity e){return top+project(e.getPosition(partialFrame).z-centerZ);}
+    private boolean inside(double x,double y){return x>=left && x<left+size && y>=top && y<top+size;}
+    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        if(button!=0 || !dragging)return super.mouseDragged(x,y,button,dx,dy);
+        dragX-=dx*2*radius/size;dragZ-=dy*2*radius/size;
+        return true;
+    }
+    @Override public boolean mouseReleased(double x,double y,int button){
+        if(button==0)dragging=false;
+        return super.mouseReleased(x,y,button);
+    }
     private Entity nearest(double x,double y){
         Entity best=null;double dist=100;
         for(var p:contacts){
@@ -146,7 +216,7 @@ public final class FlightMap extends Screen {
             if(p.isRemoved())continue;
             int y=top+20+i*ROW;
             boolean selected=hover==p;
-            g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,selected?0xff345670:0xff1d3649);
+            g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,selected?net.minecraft.util.FastColor.ARGB32.lerp((float)highlight,0xff1d3649,0xff345670):0xff1d3649);
             g.fill(panel+3,y,panel+5,y+ROW-2,selected?0xffffffff:0xffffae47);
             String name=font.plainSubstrByWidth(p.getName().getString(),panelWidth-16);
             g.drawString(font,name,panel+8,y+3,0xfff0f8ff);
@@ -163,17 +233,23 @@ public final class FlightMap extends Screen {
             first=Math.clamp(first-(int)Math.signum(dy),0,Math.max(0,contacts.size()-rows));
             return true;
         }
-        radius=Math.clamp(dy>0?radius/2:radius*2,32,1024);sample();return true;
+        if(!inside(x,y))return false;
+        double next=Math.clamp(goal*Math.pow(.75,dy),32,2048);
+        dragX+=(x-left-size*.5)*2*(goal-next)/size;
+        dragZ+=(y-top-size*.5)*2*(goal-next)/size;
+        goal=next;return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(key==GLFW.GLFW_KEY_R){dragX=dragZ=0;goal=128;return true;}
         if(KEY.matches(key,scan)){onClose();return true;}
         return super.keyPressed(key,scan,mods);
     }
     @Override public boolean mouseClicked(double x,double y,int button){
+        if(button==0 && inside(x,y)){dragging=true;return true;}
         if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
         Entity p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
         if(p!=null){
-            follow=p;source=plane;previous=minecraft.options.getCameraType();
+            follow=p;source=plane;rig.reset(p);previous=minecraft.options.getCameraType();
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(p.getId()));
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             onClose();
@@ -184,25 +260,40 @@ public final class FlightMap extends Screen {
         g.fill(0,0,width,height,0xdc08111c);
         g.drawCenteredString(font,title,width/2,8,0xffcbf7ff);
         g.fill(left-1,top-1,left+size+1,top+size+1,0xff83dbdf);
-        for(int u=0;u<48;u++)for(int v=0;v<48;v++)
-            g.fill(left+u*size/48,top+v*size/48,left+(u+1)*size/48,top+(v+1)*size/48,terrain[u][v]);
-        for(int i=1;i<8;i++){
-            int k=i*size/8;
-            g.fill(left+k,top,left+k+1,top+size,0x4090c5d5);
-            g.fill(left,top+k,left+size,top+k+1,0x4090c5d5);
+        long now=System.nanoTime();
+        double ease=lastFrame==0?1:1-Math.exp(-14*Math.clamp((now-lastFrame)*1e-9,0,.2));
+        lastFrame=now;partialFrame=partial;
+        radius+=(goal-radius)*ease;
+        panX+=(dragX-panX)*ease;panZ+=(dragZ-panZ)*ease;
+        Vec3 center=plane.getPosition(partial);
+        centerX=center.x+panX;centerZ=center.z+panZ;
+        surface(g);
+        double step=Math.pow(2,Math.floor(Math.log(radius/3)/Math.log(2)));
+        for(double wx=Math.ceil((centerX-radius)/step)*step;wx<centerX+radius;wx+=step){
+            int k=left+(int)((wx-centerX+radius)*size/(2*radius));
+            g.fill(k,top,k+1,top+size,0x3371b8c5);
         }
-        int cx=left+size/2,cy=top+size/2;
-        g.drawString(font,"N",cx-3,top+3,0xffffffff);
+        for(double wz=Math.ceil((centerZ-radius)/step)*step;wz<centerZ+radius;wz+=step){
+            int k=top+(int)((wz-centerZ+radius)*size/(2*radius));
+            g.fill(left,k,left+size,k+1,0x3371b8c5);
+        }
+        int cx=mx(plane),cy=my(plane);
+        g.drawString(font,"N",left+size/2-3,top+3,0xffffffff);
+        g.fill(left+7,top+size-8,left+7+(int)(step*size/(2*radius)),top+size-7,0xffd0e9fa);
+        g.drawString(font,(int)step+" m",left+7,top+size-19,0xffd0e9fa);
         g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
         g.fill(cx-1,cy-6,cx+2,cy+7,0xff78f8ff);
         var hover=inPanel(x,y)?rowAt(x,y):nearest(x,y);
+        int id=hover==null?-1:hover.getId();
+        if(id!=hovered){highlight=0;hovered=id;}
+        highlight+=(1-highlight)*ease;
         drawList(g,hover);
         for(var p:contacts)if(!p.isRemoved()){
             int u=mx(p),v=my(p);
             g.fill(u-4,v-4,u+5,v+5,0xff101724);
             g.fill(u-3,v-3,u+4,v+4,p==hover?0xffffffff:0xffffae47);
         }
-        g.drawCenteredString(font,hover==null?Component.translatable("flightblocks.map.count",contacts.size(),radius):hover.getName(),width/2,height-26,0xffffda8b);
+        g.drawCenteredString(font,hover==null?Component.translatable("flightblocks.map.count",contacts.size(),Math.round(radius)):hover.getName(),width/2,height-26,0xffffda8b);
         g.drawCenteredString(font,Component.translatable("flightblocks.map.hint"),width/2,height-13,0xffc7dae8);
     }
 }

@@ -1,7 +1,7 @@
 package flightblocks;
 
 import com.atsuishio.superbwarfare.entity.vehicle.A10Entity;
-import com.atsuishio.superbwarfare.entity.projectile.Ru3m14MissileEntity;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.resources.ResourceLocation;
@@ -20,8 +20,8 @@ public final class FlightBlocks {
     static final Supplier<EntityType<A10Entity>> MIG = plane("mig_29");
     static final Supplier<EntityType<A10Entity>> FLANKER = plane("su_33");
     static final Supplier<EntityType<A10Entity>> FENCER = plane("su_24m");
-    static final Supplier<EntityType<Ru3m14MissileEntity>> STORM = TYPES.register("storm_shadow",
-        () -> EntityType.Builder.<Ru3m14MissileEntity>of(StormEntity::new, MobCategory.MISC)
+    static final Supplier<EntityType<StormEntity>> STORM = TYPES.register("storm_shadow",
+        () -> EntityType.Builder.<StormEntity>of(StormEntity::new, MobCategory.MISC)
             .sized(.5f,.5f).clientTrackingRange(16).updateInterval(1).build("flightblocks:storm_shadow"));
 
     private static Supplier<EntityType<A10Entity>> plane(String id) {
