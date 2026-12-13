@@ -1,5 +1,11 @@
 # Самолёты для Blockbench и Minecraft Bedrock
 
+## МиГ-29 с видом от первого лица
+
+[Скачать отдельный комплект](MiG-29-Pilot.zip) · [Модели и управление](flight/mig_29/pilot/README.md)
+
+Распакуй архив и открой `Cockpit.html` в браузере. Внутри есть вид с места пилота, крупный план приборов и внешний обзор. Эту версию можно редактировать отдельно от Flight-Pixel.
+
 ## Су-33, украинский МиГ-29 и Су-24М в масштабе 1∶1
 
 [Скачать весь комплект](https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/main/Flight-Pixel.zip) · [Модели и превью](flight/README.md) · [Скачать геометрию и текстуры Bedrock](https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/main/Flight-Bedrock.zip)
