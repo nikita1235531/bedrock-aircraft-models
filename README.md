@@ -1,6 +1,16 @@
-# Су-24М и Storm Shadow
+# Самолёты для Blockbench и Minecraft Bedrock
 
-## Су-24М для Bedrock
+## Су-33, МиГ-29 и Су-24М в полёте
+
+[Открыть все модели, текстуры и превью](flight/README.md) · [Скачать геометрию и текстуры Bedrock](https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/main/Flight-Bedrock.zip)
+
+[![Су-33 и МиГ-29](flight/fighters.jpg)](flight/README.md)
+
+Для каждого самолёта в папке `flight` есть полигональный проект Blockbench, отдельная версия Bedrock и GLB со сглаженными поверхностями. Текстуры встроены в проекты. Для геометрии Bedrock используй соответствующий PNG и материал с поддержкой прозрачности.
+
+## Предыдущие модели
+
+### Су-24М для Bedrock с выпущенным шасси
 
 [Скачать ZIP с моделью, текстурой и двумя ракурсами](Su-24M-Bedrock.zip)
 
