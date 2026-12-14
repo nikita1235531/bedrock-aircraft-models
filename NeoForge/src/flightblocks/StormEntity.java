@@ -2,6 +2,9 @@ package flightblocks;
 
 
 import net.minecraft.world.entity.*;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
@@ -13,6 +16,17 @@ import net.neoforged.fml.ModList;
 import java.util.List;
 
 public final class StormEntity extends com.atsuishio.superbwarfare.entity.projectile.MissileProjectile {
+    private static final EntityDataAccessor<Integer> FRAME =
+        SynchedEntityData.defineId(StormEntity.class, EntityDataSerializers.INT);
+    private double originY = Double.NaN;
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(FRAME, 0);
+    }
+
+    int frame() { return entityData.get(FRAME); }
+
     private flightblocks.compat.amw.movement.MountedReleaseFlight release;
     private double gameSpeed;
     @Override protected net.minecraft.world.item.Item getDefaultItem(){
@@ -25,11 +39,15 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
     @Override public int getNoHitTicks(){return 9;}
     @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
         super.addAdditionalSaveData(tag);
+        tag.putInt("FlightBlocksFrame", frame());
+        if (Double.isFinite(originY)) tag.putDouble("FlightBlocksOrigin", originY);
         if(release!=null)tag.put("FlightBlocksRelease",release.save());
         tag.putDouble("FlightBlocksSpeed",gameSpeed);
     }
     @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
         super.readAdditionalSaveData(tag);
+        entityData.set(FRAME, tag.contains("FlightBlocksFrame") ? tag.getInt("FlightBlocksFrame") : StormMotion.END_FRAME);
+        if (tag.contains("FlightBlocksOrigin")) originY = tag.getDouble("FlightBlocksOrigin");
         if(tag.contains("FlightBlocksRelease"))release=flightblocks.compat.amw.movement.MountedReleaseFlight.load(tag.getCompound("FlightBlocksRelease"));
         gameSpeed=tag.getDouble("FlightBlocksSpeed");
     }
@@ -88,19 +106,42 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
             return false;
         }
     }
-    @Override public void tick(){
-        if(level() instanceof ServerLevel server){
-            if(release==null && getSyncedTick()==0){
-                if(transfer(server)){discard();return;}
-                Entity rider=getOwner();
-                Vec3 inherited=rider==null?Vec3.ZERO:rider.getRootVehicle().getDeltaMovement();
-                gameSpeed=Math.max(.1,getDeltaMovement().subtract(inherited).length());
-                release=new flightblocks.compat.amw.movement.MountedReleaseFlight(getLookAngle(),inherited,12);
-                setDeltaMovement(release.initial);
+    // Standalone fallback for worlds without a native AMW handoff.
+    // FRAME reaches END_FRAME only after the actual world position passes the gate.
+    private void intro(ServerLevel world) {
+        if (!Double.isFinite(originY)) originY = getY();
+        int next = frame() + 1;
+        double y = originY + StormMotion.offsetY(next);
+        Vec3 step = getDeltaMovement();
+        setDeltaMovement(step.x, y - getY(), step.z);
+        move(MoverType.SELF, getDeltaMovement());
+        if (isRemoved()) return;
+        if (verticalCollision || horizontalCollision || getY() < world.getMinBuildHeight()) {
+            discard();
+            return;
+        }
+        if (next == StormMotion.END_FRAME && !StormMotion.complete(next, originY, getY())) return;
+        entityData.set(FRAME, next);
+        if (next == StormMotion.END_FRAME) {
+            Entity rider = getOwner();
+            Vec3 inherited = rider == null ? Vec3.ZERO : rider.getRootVehicle().getDeltaMovement();
+            gameSpeed = Math.max(.1, getDeltaMovement().subtract(inherited).length());
+            release = new flightblocks.compat.amw.movement.MountedReleaseFlight(getLookAngle(), inherited, 12);
+            setDeltaMovement(release.initial);
+        }
+    }
+
+    @Override public void tick() {
+        if (frame() < StormMotion.END_FRAME) {
+            baseTick();
+            if (!isRemoved() && level() instanceof ServerLevel server) {
+                if (frame() == 0 && transfer(server)) discard();
+                else intro(server);
             }
-            if(release!=null && !release.finished()){
-                setDeltaMovement(release.step(getDeltaMovement(),gameSpeed));
-            }
+            return;
+        }
+        if (level() instanceof ServerLevel && release != null && !release.finished()) {
+            setDeltaMovement(release.step(getDeltaMovement(), gameSpeed));
         }
         super.tick();
     }

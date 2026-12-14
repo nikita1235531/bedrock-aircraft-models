@@ -16,8 +16,16 @@ public final class AirframeCheck {
             assert state.fold==0 && state.turn==1 && state.pitch==-1 && state.flaps==1;
             assert state.compression==0 && state.brake==0;
         }
-        assert StormMotion.glow(0)==0 && StormMotion.glow(16)==0 && StormMotion.glow(25)==1;
+        assert StormMotion.glow(0)==0 && StormMotion.glow(-1)==0 && StormMotion.glow(6)==1;
         for(int i=0;i<30;i++)assert StormMotion.glow(i)<=StormMotion.glow(i+1);
+        for (double origin : new double[]{-28.75, 0, 60, 135.5, 245.125}) {
+            for (int t = 0; t <= StormMotion.END_FRAME; t++) {
+                double y = origin + StormMotion.offsetY(t);
+                assert StormMotion.complete(t, origin, y) == (t == 120);
+                assert !StormMotion.complete(t, origin, origin + 59.999);
+                assert (t == 120 || StormMotion.glow(t - StormMotion.END_FRAME) == 0);
+            }
+        }
         System.out.println("Motion, fold, lights timing OK");
     }
 }

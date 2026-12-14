@@ -1,6 +1,12 @@
 # Самолёты для Blockbench и Minecraft Bedrock
 
-[Тестовый мод для Minecraft Java 1.21.1](NeoForge/README.md) · [JAR](NeoForge/FlightBlocks-0.3.0.jar) · [JAR с AMW](NeoForge/FlightBlocks-0.3.0-AMW.jar)
+[Тестовый мод для Minecraft Java 1.21.1](NeoForge/README.md) · [JAR](NeoForge/FlightBlocks-0.3.0.jar) · [JAR с AMW](NeoForge/FlightBlocks-0.3.1-AMW.jar)
+
+### Storm Shadow · Flight Blocks 0.3.1
+
+[Скачать для Blockbench](storm_shadow.bbmodel) · [Видео MP4](NeoForge/Su-24M-Storm-Shadow.mp4) · [Сборка с AMW](NeoForge/FlightBlocks-0.3.1-AMW.jar)
+
+![Сглаженные крылья в сложенном и раскрытом состоянии](storm_shadow_preview.png)
 
 ## Flight Blocks · Блочные модели
 

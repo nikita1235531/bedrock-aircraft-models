@@ -46,10 +46,16 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   stores=[b for b in g if b['name'].startswith('move_fb_store_')]
   assert len(stores)==2
   for store in stores:
-   for idx,side in enumerate((-1,1),264):
-    cube=store['cubes'][idx]
-    panel=next(b['cubes'][0] for b in stages if b['name']=='move_panel_'+str(side))
-    for k in ('origin','pivot'):
-     assert all(abs(x-y-offset)<1e-5 for x,y,offset in zip(cube[k],panel[k],store['pivot']))
-    assert panel['rotation']==cube['rotation'] and panel['size']==cube['size']
+   parts={b['name']:b.get('cubes',[]) for b in stages}
+   inserts=parts['caps'][13:15]+parts['wings']
+   mounted=store['cubes'][261:264]+store['cubes'][289:]
+   assert len(inserts)==len(mounted)
+   for a1,b1 in zip(inserts,mounted):
+    assert a1['size']==b1['size']
+    assert all(abs(q+origin-m)<1e-5 for q,origin,m in zip(a1['origin'],store['pivot'],b1['origin']))
+   points=[v for part in stages if part['name'].startswith('move_panel_') for v in part['poly_mesh']['positions']]
+   mounted=store['poly_mesh']['positions']
+   assert len(points)==len(mounted)>0
+   for v,p in zip(points,mounted):
+    assert all(abs(q+origin-m)<1e-5 for q,origin,m in zip(v,store['pivot'],p))
   print(n,count,'OBBs + both folded models OK')

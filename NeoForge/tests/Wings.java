@@ -16,11 +16,11 @@ public class Wings {
         assert b!=null;
         System.out.println(gson.toJson(b).substring(0,Math.min(260,gson.toJson(b).length())));
     }
-    assert StormMotion.swing(5)==0 && StormMotion.swing(27)==StormMotion.swing(200);
+    assert StormMotion.swing(40)==0 && StormMotion.swing(70)==StormMotion.swing(200);
     for(int i=1;i<=200;i++)assert StormMotion.swing(i)>=StormMotion.swing(i-1);
     assert StormMotion.pulse(0)==0 && StormMotion.pulse(6)==1 && StormMotion.pulse(12)==0;
     assert StormMotion.pulse(new StormMotion(100,30).age(100,.5f))==0;
-    for(int i=0;i<=108;i++){
+    for(int i=0;i<=280;i++){
         float age=i/4f;
         for(var chunk:model.chunks()){
             if(chunk.isRootAttached())continue;
@@ -28,23 +28,23 @@ public class Wings {
             int side=panel.name().equals("move_panel_1")?1:-1;
             panel.rotation.rotationY(-side*StormMotion.swing(age));
             var transform=instance.getGlobalTransform(panel.index());
-            var xyz=chunk.quads().positions();
+            var xyz=chunk.vertices().positions();
             assert xyz.length>0;
             for(int j=0;j<xyz.length;j+=3){
                 var v=new org.joml.Vector3f(xyz[j],xyz[j+1],xyz[j+2]).mulPosition(transform).mul(16);
-                assert -side*v.x>0 && v.y>4.2834f && v.z<32 : v;
+                assert -side*v.x>.10f && v.y>3.78f && v.y<4.45f && v.z>-2.04f && v.z<32 : v;
             }
         }
     }
     var clock=new StormMotion(1000,0);
     var samples=new java.util.ArrayList<Double>();
     float last=0;
-    for(int i=0;i<150;i++){
+    for(int i=0;i<240;i++){
         float a=StormMotion.swing(clock.age(1000+i/3,(i%3)/3f));
         assert a>=last && a-last<.03;
         samples.add(Math.toDegrees(a));last=a;
     }
-    assert StormMotion.swing(5.1f)<.00001 && StormMotion.swing(27)-StormMotion.swing(26.9f)<.00001;
+    assert StormMotion.swing(40.1f)<.00001 && StormMotion.swing(70)-StormMotion.swing(69.9f)<.00001;
     Files.writeString(Path.of("curve.json"),gson.toJson(samples));
     var parts=new java.util.ArrayList<Object>();
     for(var c:model.chunks()){

@@ -12,14 +12,24 @@ with zipfile.ZipFile(root/'FlightBlocks-0.2.7.jar') as old,zipfile.ZipFile(sys.a
  for n in ('mig_29','su_33','su_24m'):
   key=a+'models/bedrock/vehicle/'+n+'.geo.json'
   before,after=[json.loads(z.read(key))['minecraft:geometry'][0]['bones'] for z in [old,new]]
-  # Compare with 0.2.7 after applying only the intended skin clearance.
+  # The display inserts are checked separately against the animated mesh.
+  for b in after:
+   if b['name'].startswith('move_fb_store_'):
+    b['cubes']=b['cubes'][:261]+b['cubes'][264:289]
   for b in before:
    if not b['name'].startswith('move_fb_store_'):continue
-   for i,c in enumerate(b['cubes']):
-    if i in (264,265):continue
+   b['cubes']=b['cubes'][:261]+b['cubes'][266:291]
+   for c in b['cubes']:
     for field in ('origin','pivot'):
      if field in c:c[field][1]=round(c[field][1]-.634558,6)
-    if i==263:c['size'][1]=.6966
+   # Grey UVs replace the yellow stripe and dots.
+   revised = next(part for part in after if part['name']==b['name'])
+   for idx in [0,*range(12,18)]:
+    c = b['cubes'][idx]
+    c['uv']=revised['cubes'][idx]['uv']
+    if not any(c.get('rotation',[])) and 'rotation' not in revised['cubes'][idx]:
+     c.pop('rotation',None)
+     c.pop('pivot',None)
   assert cubes(before)==cubes(after)
   bones={b['name']:b for b in after}
   assert len(bones)==len(after)

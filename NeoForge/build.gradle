@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.3.0'
+version = '0.3.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.219' }
 sourceSets.main.java.srcDirs = ['src']
@@ -26,6 +26,12 @@ def extractRenderer = tasks.register('extractRenderer') {
         }.singleFile
         copy { from model; into embedded }
         copy {
+            from zipTree(configurations.sbwArchive.singleFile)
+            include 'META-INF/jarjar/geckolib-*.jar'
+            eachFile { path = name }
+            into embedded
+        }
+        copy {
             from zipTree(model)
             include 'META-INF/jarjar/mae-*.jar'
             eachFile { path = name }
@@ -37,3 +43,13 @@ dependencies { compileOnly files(fileTree(embedded) { include '*.jar' }).builtBy
 
 // The owner-supplied AMW movement component is included by processResources.
 dependencies { compileOnly files('resources') }
+
+// Compile the optional AMW mixin against the same nested library shipped in 0.3.0.
+def extractAmw = tasks.register('extractAmw', Copy) {
+    from zipTree('FlightBlocks-0.3.0-AMW.jar')
+    include 'META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar'
+    into layout.buildDirectory.dir('amw')
+}
+dependencies {
+    compileOnly files(layout.buildDirectory.file('amw/META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar')).builtBy(extractAmw)
+}

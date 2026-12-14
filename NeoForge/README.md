@@ -1,12 +1,18 @@
-# Flight Blocks 0.3.0 · тестовая сборка
+# Flight Blocks 0.3.1 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи FlightBlocks-0.3.0.jar, [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.3.1-AMW.jar](FlightBlocks-0.3.1-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
 
-### Анимации в исходниках после 0.3.0
+### Изменения 0.3.1
+
+[Проект Blockbench](../storm_shadow.bbmodel) · [Превью](../storm_shadow_preview.png) · [Рендер MP4](Su-24M-Storm-Shadow.mp4)
+
+- В JAR встроен AcceleratedMCWarfare 1.0.5. Не устанавливай рядом вторую копию AMW или старый Flight Blocks.
+- Сохранена одна жёлтая полоса. У модели сглаженные полигональные крылья и углубление с наклонными кромками. В Blockbench открой Animate и выбери `animation.storm_shadow.deploy`.
+- Для анимации на подвеске AMW первые 40 игровых тиков крылья сложены, следующие 30 тиков они раскрываются. Сервер проверяет подъём на 60 блоков относительно высоты отделения. Визуальный эффект включается после достижения порога. Ролик показывает анимацию вне игры.
 
 - На Су-33 перед складыванием до 90° элероны и закрылки возвращаются в нейтральное положение. На Су-24М при изменении стреловидности неподвижная кромка остаётся на месте, а подвески смещаются без растяжения. Хитбоксы не менялись.
-- На всех трёх самолётах обновлены шарниры закрылков, элеронов, рулей направления и воздушного тормоза. У Storm Shadow панели проходят над обшивкой, а в начале анимации появляется короткое световое кольцо.
-- Эти изменения требуют пересборки. В опубликованных JAR 0.3.0 их нет. Для повторной генерации геометрии после airframe.py запусти tools/wings.py и tools/hinges.py. Проверки HingeCheck и Wings запускаются с флагом Java `-ea` и путями к соответствующим файлам геометрии.
+- На всех трёх самолётах обновлены шарниры закрылков, элеронов, рулей направления и воздушного тормоза.
+- Для повторной генерации геометрии после airframe.py запусти tools/wings.py, tools/hinges.py и tools/blockbench_storm.py. Проверки HingeCheck и Wings запускаются с флагом Java `-ea` и путями к соответствующим файлам геометрии.
 
 ### Изменения 0.3.0
 
@@ -35,10 +41,10 @@ Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиен
 
 Выбери один вариант для клиента и сервера.
 
-- FlightBlocks-0.3.0-AMW.jar включает оригинальный AcceleratedMCWarfare 1.0.5 целиком через NeoForge Jar-in-Jar. Загружается весь контент AMW. Удали отдельную копию AMW и расширение 1.0.49-rc3 из тестовой сборки. Версия 1.0.5 использует GeckoLib 4.7.5 из указанного Superb Warfare.
+- FlightBlocks-0.3.1-AMW.jar включает оригинальный AcceleratedMCWarfare 1.0.5 целиком через NeoForge Jar-in-Jar. Загружается весь контент AMW. Удали отдельную копию AMW и расширение 1.0.49-rc3 из тестовой сборки. Версия 1.0.5 использует GeckoLib 4.7.5 из указанного Superb Warfare.
 - FlightBlocks-0.3.0.jar включает только компонент сброса из предоставленного AMW. Для полного игрового полёта можно установить AMW 1.0.5 отдельно.
 
-Для сборки полного варианта используй python tools/bundle_amw.py FlightBlocks-0.3.0.jar AcceleratedMcWarfare-1.0.5.jar FlightBlocks-0.3.0-AMW.jar. Компонент сброса восстанавливается командой python tools/import_motion.py AcceleratedMcWarfare-1.0.5.jar. Права на вложенный AMW и его компонент сохраняются за автором AMW.
+Для сборки полного варианта используй python tools/bundle_amw.py FlightBlocks-0.3.1.jar AcceleratedMcWarfare-1.0.5.jar FlightBlocks-0.3.1-AMW.jar. Компонент сброса восстанавливается командой python tools/import_motion.py AcceleratedMcWarfare-1.0.5.jar. Права на вложенный AMW и его компонент сохраняются за автором AMW.
 
 Модели получили отдельные наборы хитбоксов Superb Warfare. При сопровождении сервер отправляет экипажу данные о выбранном объекте и фрагменты местности рядом с ним. Сетевой режим экспериментальный. Рекомендуется отдельный тестовый мир.
 

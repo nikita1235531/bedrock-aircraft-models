@@ -25,10 +25,20 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
 
     @Override public ResourceLocation getTextureLocation(StormEntity e){return SKIN;}
     @Override public void render(StormEntity e,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light){
-        draw(e,age(e,e.getSyncedTick(),partial),partial,stack,buffers,light);
+        float age = e.frame() < StormMotion.END_FRAME ? e.frame() + partial
+            : StormMotion.END_FRAME + age(e, e.getSyncedTick(), partial);
+        draw(e, age, partial, stack, buffers, light);
     }
     private static final ResourceLocation MODEL=ResourceLocation.fromNamespaceAndPath("flightblocks","models/bedrock/projectile/storm_shadow.geo.json");
     public static boolean drawNative(Entity e,float partial,PoseStack stack,MultiBufferSource buffers,int light){
+        if (e instanceof AmwAnimation animation) {
+            int frame = animation.flightblocks$frame();
+            if (frame < 0 && StormEntity.marker(e) == null) return false;
+            float age = frame <= StormMotion.END_FRAME
+                ? Math.clamp(frame + partial, 0f, (float)StormMotion.END_FRAME)
+                : StormMotion.END_FRAME + age(e, 0, partial);
+            return draw(e, age, partial, stack, buffers, light);
+        }
         String marker=StormEntity.marker(e);
         if(marker==null)return false;
         long start;
@@ -52,9 +62,10 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         stack.mulPose(Axis.XP.rotationDegrees(180-(float)VehicleVecUtils.getXRotFromVector(look)));
         stack.mulPose(Axis.ZP.rotationDegrees(180));
         model.renderToBuffer(stack,buffers,RenderType.entityCutout(SKIN),BedrockModelRenderTypes.polyMeshCutout(SKIN),light,OverlayTexture.NO_OVERLAY);
-        float pulse = StormMotion.pulse(age);
-        if (pulse > 0) drawPulse(stack, buffers, age / 12f, pulse);
-        float intensity=StormMotion.glow(age);
+        float lightAge = age - StormMotion.END_FRAME;
+        float pulse = StormMotion.pulse(lightAge);
+        if (pulse > 0) drawPulse(stack, buffers, lightAge / 12f, pulse);
+        float intensity=StormMotion.glow(lightAge);
         if(intensity>0f)drawGlow(stack,buffers,intensity,age);
         stack.popPose();
         return true;
