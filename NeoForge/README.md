@@ -1,6 +1,10 @@
-# Flight Blocks 0.4.25 · тестовая сборка с AMW
+# Flight Blocks 0.4.26 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.25-AMW.jar](FlightBlocks-0.4.25-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.26-AMW.jar](FlightBlocks-0.4.26-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.26
+
+Обнови мод на клиенте и на сервере. На карте J у отметок Storm Shadow, Р-27 и Р-73 появились подписи. «Свои» включает серверные отметки вне клиентской загрузки, «Чужие» учитывает и локально видимые объекты с подтверждённой принадлежностью. Строки объединяются по ID. Нажатие на удалённую строку центрирует карту. Для камеры по-прежнему нужен загруженный объект. Сервер также учитывает отдельную игровую сущность Storm Shadow без метки AMW.
 
 ### Изменения 0.4.25
 

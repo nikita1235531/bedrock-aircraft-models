@@ -22,7 +22,7 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
             if(sources==null){
                 sources=new LinkedHashSet<>();
                 for(Entity e:level.getAllEntities())
-                    if(e instanceof FlightPlane || e instanceof AmwInterceptor || e instanceof ru.player.cruisemissiles.entity.MissileEntity)
+                    if(e instanceof FlightPlane || e instanceof StormEntity || e instanceof AmwInterceptor || e instanceof ru.player.cruisemissiles.entity.MissileEntity)
                         sources.add(e);
                 sources.addAll(MissileChunkKeeper.activeMissiles());
                 sources.addAll(SamMissileChunkKeeper.activeMissiles());
@@ -41,6 +41,19 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
             if(e instanceof FlightPlane other){
                 if(other.isWreck())continue;
                 kind=0;
+            }else if(e instanceof StormEntity storm){
+                // The standalone Flight Blocks entity has no AMW custom-name marker.
+                var owner=storm.getOwner();
+                if(owner==null)continue;
+                var carrier=owner.getRootVehicle();
+                if(carrier==plane)kind=-3;
+                else {
+                    if(!(carrier instanceof FlightPlane other))continue;
+                    var pilot=plane.getFirstPassenger();
+                    var otherPilot=other.getFirstPassenger();
+                    if(pilot==null || otherPilot==null || pilot==otherPilot || pilot.isAlliedTo(otherPilot))continue;
+                    kind=3;
+                }
             }else if(e instanceof AmwInterceptor flight){
                 kind=e.getType()==FlightBlocks.R27.get()?1:2;
                 if(flight.belongsTo(plane))kind=-kind;

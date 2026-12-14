@@ -109,11 +109,12 @@ public final class FlightMap extends Screen {
     private boolean flat;
     private boolean enemyTab;
     private String previewType;
-    private List<Scope.Dot> enemies=List.of();
+    private List<Scope.Dot> enemies=List.of(), remoteOwn=List.of(), remoteIcons=List.of();
+    private int ownCount(){return contacts.size()+remoteOwn.size();}
     private double distance(Scope.Dot dot){
         return Math.hypot(dot.x()-plane.getX(),dot.z()-plane.getZ());
     }
-    private int count(){return enemyTab?enemies.size():contacts.size();}
+    private int count(){return enemyTab?enemies.size():ownCount();}
     private int tabTop(){return top+layout.start()-17;}
     private String selectedType(){
         if(friendly!=null)return "storm_shadow";
@@ -122,8 +123,27 @@ public final class FlightMap extends Screen {
         if("r73".equals(id) || "r27".equals(id))return id;
         return plane.isSu24()?"storm_shadow":"r27";
     }
+    private final List<int[]> labelBoxes=new ArrayList<>();
+    private void drawLabel(GuiGraphics g,int x,int y,String type,int color){
+        if(type==null || labelBoxes.size()>=48)return;
+        String text=Component.translatable("entity.flightblocks."+type).getString();
+        int w=font.width(text)+6;
+        int l=x+9+w<=left+size?x+9:x-9-w;
+        if(l<left)return;
+        for(int i=0;i<9;i++){
+            int t=y-6+(i%2==0?1:-1)*((i+1)/2)*13;
+            if(t<top || t+12>top+size)continue;
+            boolean busy=false;
+            for(var b:labelBoxes)if(l<b[2] && l+w>b[0] && t<b[3] && t+12>b[1]){busy=true;break;}
+            if(busy)continue;
+            labelBoxes.add(new int[]{l,t,l+w,t+12});
+            g.fill(l,t,l+w,t+12,0xdf101724);
+            g.drawString(font,text,l+3,t+2,color);
+            break;
+        }
+    }
     private void drawRemote(GuiGraphics g){
-        for(var dot:Cockpit.dots(plane)){
+        for(var dot:remoteIcons){
             if(dot.id()==plane.getId() || !FlightScale.visible(dot.kind(),
                     dot.x()-plane.getX(),dot.z()-plane.getZ()))continue;
             Entity e=plane.level().getEntity(dot.id());
@@ -145,10 +165,17 @@ public final class FlightMap extends Screen {
                 g.fill(x-1,y-4,x+2,y+5,0xffffda76);
                 g.fill(x-4,y-1,x+5,y+1,0xffffda76);
                 g.fill(x-2,y+3,x+3,y+4,0xffffda76);
-            } else if(dot.kind()<0)g.renderOutline(x-3,y-3,7,7,contactColor(FlightScale.label(dot.kind())));
+            } else if(dot.kind()<0){
+                g.fill(x-4,y-4,x+5,y+5,0xff101724);
+                g.renderOutline(x-4,y-4,9,9,contactColor(FlightScale.label(dot.kind())));
+            }
             else for(int j=-4;j<=4;j++){
                 int w=4-Math.abs(j);
                 g.fill(x-w,y+j,x+w+1,y+j+1,0xffff5140);
+            }
+            if(dot.kind()!=0){
+                String label=FlightScale.label(dot.kind());
+                drawLabel(g,x,y,label,dot.kind()<0?contactColor(label):0xffffaaa0);
             }
         }
     }
@@ -363,8 +390,7 @@ public final class FlightMap extends Screen {
     }
     private void sample(){
         var level=minecraft.level;
-        enemies=Cockpit.dots(plane).stream().filter(d->d.kind()>0 && distance(d)<=FlightScale.STORES)
-            .sorted(Comparator.comparingDouble(this::distance)).toList();
+        enemies=remoteOwn=remoteIcons=List.of();
         contacts.clear();
         hostile.clear();
         if(level==null)return;
@@ -386,6 +412,27 @@ public final class FlightMap extends Screen {
         }
         if(friendly!=null && (!storm(friendly) || !contacts.contains(friendly)))friendly=null;
         contacts.sort(Comparator.comparingInt(Entity::getId));
+        var ownIds=new java.util.HashSet<Integer>();
+        for(Entity e:contacts)ownIds.add(e.getId());
+        var localForeign=new ArrayList<Scope.Dot>();
+        for(Entity e:hostile){
+            String type=contactType(e);
+            if(type==null || !e.isAlive())continue;
+            int kind=switch(type){case "r27"->1;case "r73"->2;default->3;};
+            var dot=new Scope.Dot(e.getId(),kind,(int)Math.round(e.getX()),(int)Math.round(e.getZ()));
+            if(distance(dot)<=FlightScale.STORES)localForeign.add(dot);
+        }
+        var snapshot=Cockpit.dots(plane).stream().filter(d->distance(d)<=FlightScale.STORES).toList();
+        var merged=MapRows.merge(snapshot,ownIds,localForeign,Scope.Dot::id,Scope.Dot::kind,
+                Comparator.comparingDouble(this::distance));
+        enemies=merged.foreign();
+        remoteOwn=merged.remoteOwn();
+        // Keep icons and rows on the same snapshot between UI ticks.
+        var icons=new ArrayList<Scope.Dot>();
+        for(var dot:snapshot)if(dot.kind()==0)icons.add(dot);
+        icons.addAll(remoteOwn);
+        icons.addAll(enemies);
+        remoteIcons=icons;
         first=Math.clamp(first,0,Math.max(0,count()-rows));
     }
     @Override public void removed(){
@@ -522,6 +569,7 @@ public final class FlightMap extends Screen {
             int tipY = y+(int)Math.round(dy*step);
             g.fill(tipX,tipY,tipX+2,tipY+2,color);
         }
+        drawLabel(g,x,y,contactType(contact),color);
         if (selected) g.renderOutline(x-5,y-5,11,11,color);
     }
 
@@ -572,17 +620,18 @@ public final class FlightMap extends Screen {
             boolean foreign=i==1;
             int color=foreign?0xffff826e:0xff96ebf4;
             if(enemyTab==foreign)g.fill(x,tabTop(),x+panelWidth/2,start-2,foreign?0xff492630:0xff224456);
-            var text=Component.translatable(foreign?"flightblocks.map.enemy":"flightblocks.map.own",foreign?enemies.size():contacts.size());
+            var text=Component.translatable(foreign?"flightblocks.map.enemy":"flightblocks.map.own",foreign?enemies.size():ownCount());
             g.drawCenteredString(font,text,x+panelWidth/4,start-14,color);
         }
         if(count()==0)g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,start+5,0xffadc1ce);
         for(int i=0;i<rows && first+i<count();i++){
-            if(enemyTab){
-                var dot=enemies.get(first+i);
+            if(enemyTab || first+i>=contacts.size()){
+                var dot=enemyTab?enemies.get(first+i):remoteOwn.get(first+i-contacts.size());
+                String label=FlightScale.label(dot.kind());
                 int y=start+i*ROW;
-                g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,0xff322333);
-                g.fill(panel+3,y,panel+5,y+ROW-2,0xffff594b);
-                g.drawString(font,Component.translatable("entity.flightblocks."+FlightScale.label(dot.kind())),panel+8,y+3,0xffffb6ac);
+                g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,enemyTab?0xff322333:0xff1a3040);
+                g.fill(panel+3,y,panel+5,y+ROW-2,enemyTab?0xffff594b:contactColor(label));
+                g.drawString(font,Component.translatable("entity.flightblocks."+label),panel+8,y+3,enemyTab?0xffffb6ac:0xfff0f8ff);
                 g.drawString(font,Component.translatable("flightblocks.map.distance",dot.id(),Math.round(distance(dot))),panel+8,y+14,0xffafccda);
                 continue;
             }
@@ -598,7 +647,9 @@ public final class FlightMap extends Screen {
                 g.fill(right-7,y+6,right-2,y+11,accent);
                 g.fill(right-2,y+7,right,y+10,accent);
             }
-            String name=font.plainSubstrByWidth(p.getName().getString(),panelWidth-(storm(p)?28:16));
+            String type=contactType(p);
+            String display=type==null?p.getName().getString():Component.translatable("entity.flightblocks."+type).getString();
+            String name=font.plainSubstrByWidth(display,panelWidth-(storm(p)?28:16));
             g.drawString(font,name,panel+8,y+3,0xfff0f8ff);
             g.drawString(font,Component.translatable("flightblocks.map.distance",p.getId(),Math.round(p.distanceTo(plane))),panel+8,y+14,0xffafccda);
         }
@@ -644,10 +695,11 @@ public final class FlightMap extends Screen {
             if(enemyTab){goal=FlightScale.STORES;dragX=dragZ=0;}
             return true;
         }
-        if(enemyTab && inPanel(x,y) && y>=top+layout.start()){
-            int row=layout.row(y-top);
-            if(row>=0 && first+row<enemies.size()){
-                var dot=enemies.get(first+row);
+        int row=layout.row(y-top);
+        if(inPanel(x,y) && row>=0 && (enemyTab || first+row>=contacts.size())){
+            if(first+row<count()){
+                var dot=enemyTab?enemies.get(first+row):remoteOwn.get(first+row-contacts.size());
+                friendly=null;
                 previewType=FlightScale.label(dot.kind());
                 dragX=dot.x()-plane.getX();dragZ=dot.z()-plane.getZ();goal=512;
             }
@@ -766,6 +818,7 @@ public final class FlightMap extends Screen {
         drawList(g,hover);
         g.enableScissor(left,top,left+size,top+size);
         try {
+            labelBoxes.clear();
             drawRemote(g);
             for (var contact : contacts) {
                 if (!contact.isRemoved()) drawContact(g,contact,contact==hover || contact==friendly);
@@ -782,13 +835,14 @@ public final class FlightMap extends Screen {
                     g.fill(u-w,v+j,u+w+1,v+j+1,0xffff5140);
                 }
                 g.fill(u-1,v-2,u+2,v+3,0xff391524);
+                drawLabel(g,u,v,contactType(entity),0xffffaaa0);
                 if(entity==selectedContact)g.renderOutline(u-7,v-7,15,15,0xffffed8c);
             }
         } finally {
             g.disableScissor();
         }
         var cursor=inside(x,y)?surfacePoint(minecraft.level,mapPin(x,y)):null;
-        var status=hover==null?Component.translatable("flightblocks.map.count",contacts.size(),Math.round(radius)):hover.getName();
+        var status=hover==null?Component.translatable("flightblocks.map.count",ownCount(),Math.round(radius)):hover.getName();
 
         if(cursor!=null && pin==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
         if(pin!=null && hover==null)status=Component.translatable(pin.y()==null ? "flightblocks.map.pin_xz" : "flightblocks.map.pin_coordinates",pin.coordinates());
