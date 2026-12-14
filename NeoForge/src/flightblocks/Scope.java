@@ -72,9 +72,8 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
                 else if(!flight.foreignTo(plane))continue;
             }else{
                 String marker=StormEntity.marker(e);
-                if(marker==null)continue;
-                if(marker.startsWith("flightblocks/"+plane.getUUID()+"/"))kind=-3;
-                else if(MapContact.enemy(plane,e))kind=3;
+                if (marker != null && marker.startsWith("flightblocks/"+plane.getUUID()+"/")) kind = -3;
+                else if (MapContact.enemy(plane,e)) kind = marker == null ? 4 : 3;
                 else continue;
             }
             fields.add(e.getId()); fields.add(kind);

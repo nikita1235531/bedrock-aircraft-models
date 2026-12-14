@@ -40,10 +40,6 @@ final class AmwInterceptor extends Buk9M317MissileEntity {
     }
     boolean belongsTo(FlightPlane plane) { return plane.getUUID().equals(entityData.get(CARRIER).orElse(null)); }
 
-    Entity radarPilot() {
-        return entityData.get(PILOT).map(level()::getPlayerByUUID).orElse(null);
-    }
-
     boolean foreignTo(FlightPlane plane) {
         if (!isAlive() || isRemoved() || belongsTo(plane) || entityData.get(CARRIER).isEmpty()) return false;
         Entity viewer = plane.getFirstPassenger();

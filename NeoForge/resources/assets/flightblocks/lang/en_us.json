@@ -1,4 +1,5 @@
 {
+  "entity.flightblocks.amw_missile": "AMW missile",
   "flightblocks.filter.0": "All markers",
   "flightblocks.filter.1": "Aircraft",
   "flightblocks.filter.2": "Own",

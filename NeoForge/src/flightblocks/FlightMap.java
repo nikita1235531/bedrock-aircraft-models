@@ -27,6 +27,7 @@ public final class FlightMap extends Screen {
     static final KeyMapping KEY = new KeyMapping("key.flightblocks.map", GLFW.GLFW_KEY_J, "key.categories.flightblocks");
     private static Entity follow;
     private static Entity selectedContact;
+    private static int selectedContactId = -1;
     private static FlightPlane selectedPlane;
     private final List<Entity> hostile=new ArrayList<>();
 
@@ -34,24 +35,45 @@ public final class FlightMap extends Screen {
         if(selectedContact!=null && ClientEventHandler.lockingEntityVehicle==selectedContact)
             ClientEventHandler.lockingEntityVehicle=null;
         var mc=Minecraft.getInstance();
-        if(selectedContact!=null && mc.getConnection()!=null && mc.player!=null && mc.player.getVehicle()==selectedPlane)
+        if(selectedContactId>=0 && mc.getConnection()!=null && mc.player!=null && mc.player.getVehicle()==selectedPlane)
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Contact(-1));
         selectedContact=null;
+        selectedContactId=-1;
         selectedPlane=null;
     }
 
-    private static void syncSelection(FlightPlane plane,Minecraft mc){
-        if(selectedContact==null)return;
-        if(plane==null || plane!=selectedPlane || plane.getFirstPassenger()!=mc.player
-                || !MapContact.enemy(plane,selectedContact)){
+    private static void syncSelection(FlightPlane plane, Minecraft mc) {
+        if (selectedContactId < 0) return;
+        if (plane == null || plane != selectedPlane || plane.getFirstPassenger() != mc.player) {
             unselect();
             return;
         }
-        String item=plane.getGunName(plane.getSeatIndex(mc.player));
-        if("r27".equals(item) || "r73".equals(item))
-            ClientEventHandler.lockingEntityVehicle=selectedContact;
-        else if(ClientEventHandler.lockingEntityVehicle==selectedContact)
-            ClientEventHandler.lockingEntityVehicle=null;
+        Entity loaded = plane.level().getEntity(selectedContactId);
+        boolean available = loaded != null ? MapContact.enemy(plane, loaded)
+            : Cockpit.dots(plane).stream().anyMatch(dot -> dot.id() == selectedContactId && dot.kind() > 0);
+        if (!available) {
+            unselect();
+            return;
+        }
+        boolean airWeapon = AirTargets.restricted(mc.player);
+        if (selectedContact != null && ClientEventHandler.lockingEntityVehicle == selectedContact
+                && (loaded != selectedContact || !airWeapon)) {
+            ClientEventHandler.lockingEntityVehicle = null;
+        }
+        selectedContact = loaded;
+        if (selectedContact != null && airWeapon) {
+            ClientEventHandler.lockingEntityVehicle = selectedContact;
+        }
+    }
+
+    private void toggleContact(int id) {
+        boolean clear = selectedContactId == id;
+        unselect();
+        if (clear) return;
+        selectedContactId = id;
+        selectedPlane = plane;
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Contact(id));
+        syncSelection(plane, minecraft);
     }
 
     private Entity iconAt(double x,double y){
@@ -196,6 +218,7 @@ public final class FlightMap extends Screen {
                 int w=4-Math.abs(j);
                 g.fill(x-w,y+j,x+w+1,y+j+1,0xffff5140);
             }
+            if (dot.id() == selectedContactId) g.renderOutline(x-7,y-7,15,15,0xffffed8c);
             if(dot.kind()!=0){
                 String label=FlightScale.label(dot.kind());
                 drawLabel(g,x,y,label,dot.kind()<0?contactColor(label):0xffffaaa0);
@@ -453,7 +476,7 @@ public final class FlightMap extends Screen {
         for(Entity e:hostile){
             String type=contactType(e);
             if(type==null || !e.isAlive())continue;
-            int kind=switch(type){case "r27"->1;case "r73"->2;default->3;};
+            int kind=switch(type){case "r27"->1;case "r73"->2;case "amw_missile"->4;default->3;};
             var dot=new Scope.Dot(e.getId(),kind,(int)Math.round(e.getX()),(int)Math.round(e.getZ()));
             if(distance(dot)<=FlightScale.STORES)localForeign.add(dot);
         }
@@ -585,6 +608,7 @@ public final class FlightMap extends Screen {
         if (storm(entity)) return "storm_shadow";
         if (entity != null && entity.getType() == FlightBlocks.R27.get()) return "r27";
         if (entity != null && entity.getType() == FlightBlocks.R73.get()) return "r73";
+        if (entity instanceof ru.player.cruisemissiles.entity.MissileEntity) return "amw_missile";
         return null;
     }
 
@@ -677,6 +701,9 @@ public final class FlightMap extends Screen {
                 int y=start+i*ROW;
                 g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,enemyTab?0xff322333:0xff1a3040);
                 g.fill(panel+3,y,panel+5,y+ROW-2,enemyTab?0xffff594b:contactColor(label));
+                if (enemyTab && dot.id() == selectedContactId) {
+                    g.renderOutline(panel+3,y,panelWidth-8,ROW-2,0xffffed8c);
+                }
                 g.drawString(font,Component.translatable("entity.flightblocks."+label),panel+8,y+3,enemyTab?0xffffb6ac:0xfff0f8ff);
                 g.drawString(font,Component.translatable("flightblocks.map.distance",dot.id(),Math.round(distance(dot))),panel+8,y+14,0xffafccda);
                 continue;
@@ -754,7 +781,11 @@ public final class FlightMap extends Screen {
             if(first+row<count()){
                 var dot=enemyTab?enemies.get(first+row):remoteOwn.get(first+row-contacts.size());
                 friendly=null;
-                previewType=FlightScale.label(dot.kind());
+                String type = FlightScale.label(dot.kind());
+                previewType = "amw_missile".equals(type) ? null : type;
+                if (enemyTab && button == 0 && plane.getFirstPassenger() == minecraft.player) {
+                    toggleContact(dot.id());
+                }
                 dragX=dot.x()-plane.getX();dragZ=dot.z()-plane.getZ();goal=512;
             }
             return true;
@@ -795,14 +826,7 @@ public final class FlightMap extends Screen {
         if((button==0 || button==1) && inside(x,y) && plane.getFirstPassenger()==minecraft.player){
             Entity hit=iconAt(x,y);
             if(hit!=null){
-                boolean clear=selectedContact==hit;
-                unselect();
-                if(!clear){
-                    selectedContact=hit;
-                    selectedPlane=plane;
-                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Contact(hit.getId()));
-                    syncSelection(plane,minecraft);
-                }
+                toggleContact(hit.getId());
                 return true;
             }
         }

@@ -52,8 +52,10 @@ final class StoreRelease extends MissileProjectile {
             return;
         }
         if(!(level() instanceof ServerLevel world))return;
-        if((chosen instanceof ru.player.cruisemissiles.entity.MissileEntity || chosen instanceof AmwInterceptor) &&
-            (carrier==null || !MapContact.enemy(carrier,chosen))){
+        int range = FlightScale.limit(getType() == FlightBlocks.RELEASE_27.get());
+        if ((chosen instanceof ru.player.cruisemissiles.entity.MissileEntity || chosen instanceof AmwInterceptor)
+                && (carrier == null || !MapContact.enemy(carrier, chosen)
+                || distanceToSqr(chosen) > (double) range * range)) {
             discard();
             return;
         }
@@ -82,7 +84,7 @@ final class StoreRelease extends MissileProjectile {
     private Entity selectedEntity(ServerLevel world) {
         String id = getTargetUUID();
         if (id==null || "none".equals(id)) return null;
-        try { return world.getEntity(UUID.fromString(id)); }
+        try { return MapContact.resolve(world, UUID.fromString(id)); }
         catch (IllegalArgumentException ignored) { return null; }
     }
 }

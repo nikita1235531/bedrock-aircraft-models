@@ -32,7 +32,7 @@ final class FlightPlane extends A10Entity {
     private net.minecraft.world.entity.Entity mapContact;
     private UUID selectedBy;
     void selectContact(net.minecraft.world.entity.Entity e){
-        mapContact=MapContact.enemy(this,e)?e:null;
+        mapContact = MapContact.enemy(this, e) && distanceToSqr(e) <= (double) FlightScale.STORES * FlightScale.STORES ? e : null;
         selectedBy=mapContact==null?null:getFirstPassenger().getUUID();
     }
     net.minecraft.world.entity.Entity mapContact(){

@@ -1,6 +1,10 @@
-# Flight Blocks 0.4.31 · тестовая сборка с AMW
+# Flight Blocks 0.4.32 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.31-AMW.jar](FlightBlocks-0.4.31-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.32-AMW.jar](FlightBlocks-0.4.32-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.32
+
+Р-27 и Р-73 с борта самолёта могут захватывать штатные ракеты AMW. Для выбора цели с карты J открой вкладку «Чужие» и нажми на строку «Ракета AMW». Сервер проверяет принадлежность, состояние и дальность цели. Настройки радара «Бука» возвращены к штатному поведению AMW.
 
 ### Изменения 0.4.31
 

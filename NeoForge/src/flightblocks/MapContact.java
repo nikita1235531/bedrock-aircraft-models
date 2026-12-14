@@ -2,9 +2,12 @@ package flightblocks;
 
 import java.util.UUID;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
+import ru.player.cruisemissiles.compat.ExternalTargets;
+import ru.player.cruisemissiles.entity.MissileChunkKeeper;
 import ru.player.cruisemissiles.entity.MissileEntity;
 
-/** A map icon requires positive carrier attribution. Unmarked AMW entities stay neutral. */
+/** Missile targets shared by the cockpit, map and release. */
 final class MapContact {
     static boolean foreign(String marker, UUID plane, UUID pilot) {
         if(marker==null)return false;
@@ -27,11 +30,31 @@ final class MapContact {
                 missile.isSamDisabled(),plane.level()==contact.level()))return false;
         var pilot=plane.getFirstPassenger();
         String marker=StormEntity.marker(contact);
-        if(pilot==null || !foreign(marker,plane.getUUID(),pilot.getUUID()))return false;
+        if (pilot == null) return false;
+        // Match native AMW radar contacts while retaining carrier attribution for Flight Blocks launches.
+        if (marker == null) return !missile.getTags().contains("cruisemissiles:iff_friend");
+        if (!foreign(marker, plane.getUUID(), pilot.getUUID())) return false;
         UUID owner=UUID.fromString(marker.split("/")[2]);
         var player=plane.level().getPlayerByUUID(owner);
         if(player!=null)return player.getRootVehicle()!=plane && !pilot.isAlliedTo(player);
         // The pilot may be outside the client's entity range. The server still checks the team.
         return plane.level().isClientSide && pilot.getTeam()==null;
     }
+
+    static Entity resolve(ServerLevel level, int id) {
+        Entity entity = level.getEntity(id);
+        if (entity == null) entity = ExternalTargets.resolve(level, id);
+        return entity == null ? AmwRadar.detachedById(level, id) : entity;
+    }
+
+    static Entity resolve(ServerLevel level, UUID id) {
+        Entity entity = level.getEntity(id);
+        if (entity != null) return entity;
+        for (MissileEntity missile : MissileChunkKeeper.activeMissiles()) {
+            if (missile.level() == level && missile.getUUID().equals(id) && missile.isAlive()
+                    && !missile.isRemoved() && !missile.isSamDisabled()) return missile;
+        }
+        return AmwRadar.detachedByUuid(level, id);
+    }
+
 }

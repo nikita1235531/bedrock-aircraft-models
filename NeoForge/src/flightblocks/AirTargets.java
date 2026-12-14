@@ -18,8 +18,9 @@ public final class AirTargets {
     }
 
     public static boolean eligible(Player player, Entity entity) {
-        if (entity instanceof AmwInterceptor flight && player.getVehicle() instanceof FlightPlane plane) {
-            return MapContact.enemy(plane, flight);
+        if ((entity instanceof AmwInterceptor || entity instanceof MissileEntity)
+                && player.getVehicle() instanceof FlightPlane plane) {
+            return MapContact.enemy(plane, entity);
         }
         return eligible(entity);
     }

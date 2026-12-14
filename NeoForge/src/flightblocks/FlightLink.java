@@ -63,8 +63,10 @@ public final class FlightLink {
                 && plane.getFirstPassenger()==ctx.player())plane.toggleFold();
         });
         r.playToServer(Contact.TYPE,ByteBufCodecs.VAR_INT.map(Contact::new,Contact::id),(msg,ctx)->{
-            if(ctx.player().getVehicle() instanceof FlightPlane plane && plane.getFirstPassenger()==ctx.player())
-                plane.selectContact(msg.id()<0?null:plane.level().getEntity(msg.id()));
+            if (ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof FlightPlane plane
+                    && plane.getFirstPassenger() == player) {
+                plane.selectContact(msg.id() < 0 ? null : MapContact.resolve(player.serverLevel(), msg.id()));
+            }
         });
         r.playToServer(Select.TYPE,ByteBufCodecs.VAR_INT.map(Select::new,Select::id),(msg,ctx)->{
             ServerPlayer p=(ServerPlayer)ctx.player();
