@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceLocation;
 
 public final class StormRenderer extends EntityRenderer<StormEntity> {
@@ -32,6 +33,19 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
             frame<StormMotion.END_FRAME ? frame+partial :
             Math.max(StormMotion.END_FRAME,elapsed);
         return poses.computeIfAbsent(e,key->new VisualTimeline()).sample(now+(double)partial,age);
+    }
+
+    private static Vec3 interpolatedPosition(Entity entity, float partial) {
+        return new Vec3(entity.xOld, entity.yOld, entity.zOld).lerp(entity.position(), partial);
+    }
+
+    static Vec3 visualPosition(Entity entity, float partial) {
+        Vec3 measured = interpolatedPosition(entity, partial);
+        if (!(entity instanceof AmwAnimation animation) || !Float.isFinite(animation.flightblocks$releaseHeight())) {
+            return measured;
+        }
+        double height = StormMotion.displayHeight(presentation(entity, partial), animation.flightblocks$releaseHeight(), measured.y);
+        return new Vec3(measured.x, height, measured.z);
     }
 
     @Override public ResourceLocation getTextureLocation(StormEntity e){return SKIN;}
@@ -72,7 +86,9 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         poseModel(model::getBone, age);
         var look=entity.getViewVector(partial);
         stack.pushPose();
-        var delta=FlightMap.shift(entity,partial);
+        Vec3 delta = FlightMap.hasCameraFocus(entity)
+            ? FlightMap.shift(entity, partial)
+            : visualPosition(entity, partial).subtract(interpolatedPosition(entity, partial));
         stack.translate(delta.x,delta.y+entity.getBbHeight()/2,delta.z);
         stack.mulPose(Axis.YP.rotationDegrees((float)VehicleVecUtils.getYRotFromVector(look)));
         stack.mulPose(Axis.XP.rotationDegrees(180-(float)VehicleVecUtils.getXRotFromVector(look)));

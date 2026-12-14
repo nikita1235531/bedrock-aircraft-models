@@ -10,7 +10,18 @@ public final class StormMotion {
 
     // Minecraft block-space keyframes for the intro animation.
     public static double offsetY(int frame) {
+        return offsetY((float) frame);
+    }
+
+    private static double offsetY(float frame) {
         return -DROP * FlightMotion.ease(Math.clamp(frame / (float) END_FRAME, 0f, 1f));
+    }
+
+    static double displayHeight(float age, float releaseHeight, double measuredHeight) {
+        if (!Float.isFinite(releaseHeight)) return measuredHeight;
+        float blend = FlightMotion.ease((age - END_FRAME) / 8f);
+        double keyframeHeight = releaseHeight + offsetY(age);
+        return Math.fma(blend, measuredHeight - keyframeHeight, keyframeHeight);
     }
 
     public static boolean complete(int frame, double origin, double y) {

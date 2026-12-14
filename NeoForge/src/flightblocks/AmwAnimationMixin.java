@@ -19,15 +19,22 @@ import ru.player.cruisemissiles.missile.MountedReleaseFlight;
 abstract class AmwAnimationMixin implements AmwAnimation {
     @Unique private static final EntityDataAccessor<Integer> flightblocks$animation =
         SynchedEntityData.defineId(ru.player.cruisemissiles.entity.MissileEntity.class, EntityDataSerializers.INT);
+    @Unique private static final EntityDataAccessor<Float> flightblocks$releaseY =
+        SynchedEntityData.defineId(ru.player.cruisemissiles.entity.MissileEntity.class, EntityDataSerializers.FLOAT);
     @Unique private double flightblocks$origin;
 
     @Inject(method="defineSynchedData", at=@At("TAIL"), require=1)
     private void flightblocks$define(SynchedEntityData.Builder builder, CallbackInfo ci) {
         builder.define(flightblocks$animation, -1);
+        builder.define(flightblocks$releaseY, Float.NaN);
     }
 
     @Override public int flightblocks$frame() {
         return ((Entity)(Object)this).getEntityData().get(flightblocks$animation);
+    }
+
+    @Override public float flightblocks$releaseHeight() {
+        return ((Entity)(Object)this).getEntityData().get(flightblocks$releaseY);
     }
 
     @Inject(method="initMountedRoute", at=@At("RETURN"), require=1)
@@ -35,6 +42,7 @@ abstract class AmwAnimationMixin implements AmwAnimation {
         Entity e = (Entity)(Object)this;
         if ("cruisemissiles:missile_storm_shadow".equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString())) {
             flightblocks$origin = e.getY();
+            e.getEntityData().set(flightblocks$releaseY, (float) flightblocks$origin);
             e.getEntityData().set(flightblocks$animation, 0);
         }
     }

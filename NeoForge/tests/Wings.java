@@ -38,6 +38,7 @@ public class Wings {
         for(var chunk:model.chunks()){
             if(chunk.isRootAttached())continue;
             var panel=instance.getBone(chunk.attachBoneIndex());
+            if (!panel.name().startsWith("move_panel_")) continue;
             int side=panel.name().equals("move_panel_1")?1:-1;
             panel.rotation.rotationY(-side*StormMotion.swing(age));
             var transform=instance.getGlobalTransform(panel.index());

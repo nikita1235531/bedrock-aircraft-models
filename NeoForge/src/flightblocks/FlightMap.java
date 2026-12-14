@@ -134,8 +134,12 @@ public final class FlightMap extends Screen {
     }
     @Override public boolean isPauseScreen(){return false;}
 
+    static boolean hasCameraFocus(Entity entity) {
+        return follow==entity && rig.focus!=null;
+    }
+
     static Vec3 shift(Entity e,float partial){
-        if(follow!=e || rig.focus==null)return Vec3.ZERO;
+        if(!hasCameraFocus(e))return Vec3.ZERO;
         return rig.focus.subtract(new Vec3(e.xOld,e.yOld,e.zOld).lerp(e.position(),partial));
     }
     static boolean active(){return follow!=null;}

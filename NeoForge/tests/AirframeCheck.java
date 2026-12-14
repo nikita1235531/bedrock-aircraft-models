@@ -30,6 +30,23 @@ public final class AirframeCheck {
                 assert (t == 120 || StormMotion.glow(t - StormMotion.END_FRAME) == 0);
             }
         }
-        System.out.println("Motion, fold, lights timing OK");
+        for (int fps : new int[]{30, 60, 144}) {
+            float release = 256f;
+            double previous = release;
+            for (int i = 0; i <= 6 * fps; i++) {
+                float age = i * 20f / fps;
+                // Simulate a delayed spawn position followed by a packet with the final height.
+                double measured = age < 40 ? release : release - 60;
+                double height = StormMotion.displayHeight(age, release, measured);
+                assert height <= previous && previous - height < 16.0 / fps : height;
+                if (i == 3 * fps) assert Math.abs(height - 226) < .001;
+                previous = height;
+            }
+            assert previous == 196;
+        }
+        assert StormMotion.displayHeight(30, Float.NaN, 123) == 123;
+        assert StormMotion.displayHeight(124, 256, 200) == 198;
+        assert StormMotion.displayHeight(128, 256, 200) == 200;
+        System.out.println("Motion, fold, lights timing and smooth client descent OK");
     }
 }

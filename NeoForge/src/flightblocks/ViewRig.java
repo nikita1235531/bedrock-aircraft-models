@@ -71,7 +71,7 @@ final class ViewRig {
         distance+=(wantedDistance-distance)*smooth;lens+=(wantedLens-lens)*smooth;
 
         // Match EntityRenderDispatcher and FlightMap.shift even when AMW updates xo separately.
-        Vec3 rendered=new Vec3(e.xOld,e.yOld,e.zOld).lerp(e.position(),partial);
+        Vec3 rendered=StormRenderer.visualPosition(e,partial);
         this.focus=filter.sample(rendered,dt);
         Vec3 focus=this.focus.add(0,e.getBbHeight()*.5,0);
         if (mode == Mode.FIXED && eye != null) {
