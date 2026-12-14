@@ -1,4 +1,5 @@
 {
+  "flightblocks.air.no_lock": "%s · Acquire a target first",
   "flightblocks.air.target_destroyed": "Target destroyed — %s",
   "flightblocks.air.out_of_range": "%s · Target out of range — %s blocks, limit %s",
   "entity.flightblocks.amw_missile": "AMW missile",

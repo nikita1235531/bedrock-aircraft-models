@@ -15,7 +15,6 @@ import java.util.UUID;
 final class StoreRelease extends MissileProjectile {
     static final int PREVIEW_TICKS=4;
     private int frames;
-    private Entity chosen;
     private FlightPlane launchCarrier;
     StoreRelease(EntityType<? extends StoreRelease> type, Level level) { super(type, level); setSilent(true); }
 
@@ -41,10 +40,6 @@ final class StoreRelease extends MissileProjectile {
         if(isRemoved())return;
         Entity owner=getOwner();
         FlightPlane carrier = carrier();
-        if(frames==0 && level() instanceof ServerLevel world){
-            chosen=carrier==null?null:carrier.mapContact();
-            if(chosen==null)chosen=selectedEntity(world);
-        }
         // Render the inert SBW placeholder for four game ticks before AMW starts its effects.
         if(frames<PREVIEW_TICKS){
             frames++;
@@ -54,25 +49,9 @@ final class StoreRelease extends MissileProjectile {
         }
         if(!(level() instanceof ServerLevel world))return;
         boolean r27 = getType() == FlightBlocks.RELEASE_27.get();
-        String weapon = r27 ? "r27" : "r73";
         ServerPlayer pilot = owner instanceof ServerPlayer player ? player
             : carrier != null && carrier.getFirstPassenger() instanceof ServerPlayer player ? player : null;
-        if ((chosen instanceof ru.player.cruisemissiles.entity.MissileEntity || chosen instanceof AmwInterceptor)
-                && (carrier == null || !MapContact.enemy(carrier, chosen))) {
-            discard();
-            return;
-        }
-        if (AirTargets.eligible(chosen)) {
-            int range = FlightScale.limit(r27);
-            double distanceSquared = distanceToSqr(chosen);
-            if (distanceSquared > (double) range * range) {
-                if (pilot != null && carrier != null) {
-                    carrier.reportOutOfRange(pilot, weapon, distanceSquared, range);
-                }
-                discard();
-                return;
-            }
-        }
+        Entity selected = selectedEntity(world);
         AmwInterceptor flight = null;
         boolean added = false;
         try {
@@ -81,9 +60,7 @@ final class StoreRelease extends MissileProjectile {
             if (flight == null) return;
             if(carrier!=null)flight.carrier(carrier);
             flight.setPos(position());
-            Entity selected = chosen;
-            boolean guided = AirTargets.eligible(selected) && selected != owner && selected != carrier
-                && (owner == null || !owner.isPassengerOfSameVehicle(selected));
+            boolean guided = AirTargets.canGuide(carrier, owner, selected);
             if (guided) {
                 flight.setHomingTarget(selected.getId());
             }
