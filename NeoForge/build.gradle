@@ -53,3 +53,5 @@ def extractAmw = tasks.register('extractAmw', Copy) {
 dependencies {
     compileOnly files(layout.buildDirectory.file('amw/META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar')).builtBy(extractAmw)
 }
+
+processResources { from("LICENSE") { into "META-INF" } }
