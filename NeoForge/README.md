@@ -1,8 +1,21 @@
-# Flight Blocks 0.2.7 · тестовая сборка
+# Flight Blocks 0.3.0 · тестовая сборка
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи FlightBlocks-0.2.7.jar, [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи FlightBlocks-0.3.0.jar, [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
 
-Создание в тестовом мире с разрешёнными командами
+### Изменения 0.3.0
+
+- Клавиша K складывает и раскладывает законцовки Су-33 с места пилота на стоянке при выпущенном шасси. При движении крылья расправляются. Состояние передаётся сервером. Хитбоксы остаются прежними.
+- Рули и элероны реагируют на повороты. Закрылки отклоняются при небольшой скорости с выпущенным шасси в воздухе. Воздушный тормоз поднимается при замедлении. Колёса вращаются на земле, подвеска меняет положение при касании.
+- В занятой кабине подсвечиваются существующие индикаторы. Линзы светятся на выпущенной передней стойке. Свет на блоки мира не проецируется.
+- У трёх самолётов разные короткие сигналы. Речь остаётся английской из Superb Warfare. Русские подписи передают смысл активной реплики. Оригинальные русские записи не включены. Для замены можно переопределить события в assets/flightblocks/sounds.json и соответствующие ключи voice.flightblocks в файлах языка.
+- У Storm Shadow плавно появляется визуальный эффект выхлопа во второй части анимации. Физика и звук двигателя не менялись.
+- Обнови Flight Blocks на клиенте и на сервере. Проверены загрузка моделей, ресурсы, сохранность кубов, расчёт анимаций и обнаружение мода сервером. Клиент Minecraft и совместная игра не проверялись.
+
+[Видео рендеров](FlightBlocks030.mp4) · [Сигналы МиГ-29, Су-33 и Су-24М](Signals030.mp3)
+
+![Внешний вид 0.3.0 вне игры](FlightBlocks030.png)
+
+### Создание в тестовом мире с разрешёнными командами
 
     /summon flightblocks:mig_29 ~ ~2 ~
     /summon flightblocks:su_33 ~ ~2 ~
@@ -16,10 +29,10 @@ Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиен
 
 Выбери один вариант для клиента и сервера.
 
-- FlightBlocks-0.2.7-AMW.jar включает оригинальный AcceleratedMCWarfare 1.0.5 целиком через NeoForge Jar-in-Jar. Загружается весь контент AMW. Удали отдельную копию AMW и расширение 1.0.49-rc3 из тестовой сборки. Версия 1.0.5 использует GeckoLib 4.7.5 из указанного Superb Warfare.
-- FlightBlocks-0.2.7.jar включает только компонент сброса из предоставленного AMW. Для полного игрового полёта можно установить AMW 1.0.5 отдельно.
+- FlightBlocks-0.3.0-AMW.jar включает оригинальный AcceleratedMCWarfare 1.0.5 целиком через NeoForge Jar-in-Jar. Загружается весь контент AMW. Удали отдельную копию AMW и расширение 1.0.49-rc3 из тестовой сборки. Версия 1.0.5 использует GeckoLib 4.7.5 из указанного Superb Warfare.
+- FlightBlocks-0.3.0.jar включает только компонент сброса из предоставленного AMW. Для полного игрового полёта можно установить AMW 1.0.5 отдельно.
 
-Для сборки полного варианта используй python tools/bundle_amw.py FlightBlocks-0.2.7.jar AcceleratedMcWarfare-1.0.5.jar FlightBlocks-0.2.7-AMW.jar. Компонент сброса восстанавливается командой python tools/import_motion.py AcceleratedMcWarfare-1.0.5.jar. Права на вложенный AMW и его компонент сохраняются за автором AMW.
+Для сборки полного варианта используй python tools/bundle_amw.py FlightBlocks-0.3.0.jar AcceleratedMcWarfare-1.0.5.jar FlightBlocks-0.3.0-AMW.jar. Компонент сброса восстанавливается командой python tools/import_motion.py AcceleratedMcWarfare-1.0.5.jar. Права на вложенный AMW и его компонент сохраняются за автором AMW.
 
 Модели получили отдельные наборы хитбоксов Superb Warfare. При сопровождении сервер отправляет экипажу данные о выбранном объекте и фрагменты местности рядом с ним. Сетевой режим экспериментальный. Рекомендуется отдельный тестовый мир.
 
@@ -33,11 +46,11 @@ Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиен
 - Шасси следует команде Superb Warfare. Фонарь открывается на стоянке без пассажиров. Крылья Су-24М меняют стреловидность с игровой скоростью при убранном шасси. Визуальный форсаж начинается при тяге выше 100 %. У каждого самолёта свои синтезированные звуки запуска и работы двигателя.
 - Су‑24М сохраняет два места Missile, 28 индикаторов Rocket и два места Storm. При расходовании и пополнении игрового боезапаса подвески обновляются через Superb Warfare. Крылья Storm Shadow складываются на подвеске и раскрываются при сбросе. При наличии AMW и данных игровой цели полёт передаётся сущности AMW. Если передать объект AMW не удалось, встроенный класс MountedReleaseFlight обрабатывает сброс. Дальше работает обычное движение игрового снаряда без полного маршрута AMW.
 
-Модели обшивки теперь используют poly_mesh. Тест в tests/Check.java проверяет анимационные состояния и загрузку геометрии через SimpleBedrockModel. В Minecraft с клиентом сборка пока не проверена. Для повторной генерации ресурсов из каталога NeoForge запусти python tools/effects.py, затем python tools/stations.py, python tools/fit.py, python tools/canopy.py, python tools/wings.py, python tools/hitboxes.py и python tools/hangar.py. Заверши генерацию командами python tools/loadouts.py и python tools/intakes.py. Нужны NumPy, Pillow, manifold3d и ffmpeg.
+Модели обшивки теперь используют poly_mesh. Тест в tests/Check.java проверяет анимационные состояния и загрузку геометрии через SimpleBedrockModel. В Minecraft с клиентом сборка пока не проверена. Для повторной генерации ресурсов из каталога NeoForge запусти python tools/effects.py, затем python tools/stations.py, python tools/fit.py, python tools/canopy.py, python tools/wings.py, python tools/hitboxes.py и python tools/hangar.py. Заверши генерацию командами python tools/loadouts.py, python tools/intakes.py и python tools/airframe.py. Нужны NumPy, Pillow, manifold3d и ffmpeg.
 
 Исходный код в src, готовые ресурсы в resources. Для пересборки с установленным Gradle 8.14 и Java 21 используй gradle build. Файлы конфигурации техники адаптированы из data/superbwarfare/sbw/vehicles/a_10a.json проекта Superb Warfare (GPL-3.0). Авторы Superb Warfare — Atsuishio, Roki27, Light_Quanta и другие участники проекта. Исходные модели и текстуры самолётов из архива пользователя, сведения об источниках в ../Flight-Blocks/README.md.
 
-![Модели и значки 0.2.7 вне игры](FlightBlocks-026.png)
+![Модели и значки 0.2.6 вне игры](FlightBlocks-026.png)
 
 ### Версия 0.2.7
 
