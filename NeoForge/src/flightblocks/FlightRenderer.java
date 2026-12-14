@@ -9,11 +9,14 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import java.util.WeakHashMap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 final class FlightRenderer extends BasicVehicleRenderer {
+    private static final ResourceLocation CANOPY = ResourceLocation.fromNamespaceAndPath(
+            "flightblocks", "textures/bedrock/canopy.png");
     private final WeakHashMap<VehicleEntity,FlightMotion> states = new WeakHashMap<>();
 
     private final CrewView crew;
@@ -133,7 +136,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         glass.visible = true;
         try {
             model.renderSingleBonePass(stack, model.getIndex("move_fb_glass"),
-                buffers.getBuffer(RenderType.entityTranslucentCull(getTextureLocation(plane))),
+                buffers.getBuffer(RenderType.entityTranslucentCull(CANOPY)),
                 light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity, true, false);
         } finally {
             glass.visible = false;
