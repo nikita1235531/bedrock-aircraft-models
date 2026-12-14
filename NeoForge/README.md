@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.0 · тестовая сборка с AMW
+# Flight Blocks 0.4.1 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.0-AMW.jar](FlightBlocks-0.4.0-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.1-AMW.jar](FlightBlocks-0.4.1-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.1
+
+Карта J запоминает местность во время полёта на всех трёх самолётах, даже когда карта закрыта. После выгрузки чанков остаётся цветная подложка. Загруженная местность отображается с актуальным рельефом.
+
+Кэш в папке игры `flightblocks/maps` разделён по мирам, серверам и измерениям. Сохраняются только цвета поверхности с шагом в два блока. Учитываются доступные клиенту чанки в радиусе до восьми чанков. Серверу не отправляются запросы на принудительную загрузку. В памяти хранится до 65 536 чанков, при входе читаются последние 65 536 записей.
 
 ### Изменения 0.4.0
 

@@ -120,6 +120,7 @@ public final class FlightMap extends Screen {
     @SubscribeEvent public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
+        FlightTerrain.tick(mc,p);
         VoiceOverlay.resetIfNeeded(p);
         while (PlaneView.SHOT.consumeClick()) {
             if (p != null && mc.screen == null && !active()) p.view().cycle();
@@ -199,6 +200,13 @@ public final class FlightMap extends Screen {
                 lastHeight[x]=y;
                 if(rgb!=0){
                     int red=(int)((rgb>>16&255)*shade),green=(int)((rgb>>8&255)*shade),blue=(int)((rgb&255)*shade);
+                    color=0xff000000|((blue+16)<<16)|((green+10)<<8)|red;
+                }
+            }
+            else {
+                int rgb=FlightTerrain.color(level,wx,wz);
+                if(rgb!=0){
+                    int red=(int)((rgb>>16&255)*.62),green=(int)((rgb>>8&255)*.62),blue=(int)((rgb&255)*.62);
                     color=0xff000000|((blue+16)<<16)|((green+10)<<8)|red;
                 }
             }
