@@ -1,6 +1,10 @@
-# Flight Blocks 0.4.28 · тестовая сборка с AMW
+# Flight Blocks 0.4.29 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.28-AMW.jar](FlightBlocks-0.4.28-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.29-AMW.jar](FlightBlocks-0.4.29-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.29
+
+При установке метки на карте J высота автоматически берётся из данных планшета AMW. Работает для загруженных чанков и рельефа, сохранённого в кэше AMW. Если данных о высоте ещё нет, метка показывает X и Z.
 
 ### Изменения 0.4.28
 

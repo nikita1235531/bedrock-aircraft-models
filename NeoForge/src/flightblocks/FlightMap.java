@@ -233,10 +233,23 @@ public final class FlightMap extends Screen {
         marked=null;markedPlane=null;pin=null;
     }
     private static BlockPos surfacePoint(net.minecraft.client.multiplayer.ClientLevel level, MapPin point) {
-        if(level==null || !level.hasChunkAt(new BlockPos(point.x(),0,point.z())))return null;
-        int y=level.getHeight(Heightmap.Types.WORLD_SURFACE,point.x(),point.z())-1;
-        if(y<level.getMinBuildHeight())return null;
-        return new BlockPos(point.x(),y,point.z());
+        if (level == null) return null;
+        int surface;
+        if (level.hasChunkAt(new BlockPos(point.x(), 0, point.z()))) {
+            surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, point.x(), point.z());
+        } else {
+            surface = ru.player.cruisemissiles.client.gui.TabletTerrainMap.querySurfaceY(
+                level, point.x(), point.z());
+            // AMW's cached motion-blocking heights are clamped to zero below Y=0.
+            if (surface <= 0) {
+                surface = ru.player.cruisemissiles.client.gui.TabletTerrainMap.queryCartographicY(
+                    level, point.x(), point.z());
+            }
+        }
+        if (surface == Integer.MIN_VALUE) return null;
+        int y = surface - 1;
+        if (y < level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) return null;
+        return new BlockPos(point.x(), y, point.z());
     }
 
     private void mark(double x,double y){
