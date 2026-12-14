@@ -18,7 +18,7 @@
   "item.flightblocks.su_24m": "Су-24М",
   "item.flightblocks.storm_shadow": "Storm Shadow",
   "flightblocks.camera.cinema": "Кино",
-  "flightblocks.camera.preview": "Storm Shadow  ·  Кинематографический вид",
+  "flightblocks.camera.preview": "Storm Shadow  ·  Вид сзади",
   "flightblocks.camera.orbit": "Орбита",
   "flightblocks.camera.chase": "Сзади",
   "flightblocks.camera.side": "Сбоку",
@@ -52,5 +52,9 @@
   "key.flightblocks.fold": "Сложить крылья Су-33",
   "key.flightblocks.panel": "Увеличить приборы",
   "key.flightblocks.range": "Масштаб обзора",
-  "key.flightblocks.north": "Север или курс сверху"
+  "key.flightblocks.north": "Север или курс сверху",
+  "key.flightblocks.shot": "Сменить ракурс самолёта",
+  "flightblocks.shot.0": "Свободный обзор",
+  "flightblocks.shot.1": "Камера на крыле",
+  "flightblocks.shot.2": "Камера на хвосте"
 }

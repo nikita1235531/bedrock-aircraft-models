@@ -18,7 +18,7 @@
   "item.flightblocks.su_24m": "Su-24M",
   "item.flightblocks.storm_shadow": "Storm Shadow",
   "flightblocks.camera.cinema": "Cinema",
-  "flightblocks.camera.preview": "Storm Shadow  ·  Cinematic view",
+  "flightblocks.camera.preview": "Storm Shadow  ·  Chase view",
   "flightblocks.camera.orbit": "Orbit",
   "flightblocks.camera.chase": "Chase",
   "flightblocks.camera.side": "Side",
@@ -52,5 +52,9 @@
   "key.flightblocks.fold": "Fold Su-33 wings",
   "key.flightblocks.panel": "Enlarge instruments",
   "key.flightblocks.range": "Change radar range",
-  "key.flightblocks.north": "North up / heading up"
+  "key.flightblocks.north": "North up / heading up",
+  "key.flightblocks.shot": "Cycle aircraft view",
+  "flightblocks.shot.0": "Free look",
+  "flightblocks.shot.1": "Wing camera",
+  "flightblocks.shot.2": "Tail camera"
 }

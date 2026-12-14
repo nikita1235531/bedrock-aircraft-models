@@ -69,10 +69,15 @@ final class FlightPlane extends A10Entity {
         super.updateOBB();
     }
 
+    @Override @OnlyIn(Dist.CLIENT)
+    public float getEngineSoundVolume() {
+        return super.getEngineSoundVolume() * Atmosphere.engineGain(this);
+    }
+
     @OnlyIn(Dist.CLIENT) private PlaneView view;
 
     @OnlyIn(Dist.CLIENT)
-    private PlaneView view() {
+    PlaneView view() {
         if (view == null) view = new PlaneView();
         return view;
     }

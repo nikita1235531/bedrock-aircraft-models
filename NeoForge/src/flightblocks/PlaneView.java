@@ -12,11 +12,45 @@ import org.joml.Matrix4d;
 import org.joml.Vector4d;
 
 final class PlaneView {
+    static final net.minecraft.client.KeyMapping SHOT = new net.minecraft.client.KeyMapping(
+        "key.flightblocks.shot", org.lwjgl.glfw.GLFW.GLFW_KEY_Y, "key.categories.flightblocks");
+    private int shot;
+
+    void cycle() {
+        shot = (shot + 1) % 3;
+        var mc = Minecraft.getInstance();
+        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                "flightblocks.shot." + shot), true);
+    }
+
+    private Vec3 mounted(FlightPlane plane, float partial) {
+        var matrix = plane.getVehicleTransform(partial);
+        boolean mig = plane.getType() == FlightBlocks.MIG.get();
+        boolean flank = plane.getType() == FlightBlocks.FLANKER.get();
+        double aft = mig ? 7.7 : flank ? 9.2 : 10.3;
+        double span = mig ? 5.79 : flank ? 7.41 : 8.95;
+        double back = mig ? 3.6 : flank ? 4.3 : 5.95;
+        if (!mig && !flank) {
+            double a = .49 * plane.sweep(partial);
+            span = 2.56 + 6.39 * (Math.cos(a) - .46 * Math.sin(a));
+            back += 6.39 * (Math.sin(a) + .46 * (Math.cos(a) - 1));
+        }
+        var anchor = shot == 1 ? plane.transformPosition(matrix, span+.65, flank && plane.folded()?5.4:3.85, -back-.6)
+                               : plane.transformPosition(matrix, 0, 6.3, -aft-1.6);
+        Vec3 pivot = plane.getPosition(partial).add(0,plane.getRotateOffsetHeight(),0);
+        return CameraTool.maxZoom(anchor, new Matrix4d().translation(pivot.x,pivot.y,pivot.z));
+    }
+
     private final LookMotion look = new LookMotion();
 
     Vec2 angles(FlightPlane plane, float partial, Player player, boolean firstPerson) {
         Minecraft mc = Minecraft.getInstance();
         boolean front = !firstPerson && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT;
+        if (shot != 0 && !firstPerson && !front) {
+            var target = plane.transformPosition(plane.getVehicleTransform(partial),0,2.7,shot == 1 ? 2 : 0);
+            return ChaseView.aim(mounted(plane,partial),new Vec3(target.x,target.y,target.z),Vec2.ZERO);
+        }
         look.update(System.nanoTime(), firstPerson ? 0 : front ? 2 : 1,
             mc.screen == null && mc.isWindowActive() && ClientEventHandler.isFreeCam(player),
             ClientMouseHandler.freeCameraYaw, ClientMouseHandler.freeCameraPitch);
@@ -29,6 +63,8 @@ final class PlaneView {
     }
 
     Vec3 orbit(FlightPlane plane, float partial, Player player) {
+        if (shot != 0 && Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_BACK)
+            return mounted(plane,partial);
         Vec2 angles = angles(plane, partial, player, false);
         double base = plane.getType() == FlightBlocks.MIG.get() ? 17 : plane.getType() == FlightBlocks.FLANKER.get() ? 21 : 23;
         double distance = Math.clamp(base + ClientMouseHandler.custom3pDistanceLerp, base * .7, 55.0);

@@ -32,13 +32,18 @@ final class ViewRig {
         distance=wantedDistance=10;lens=wantedLens=64;
         hint();
     }
+    void follow(Entity entity) {
+        reset(entity);
+        mode = Mode.CHASE;
+        lens = wantedLens = 54;
+    }
     void hint(){hintUntil=System.nanoTime()+2800000000L;}
     boolean show(){return System.nanoTime()<hintUntil;}
     void cycle(Entity entity){
         if(mode==Mode.FIXED){reset(entity);return;}
         mode=Mode.values()[mode.ordinal()+1];
         if (mode == Mode.CINEMA) { cinema(); return; }
-        wantedLens=64;
+        wantedLens=mode==Mode.CHASE?54:64;
         hint();
     }
     void zoom(double delta){
@@ -56,9 +61,13 @@ final class ViewRig {
         last=now;
         double smooth=mode==Mode.CINEMA ? CinePath.damping(dt) : 1-Math.exp(-12*dt);
         distance+=(wantedDistance-distance)*smooth;lens+=(wantedLens-lens)*smooth;
-        if(mode==Mode.FIXED && eye!=null){focus=filter.sample(e.getPosition(partial),dt);return;}
+
         this.focus=filter.sample(e.getPosition(partial),dt);
         Vec3 focus=this.focus.add(0,e.getBbHeight()*.5,0);
+        if (mode == Mode.FIXED && eye != null) {
+            angles = ChaseView.aim(eye, focus, angles);
+            return;
+        }
         Vec3 desired;
         if(mode==Mode.ORBIT){
             var player=Minecraft.getInstance().player;
@@ -68,22 +77,26 @@ final class ViewRig {
             desired=Vec3.directionFromRotation(pitch,yaw).scale(-distance);
         }else{
             Vec3 v=filter.direction.multiply(1,0,1);
-            Vec3 front=v.lengthSqr()<1e-6?Vec3.directionFromRotation(0,e.getYRot()):v.normalize();
+            if (v.lengthSqr() < .001) v = e.getDeltaMovement().multiply(1,0,1);
+            Vec3 front = v.lengthSqr() < .001 ? Vec3.directionFromRotation(0,e.getYRot()) : v.normalize();
             if (mode==Mode.CINEMA) {
                 double az=CinePath.azimuth(playhead), el=CinePath.elevation(playhead);
                 double radius=CinePath.radius(playhead);
                 Vec3 side=new Vec3(front.z,0,-front.x);
                 desired=side.scale(Math.sin(az)).subtract(front.scale(Math.cos(az)))
                     .scale(radius*Math.cos(el)).add(0,radius*Math.sin(el),0);
-            } else desired=mode==Mode.SIDE?new Vec3(front.z*16,3.5,-front.x*16).add(front.scale(-1.5)):front.scale(-17).add(0,5,0);
+            } else if (mode == Mode.SIDE) {
+                desired = new Vec3(front.z*10, 2, -front.x*10).add(front.scale(-1.5));
+            } else {
+                Vec3 heading = filter.direction.lengthSqr() > .001 ? filter.direction : e.getDeltaMovement().normalize();
+                double tilt = Math.clamp(Math.asin(Math.clamp(heading.y,-1.,1.)), -.95, .95);
+                desired = front.scale(-10.5*Math.cos(tilt)).add(0, 2.4-10.5*Math.sin(tilt), 0);
+            }
         }
-        arm=arm==null?desired:arm.lerp(desired,smooth);
-        if(arm.lengthSqr()<9)arm=desired;
+        arm=ChaseView.blend(arm,desired,smooth);
         eye=focus.add(arm);
         var hit=e.level().clip(new net.minecraft.world.level.ClipContext(focus,eye,net.minecraft.world.level.ClipContext.Block.VISUAL,net.minecraft.world.level.ClipContext.Fluid.NONE,e));
         if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS)eye=hit.getLocation().lerp(focus,.05);
-        Vec3 d=focus.subtract(eye);
-        float nextYaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
-        angles=new Vec2(angles.x+net.minecraft.util.Mth.wrapDegrees(nextYaw-angles.x),(float)Math.toDegrees(Math.atan2(-d.y,Math.hypot(d.x,d.z))));
+        angles=ChaseView.aim(eye,focus,angles);
     }
 }

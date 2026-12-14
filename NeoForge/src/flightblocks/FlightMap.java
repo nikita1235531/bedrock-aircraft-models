@@ -121,6 +121,9 @@ public final class FlightMap extends Screen {
         Minecraft mc=Minecraft.getInstance();
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
         VoiceOverlay.resetIfNeeded(p);
+        while (PlaneView.SHOT.consumeClick()) {
+            if (p != null && mc.screen == null && !active()) p.view().cycle();
+        }
         while(FOLD.consumeClick())if(p!=null && mc.screen==null && p.getType()==FlightBlocks.FLANKER.get())
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
         if(marked!=null && (p==null || !p.getUUID().equals(markedPlane) || !marked.equals(ClientEventHandler.missileLockingPos)))forget();
@@ -328,8 +331,7 @@ public final class FlightMap extends Screen {
         if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
         Entity p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
         if(p!=null){
-            follow=p;source=plane;rig.reset(p);
-            if (storm(p)) rig.cinema();
+            follow=p;source=plane;rig.follow(p);
             previous=minecraft.options.getCameraType();
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(p.getId()));
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);

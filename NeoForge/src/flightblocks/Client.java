@@ -9,6 +9,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class Client {
     @SubscribeEvent
     public static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
+        event.register(PlaneView.SHOT);
         event.register(FlightMap.KEY);
         event.register(Cockpit.ZOOM);
         event.register(Cockpit.EXPAND);
