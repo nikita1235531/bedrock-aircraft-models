@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
-final class StoreRenderer extends EntityRenderer<AmwInterceptor> {
+final class StoreRenderer<T extends net.minecraft.world.entity.Entity> extends EntityRenderer<T> {
     private final ResourceLocation texture,geometry;
     private final float rear;
     private static final Map<ResourceLocation,BakedBedrockModel> fallback=new HashMap<>();
@@ -39,8 +39,8 @@ final class StoreRenderer extends EntityRenderer<AmwInterceptor> {
         }
         return fallback.get(id);
     }
-    @Override public ResourceLocation getTextureLocation(AmwInterceptor e){return texture;}
-    @Override public void render(AmwInterceptor e,float yaw,float partial,PoseStack poses,MultiBufferSource buffers,int light){
+    @Override public ResourceLocation getTextureLocation(T e){return texture;}
+    @Override public void render(T e,float yaw,float partial,PoseStack poses,MultiBufferSource buffers,int light){
         var baked=model(geometry);
         if(baked==null)return;
         var shift=FlightMap.shift(e,partial);
@@ -49,7 +49,7 @@ final class StoreRenderer extends EntityRenderer<AmwInterceptor> {
         poses.mulPose(Axis.YP.rotationDegrees(180-e.getViewYRot(partial)));
         poses.mulPose(Axis.XP.rotationDegrees(-e.getViewXRot(partial)));
         baked.createInstance().renderToBuffer(poses,buffers,RenderType.entityCutout(texture),BedrockModelRenderTypes.polyMeshCutout(texture),light,OverlayTexture.NO_OVERLAY);
-        if (e.isAlive() && e.getDeltaMovement().lengthSqr()>.01)
+        if (e instanceof AmwInterceptor && e.isAlive() && e.getDeltaMovement().lengthSqr()>.01)
             HeatHaze.add(poses,0,0,rear,1.8f,.21f,.85f,e.tickCount+partial);
         poses.popPose();
     }

@@ -25,10 +25,10 @@ public final class Client {
         event.registerEntityRenderer(FlightBlocks.MIG.get(), FlightRenderer::new);
         event.registerEntityRenderer(FlightBlocks.FLANKER.get(), FlightRenderer::new);
         event.registerEntityRenderer(FlightBlocks.FENCER.get(), FlightRenderer::new);
-        event.registerEntityRenderer(FlightBlocks.RELEASE_27.get(),net.minecraft.client.renderer.entity.NoopRenderer::new);
-        event.registerEntityRenderer(FlightBlocks.RELEASE_73.get(),net.minecraft.client.renderer.entity.NoopRenderer::new);
-        event.registerEntityRenderer(FlightBlocks.R27.get(),ctx->new StoreRenderer(ctx,"r27"));
-        event.registerEntityRenderer(FlightBlocks.R73.get(),ctx->new StoreRenderer(ctx,"r73"));
+        event.registerEntityRenderer(FlightBlocks.RELEASE_27.get(),ctx->new StoreRenderer<>(ctx,"r27"));
+        event.registerEntityRenderer(FlightBlocks.RELEASE_73.get(),ctx->new StoreRenderer<>(ctx,"r73"));
+        event.registerEntityRenderer(FlightBlocks.R27.get(),ctx->new StoreRenderer<>(ctx,"r27"));
+        event.registerEntityRenderer(FlightBlocks.R73.get(),ctx->new StoreRenderer<>(ctx,"r73"));
         event.registerEntityRenderer(FlightBlocks.STORM.get(), StormRenderer::new);
     }
 }

@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.18 · тестовая сборка с AMW
+# Flight Blocks 0.3.9 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.18-AMW.jar](FlightBlocks-0.4.18-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.3.9-AMW.jar](FlightBlocks-0.3.9-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Тестовая ветка 0.3.9 на основе 0.4.18
+
+Установи одинаковый JAR на клиент и сервер. Ранее выпущенный файл с тем же номером замени. При недоступной области мира камера наблюдения ждёт до 60 игровых тиков и возвращает прежний вид. На Су-24М руки привязаны к анимации рычагов каждого места.
+
+На карте J красные ромбы показывают чужие игровые снаряды. Для Storm Shadow с известным владельцем выбор снимается повторным нажатием, клавишей Delete или при исчезновении объекта. Обработка перехвата остаётся в AMW 1.0.5. Для Р-27 и Р-73 добавлены четыре игровых тика отдельной анимации перед эффектами AMW.
 
 ### Изменения 0.4.18
 

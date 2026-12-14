@@ -25,6 +25,10 @@ public final class FlightLink {
         final Set<ChunkPos> sent=new HashSet<>();
         Feed(UUID target){this.target=target;}
     }
+    public record Contact(int id) implements CustomPacketPayload {
+        static final Type<Contact> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","map_contact"));
+        public Type<Contact> type(){return TYPE;}
+    }
     public record Select(int id) implements CustomPacketPayload {
         static final Type<Select> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","select"));
         public Type<Select> type(){return TYPE;}
@@ -42,6 +46,10 @@ public final class FlightLink {
         r.playToServer(Fold.TYPE,ByteBufCodecs.VAR_INT.map(Fold::new,Fold::id),(msg,ctx)->{
             if(ctx.player().getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id()
                 && plane.getFirstPassenger()==ctx.player())plane.toggleFold();
+        });
+        r.playToServer(Contact.TYPE,ByteBufCodecs.VAR_INT.map(Contact::new,Contact::id),(msg,ctx)->{
+            if(ctx.player().getVehicle() instanceof FlightPlane plane && plane.getFirstPassenger()==ctx.player())
+                plane.selectContact(msg.id()<0?null:plane.level().getEntity(msg.id()));
         });
         r.playToServer(Select.TYPE,ByteBufCodecs.VAR_INT.map(Select::new,Select::id),(msg,ctx)->{
             ServerPlayer p=(ServerPlayer)ctx.player();

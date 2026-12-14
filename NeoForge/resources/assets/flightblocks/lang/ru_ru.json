@@ -1,4 +1,6 @@
 {
+  "flightblocks.map.select_contact": "Выбрать • %s",
+  "flightblocks.map.clear_contact": "Снять выбор • %s",
   "flightblocks.camera.loading": "Загрузка мира…  J — выйти",
   "flightblocks.camera.timeout": "Мир не загрузился. Камера возвращена к самолёту.",
   "entity.flightblocks.storm_shadow": "Storm Shadow",

@@ -110,7 +110,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             }
         }
         BoneState glass = model.getBone("move_fb_glass");
-        crew.draw((FlightPlane)plane,stack,buffers,light,state);
+        crew.draw((FlightPlane)plane,stack,buffers,light,model);
         Cockpit.render((FlightPlane)plane, model, stack, buffers);
         if (glass == null) return;
         Minecraft mc = Minecraft.getInstance();

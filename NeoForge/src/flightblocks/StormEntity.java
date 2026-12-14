@@ -80,7 +80,8 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
             if(nativeEntity==null)return false;
             nativeEntity.setUUID(new java.util.UUID(0x4642535300000000L|(world.getGameTime()&0xffffffffL),nativeEntity.getUUID().getLeastSignificantBits()));
             nativeEntity.moveTo(getX(),getY(),getZ(),getYRot(),getXRot());
-            String marker=PREFIX+carrier.getUUID()+"/"+world.getGameTime();
+            Entity pilot=carrier.getFirstPassenger();
+            String marker=PREFIX+carrier.getUUID()+"/"+(pilot==null?"-":pilot.getUUID())+"/"+world.getGameTime();
             nativeEntity.setCustomName(Component.translatable("entity.flightblocks.storm_shadow").withStyle(s->s.withInsertion(marker)));
             Object variant=nativeEntity.getClass().getMethod("getMissileType").invoke(nativeEntity);
             Object profile=variant.getClass().getMethod("flight").invoke(variant);

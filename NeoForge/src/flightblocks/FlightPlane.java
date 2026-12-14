@@ -29,6 +29,17 @@ final class FlightPlane extends A10Entity {
     boolean isSu24(){return getType()==FlightBlocks.FENCER.get() || getType()==FlightBlocks.FENCER_UA.get();}
     boolean isMig(){return getType()==FlightBlocks.MIG.get() || getType()==FlightBlocks.MIG_UA.get();}
     boolean stormSelected(Player player){return isSu24() && "Storm".equals(getGunName(getSeatIndex(player)));}
+    private net.minecraft.world.entity.Entity mapContact;
+    private UUID selectedBy;
+    void selectContact(net.minecraft.world.entity.Entity e){
+        mapContact=MapContact.enemy(this,e)?e:null;
+        selectedBy=mapContact==null?null:getFirstPassenger().getUUID();
+    }
+    net.minecraft.world.entity.Entity mapContact(){
+        if(mapContact!=null && (getFirstPassenger()==null || !getFirstPassenger().getUUID().equals(selectedBy)
+                || !MapContact.enemy(this,mapContact)))selectContact(null);
+        return mapContact;
+    }
     boolean folded(){return entityData.get(FOLD);}
     boolean canFold(){
         return getType()==FlightBlocks.FLANKER.get() && onGround() && !isWreck()
@@ -37,6 +48,7 @@ final class FlightPlane extends A10Entity {
     void toggleFold(){if(canFold())entityData.set(FOLD,!folded());}
     @Override public void tick(){
         super.tick();
+        if(!level().isClientSide && mapContact!=null)mapContact();
         if(!level().isClientSide && folded() && !canFold())entityData.set(FOLD,false);
     }
 

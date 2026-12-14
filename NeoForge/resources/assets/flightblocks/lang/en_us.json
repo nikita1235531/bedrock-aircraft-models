@@ -1,4 +1,6 @@
 {
+  "flightblocks.map.select_contact": "Select • %s",
+  "flightblocks.map.clear_contact": "Deselect • %s",
   "flightblocks.camera.loading": "Loading terrain…  J — exit",
   "flightblocks.camera.timeout": "Terrain unavailable. Returned to aircraft view.",
   "entity.flightblocks.storm_shadow": "Storm Shadow",

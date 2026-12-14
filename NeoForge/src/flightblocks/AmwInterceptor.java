@@ -23,6 +23,19 @@ final class AmwInterceptor extends Buk9M317MissileEntity {
     void carrier(FlightPlane plane) { entityData.set(CARRIER, Optional.of(plane.getUUID())); }
     boolean belongsTo(FlightPlane plane) { return plane.getUUID().equals(entityData.get(CARRIER).orElse(null)); }
 
+    boolean foreignTo(FlightPlane plane){
+        if(!isAlive() || isRemoved() || belongsTo(plane))return false;
+        var id=entityData.get(CARRIER).orElse(null);
+        if(id==null)return false;
+        for(var other:level().getEntitiesOfClass(FlightPlane.class,plane.getBoundingBox().inflate(512))){
+            if(!other.getUUID().equals(id))continue;
+            var pilot=plane.getFirstPassenger();
+            var owner=other.getFirstPassenger();
+            return pilot!=null && owner!=null && pilot!=owner && !pilot.isAlliedTo(owner);
+        }
+        return false;
+    }
+
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         entityData.get(CARRIER).ifPresent(id -> tag.putUUID("FlightBlocksCarrier", id));

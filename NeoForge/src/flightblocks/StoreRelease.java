@@ -1,7 +1,6 @@
 package flightblocks;
 
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
-import com.atsuishio.superbwarfare.init.ModSounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -13,27 +12,48 @@ import java.util.UUID;
 
 /** SBW populates its projectile after construction. Hand it off before any SBW movement tick. */
 final class StoreRelease extends MissileProjectile {
-    StoreRelease(EntityType<? extends StoreRelease> type, Level level) { super(type, level); }
+    static final int PREVIEW_TICKS=4;
+    private int frames;
+    private Entity chosen;
+    StoreRelease(EntityType<? extends StoreRelease> type, Level level) { super(type, level); setSilent(true); }
 
     @Override protected Item getDefaultItem() {
         return BuiltInRegistries.ITEM.get(BuiltInRegistries.ENTITY_TYPE.getKey(getType()));
     }
-    @Override public SoundEvent getSound() { return ModSounds.ROCKET_FLY.get(); }
+    @Override public SoundEvent getSound() { return net.minecraft.sounds.SoundEvents.EMPTY; }
     @Override public boolean forceLoadChunk() { return false; }
     @Override public boolean shouldBeSaved() { return false; }
 
     @Override public void tick() {
-        if (!(level() instanceof ServerLevel world) || isRemoved()) return;
+        if(isRemoved())return;
+        Entity owner=getOwner();
+        FlightPlane carrier=owner!=null && owner.getRootVehicle() instanceof FlightPlane p ? p:null;
+        if(frames==0 && level() instanceof ServerLevel world){
+            chosen=carrier==null?null:carrier.mapContact();
+            if(chosen==null)chosen=selectedEntity(world);
+        }
+        // Render the inert SBW placeholder for four game ticks before AMW starts its effects.
+        if(frames<PREVIEW_TICKS){
+            frames++;
+            var offset=carrier==null?net.minecraft.world.phys.Vec3.ZERO:carrier.getDeltaMovement();
+            setPos(position().add(offset).add(0,-.055*frames,0));
+            return;
+        }
+        if(!(level() instanceof ServerLevel world))return;
+        if(chosen instanceof ru.player.cruisemissiles.entity.MissileEntity &&
+            (carrier==null || !MapContact.enemy(carrier,chosen))){
+            discard();
+            return;
+        }
         AmwInterceptor flight = null;
         boolean added = false;
         try {
             var type = getType() == FlightBlocks.RELEASE_27.get() ? FlightBlocks.R27 : FlightBlocks.R73;
             flight = type.get().create(world);
             if (flight == null) return;
-            Entity owner = getOwner();
-            if (owner != null && owner.getRootVehicle() instanceof FlightPlane plane) flight.carrier(plane);
+            if(carrier!=null)flight.carrier(carrier);
             flight.setPos(position());
-            Entity selected = selectedEntity(world);
+            Entity selected = chosen;
             if (selected != null && selected.isAlive() && selected != owner &&
                     (owner == null || !owner.isPassengerOfSameVehicle(selected))) {
                 flight.setHomingTarget(selected.getId());
@@ -49,7 +69,7 @@ final class StoreRelease extends MissileProjectile {
 
     private Entity selectedEntity(ServerLevel world) {
         String id = getTargetUUID();
-        if ("none".equals(id)) return null;
+        if (id==null || "none".equals(id)) return null;
         try { return world.getEntity(UUID.fromString(id)); }
         catch (IllegalArgumentException ignored) { return null; }
     }

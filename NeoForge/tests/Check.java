@@ -30,19 +30,25 @@ public class Check {
         assert instance.getBone("move_"+key)!=null:key;
       }
       if (!file.contains("projectile")) {
-        var seats = file.contains("su_24m") ? new String[]{"left","right"} : new String[]{"center"};
+        var seats = file.contains("su_24m") ? new String[]{"right","left"} : new String[]{"center"};
         for (String part : new String[]{"displays","ready","gear","warn"})
           assert instance.getBone("move_fb_"+part)!=null : part;
         for (int i=0;i<seats.length;i++) for(boolean stick:new boolean[]{true,false}){
           var part=instance.getBone("move_fb_"+(stick?"stick_":"power_")+seats[i]);
-          for(float input:new float[]{-1f,0f,1f}){
+          for(int frame=0;frame<=60;frame++){
+            float input=frame/30f-1;
             float power=(input+1)*.75f;
             part.rotation.identity();
             if(stick)part.rotation.rotateX(GripPose.pitch(input)).rotateZ(GripPose.turn(input));
             else part.rotation.rotateX(GripPose.throttle(power));
-            var rest=GripPose.grip(seats.length==2,file.contains("su_33"),i,stick,0,0,.48f/.7f);
-            var expected=rest.div(16).mulPosition(instance.getGlobalTransform(part.index())).mul(16);
-            var hand=GripPose.grip(seats.length==2,file.contains("su_33"),i,stick,input,input,power);
+            var pivot=part.definition();
+            if(seats.length==2){
+              assert seats[i].equals(GripPose.controlSeat(i));
+              assert Math.signum(pivot.pivotX())==Math.signum(GripPose.seatX(i));
+            }
+            var expected=new org.joml.Vector3f(0,stick?2.086f:1.59f,stick?.073f:0)
+                .rotate(part.rotation).add(pivot.pivotX()*16,pivot.pivotY()*16,pivot.pivotZ()*16);
+            var hand=GripPose.anchor(part,stick,instance.getGlobalTransform(part.index()));
             assert expected.distance(hand)<.01f : expected+" vs "+hand;
           }
           part.rotation.identity();

@@ -18,7 +18,7 @@ final class CrewView {
         normal=context.bakeLayer(ModelLayers.PLAYER);
         slim=context.bakeLayer(ModelLayers.PLAYER_SLIM);
     }
-    void draw(FlightPlane plane,PoseStack pose,MultiBufferSource buffers,int light,FlightMotion motion){
+    void draw(FlightPlane plane,PoseStack pose,MultiBufferSource buffers,int light,com.atsuishio.superbwarfare.client.model.entity.VehicleModelInstance model){
         var mc=Minecraft.getInstance();
         boolean dual=plane.isSu24();
         boolean flank=plane.getType()==FlightBlocks.FLANKER.get();
@@ -28,12 +28,13 @@ final class CrewView {
             if(first && (!Cockpit.hands || FlightMap.active()))continue;
             int seat=plane.getSeatIndex(player);
             if(seat<0 || seat>=(dual?2:1))continue;
+            float seatX=dual?GripPose.seatX(seat):0;
             var skin=player.getSkin();
             var root=skin.model()==PlayerSkin.Model.SLIM?slim:normal;
             var out=buffers.getBuffer(RenderType.entityCutoutNoCull(skin.texture()));
             pose.pushPose();
             try {
-                pose.translate(dual?(seat==0?-.338:.338):0,dual?3.37:flank?3.70:3.36,dual?-5.54:flank?-4.935:-4.418);
+                pose.translate(seatX,dual?3.37:flank?3.70:3.36,dual?-5.54:flank?-4.935:-4.418);
                 pose.scale(.57f,-.57f,.57f);
                 int lit=light & ~240 | Math.max(light & 240, 112);
                 for(String part:PARTS){
@@ -50,12 +51,14 @@ final class CrewView {
                         continue;
                     }
                     boolean left=part.startsWith("left");
-                    boolean stick=dual && seat==1?left:!left;
-                    var grip=GripPose.grip(dual,flank,seat,stick,motion==null?0:motion.turn,
-                        motion==null?0:motion.pitch,plane.getPower());
+                    boolean stick=dual ? left==(seat==0) : !left;
+                    String suffix=dual?GripPose.controlSeat(seat):"center";
+                    var control=model.getBone((stick?"move_fb_stick_":"move_fb_power_")+suffix);
+                    if(control==null)continue;
+                    var grip=GripPose.anchor(control,stick,model.getGlobalTransform(control.index()));
                     // Convert the wrist to player coordinates, including the inverted Y axis.
                     float shoulder=left?-5:5;
-                    float dx=(grip.x-(dual?(seat==0?-.338f:.338f):0)*16)/.57f-shoulder;
+                    float dx=(grip.x-seatX*16)/.57f-shoulder;
                     float dy=((dual?3.37f:flank?3.70f:3.36f)*16-grip.y)/.57f-2;
                     float dz=(grip.z-(dual?-5.54f:flank?-4.935f:-4.418f)*16)/.57f;
                     var reach=new org.joml.Vector3f(dx,dy,dz);

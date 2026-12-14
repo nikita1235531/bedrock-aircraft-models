@@ -5,6 +5,18 @@ import java.util.Arrays;
 
 public final class IntegrationCheck {
     public static void main(String[] args) throws Exception {
+        var own=java.util.UUID.randomUUID();
+        var pilot=java.util.UUID.randomUUID();
+        var other=java.util.UUID.randomUUID();
+        var rival=java.util.UUID.randomUUID();
+        assert !MapContact.foreign("flightblocks/"+own+"/"+rival+"/12",own,pilot);
+        assert !MapContact.foreign("flightblocks/"+other+"/"+pilot+"/12",own,pilot);
+        assert !MapContact.foreign("flightblocks/pending/12",own,pilot);
+        assert !MapContact.foreign(null,own,pilot);
+        assert MapContact.foreign("flightblocks/"+other+"/"+rival+"/12",own,pilot);
+        for(int bits=0;bits<16;bits++)
+            assert MapContact.available((bits&1)!=0,(bits&2)!=0,(bits&4)!=0,(bits&8)!=0)==(bits==9);
+        assert StoreRelease.PREVIEW_TICKS==4;
         var loader=IntegrationCheck.class.getClassLoader();
         Class<?> flight=Class.forName("flightblocks.AmwInterceptor",false,loader);
         assert flight.getSuperclass().getName().equals("ru.player.cruisemissiles.entity.Buk9M317MissileEntity");

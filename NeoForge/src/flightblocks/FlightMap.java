@@ -26,6 +26,44 @@ public final class FlightMap extends Screen {
     static final KeyMapping FOLD = new KeyMapping("key.flightblocks.fold", GLFW.GLFW_KEY_K, "key.categories.flightblocks");
     static final KeyMapping KEY = new KeyMapping("key.flightblocks.map", GLFW.GLFW_KEY_J, "key.categories.flightblocks");
     private static Entity follow;
+    private static Entity selectedContact;
+    private static FlightPlane selectedPlane;
+    private final List<Entity> hostile=new ArrayList<>();
+
+    private static void unselect(){
+        if(selectedContact!=null && ClientEventHandler.lockingEntityVehicle==selectedContact)
+            ClientEventHandler.lockingEntityVehicle=null;
+        var mc=Minecraft.getInstance();
+        if(selectedContact!=null && mc.getConnection()!=null && mc.player!=null && mc.player.getVehicle()==selectedPlane)
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Contact(-1));
+        selectedContact=null;
+        selectedPlane=null;
+    }
+
+    private static void syncSelection(FlightPlane plane,Minecraft mc){
+        if(selectedContact==null)return;
+        if(plane==null || plane!=selectedPlane || plane.getFirstPassenger()!=mc.player
+                || !MapContact.enemy(plane,selectedContact)){
+            unselect();
+            return;
+        }
+        String item=plane.getGunName(plane.getSeatIndex(mc.player));
+        if("r27".equals(item) || "r73".equals(item))
+            ClientEventHandler.lockingEntityVehicle=selectedContact;
+        else if(ClientEventHandler.lockingEntityVehicle==selectedContact)
+            ClientEventHandler.lockingEntityVehicle=null;
+    }
+
+    private Entity iconAt(double x,double y){
+        Entity pick=null;
+        double best=81;
+        for(var e:hostile){
+            double d=Math.pow(mx(e)-x,2)+Math.pow(my(e)-y,2);
+            if(d<best && inside(mx(e),my(e)) && MapContact.enemy(plane,e)){pick=e;best=d;}
+        }
+        return pick;
+    }
+
     private static FlightPlane source;
     private static CameraType previous;
     private static boolean ready;
@@ -216,6 +254,7 @@ public final class FlightMap extends Screen {
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
         FlightTerrain.tick(mc,p);
         VoiceOverlay.resetIfNeeded(p);
+        syncSelection(p,mc);
         while (PlaneView.SHOT.consumeClick()) {
             if (p != null && mc.screen == null && !active()) p.view().cycle();
         }
@@ -279,14 +318,17 @@ public final class FlightMap extends Screen {
     private void sample(){
         var level=minecraft.level;
         contacts.clear();
+        hostile.clear();
         if(level==null)return;
 
         for(Entity e:level.entitiesForRendering()){
             if(e.isRemoved())continue;
+            if(MapContact.enemy(plane,e)){hostile.add(e);continue;}
             String marker=StormEntity.marker(e);
             if(marker!=null && marker.startsWith("flightblocks/"+plane.getUUID()+"/")){contacts.add(e);continue;}
             if(e instanceof AmwInterceptor flight){
                 if(flight.belongsTo(plane))contacts.add(flight);
+                else if(flight.foreignTo(plane))hostile.add(flight);
                 continue;
             }
             if(!(e instanceof Projectile p))continue;
@@ -511,7 +553,7 @@ public final class FlightMap extends Screen {
         }
         if(key==GLFW.GLFW_KEY_M){minecraft.setScreen(new TabletView(this,plane));return true;}
         if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
-        if(key==GLFW.GLFW_KEY_DELETE){forget();return true;}
+        if(key==GLFW.GLFW_KEY_DELETE){unselect();forget();return true;}
         if(key==GLFW.GLFW_KEY_R){dragX=dragZ=0;goal=128;return true;}
         if(KEY.matches(key,scan)){onClose();return true;}
         return super.keyPressed(key,scan,mods);
@@ -535,6 +577,20 @@ public final class FlightMap extends Screen {
             if(x<panel+panelWidth/2)minecraft.setScreen(new TabletView(this,plane));
             else toggleSurface();
             return true;
+        }
+        if((button==0 || button==1) && inside(x,y) && plane.getFirstPassenger()==minecraft.player){
+            Entity hit=iconAt(x,y);
+            if(hit!=null){
+                boolean clear=selectedContact==hit;
+                unselect();
+                if(!clear){
+                    selectedContact=hit;
+                    selectedPlane=plane;
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Contact(hit.getId()));
+                    syncSelection(plane,minecraft);
+                }
+                return true;
+            }
         }
         if(button==0 && inside(x,y)){dragging=true;moved=false;downX=x;downY=y;return true;}
         if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
@@ -603,6 +659,18 @@ public final class FlightMap extends Screen {
             for (var contact : contacts) {
                 if (!contact.isRemoved()) drawContact(g,contact,contact==hover);
             }
+            for(var entity:hostile){
+                if(entity.isRemoved() || !entity.isAlive())continue;
+                if(!(entity instanceof AmwInterceptor) && !MapContact.enemy(plane,entity))continue;
+                int u=mx(entity),v=my(entity);
+                if(!inside(u,v))continue;
+                for(int j=-5;j<=5;j++){
+                    int w=5-Math.abs(j);
+                    g.fill(u-w,v+j,u+w+1,v+j+1,0xffff5140);
+                }
+                g.fill(u-1,v-2,u+2,v+3,0xff391524);
+                if(entity==selectedContact)g.renderOutline(u-7,v-7,15,15,0xffffed8c);
+            }
         } finally {
             g.disableScissor();
         }
@@ -611,6 +679,8 @@ public final class FlightMap extends Screen {
 
         if(cursor!=null && pin==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
         if(pin!=null && hover==null)status=Component.translatable(pin.y()==null ? "flightblocks.map.pin_xz" : "flightblocks.map.pin_coordinates",pin.coordinates());
+        Entity under=inside(x,y)?iconAt(x,y):null;
+        if(under!=null)status=Component.translatable(under==selectedContact?"flightblocks.map.clear_contact":"flightblocks.map.select_contact",under.getName());
         if (cardAt(x,y)) {
             String hint = storm(cardEntity) ? "flightblocks.preview.follow" : "flightblocks.preview.controls";
             status = Component.translatable(hint);
