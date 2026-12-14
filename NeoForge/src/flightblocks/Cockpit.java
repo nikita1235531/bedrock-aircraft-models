@@ -19,6 +19,13 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 @EventBusSubscriber(modid="flightblocks", value={Dist.CLIENT})
 public final class Cockpit {
+    static final KeyMapping CONTROLS = key("controls", 79);
+    static boolean night, analog=true, hands=true, strip=true;
+    static void invalidate(){lastFrame=-1;}
+    private static PanelPixels.Layout layout(FlightPlane p){
+        return p.isMig()?PanelPixels.Layout.MIG:p.isSu24()?PanelPixels.Layout.FENCER:PanelPixels.Layout.FLANKER;
+    }
+
     static final KeyMapping EXPAND = Cockpit.key("panel", 73);
     static final KeyMapping ZOOM = Cockpit.key("range", 85);
     static final KeyMapping NORTH = Cockpit.key("north", 78);
@@ -44,12 +51,14 @@ public final class Cockpit {
             return;
         }
         display.visible = false;
+        var dials=model.getBone("move_fb_dials");
+        if(dials!=null)dials.illuminated=powered && night && plane==local();
         model.getBone("move_fb_ready").illuminated = powered;
         model.getBone("move_fb_gear").illuminated = powered && motion.gear < 0.05f;
         model.getBone("move_fb_warn").illuminated = powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
         for (String seat : plane.isSu24() ? PAIR : SINGLE) {
-            model.getBone("move_fb_stick_" + seat).rotation.rotateX(motion.pitch * .32f).rotateZ(-motion.turn * .28f);
-            model.getBone("move_fb_power_" + seat).rotation.rotateX(.48f - Math.clamp(plane.getPower(), 0f, 1.5f) * .7f);
+            model.getBone("move_fb_stick_" + seat).rotation.rotateX(GripPose.pitch(motion.pitch)).rotateZ(GripPose.turn(motion.turn));
+            model.getBone("move_fb_power_" + seat).rotation.rotateX(GripPose.throttle(plane.getPower()));
             for (int side = -1; side <= 1; side += 2) {
                 BoneState pedal = model.getBone("move_fb_pedal_" + seat + side);
                 pedal.rotation.rotateX(.16f + .15f * (side * motion.turn + motion.brake));
@@ -74,6 +83,7 @@ public final class Cockpit {
             expanded = false;
             lastPlane = -1;
         }
+        while(CONTROLS.consumeClick()) if(active)Minecraft.getInstance().setScreen(new CabinControls(plane));
         while (EXPAND.consumeClick()) if (active) expanded = !expanded;
         while (ZOOM.consumeClick()) if (active) {
             range = range == 256 ? 64 : range * 2;
@@ -104,6 +114,9 @@ public final class Cockpit {
             if (other == plane || other.isRemoved() || other.isWreck() || other.isInvisible()) continue;
             canvas.contact(other.getX() - plane.getX(), other.getZ() - plane.getZ(), north ? 180.0f : yaw, range);
         }
+        canvas.instruments(layout(plane),(int)Math.round(plane.getAbsoluteSpeed()*72),
+            (int)Math.round(plane.getY()),plane.getPower(),
+            plane.getMaxEnergy()>0?(double)plane.getEnergy()/plane.getMaxEnergy():0,analog,night);
         var pixels = texture.getPixels();
         // The HUD and cockpit share the first 116 rows of a 256-square atlas.
         for (int n = 0; n < 256 * 116; n++) {
@@ -166,6 +179,22 @@ public final class Cockpit {
             return;
         }
         GuiGraphics gui = post.getGuiGraphics();
+        if(strip && mc.options.getCameraType().isFirstPerson()){
+            var style=layout(plane);
+            int heading=Math.floorMod(Math.round(plane.getYRot()+180),360);
+            int value=switch(style){
+                case MIG -> Math.round(plane.getRoll());
+                case FLANKER -> (int)Math.round(20*plane.getDeltaMovement().y);
+                case FENCER -> Math.round(plane.sweep(1)*100);
+            };
+            var line=net.minecraft.network.chat.Component.translatable("flightblocks.cabin."+
+                style.name().toLowerCase(java.util.Locale.ROOT),heading,value);
+            int mid=gui.guiWidth()/2, half=mc.font.width(line)/2+6;
+            int color=night?0xffffa651:0xff000000|style.accent;
+            gui.fill(mid-half,5,mid+half,20,0xb807131d);
+            gui.fill(mid-half,19,mid+half,20,color);
+            gui.drawCenteredString(mc.font,line,mid,9,color);
+        }
         drawHullStatus(gui,plane);
         WingMonitor.draw(gui,plane,post.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (!expanded) return;

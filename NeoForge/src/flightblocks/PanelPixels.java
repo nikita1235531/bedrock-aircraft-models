@@ -135,6 +135,50 @@ final class PanelPixels {
         }
     }
 
+    enum Layout {
+        MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79);
+        final int accent;
+        Layout(int color){accent=color;}
+    }
+
+    private void radial(int cx,double angle,int from,int to,int color) {
+        double x=Math.sin(angle), y=-Math.cos(angle);
+        for(int i=from*2;i<=to*2;i++)dot(cx+(int)Math.round(x*i*.5),30+(int)Math.round(y*i*.5),color);
+    }
+
+    private void gauge(int cx,String unit,int value,double fraction,int accent) {
+        rect(cx-32,0,64,64,DARK);
+        for(int i=0;i<=240;i++){
+            double angle=Math.toRadians(i-120);
+            radial(cx,angle,26,27,i>210?AMBER:GRID);
+            if(i%10==0)radial(cx,angle,i%30==0?21:24,26,i>210?AMBER:accent);
+        }
+        double angle=Math.toRadians(240*Math.clamp(fraction,0.,1.)-120);
+        radial(cx,angle,-3,20,ICE);
+        rect(cx-2,28,5,5,accent);
+        String digits=Integer.toString(Math.clamp(value,-999,99999));
+        rect(cx-21,37,42,14,DARK);
+        text(cx-4*digits.length(),39,digits,2,ICE);
+        text(cx-2*unit.length(),55,unit,1,accent);
+    }
+
+    void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){
+        int accent=layout.accent;
+        if(analog){
+            gauge(96,russian?"КМ/Ч":"KMH",speed,speed/1500.,accent);
+            gauge(160,russian?"ТЯГА":"POWER",(int)Math.round(power*100),power/1.5,accent);
+            rect(194,34,61,29,DARK);
+            text(196,36,russian?"ВЫСОТА М":"ALT M",1,accent);
+            text(196,45,Integer.toString(Math.clamp(altitude,-999,99999)),2,ICE);
+            bar(196,57,energy<.18?AMBER:accent,energy);
+        }
+        for(int i=0;i<116*256;i++){
+            int c=pixels[i]==MINT?accent:pixels[i];
+            if(night) c=((c>>16)*3/4<<16)|(((c>>8)&255)*3/5<<8)|((c&255)*2/5);
+            pixels[i]=c;
+        }
+    }
+
     void contact(double dx, double dz, double yaw, int range) {
         if (Math.hypot(dx, dz) > (double)range) {
             return;

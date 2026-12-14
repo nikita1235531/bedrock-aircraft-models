@@ -78,5 +78,13 @@
   "entity.flightblocks.mig_29_ua": "МиГ-29 (Украина)",
   "item.flightblocks.mig_29_ua": "МиГ-29 (Украина)",
   "entity.flightblocks.su_24m_ua": "Су-24М (Украина)",
-  "item.flightblocks.su_24m_ua": "Су-24М (Украина)"
+  "item.flightblocks.su_24m_ua": "Су-24М (Украина)",
+  "key.flightblocks.controls": "Переключатели кабины",
+  "flightblocks.cabin.night": "Ночная подсветка",
+  "flightblocks.cabin.hands": "Руки пилота",
+  "flightblocks.cabin.strip": "Полётные данные",
+  "flightblocks.cabin.analog": "Стрелочные приборы",
+  "flightblocks.cabin.mig": "КУРС %s°   КРЕН %s°",
+  "flightblocks.cabin.flanker": "КУРС %s°   ВЕРТ. %s м/с",
+  "flightblocks.cabin.fencer": "КУРС %s°   КРЫЛО %s%%"
 }

@@ -33,6 +33,20 @@ public class Check {
         var seats = file.contains("su_24m") ? new String[]{"left","right"} : new String[]{"center"};
         for (String part : new String[]{"displays","ready","gear","warn"})
           assert instance.getBone("move_fb_"+part)!=null : part;
+        for (int i=0;i<seats.length;i++) for(boolean stick:new boolean[]{true,false}){
+          var part=instance.getBone("move_fb_"+(stick?"stick_":"power_")+seats[i]);
+          for(float input:new float[]{-1f,0f,1f}){
+            float power=(input+1)*.75f;
+            part.rotation.identity();
+            if(stick)part.rotation.rotateX(GripPose.pitch(input)).rotateZ(GripPose.turn(input));
+            else part.rotation.rotateX(GripPose.throttle(power));
+            var rest=GripPose.grip(seats.length==2,file.contains("su_33"),i,stick,0,0,.48f/.7f);
+            var expected=rest.div(16).mulPosition(instance.getGlobalTransform(part.index())).mul(16);
+            var hand=GripPose.grip(seats.length==2,file.contains("su_33"),i,stick,input,input,power);
+            assert expected.distance(hand)<.01f : expected+" vs "+hand;
+          }
+          part.rotation.identity();
+        }
         for (String seat : seats)
           for (String part : new String[]{"stick_"+seat,"power_"+seat,"pedal_"+seat+"-1","pedal_"+seat+"1"})
             assert instance.getBone("move_fb_"+part)!=null : part;

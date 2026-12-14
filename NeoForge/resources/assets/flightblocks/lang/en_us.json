@@ -78,5 +78,13 @@
   "entity.flightblocks.mig_29_ua": "MiG-29 (Ukraine)",
   "item.flightblocks.mig_29_ua": "MiG-29 (Ukraine)",
   "entity.flightblocks.su_24m_ua": "Su-24M (Ukraine)",
-  "item.flightblocks.su_24m_ua": "Su-24M (Ukraine)"
+  "item.flightblocks.su_24m_ua": "Su-24M (Ukraine)",
+  "key.flightblocks.controls": "Cockpit controls",
+  "flightblocks.cabin.night": "Night lighting",
+  "flightblocks.cabin.hands": "Pilot arms",
+  "flightblocks.cabin.strip": "Flight data",
+  "flightblocks.cabin.analog": "Analog gauges",
+  "flightblocks.cabin.mig": "HDG %s°   BANK %s°",
+  "flightblocks.cabin.flanker": "HDG %s°   V/S %s m/s",
+  "flightblocks.cabin.fencer": "HDG %s°   SWEEP %s%%"
 }

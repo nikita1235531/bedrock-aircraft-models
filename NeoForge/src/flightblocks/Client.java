@@ -14,6 +14,7 @@ public final class Client {
         event.register(Cockpit.ZOOM);
         event.register(Cockpit.EXPAND);
         event.register(Cockpit.NORTH);
+        event.register(Cockpit.CONTROLS);
         event.register(FlightMap.FOLD);
     }
     @SubscribeEvent

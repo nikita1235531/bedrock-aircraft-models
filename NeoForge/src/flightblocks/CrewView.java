@@ -18,13 +18,14 @@ final class CrewView {
         normal=context.bakeLayer(ModelLayers.PLAYER);
         slim=context.bakeLayer(ModelLayers.PLAYER_SLIM);
     }
-    void draw(FlightPlane plane,PoseStack pose,MultiBufferSource buffers,int light){
+    void draw(FlightPlane plane,PoseStack pose,MultiBufferSource buffers,int light,FlightMotion motion){
         var mc=Minecraft.getInstance();
         boolean dual=plane.isSu24();
         boolean flank=plane.getType()==FlightBlocks.FLANKER.get();
         for(var rider:plane.getPassengers()){
             if(!(rider instanceof AbstractClientPlayer player) || player.isInvisible() || player.isSpectator())continue;
-            if(mc.getCameraEntity()==player && mc.options.getCameraType().isFirstPerson())continue;
+            boolean first=mc.getCameraEntity()==player && mc.options.getCameraType().isFirstPerson();
+            if(first && (!Cockpit.hands || FlightMap.active()))continue;
             int seat=plane.getSeatIndex(player);
             if(seat<0 || seat>=(dual?2:1))continue;
             var skin=player.getSkin();
@@ -36,14 +37,39 @@ final class CrewView {
                 pose.scale(.57f,-.57f,.57f);
                 int lit=light & ~240 | Math.max(light & 240, 112);
                 for(String part:PARTS){
+                    boolean arm=part.endsWith("arm") || part.endsWith("sleeve");
+                    if(first && !arm)continue;
                     if(part.equals("hat") && !player.isModelPartShown(PlayerModelPart.HAT))continue;
                     if(part.equals("jacket") && !player.isModelPartShown(PlayerModelPart.JACKET))continue;
                     if(part.equals("left_sleeve") && !player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE))continue;
                     if(part.equals("right_sleeve") && !player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE))continue;
                     var piece=root.getChild(part);
                     piece.resetPose();
-                    if(part.endsWith("arm") || part.endsWith("sleeve"))piece.xRot=-.94f;
-                    piece.render(pose,out,lit,OverlayTexture.NO_OVERLAY);
+                    if(!arm){
+                        piece.render(pose,out,lit,OverlayTexture.NO_OVERLAY);
+                        continue;
+                    }
+                    boolean left=part.startsWith("left");
+                    boolean stick=dual && seat==1?left:!left;
+                    var grip=GripPose.grip(dual,flank,seat,stick,motion==null?0:motion.turn,
+                        motion==null?0:motion.pitch,plane.getPower());
+                    // Convert the wrist to player coordinates, including the inverted Y axis.
+                    float shoulder=left?-5:5;
+                    float dx=(grip.x-(dual?(seat==0?-.338f:.338f):0)*16)/.57f-shoulder;
+                    float dy=((dual?3.37f:flank?3.70f:3.36f)*16-grip.y)/.57f-2;
+                    float dz=(grip.z-(dual?-5.43f:flank?-4.935f:-4.418f)*16)/.57f;
+                    var reach=new org.joml.Vector3f(dx,dy,dz);
+                    pose.pushPose();
+                    try {
+                        pose.translate(shoulder/16f,2/16f,0);
+                        pose.mulPose(new org.joml.Quaternionf().rotationTo(0,1,0,dx,dy,dz));
+                        pose.scale(.86f,reach.length()/9f,.86f);
+                        piece.setPos((left?-1:1)*(root==slim?.5f:1f),0,0);
+                        piece.render(pose,out,lit,OverlayTexture.NO_OVERLAY);
+                    } finally {
+                        piece.resetPose();
+                        pose.popPose();
+                    }
                 }
             } finally {pose.popPose();}
         }

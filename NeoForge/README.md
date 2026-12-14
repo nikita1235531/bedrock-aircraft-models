@@ -1,10 +1,22 @@
-# Flight Blocks 0.4.15 · тестовая сборка с AMW
+# Flight Blocks 0.4.16 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.15-AMW.jar](FlightBlocks-0.4.15-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.16-AMW.jar](FlightBlocks-0.4.16-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Кабина в 0.4.16
+
+Нажми **O** в самолёте, чтобы открыть переключатели. Клавиша переназначается в разделе Flight Blocks. Настройки действуют на клиенте до перезапуска игры.
+
+- Стрелочные приборы показывают скорость и тягу. Цифровой режим возвращает прежнюю раскладку. **I** увеличивает приборы.
+- Ночная подсветка включает подсветку элементов панели и снижает яркость экранов.
+- Руки пилота двигаются вместе с ручкой управления и рычагом тяги. Их можно скрыть в виде от первого лица.
+- В верхней строке видны курс и дополнительный показатель. МиГ‑29 показывает крен, Су‑33 — вертикальную скорость, Су‑24М — процент стреловидности крыла. Строку можно отключить.
+
+![Дневной и ночной вид приборов из кода панели](Cabin-0416.png)
 
 ### Изменения 0.4.15
 
 Модель и камера плавно показывают спуск Storm Shadow от высоты отделения, в том числе при скачках получаемых координат.
+
 
 ### Изменения 0.4.14
 
@@ -143,9 +155,9 @@ Storm Shadow плавно опускается после отделения, р
 
 В творческом инвентаре открой Flight Blocks и нажми предметом самолёта на верхнюю грань блока на свободной площадке. Отойди от точки установки на три блока. У МиГ‑29 четыре Р‑27, у Су‑33 две Р‑27 и две Р‑73, у Су‑24М две Storm Shadow и две Р‑27. Окраска на комплектацию не влияет.
 
-FlightBlocks-0.4.14-AMW.jar включает AcceleratedMCWarfare 1.0.5 через NeoForge Jar-in-Jar. Устанавливай одну копию Flight Blocks на клиент и сервер. Отдельная копия AMW не нужна. Версия 1.0.5 использует GeckoLib 4.7.5 из указанного Superb Warfare.
+FlightBlocks-0.4.16-AMW.jar включает AcceleratedMCWarfare 1.0.5 через NeoForge Jar-in-Jar. Устанавливай одну копию Flight Blocks на клиент и сервер. Отдельная копия AMW не нужна. Версия 1.0.5 использует GeckoLib 4.7.5 из указанного Superb Warfare.
 
-После сборки базового JAR упакуй его командой `python tools/bundle_amw.py путь_к_базовому.jar AcceleratedMcWarfare-1.0.5.jar FlightBlocks-0.4.14-AMW.jar`. Компонент сброса восстанавливается командой python tools/import_motion.py AcceleratedMcWarfare-1.0.5.jar. Права на вложенный AMW и его компонент сохраняются за автором AMW.
+После сборки базового JAR упакуй его командой `python tools/bundle_amw.py путь_к_базовому.jar AcceleratedMcWarfare-1.0.5.jar FlightBlocks-0.4.16-AMW.jar`. Компонент сброса восстанавливается командой python tools/import_motion.py AcceleratedMcWarfare-1.0.5.jar. Права на вложенный AMW и его компонент сохраняются за автором AMW.
 
 Модели получили отдельные наборы хитбоксов Superb Warfare. При сопровождении сервер отправляет экипажу данные о выбранном объекте и фрагменты местности рядом с ним. Сетевой режим экспериментальный. Рекомендуется отдельный тестовый мир.
 
