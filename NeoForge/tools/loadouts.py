@@ -27,7 +27,7 @@ def make(name):
      if x in (11,12,23,24,48,49,80,81,114,115):c=8
      if 59<x<72 and 3<=j<=7:c=1 if x%6<3 else 0
      if 18<x<22 and 4<=j<7:c=7
-    if j in (0,1) and 15<x<118:c=1
+    if j in (0,1) and (28 if big else 15)<x<118:c=1
     if 12<=j<15 and 37<x<84:c=2 if j==12 else 1
     if j in (3,4) and x in [36,37,93,94]:c=2
    elif y<113:
