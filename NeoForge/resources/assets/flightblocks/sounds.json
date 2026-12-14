@@ -151,30 +151,5 @@
     "sounds": [
       "flightblocks:su_24m_chime"
     ]
-  },
-  "airflow": {
-    "sounds": [
-      "flightblocks:airflow"
-    ]
-  },
-  "gear_travel": {
-    "sounds": [
-      "flightblocks:gear_travel"
-    ]
-  },
-  "hood_open": {
-    "sounds": [
-      "flightblocks:hood_open"
-    ]
-  },
-  "hood_close": {
-    "sounds": [
-      "flightblocks:hood_close"
-    ]
-  },
-  "touchdown": {
-    "sounds": [
-      "flightblocks:touchdown"
-    ]
   }
 }

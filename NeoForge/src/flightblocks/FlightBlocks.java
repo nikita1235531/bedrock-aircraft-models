@@ -45,8 +45,6 @@ public final class FlightBlocks {
                 sounds.register(key, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks", key)));
             }
         }
-        for (String key : new String[]{"airflow","gear_travel","hood_open","hood_close","touchdown"})
-            sounds.register(key, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",key)));
         sounds.register(bus);
         TYPES.register(bus);
     }
