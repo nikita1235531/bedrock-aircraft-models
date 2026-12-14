@@ -124,13 +124,28 @@ public final class FlightMap extends Screen {
     }
     private void drawRemote(GuiGraphics g){
         for(var dot:Cockpit.dots(plane)){
-            if(dot.kind()==0 || distance(dot)>FlightScale.STORES)continue;
+            if(dot.id()==plane.getId() || !FlightScale.visible(dot.kind(),
+                    dot.x()-plane.getX(),dot.z()-plane.getZ()))continue;
             Entity e=plane.level().getEntity(dot.id());
             if(e!=null && (contacts.contains(e)||hostile.contains(e)))continue;
             double dx=dot.x()-centerX,dz=dot.z()-centerZ;
-            if(Math.abs(dx)>radius || Math.abs(dz)>radius)continue;
-            int x=left+project(dx),y=top+project(dz);
-            if(dot.kind()<0)g.renderOutline(x-3,y-3,7,7,contactColor(FlightScale.label(dot.kind())));
+            double scale=MapPanel.edgeScale(dx,dz,radius);
+            int x=left+project(dx*scale),y=top+project(dz*scale);
+            if(scale<1) {
+                if(Math.abs(dx)>Math.abs(dz)) {
+                    int edge=dx>0?left+size-2:left;
+                    g.fill(edge,y-4,edge+2,y+5,0xffffffff);
+                } else {
+                    int edge=dz>0?top+size-2:top;
+                    g.fill(x-4,edge,x+5,edge+2,0xffffffff);
+                }
+            }
+            if(dot.kind()==0) {
+                g.fill(x-4,y-4,x+5,y+5,0x99121b29);
+                g.fill(x-1,y-4,x+2,y+5,0xffffda76);
+                g.fill(x-4,y-1,x+5,y+1,0xffffda76);
+                g.fill(x-2,y+3,x+3,y+4,0xffffda76);
+            } else if(dot.kind()<0)g.renderOutline(x-3,y-3,7,7,contactColor(FlightScale.label(dot.kind())));
             else for(int j=-4;j<=4;j++){
                 int w=4-Math.abs(j);
                 g.fill(x-w,y+j,x+w+1,y+j+1,0xffff5140);
