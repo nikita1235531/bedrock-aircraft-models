@@ -52,7 +52,7 @@ for bone in bones:
             obj['faces'][face] = dict(uv=uv, texture=0)
         elements.append(obj)
         group['children'].append(obj['uuid'])
-    if name.startswith('move_panel_'):
+    if 'poly_mesh' in bone:
         mesh = bone['poly_mesh']
         vertices = {f'v{i:03x}': pivot(v) for i,v in enumerate(mesh['positions'])}
         faces = {}
@@ -66,6 +66,7 @@ for bone in bones:
         elements.append(dict(name=name+'_skin', type='mesh', origin=[0,0,0], rotation=[0,0,0],
                              vertices=vertices, faces=faces, uuid=uid(name+'_skin'), visibility=True, export=True))
         group['children'].append(elements[-1]['uuid'])
+    if name.startswith('move_panel_'):
         side = int(name.split('_')[-1])
         keys = []
         for tick in [0]+list(range(40,71)):

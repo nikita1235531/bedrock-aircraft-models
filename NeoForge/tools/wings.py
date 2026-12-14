@@ -4,6 +4,7 @@ import copy
 import json
 import math
 import numpy as np
+import finish
 
 root = Path(__file__).resolve().parents[1]/'resources/assets/flightblocks/models/bedrock'
 projectile = root/'projectile/storm_shadow.geo.json'
@@ -119,17 +120,20 @@ for sign in (-1, 1):
           [x, 4.66, -5.84], [20, 0, 0], 2)
 parts['wings']['cubes'] = [bridge] + trim
 
+parts['prow'].pop('cubes', None)
+parts['prow']['poly_mesh'] = finish.prow()
+parts['tail'].pop('cubes', None)
+tail = copy.deepcopy(next(b for b in original['minecraft:geometry'][0]['bones'] if b['name']=='tail'))
+for c in tail['cubes']:
+    for field in ('size','origin','pivot'):
+        c[field]=[round(v*1.32,6) for v in c[field]]
+parts['tail']['poly_mesh'] = finish.fins(tail['cubes'])
+parts['caps']['cubes'] = parts['caps']['cubes'][:15]+finish.detailing(tile)
+
 for name, store in bones.items():
     if name.startswith('move_fb_store_'):
-        cubes = store['cubes']
-        if 'poly_mesh' not in store:
-            del cubes[264:266]
-        store['poly_mesh'] = panel_mesh([-1, 1], store['pivot'], True)
-        cubes[0]['uv'] = mounted(shell, store['pivot'])['uv']
-        for i, cube in enumerate(parts['band']['cubes'][6:12], 12):
-            cubes[i]['uv'] = mounted(cube, store['pivot'])['uv']
-        cubes[261:264] = [mounted(c, store['pivot']) for c in [floor, spine, bridge]]
-        cubes[289:] = [mounted(c, store['pivot']) for c in trim]
+        store['poly_mesh'] = finish.combine(parts.values(), store['pivot'])
+        store['cubes'] = [mounted(c, store['pivot']) for b in parts.values() for c in b.get('cubes',[])]
 
 for path, data in ((projectile, g), (plane, aircraft)):
     path.write_text(json.dumps(data, separators=(',', ':')))

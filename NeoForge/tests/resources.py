@@ -45,17 +45,39 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   g=read(a+'models/bedrock/vehicle/'+n+'.geo.json')['minecraft:geometry'][0]['bones']
   stores=[b for b in g if b['name'].startswith('move_fb_store_')]
   assert len(stores)==2
+  import copy
+  from collections import Counter
+  import numpy as np
+  seq=Image.open(io.BytesIO(z.read(a+'textures/gui/storm_sequence.png')))
+  assert seq.size==(1536,552) and seq.crop((0,0,384,138)).tobytes()!=seq.crop((1152,414,1536,552)).tobytes()
+  cubes=[c for b in stages for c in b.get('cubes',[])]
+  meshes={b['name']:b['poly_mesh'] for b in stages if 'poly_mesh' in b}
+  assert set(meshes)=={'prow','tail','move_panel_1','move_panel_-1'}
+  for part,mesh in meshes.items():
+   xyz=np.asarray(mesh['positions'])
+   faces=np.asarray(mesh['polys'])[:,:,0]
+   assert np.allclose(np.linalg.norm(mesh['normals'],axis=1),1,atol=1e-5)
+   edges=Counter((i,j) for f in faces for i,j in zip(f,np.roll(f,-1)))
+   assert all(n==1 and edges[j,i]==1 for (i,j),n in edges.items()),part
+   v0,v1,v2=xyz[faces].transpose(1,0,2)
+   assert np.sum(np.cross(v1-v0,v2-v0)*v0)<0,part
   for store in stores:
-   parts={b['name']:b.get('cubes',[]) for b in stages}
-   inserts=parts['caps'][13:15]+parts['wings']
-   mounted=store['cubes'][261:264]+store['cubes'][289:]
-   assert len(inserts)==len(mounted)
-   for a1,b1 in zip(inserts,mounted):
-    assert a1['size']==b1['size']
-    assert all(abs(q+origin-m)<1e-5 for q,origin,m in zip(a1['origin'],store['pivot'],b1['origin']))
-   points=[v for part in stages if part['name'].startswith('move_panel_') for v in part['poly_mesh']['positions']]
-   mounted=store['poly_mesh']['positions']
-   assert len(points)==len(mounted)>0
-   for v,p in zip(points,mounted):
-    assert all(abs(q+origin-m)<1e-5 for q,origin,m in zip(v,store['pivot'],p))
-  print(n,count,'OBBs + both folded models OK')
+   expected=copy.deepcopy(cubes)
+   for c in expected:
+    for key in ('origin','pivot'):
+     if key in c:c[key]=[round(q+d,6) for q,d in zip(c[key],store['pivot'])]
+    for face in c['uv'].values():face['uv'][1]+=640
+   assert expected==store['cubes']
+   mounted=store['poly_mesh']
+   shifts=np.zeros(3,dtype=int)
+   faces=[]
+   for mesh in meshes.values():
+    faces.extend((np.array(mesh['polys'])+shifts).tolist())
+    shifts+=[len(mesh[k]) for k in ('positions','normals','uvs')]
+   assert faces==mounted['polys']
+   for key in ('positions','normals','uvs'):
+    vectors=np.concatenate([m[key] for m in meshes.values()])
+    if key=='positions':vectors+=store['pivot']
+    if key=='uvs':vectors=vectors/4+[0,.125]
+    assert np.allclose(vectors,mounted[key],rtol=0,atol=1e-5)
+  print(n,count,'OBBs, closed meshes, both mounted models and preview OK')

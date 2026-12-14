@@ -4,33 +4,25 @@ from collections import Counter
 import numpy as np
 root=Path(__file__).resolve().parents[1]
 def cubes(bones):
- return Counter(json.dumps(c,sort_keys=True) for b in bones for c in b.get('cubes',[]))
-with zipfile.ZipFile(root/'FlightBlocks-0.2.7.jar') as old,zipfile.ZipFile(sys.argv[1]) as new:
+ return Counter(json.dumps(c,sort_keys=True) for b in bones if not b["name"].startswith("move_fb_store_") for c in b.get('cubes',[]))
+with zipfile.ZipFile(root/'FlightBlocks-0.2.7.jar') as old,zipfile.ZipFile(root/'FlightBlocks-0.3.1-AMW.jar') as prev,zipfile.ZipFile(sys.argv[1]) as new:
  a='assets/flightblocks/'
  sounds=json.loads(new.read(a+'sounds.json'))
  lang=json.loads(new.read(a+'lang/ru_ru.json'))
  for n in ('mig_29','su_33','su_24m'):
   key=a+'models/bedrock/vehicle/'+n+'.geo.json'
   before,after=[json.loads(z.read(key))['minecraft:geometry'][0]['bones'] for z in [old,new]]
-  # The display inserts are checked separately against the animated mesh.
-  for b in after:
-   if b['name'].startswith('move_fb_store_'):
-    b['cubes']=b['cubes'][:261]+b['cubes'][264:289]
-  for b in before:
-   if not b['name'].startswith('move_fb_store_'):continue
-   b['cubes']=b['cubes'][:261]+b['cubes'][266:291]
-   for c in b['cubes']:
-    for field in ('origin','pivot'):
-     if field in c:c[field][1]=round(c[field][1]-.634558,6)
-   # Grey UVs replace the yellow stripe and dots.
-   revised = next(part for part in after if part['name']==b['name'])
-   for idx in [0,*range(12,18)]:
-    c = b['cubes'][idx]
-    c['uv']=revised['cubes'][idx]['uv']
-    if not any(c.get('rotation',[])) and 'rotation' not in revised['cubes'][idx]:
-     c.pop('rotation',None)
-     c.pop('pivot',None)
-  assert cubes(before)==cubes(after)
+  # Mounted models are checked against every animated part in resources.py.
+  expected=cubes(before)
+  if n=='su_24m':
+   last=json.loads(prev.read(key))['minecraft:geometry'][0]['bones']
+   def grey_blocks(parts):
+    return [b for b in parts if b['name'].startswith(('move_fb_mid_', 'move_fb_round_'))]
+   removed=cubes(grey_blocks(last))
+   assert sum(removed.values())==36 and not cubes(grey_blocks(after))
+   assert removed<=expected
+   expected-=removed
+  assert expected==cubes(after)
   bones={b['name']:b for b in after}
   assert len(bones)==len(after)
   assert len(bones['move_fb_lenses']['cubes'])==2 and bones['move_fb_lenses']['parent']=='move_gear_0'

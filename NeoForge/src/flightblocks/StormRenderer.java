@@ -66,7 +66,10 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         float pulse = StormMotion.pulse(lightAge);
         if (pulse > 0) drawPulse(stack, buffers, lightAge / 12f, pulse);
         float intensity=StormMotion.glow(lightAge);
-        if(intensity>0f)drawGlow(stack,buffers,intensity,age);
+        if (intensity>0f) {
+            drawGlow(stack,buffers,intensity,age);
+            HeatHaze.add(stack,0,.015f,2.69f,2.1f,.26f,intensity,age);
+        }
         stack.popPose();
         return true;
     }

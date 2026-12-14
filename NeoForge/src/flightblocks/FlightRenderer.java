@@ -58,12 +58,6 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 }
             }
         }
-        var rockets = plane.getGunData(0,0);
-        int remaining = rockets == null ? 0 : rockets.ammo.get();
-        if(plane.getType()==FlightBlocks.FENCER.get())for (int i=0; i<28; i++) {
-            BoneState tip = model.getBone("move_fb_round_"+i);
-            if (tip != null) tip.visible = !plane.isWreck() && i < remaining;
-        }
         BoneState hood = model.getBone("move_fb_canopy");
         if (hood != null) hood.rotation.rotateX(.79f*FlightMotion.ease(m.canopy));
         for (int i=-1; i<=1; i++) {
@@ -99,6 +93,17 @@ final class FlightRenderer extends BasicVehicleRenderer {
     public void renderCustomPart(VehicleEntity plane, VehicleModelInstance model, PoseStack stack,
                                  float yaw, float partial, MultiBufferSource buffers, int light) {
         super.renderCustomPart(plane, model, stack, yaw, partial, buffers, light);
+        FlightMotion state = states.get(plane);
+        if (state != null && !plane.isWreck()) {
+            float power = Math.clamp(plane.getPower() * .56f + state.flame * .44f, 0f, 1f);
+            for (String name : new String[]{"move_fb_jet_l","move_fb_jet_r"}) {
+                BoneState jet = model.getBone(name);
+                if (jet == null) continue;
+                var pivot = jet.definition();
+                HeatHaze.add(stack,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.18f,
+                    2.8f+power*2.7f,.63f,power,plane.tickCount+partial+pivot.pivotX()*3);
+            }
+        }
         BoneState glass = model.getBone("move_fb_glass");
         if (glass == null) return;
         Minecraft mc = Minecraft.getInstance();

@@ -32,7 +32,10 @@ public final class FlightMap extends Screen {
     private final List<Entity> contacts = new ArrayList<>();
     private int size, left, top, refresh;
     private double centerX,centerZ;
-    private static final int ROW=26;
+    private static final int ROW=MapPanel.ROW;
+    private static final net.minecraft.resources.ResourceLocation SEQUENCE =
+        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("flightblocks","textures/gui/storm_sequence.png");
+    private MapPanel layout;
     private int panel, panelWidth, first, rows;
     private static final int GRID=144;
     private net.minecraft.client.renderer.texture.DynamicTexture map;
@@ -138,7 +141,8 @@ public final class FlightMap extends Screen {
         panelWidth=Math.clamp(width/3,108,162);
         size=Math.max(48,Math.min(width-panelWidth-24,height-58));
         left=(width-size-panelWidth-8)/2;top=25;panel=left+size+8;
-        rows=Math.max(1,(size-20)/ROW);
+        layout=MapPanel.layout(size,panelWidth,plane.getType()==FlightBlocks.FENCER.get());
+        rows=layout.rows();
         centerX=plane.getX()+panX;centerZ=plane.getZ()+panZ;
         if(map==null){
             map=new net.minecraft.client.renderer.texture.DynamicTexture(GRID,GRID,false);
@@ -159,7 +163,7 @@ public final class FlightMap extends Screen {
         for(Entity e:level.entitiesForRendering()){
             if(e.isRemoved())continue;
             String marker=StormEntity.marker(e);
-            if(marker!=null && marker.startsWith("flightblocks/"+plane.getUUID()+"/"))contacts.add(e);
+            if(marker!=null && marker.startsWith("flightblocks/"+plane.getUUID()+"/")){contacts.add(e);continue;}
             if(!(e instanceof Projectile p))continue;
             if(!(p instanceof Agm65Entity || p instanceof SmallRocketEntity || p.getType()==FlightBlocks.STORM.get()))continue;
             Entity owner=p.getOwner();
@@ -242,30 +246,63 @@ public final class FlightMap extends Screen {
         return x>=panel && x<panel+panelWidth && y>=top && y<top+size;
     }
     private Entity rowAt(double x,double y){
-        if(!inPanel(x,y) || y<top+20)return null;
-        int row=(int)(y-top-20)/ROW;
-        if(row>=rows || first+row>=contacts.size())return null;
+        if(!inPanel(x,y))return null;
+        int row=layout.row(y-top);
+        if(row<0 || first+row>=contacts.size())return null;
         Entity p=contacts.get(first+row);
         return p.isRemoved()?null:p;
     }
+    private static boolean storm(Entity e) {
+        return e instanceof StormEntity || e instanceof AmwAnimation a && a.flightblocks$frame()>=0;
+    }
+    private void drawCard(GuiGraphics g,Entity hover) {
+        if (layout.card()==0) return;
+        Entity shown=storm(hover)?hover:null;
+        if (shown==null) for (Entity item:contacts) {
+            if (storm(item) && !item.isRemoved()) {shown=item;break;}
+        }
+        int frame=shown instanceof StormEntity e?e.frame():
+            shown instanceof AmwAnimation a?a.flightblocks$frame():0;
+        int cell=MapPanel.sprite(frame+partialFrame);
+        int accent=shown==null?0xff94aabd:0xff64e5cd;
+        g.blit(SEQUENCE,panel+4,top+14,panelWidth-8,layout.card()-16,
+            (cell%4)*384,(cell/4)*138,384,138,1536,552);
+        g.fill(panel+4,top+4,panel+6,top+12,accent);
+        g.drawString(font,"Storm Shadow",panel+10,top+4,0xffedf5ff);
+        int right=panel+panelWidth-6;
+        if (shown!=null) {
+            String id="#"+shown.getId();
+            if (font.width(id)+font.width("Storm Shadow")+20<panelWidth)
+                g.drawString(font,id,right-font.width(id),top+4,accent);
+        }
+        g.fill(panel+4,top+layout.card()-2,right+2,top+layout.card()-1,0xff345060);
+    }
     private void drawList(GuiGraphics g,Entity hover){
-        g.fill(panel,top,panel+panelWidth,top+size,0xff122434);
-        g.drawString(font,Component.translatable("flightblocks.map.list",contacts.size()),panel+6,top+5,0xff96ebf4);
-        if(contacts.isEmpty())g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,top+26,0xffadc1ce);
+        g.fillGradient(panel,top,panel+panelWidth,top+size,0xff142837,0xff0a1622);
+        drawCard(g,hover);
+        int start=top+layout.start();
+        g.drawString(font,Component.translatable("flightblocks.map.list",contacts.size()),panel+6,start-14,0xff96ebf4);
+        if(contacts.isEmpty())g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,start+5,0xffadc1ce);
         for(int i=0;i<rows && first+i<contacts.size();i++){
             Entity p=contacts.get(first+i);
             if(p.isRemoved())continue;
-            int y=top+20+i*ROW;
+            int y=start+i*ROW;
             boolean selected=hover==p;
-            g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,selected?net.minecraft.util.FastColor.ARGB32.lerp((float)highlight,0xff1d3649,0xff345670):0xff1d3649);
-            g.fill(panel+3,y,panel+5,y+ROW-2,selected?0xffffffff:0xffffae47);
-            String name=font.plainSubstrByWidth(p.getName().getString(),panelWidth-16);
+            g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,selected?net.minecraft.util.FastColor.ARGB32.lerp((float)highlight,0xff1a3040,0xff305967):0xff1a3040);
+            int accent=storm(p)?0xff64e5cd:0xffffae47;
+            g.fill(panel+3,y,panel+5,y+ROW-2,selected?0xffffffff:accent);
+            if (storm(p)) {
+                int right=panel+panelWidth-10;
+                g.fill(right-7,y+6,right-2,y+11,accent);
+                g.fill(right-2,y+7,right,y+10,accent);
+            }
+            String name=font.plainSubstrByWidth(p.getName().getString(),panelWidth-(storm(p)?28:16));
             g.drawString(font,name,panel+8,y+3,0xfff0f8ff);
             g.drawString(font,Component.translatable("flightblocks.map.distance",p.getId(),Math.round(p.distanceTo(plane))),panel+8,y+14,0xffafccda);
         }
         if(contacts.size()>rows){
             int span=rows*ROW,thumb=Math.max(6,span*rows/contacts.size());
-            int y=top+20+(span-thumb)*first/(contacts.size()-rows);
+            int y=start+(span-thumb)*first/(contacts.size()-rows);
             g.fill(panel+panelWidth-3,y,panel+panelWidth-1,y+thumb,0xff83dbdf);
         }
     }
@@ -291,7 +328,9 @@ public final class FlightMap extends Screen {
         if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
         Entity p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
         if(p!=null){
-            follow=p;source=plane;rig.reset(p);previous=minecraft.options.getCameraType();
+            follow=p;source=plane;rig.reset(p);
+            if (storm(p)) rig.cinema();
+            previous=minecraft.options.getCameraType();
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(p.getId()));
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             onClose();
@@ -299,9 +338,10 @@ public final class FlightMap extends Screen {
         return true;
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
-        g.fill(0,0,width,height,0xdc08111c);
+        g.fillGradient(0,0,width,height,0xe0081725,0xf0050d16);
+        g.fill(left-4,top-4,panel+panelWidth+4,top+size+4,0xaa030a10);
         g.drawCenteredString(font,title,width/2,8,0xffcbf7ff);
-        g.fill(left-1,top-1,left+size+1,top+size+1,0xff83dbdf);
+        g.fill(left-1,top-1,left+size+1,top+size+1,0xff477782);
         long now=System.nanoTime();
         double ease=lastFrame==0?1:1-Math.exp(-14*Math.clamp((now-lastFrame)*1e-9,0,.2));
         lastFrame=now;partialFrame=partial;
@@ -320,7 +360,9 @@ public final class FlightMap extends Screen {
             g.fill(left,k,left+size,k+1,0x3371b8c5);
         }
         int cx=mx(plane),cy=my(plane);
+        g.fill(left+size/2-7,top,left+size/2+7,top+13,0xc00b1926);
         g.drawString(font,"N",left+size/2-3,top+3,0xffffffff);
+        g.fill(left+3,top+size-22,left+12+Math.max(32,(int)(step*size/(2*radius))),top+size-3,0xbb091723);
         g.fill(left+7,top+size-8,left+7+(int)(step*size/(2*radius)),top+size-7,0xffd0e9fa);
         g.drawString(font,(int)step+" m",left+7,top+size-19,0xffd0e9fa);
         g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
@@ -341,15 +383,22 @@ public final class FlightMap extends Screen {
         drawList(g,hover);
         for(var p:contacts)if(!p.isRemoved()){
             int u=mx(p),v=my(p);
+            if (storm(p)) {
+                int alpha=55+(int)(31*Math.sin((p.tickCount+partial)*.14));
+                g.renderOutline(u-5,v-5,11,11,(alpha<<24)|0x64e5cd);
+            }
             g.fill(u-4,v-4,u+5,v+5,0xff101724);
-            g.fill(u-3,v-3,u+4,v+4,p==hover?0xffffffff:0xffffae47);
+            g.fill(u-3,v-3,u+4,v+4,p==hover?0xffffffff:storm(p)?0xff64e5cd:0xffffae47);
+            if (p==hover) g.renderOutline(u-5,v-5,11,11,0xffe6fcff);
         }
         var cursor=surfacePoint(x,y);
         var status=hover==null?Component.translatable("flightblocks.map.count",contacts.size(),Math.round(radius)):hover.getName();
-        if(marked!=null)status=Component.translatable("flightblocks.map.point",marked.toShortString());
-        if(cursor!=null && marked==null)status=Component.literal("XYZ   "+cursor.toShortString());
+        if (storm(hover)) status=Component.translatable("flightblocks.camera.preview");
+        if(marked!=null && hover==null)status=Component.translatable("flightblocks.map.point",marked.toShortString());
+        if(cursor!=null && marked==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
         if(now<unavailable)status=Component.translatable("flightblocks.map.unavailable");
-        g.drawCenteredString(font,status,width/2,height-26,0xffffda8b);
-        g.drawCenteredString(font,Component.translatable("flightblocks.map.hint"),width/2,height-13,0xffc7dae8);
+        g.drawCenteredString(font,font.plainSubstrByWidth(status.getString(),width-8),width/2,height-26,storm(hover)?0xff64e5cd:0xffffda8b);
+        String hint=Component.translatable("flightblocks.map.hint").getString();
+        g.drawCenteredString(font,font.plainSubstrByWidth(hint,width-8),width/2,height-13,0xffc7dae8);
     }
 }

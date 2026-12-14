@@ -34,6 +34,9 @@ public class Check {
       for(var c:model.chunks()){
         count+=c.vertexCount();
         String key=c.isRootAttached()?"root":model.bones()[c.attachBoneIndex()].name();
+        if (file.contains("su_24m") && key.startsWith("move_fb_") &&
+            (key.startsWith("move_fb_mid_") || key.startsWith("move_fb_round_")))
+            assert c.vertexCount()==0 : "Unexpected geometry on "+key;
         parts.add(java.util.List.of(key,c.vertices(),c.quads()));
       }
       assert count>1500;

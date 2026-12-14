@@ -49,6 +49,11 @@ for path in vehicles.glob('*.geo.json'):
             fold['pivot'][1] = max(p[1] for p in fold['poly_mesh']['positions'])
         flap = by['move_fb_flap_' + side]
         flap['pivot'][1] = min(p[1] for p in flap['poly_mesh']['positions'])
+    if path.name=='su_24m.geo.json':
+        # Leave transform names intact for older animation data, with no visible mid-wing blocks.
+        for b in bones:
+            if b['name'].startswith(('move_fb_mid_', 'move_fb_round_')):
+                b.pop('cubes', None)
     brake = by['move_fb_brake']
     brake['pivot'][1] = max(p[1] for p in brake['poly_mesh']['positions'])
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
