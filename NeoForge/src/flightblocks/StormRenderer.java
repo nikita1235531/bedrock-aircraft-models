@@ -25,7 +25,7 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
 
     @Override public ResourceLocation getTextureLocation(StormEntity e){return SKIN;}
     @Override public void render(StormEntity e,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light){
-        draw(e,age(e,e.getSyncedTick(),partial),stack,buffers,light);
+        draw(e,age(e,e.getSyncedTick(),partial),partial,stack,buffers,light);
     }
     private static final ResourceLocation MODEL=ResourceLocation.fromNamespaceAndPath("flightblocks","models/bedrock/projectile/storm_shadow.geo.json");
     public static boolean drawNative(Entity e,float partial,PoseStack stack,MultiBufferSource buffers,int light){
@@ -34,19 +34,20 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         long start;
         try {start=Long.parseLong(marker.substring(marker.lastIndexOf('/')+1));}
         catch(NumberFormatException ex){return false;}
-        return draw(e,age(e,e.level().getGameTime()-start,partial),stack,buffers,light);
+        return draw(e,age(e,e.level().getGameTime()-start,partial),partial,stack,buffers,light);
     }
-    private static boolean draw(Entity entity,float age,PoseStack stack,MultiBufferSource buffers,int light){
-        var baked=com.atsuishio.superbwarfare.resource.model.ProjectileModelReloadListener.INSTANCE.getModel(MODEL);
+    private static boolean draw(Entity entity,float age,float partial,PoseStack stack,MultiBufferSource buffers,int light){
+        var baked=StoreRenderer.model(MODEL);
         if(baked==null)return false;
         var model=baked.createInstance();
         for(int side=-1;side<=1;side+=2){
             var panel=model.getBone("move_panel_"+side);
             if(panel!=null)panel.rotation.rotationY(-side*StormMotion.swing(age));
         }
-        var look=entity.getLookAngle();
+        var look=entity.getViewVector(partial);
         stack.pushPose();
-        stack.translate(0,entity.getBbHeight()/2,0);
+        var delta=FlightMap.shift(entity,partial);
+        stack.translate(delta.x,delta.y+entity.getBbHeight()/2,delta.z);
         stack.mulPose(Axis.YP.rotationDegrees((float)VehicleVecUtils.getYRotFromVector(look)));
         stack.mulPose(Axis.XP.rotationDegrees(180-(float)VehicleVecUtils.getXRotFromVector(look)));
         stack.mulPose(Axis.ZP.rotationDegrees(180));

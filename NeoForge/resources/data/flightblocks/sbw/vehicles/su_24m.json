@@ -1018,7 +1018,7 @@
     "ExplosionRadius": 16,
     "CrashPassengers": true
   },
-  "VehicleIcon": "superbwarfare:textures/vehicle_icon/a_10a_icon.png",
+  "VehicleIcon": "flightblocks:textures/vehicle_icon/su_24m.png",
   "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/aircraft.png",
   "VehicleContainerType": "Small",
   "Type": "Airplane",

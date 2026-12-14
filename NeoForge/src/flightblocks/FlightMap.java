@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.*;
+import com.atsuishio.superbwarfare.event.ClientEventHandler;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -38,7 +39,32 @@ public final class FlightMap extends Screen {
     private double radius=128,goal=128,panX,panZ,originX,originZ,extent;
     private long lastFrame;
     private float partialFrame;
-    private boolean dragging;
+    private boolean dragging,moved;
+    private static BlockPos marked;
+    private static java.util.UUID markedPlane;
+    private double downX,downY;
+    private long unavailable;
+    private static void forget(){
+        if(marked!=null && marked.equals(ClientEventHandler.missileLockingPos))ClientEventHandler.missileLockingPos=null;
+        marked=null;markedPlane=null;
+    }
+    private BlockPos surfacePoint(double x,double y){
+        if(!inside(x,y) || minecraft.level==null)return null;
+        int wx=MapPixels.world(x-left,size,centerX,radius);
+        int wz=MapPixels.world(y-top,size,centerZ,radius);
+        var level=minecraft.level;
+        if(!level.hasChunkAt(new BlockPos(wx,0,wz)))return null;
+        int wy=level.getHeight(Heightmap.Types.WORLD_SURFACE,wx,wz)-1;
+        if(wy<level.getMinBuildHeight())return null;
+        return new BlockPos(wx,wy,wz);
+    }
+    private void mark(double x,double y){
+        var b=surfacePoint(x,y);
+        if(b==null){unavailable=System.nanoTime()+1600000000L;return;}
+        unavailable=0;marked=b;markedPlane=plane.getUUID();
+        // Reuse SBW's vanilla block-position input. No fire action is dispatched.
+        ClientEventHandler.missileLockingPos=b;
+    }
     private double dragX,dragZ;
     private int hovered=-1;
     private double highlight;
@@ -49,6 +75,10 @@ public final class FlightMap extends Screen {
     }
     @Override public boolean isPauseScreen(){return false;}
 
+    static Vec3 shift(Entity e,float partial){
+        if(follow!=e || rig.focus==null)return Vec3.ZERO;
+        return rig.focus.subtract(new Vec3(e.xOld,e.yOld,e.zOld).lerp(e.position(),partial));
+    }
     static boolean active(){return follow!=null;}
     static boolean tracking(FlightPlane p) {
         return source==p && follow!=null && !follow.isRemoved() && p.level()==follow.level();
@@ -86,6 +116,7 @@ public final class FlightMap extends Screen {
     @SubscribeEvent public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
+        if(marked!=null && (p==null || !p.getUUID().equals(markedPlane) || !marked.equals(ClientEventHandler.missileLockingPos)))forget();
         if(follow!=null && (p==null || !tracking(p)))stop(mc);
         if(active() && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -182,11 +213,17 @@ public final class FlightMap extends Screen {
     private boolean inside(double x,double y){return x>=left && x<left+size && y>=top && y<top+size;}
     @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
         if(button!=0 || !dragging)return super.mouseDragged(x,y,button,dx,dy);
+        if(!moved && Math.hypot(x-downX,y-downY)<3)return true;
+        moved=true;
         dragX-=dx*2*radius/size;dragZ-=dy*2*radius/size;
         return true;
     }
     @Override public boolean mouseReleased(double x,double y,int button){
-        if(button==0)dragging=false;
+        if(button==0 && dragging){
+            dragging=false;
+            if(!moved && inside(x,y) && Math.hypot(x-downX,y-downY)<3)mark(x,y);
+            return true;
+        }
         return super.mouseReleased(x,y,button);
     }
     private Entity nearest(double x,double y){
@@ -240,12 +277,13 @@ public final class FlightMap extends Screen {
         goal=next;return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(key==GLFW.GLFW_KEY_DELETE){forget();return true;}
         if(key==GLFW.GLFW_KEY_R){dragX=dragZ=0;goal=128;return true;}
         if(KEY.matches(key,scan)){onClose();return true;}
         return super.keyPressed(key,scan,mods);
     }
     @Override public boolean mouseClicked(double x,double y,int button){
-        if(button==0 && inside(x,y)){dragging=true;return true;}
+        if(button==0 && inside(x,y)){dragging=true;moved=false;downX=x;downY=y;return true;}
         if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
         Entity p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
         if(p!=null){
@@ -283,6 +321,15 @@ public final class FlightMap extends Screen {
         g.drawString(font,(int)step+" m",left+7,top+size-19,0xffd0e9fa);
         g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
         g.fill(cx-1,cy-6,cx+2,cy+7,0xff78f8ff);
+        if(marked!=null){
+            double u=(marked.getX()+.5-centerX)*size/(2*radius);
+            double v=(marked.getZ()+.5-centerZ)*size/(2*radius);
+            if(Math.abs(u)<size*.5-5 && Math.abs(v)<size*.5-5){
+                int px=left+size/2+(int)Math.round(u),py=top+size/2+(int)Math.round(v);
+                g.renderOutline(px-5,py-5,11,11,0xffffd063);
+                g.fill(px-1,py-1,px+2,py+2,0xffffd063);
+            }
+        }
         var hover=inPanel(x,y)?rowAt(x,y):nearest(x,y);
         int id=hover==null?-1:hover.getId();
         if(id!=hovered){highlight=0;hovered=id;}
@@ -293,7 +340,12 @@ public final class FlightMap extends Screen {
             g.fill(u-4,v-4,u+5,v+5,0xff101724);
             g.fill(u-3,v-3,u+4,v+4,p==hover?0xffffffff:0xffffae47);
         }
-        g.drawCenteredString(font,hover==null?Component.translatable("flightblocks.map.count",contacts.size(),Math.round(radius)):hover.getName(),width/2,height-26,0xffffda8b);
+        var cursor=surfacePoint(x,y);
+        var status=hover==null?Component.translatable("flightblocks.map.count",contacts.size(),Math.round(radius)):hover.getName();
+        if(marked!=null)status=Component.translatable("flightblocks.map.point",marked.toShortString());
+        if(cursor!=null && marked==null)status=Component.literal("XYZ   "+cursor.toShortString());
+        if(now<unavailable)status=Component.translatable("flightblocks.map.unavailable");
+        g.drawCenteredString(font,status,width/2,height-26,0xffffda8b);
         g.drawCenteredString(font,Component.translatable("flightblocks.map.hint"),width/2,height-13,0xffc7dae8);
     }
 }

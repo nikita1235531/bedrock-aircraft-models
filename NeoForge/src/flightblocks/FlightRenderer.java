@@ -39,9 +39,20 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 if (store!=null) store.visible = !plane.isWreck() && slot<=stores;
             }
         }
+        if(plane.getType()!=FlightBlocks.FENCER.get()){
+            int slots=plane.getType()==FlightBlocks.MIG.get()?1:2;
+            for(int i=0;i<slots;i++){
+                var data=plane.getGunData(0,i);
+                int left=data==null?0:data.ammo.get();
+                for(int j=1;j<=4/slots;j++){
+                    var part=model.getBone("move_fb_rack_"+i+"_"+j);
+                    if(part!=null)part.visible=!plane.isWreck() && j<=left;
+                }
+            }
+        }
         var rockets = plane.getGunData(0,0);
         int remaining = rockets == null ? 0 : rockets.ammo.get();
-        for (int i=0; i<28; i++) {
+        if(plane.getType()==FlightBlocks.FENCER.get())for (int i=0; i<28; i++) {
             BoneState tip = model.getBone("move_fb_round_"+i);
             if (tip != null) tip.visible = !plane.isWreck() && i < remaining;
         }

@@ -8,7 +8,7 @@
   "key.flightblocks.map": "Карта полёта / возврат к самолёту",
   "flightblocks.map.title": "Карта полёта",
   "flightblocks.map.count": "В полёте: %s  •  Радиус: %s",
-  "flightblocks.map.hint": "ЛКМ — сдвиг  ·  ПКМ — вид  ·  R — центр",
+  "flightblocks.map.hint": "ЛКМ — точка · Del — убрать · ПКМ — вид",
   "flightblocks.map.list": "Ракеты (%s)",
   "flightblocks.map.empty": "Нет в полёте",
   "flightblocks.map.distance": "#%s  ·  %s м",
@@ -20,5 +20,13 @@
   "flightblocks.camera.orbit": "Орбита",
   "flightblocks.camera.chase": "Сзади",
   "flightblocks.camera.side": "Сбоку",
-  "flightblocks.camera.fixed": "Фиксированная"
+  "flightblocks.camera.fixed": "Фиксированная",
+  "item.flightblocks.r27": "Р-27",
+  "entity.flightblocks.r27": "Р-27",
+  "weapon.flightblocks.r27": "Р-27",
+  "item.flightblocks.r73": "Р-73",
+  "entity.flightblocks.r73": "Р-73",
+  "weapon.flightblocks.r73": "Р-73",
+  "flightblocks.map.point": "Блок %s  ·  режим координат",
+  "flightblocks.map.unavailable": "Участок мира не загружен"
 }

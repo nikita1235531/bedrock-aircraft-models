@@ -19,12 +19,14 @@ final class Hangar {
         var mig=ITEMS.register("mig_29",()->new Aircraft(FlightBlocks.MIG));
         var su33=ITEMS.register("su_33",()->new Aircraft(FlightBlocks.FLANKER));
         var su24=ITEMS.register("su_24m",()->new Aircraft(FlightBlocks.FENCER));
+        var r27=ITEMS.register("r27",()->new Item(new Item.Properties()));
+        var r73=ITEMS.register("r73",()->new Item(new Item.Properties()));
         var storm=ITEMS.register("storm_shadow",()->new Item(new Item.Properties()));
         TABS.register("hangar",()->CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.flightblocks"))
             .icon(()->new ItemStack(su33.get()))
             .displayItems((ctx,out)->{
-                out.accept(mig.get());out.accept(su33.get());out.accept(su24.get());out.accept(storm.get());
+                out.accept(mig.get());out.accept(su33.get());out.accept(su24.get());out.accept(r27.get());out.accept(r73.get());out.accept(storm.get());
             }).build());
         ITEMS.register(bus);
         TABS.register(bus);

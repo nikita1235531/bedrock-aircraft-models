@@ -42,7 +42,11 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
         if(!AMW.equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType())))return null;
         Component name=e.getCustomName();
         String id=name==null?null:name.getStyle().getInsertion();
-        return id!=null && id.startsWith(PREFIX)?id:null;
+        if(id!=null && id.startsWith(PREFIX))return id;
+        // A spawn packet may precede the custom-name metadata.
+        long bits=e.getUUID().getMostSignificantBits();
+        if((bits>>>32)!=0x46425353L)return null;
+        return PREFIX+"pending/"+(e.level().getGameTime()-(int)(e.level().getGameTime()-bits));
     }
     private boolean transfer(ServerLevel world) {
         if(!ModList.get().isLoaded("cruisemissiles"))return false;
@@ -62,6 +66,7 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
         try{
             Entity nativeEntity=type.create(world);
             if(nativeEntity==null)return false;
+            nativeEntity.setUUID(new java.util.UUID(0x4642535300000000L|(world.getGameTime()&0xffffffffL),nativeEntity.getUUID().getLeastSignificantBits()));
             nativeEntity.moveTo(getX(),getY(),getZ(),getYRot(),getXRot());
             String marker=PREFIX+carrier.getUUID()+"/"+world.getGameTime();
             nativeEntity.setCustomName(Component.translatable("entity.flightblocks.storm_shadow").withStyle(s->s.withInsertion(marker)));

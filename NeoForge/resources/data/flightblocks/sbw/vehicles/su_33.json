@@ -403,349 +403,22 @@
     },
     "HasThermalImaging": true,
     "Weapons": [
-      "Rocket",
-      "Missile"
+      "r27",
+      "r73"
     ]
   },
   "HudType": "@Aircraft",
   "Weapons": {
-    "Rocket": {
-      "AmmoType": "superbwarfare:small_rocket",
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/small_rocket.png",
-      "DefaultZoom": 2,
-      "DefaultFireMode": "Auto",
-      "AvailableFireModes": "Semi",
-      "Magazine": 28,
-      "EmptyReloadTime": 160,
-      "Projectile": "superbwarfare:small_rocket",
-      "Spread": 0.4,
-      "Name": "weapon.superbwarfare.70mm_rocket",
-      "RPM": 450,
-      "Damage": 80,
-      "ExplosionDamage": 40,
-      "ExplosionRadius": 5,
-      "Gravity": 0.001,
-      "ProjectileLife": 60,
-      "Velocity": 11,
-      "ShootPos": {
-        "Transform": "Vehicle",
-        "ShootPositionForHud": [
-          0,
-          1.18,
-          0.1
-        ],
-        "ShootDirectionForHud": [
-          0,
-          -0.03,
-          1
-        ],
-        "Positions": [
-          [
-            4.284375000000001,
-            2.0199999999999996,
-            -1.274375
-          ],
-          [
-            -4.355625,
-            2.0199999999999996,
-            -1.274375
-          ],
-          [
-            4.355625,
-            2.0199999999999996,
-            -1.274375
-          ],
-          [
-            -4.284375000000001,
-            2.0199999999999996,
-            -1.274375
-          ],
-          [
-            4.213125000000001,
-            2.0887499999999997,
-            -1.274375
-          ],
-          [
-            -4.426875,
-            2.0887499999999997,
-            -1.274375
-          ],
-          [
-            4.284375000000001,
-            2.0887499999999997,
-            -1.274375
-          ],
-          [
-            -4.355625,
-            2.0887499999999997,
-            -1.274375
-          ],
-          [
-            4.355625,
-            2.0887499999999997,
-            -1.274375
-          ],
-          [
-            -4.284375000000001,
-            2.0887499999999997,
-            -1.274375
-          ],
-          [
-            4.426875,
-            2.0887499999999997,
-            -1.274375
-          ],
-          [
-            -4.213125000000001,
-            2.0887499999999997,
-            -1.274375
-          ],
-          [
-            4.284375000000001,
-            2.1574999999999998,
-            -1.274375
-          ],
-          [
-            -4.355625,
-            2.1574999999999998,
-            -1.274375
-          ],
-          [
-            4.355625,
-            2.1574999999999998,
-            -1.274375
-          ],
-          [
-            -4.284375000000001,
-            2.1574999999999998,
-            -1.274375
-          ],
-          [
-            4.213125000000001,
-            2.22625,
-            -1.274375
-          ],
-          [
-            -4.426875,
-            2.22625,
-            -1.274375
-          ],
-          [
-            4.284375000000001,
-            2.22625,
-            -1.274375
-          ],
-          [
-            -4.355625,
-            2.22625,
-            -1.274375
-          ],
-          [
-            4.355625,
-            2.22625,
-            -1.274375
-          ],
-          [
-            -4.284375000000001,
-            2.22625,
-            -1.274375
-          ],
-          [
-            4.426875,
-            2.22625,
-            -1.274375
-          ],
-          [
-            -4.213125000000001,
-            2.22625,
-            -1.274375
-          ],
-          [
-            4.284375000000001,
-            2.295,
-            -1.274375
-          ],
-          [
-            -4.355625,
-            2.295,
-            -1.274375
-          ],
-          [
-            4.355625,
-            2.295,
-            -1.274375
-          ],
-          [
-            -4.284375000000001,
-            2.295,
-            -1.274375
-          ]
-        ],
-        "Directions": [
-          [
-            -0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.005,
-            -0.03,
-            1
-          ],
-          [
-            -0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.003,
-            -0.03,
-            1
-          ],
-          [
-            0.005,
-            -0.03,
-            1
-          ]
-        ],
-        "BoundUpWithAmmoAmount": true
-      },
-      "SoundInfo": {
-        "Fire1P": "superbwarfare:small_rocket_fire_1p",
-        "Fire3P": "superbwarfare:small_rocket_fire_3p",
-        "VehicleReload3p": "superbwarfare:missile_reload",
-        "VehicleReloadSoundTime": 7,
-        "Change": "superbwarfare:into_missile"
-      },
-      "Crosshair": "@AirCraftCommon",
-      "CrosshairColor": "0x66FF00",
-      "SoundRadius": 12
-    },
-    "Missile": {
-      "Icon": "superbwarfare:textures/overlay/vehicle/weapon/icons/agm_65.png",
+    "r27": {
+      "Icon": "flightblocks:textures/overlay/r27.png",
       "DefaultZoom": 1.25,
       "UseNacelleCamera": true,
       "DefaultFireMode": "Semi",
       "AvailableFireModes": "Semi",
       "Magazine": 2,
       "EmptyReloadTime": 200,
-      "Projectile": "superbwarfare:agm_65",
-      "Name": "weapon.superbwarfare.agm_65_missile",
+      "Projectile": "flightblocks:r27",
+      "Name": "weapon.flightblocks.r27",
       "Damage": 1100,
       "ExplosionDamage": 180,
       "ExplosionRadius": 12,
@@ -762,30 +435,13 @@
         "MinTargetSize": 0.9,
         "OnlyLockEntity": true
       },
-      "ProjectileDummyInfo": {
-        "Offset": [
-          0,
-          -0.65,
-          -1.85
-        ],
-        "Rotate": [
-          0,
-          0,
-          0
-        ],
-        "Scale": [
-          0.75,
-          0.75,
-          0.75
-        ]
-      },
       "AmmoType": [
         {
-          "Ammo": "superbwarfare:large_anti_ground_missile",
+          "Ammo": "flightblocks:r27",
           "ShouldUnload": false
         },
         {
-          "Ammo": "superbwarfare:large_anti_ground_missile",
+          "Ammo": "flightblocks:r27",
           "ShouldUnload": false,
           "Override": {
             "SeekWeaponInfo": {
@@ -800,7 +456,104 @@
           }
         },
         {
-          "Ammo": "superbwarfare:large_anti_ground_missile",
+          "Ammo": "flightblocks:r27",
+          "ShouldUnload": false,
+          "Override": {
+            "SeekWeaponInfo": {
+              "SeekDirection": "ClientCamera",
+              "InputBlockPos": true
+            }
+          }
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0,
+          1.1475,
+          0
+        ],
+        "Positions": [
+          [
+            3.3,
+            2.0906249999999997,
+            -1.63
+          ],
+          [
+            -3.3,
+            2.0906249999999997,
+            -1.63
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "ViewPosition": [
+          0,
+          0.88,
+          0.047
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:bomb_reload",
+        "VehicleReloadSoundTime": 11,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "Crosshair": "@AirCraftMissile",
+      "CrosshairZooming": "@AirCraftNacelle",
+      "CrosshairColor": "0x66FF00",
+      "SoundRadius": 8
+    },
+    "r73": {
+      "Icon": "flightblocks:textures/overlay/r73.png",
+      "DefaultZoom": 1.25,
+      "UseNacelleCamera": true,
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 2,
+      "EmptyReloadTime": 200,
+      "Projectile": "flightblocks:r73",
+      "Name": "weapon.flightblocks.r73",
+      "Damage": 1100,
+      "ExplosionDamage": 180,
+      "ExplosionRadius": 12,
+      "AddShooterDeltaMovement": true,
+      "Velocity": 1.05,
+      "ProjectileLife": 3600,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "MaxGuidedRange": 48000,
+        "SeekRange": 1024,
+        "SeekAngle": 20,
+        "SeekTime": 10,
+        "MaxTargetHeight": 32,
+        "MinTargetSize": 0.9,
+        "OnlyLockEntity": true
+      },
+      "AmmoType": [
+        {
+          "Ammo": "flightblocks:r73",
+          "ShouldUnload": false
+        },
+        {
+          "Ammo": "flightblocks:r73",
+          "ShouldUnload": false,
+          "Override": {
+            "SeekWeaponInfo": {
+              "SeekDirection": "ClientCamera",
+              "SeekRange": 512,
+              "SeekAngle": 20,
+              "SeekTime": 10,
+              "MaxTargetHeight": 32,
+              "MinTargetSize": 0.9,
+              "OnlyLockBlock": true
+            }
+          }
+        },
+        {
+          "Ammo": "flightblocks:r73",
           "ShouldUnload": false,
           "Override": {
             "SeekWeaponInfo": {
@@ -820,12 +573,12 @@
         "Positions": [
           [
             5.34,
-            2.1774999999999998,
+            2.1806249999999996,
             -2.45
           ],
           [
             -5.34,
-            2.1774999999999998,
+            2.1806249999999996,
             -2.45
           ]
         ],
@@ -893,7 +646,7 @@
     "ExplosionRadius": 16,
     "CrashPassengers": true
   },
-  "VehicleIcon": "superbwarfare:textures/vehicle_icon/a_10a_icon.png",
+  "VehicleIcon": "flightblocks:textures/vehicle_icon/su_33.png",
   "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/aircraft.png",
   "VehicleContainerType": "Small",
   "Type": "Airplane",

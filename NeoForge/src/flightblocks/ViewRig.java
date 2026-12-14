@@ -8,7 +8,8 @@ import net.minecraft.world.phys.Vec2;
 final class ViewRig {
     enum Mode { ORBIT, CHASE, SIDE, FIXED }
     Mode mode=Mode.ORBIT;
-    Vec3 eye,arm;
+    Vec3 eye,arm,focus;
+    private final FrameFilter filter=new FrameFilter();
     Vec2 angles=Vec2.ZERO;
     private double distance=10, wantedDistance=10, lens=64, wantedLens=64;
     private long last,hintUntil;
@@ -20,7 +21,7 @@ final class ViewRig {
         var player=Minecraft.getInstance().player;
         playerYaw=player.getYRot(); playerPitch=player.getXRot();
         yaw=entity.getYRot();pitch=15;
-        eye=arm=null;last=0;tick=-1;
+        eye=arm=focus=null;filter.reset();last=0;tick=-1;
         distance=wantedDistance=10;lens=wantedLens=64;
         hint();
     }
@@ -46,8 +47,9 @@ final class ViewRig {
         last=now;
         double smooth=1-Math.exp(-12*dt);
         distance+=(wantedDistance-distance)*smooth;lens+=(wantedLens-lens)*smooth;
-        if(mode==Mode.FIXED && eye!=null)return;
-        Vec3 focus=e.getPosition(partial).add(0,e.getBbHeight()*.5,0);
+        if(mode==Mode.FIXED && eye!=null){focus=filter.sample(e.getPosition(partial),dt);return;}
+        this.focus=filter.sample(e.getPosition(partial),dt);
+        Vec3 focus=this.focus.add(0,e.getBbHeight()*.5,0);
         Vec3 desired;
         if(mode==Mode.ORBIT){
             var player=Minecraft.getInstance().player;
@@ -56,7 +58,7 @@ final class ViewRig {
             playerYaw=player.getYRot();playerPitch=player.getXRot();
             desired=Vec3.directionFromRotation(pitch,yaw).scale(-distance);
         }else{
-            Vec3 v=e.getDeltaMovement().multiply(1,0,1);
+            Vec3 v=filter.direction.multiply(1,0,1);
             Vec3 front=v.lengthSqr()<1e-6?Vec3.directionFromRotation(0,e.getYRot()):v.normalize();
             desired=mode==Mode.SIDE?new Vec3(front.z*16,3.5,-front.x*16).add(front.scale(-1.5)):front.scale(-17).add(0,5,0);
         }
@@ -66,6 +68,7 @@ final class ViewRig {
         var hit=e.level().clip(new net.minecraft.world.level.ClipContext(focus,eye,net.minecraft.world.level.ClipContext.Block.VISUAL,net.minecraft.world.level.ClipContext.Fluid.NONE,e));
         if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS)eye=hit.getLocation().lerp(focus,.05);
         Vec3 d=focus.subtract(eye);
-        angles=new Vec2((float)Math.toDegrees(Math.atan2(-d.x,d.z)),(float)Math.toDegrees(Math.atan2(-d.y,Math.hypot(d.x,d.z))));
+        float nextYaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
+        angles=new Vec2(angles.x+net.minecraft.util.Mth.wrapDegrees(nextYaw-angles.x),(float)Math.toDegrees(Math.atan2(-d.y,Math.hypot(d.x,d.z))));
     }
 }

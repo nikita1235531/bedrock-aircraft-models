@@ -25,7 +25,7 @@ public class Check {
       var pojo=gson.fromJson(Files.readString(Path.of(file)),BedrockModelPOJO.class);
       var model=BakedBedrockModel.bake(pojo,BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*","^dummy_.*")));
       var instance=model.createInstance();
-      for(String key:new String[]{"gear_-1","gear_0","gear_1","fb_canopy","fb_glass","fb_jet_l","fb_jet_r","fb_sweep_l","fb_sweep_r"}) {
+      if(!file.contains("projectile"))for(String key:new String[]{"gear_-1","gear_0","gear_1","fb_canopy","fb_glass","fb_jet_l","fb_jet_r","fb_sweep_l","fb_sweep_r"}) {
         if(key.contains("sweep") && !file.contains("su_24m"))continue;
         assert instance.getBone("move_"+key)!=null:key;
       }
@@ -37,8 +37,13 @@ public class Check {
         parts.add(java.util.List.of(key,c.vertices(),c.quads()));
       }
       assert count>1500;
-      for(int k=1;k<=2;k++)for(int j=1;j<=2;j++) assert (instance.getBone(k==1?"dummy_0_1_"+j:"move_fb_store_"+j)!=null)==(k==1 || file.contains("su_24m"));
-      for(int i=0;i<28;i++)assert instance.getBone("move_fb_round_"+i)!=null;
+      if(file.contains("su_24m")){
+        for(int k=1;k<=2;k++)for(int j=1;j<=2;j++) assert instance.getBone(k==1?"dummy_0_1_"+j:"move_fb_store_"+j)!=null;
+        for(int i=0;i<28;i++)assert instance.getBone("move_fb_round_"+i)!=null;
+      }else if(!file.contains("projectile")){
+        int slots=file.contains("mig_29")?1:2;
+        for(int k=0;k<slots;k++)for(int j=1;j<=4/slots;j++)assert instance.getBone("move_fb_rack_"+k+"_"+j)!=null;
+      }
       if(Boolean.getBoolean("export"))Files.writeString(Path.of(Path.of(file).getFileName()+".baked"),gson.toJson(parts));
       System.out.println("Baked "+file);
     }
