@@ -34,10 +34,7 @@ final class ModelCard {
         if(previous!=0 && !held && spinning)turn=(turn+Math.clamp((now-previous)*1e-9f,0f,.08f)*24f)%360;
         previous=now;
         var model=baked.createInstance();
-        for(int side:new int[]{-1,1}){
-            var panel=model.getBone("move_panel_"+side);
-            if(panel!=null)panel.rotation.rotationY(-side*StormMotion.swing(age));
-        }
+        StormRenderer.poseModel(model::getBone, age);
         float scale=Math.min(w/5.95f,h/(1.1f+5.25f*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
         g.fillGradient(x,y,x+w,y+h,0xff19374a,0xff0a1926);
         for(int px=x+8;px<x+w;px+=12)g.fill(px,y,px+1,y+h,0x1634aac4);

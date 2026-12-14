@@ -26,6 +26,11 @@ public final class StormMotion {
         float t=Math.clamp(age/6f,0f,1f);
         return t*t*(3-2*t);
     }
+    static float tailScale(float age) {
+        float open = FlightMotion.ease(Math.clamp((age - 7f) / 10f, 0f, 1f));
+        return (float) Math.fma(open, .45, .55);
+    }
+
     static float swing(float age) {
         double t=Math.clamp((age-40.0)/30.0,0.0,1.0);
         // Zero velocity and acceleration at both ends.

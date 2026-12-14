@@ -16,6 +16,19 @@ public class Wings {
         assert b!=null;
         System.out.println(gson.toJson(b).substring(0,Math.min(260,gson.toJson(b).length())));
     }
+    for (String name : new String[]{"move_tail_upper", "move_tail_lower"}) {
+        var tail = instance.getBone(name);
+        assert tail != null : name;
+        StormRenderer.poseModel(instance::getBone, 0);
+        var stowed = new org.joml.Vector3f(1, 1, 2).mulPosition(instance.getGlobalTransform(tail.index()));
+        StormRenderer.poseModel(instance::getBone, 17);
+        var deployed = new org.joml.Vector3f(1, 1, 2).mulPosition(instance.getGlobalTransform(tail.index()));
+        assert stowed.distance(new org.joml.Vector3f(.55f, .55f, 2)) < .001f : stowed;
+        assert deployed.distance(new org.joml.Vector3f(1, 1, 2)) < .001f : deployed;
+    }
+    for (int i = 0; i < 17; i++) {
+        assert StormMotion.tailScale(i) <= StormMotion.tailScale(i + 1);
+    }
     assert StormMotion.swing(40)==0 && StormMotion.swing(70)==StormMotion.swing(200);
     for(int i=1;i<=200;i++)assert StormMotion.swing(i)>=StormMotion.swing(i-1);
     assert StormMotion.pulse(0)==0 && StormMotion.pulse(6)==1 && StormMotion.pulse(12)==0;

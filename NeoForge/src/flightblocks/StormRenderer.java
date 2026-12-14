@@ -1,9 +1,12 @@
 package flightblocks;
 
+import java.util.function.Function;
+
 import net.minecraft.client.renderer.entity.EntityRenderer;
 
 import com.atsuishio.superbwarfare.entity.vehicle.utils.VehicleVecUtils;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.client.renderer.BedrockModelRenderTypes;
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -47,14 +50,26 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         return draw(e,presentation(e,partial),partial,stack,buffers,light);
     }
     private static final java.util.WeakHashMap<Entity,VisualTimeline> poses=new java.util.WeakHashMap<>();
+    static void poseModel(Function<String, BoneState> bone, float age) {
+        for (int side : new int[]{-1, 1}) {
+            var panel = bone.apply("move_panel_" + side);
+            if (panel != null) panel.rotation.rotationY(-side * StormMotion.swing(age));
+        }
+        float scale = StormMotion.tailScale(age);
+        for (String name : new String[]{"move_tail_upper", "move_tail_lower"}) {
+            var tail = bone.apply(name);
+            if (tail != null) {
+                tail.xScale = scale;
+                tail.yScale = scale;
+            }
+        }
+    }
+
     private static boolean draw(Entity entity,float age,float partial,PoseStack stack,MultiBufferSource buffers,int light){
         var baked=StoreRenderer.localModel(MODEL);
         if(baked==null)return false;
         var model=baked.createInstance();
-        for(int side=-1;side<=1;side+=2){
-            var panel=model.getBone("move_panel_"+side);
-            if(panel!=null)panel.rotation.rotationY(-side*StormMotion.swing(age));
-        }
+        poseModel(model::getBone, age);
         var look=entity.getViewVector(partial);
         stack.pushPose();
         var delta=FlightMap.shift(entity,partial);
