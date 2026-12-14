@@ -49,5 +49,8 @@
   "voice.flightblocks.su_24m_terrain_ahead": "Впереди земля",
   "voice.flightblocks.su_24m_sink_rate": "Быстрое снижение",
   "voice.flightblocks.su_24m_pull_up": "Набирай высоту",
-  "key.flightblocks.fold": "Сложить крылья Су-33"
+  "key.flightblocks.fold": "Сложить крылья Су-33",
+  "key.flightblocks.panel": "Увеличить приборы",
+  "key.flightblocks.range": "Масштаб обзора",
+  "key.flightblocks.north": "Север или курс сверху"
 }

@@ -10,6 +10,9 @@ public final class Client {
     @SubscribeEvent
     public static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         event.register(FlightMap.KEY);
+        event.register(Cockpit.ZOOM);
+        event.register(Cockpit.EXPAND);
+        event.register(Cockpit.NORTH);
         event.register(FlightMap.FOLD);
     }
     @SubscribeEvent

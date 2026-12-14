@@ -22,7 +22,17 @@ with zipfile.ZipFile(root/'FlightBlocks-0.2.7.jar') as old,zipfile.ZipFile(root/
    assert sum(removed.values())==36 and not cubes(grey_blocks(after))
    assert removed<=expected
    expected-=removed
-  assert expected==cubes(after)
+  # Preserve the original airframe check, then allow only the cockpit to change.
+  with zipfile.ZipFile(root/'FlightBlocks-0.3.2-AMW.jar') as baseline:
+   reference=json.loads(baseline.read(key))['minecraft:geometry'][0]['bones']
+  assert expected==cubes(reference)
+  def exterior(parts):
+   cockpit=('seat_', 'console_', 'pilot_panel','pilot_seat','pilot_side_consoles',
+            'move_fb_dials','move_fb_displays','move_fb_ready','move_fb_warn','move_fb_gear',
+            'move_fb_stick_', 'move_fb_power_', 'move_fb_pedal_', 'move_fb_panel_trim')
+   return [part for part in parts if not part['name'].startswith(cockpit)]
+  assert exterior(reference)==exterior(after)
+  assert len(next(b for b in after if b['name']=='move_fb_displays')['cubes'])==6
   bones={b['name']:b for b in after}
   assert len(bones)==len(after)
   assert len(bones['move_fb_lenses']['cubes'])==2 and bones['move_fb_lenses']['parent']=='move_gear_0'

@@ -1,0 +1,152 @@
+package flightblocks;
+
+import com.atsuishio.superbwarfare.client.model.entity.VehicleModelInstance;
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+
+@EventBusSubscriber(modid="flightblocks", value={Dist.CLIENT})
+public final class Cockpit {
+    static final KeyMapping EXPAND = Cockpit.key("panel", 73);
+    static final KeyMapping ZOOM = Cockpit.key("range", 85);
+    static final KeyMapping NORTH = Cockpit.key("north", 78);
+    private static final PanelPixels canvas = new PanelPixels();
+    private static DynamicTexture texture;
+    private static ResourceLocation id;
+    private static boolean expanded;
+    private static boolean north;
+    private static int range = 128;
+    private static int lastFrame = -1;
+    private static int lastPlane = -1;
+    private static final String[] SINGLE = {"center"};
+    private static final String[] PAIR = {"left", "right"};
+
+    private static KeyMapping key(String string, int n) {
+        return new KeyMapping("key.flightblocks." + string, n, "key.categories.flightblocks");
+    }
+
+    static void pose(FlightPlane plane, VehicleModelInstance model, FlightMotion motion) {
+        boolean powered = plane.isVehicle() && !plane.isWreck();
+        BoneState display = model.getBone("move_fb_displays");
+        if (display == null) {
+            return;
+        }
+        display.visible = false;
+        model.getBone("move_fb_ready").illuminated = powered;
+        model.getBone("move_fb_gear").illuminated = powered && motion.gear < 0.05f;
+        model.getBone("move_fb_warn").illuminated = powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
+        for (String seat : plane.getType() == FlightBlocks.FENCER.get() ? PAIR : SINGLE) {
+            model.getBone("move_fb_stick_" + seat).rotation.rotateX(motion.pitch * .32f).rotateZ(-motion.turn * .28f);
+            model.getBone("move_fb_power_" + seat).rotation.rotateX(.48f - Math.clamp(plane.getPower(), 0f, 1.5f) * .7f);
+            for (int side = -1; side <= 1; side += 2) {
+                BoneState pedal = model.getBone("move_fb_pedal_" + seat + side);
+                pedal.rotation.rotateX(.16f + .15f * (side * motion.turn + motion.brake));
+                pedal.z += .38f * side * motion.turn;
+            }
+        }
+    }
+
+    private static FlightPlane local() {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !(player.getVehicle() instanceof FlightPlane plane)
+                || plane.isWreck() || FlightMap.tracking(plane)) return null;
+        return plane;
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        FlightPlane plane = local();
+        boolean active = plane != null && Minecraft.getInstance().screen == null;
+        if (plane == null) {
+            expanded = false;
+            lastPlane = -1;
+        }
+        while (EXPAND.consumeClick()) if (active) expanded = !expanded;
+        while (ZOOM.consumeClick()) if (active) {
+            range = range == 256 ? 64 : range * 2;
+            lastFrame = -1;
+        }
+        while (NORTH.consumeClick()) if (active) {
+            north = !north;
+            lastFrame = -1;
+        }
+    }
+
+    private static void refresh(FlightPlane plane) {
+        Minecraft mc = Minecraft.getInstance();
+        if (texture == null || mc.getTextureManager().getTexture(id) != texture) {
+            texture = new DynamicTexture(256, 256, false);
+            id = mc.getTextureManager().register("move_fb_displays", texture);
+            lastFrame = -1;
+        }
+        if (lastFrame == plane.tickCount && lastPlane == plane.getId()) {
+            return;
+        }
+        lastFrame = plane.tickCount;
+        lastPlane = plane.getId();
+        float yaw = plane.getYRot();
+        canvas.draw(plane.tickCount, yaw + 180.0f, plane.getXRot(), plane.getRoll(), (int)Math.round(plane.getAbsoluteSpeed() * 72.0), (int)Math.round(plane.getY()), 20.0 * plane.getDeltaMovement().y, plane.getPower(), plane.getMaxEnergy() > 0 ? (double)plane.getEnergy() / (double)plane.getMaxEnergy() : -1.0, plane.getSynchedGearRot(), range, north);
+        for (FlightPlane other : plane.level().getEntitiesOfClass(FlightPlane.class, plane.getBoundingBox().inflate((double)range))) {
+            if (other == plane || other.isRemoved() || other.isWreck() || other.isInvisible()) continue;
+            canvas.contact(other.getX() - plane.getX(), other.getZ() - plane.getZ(), north ? 180.0f : yaw, range);
+        }
+        var pixels = texture.getPixels();
+        // The HUD and cockpit share the first 116 rows of a 256-square atlas.
+        for (int n = 0; n < 256 * 116; n++) {
+            int rgb = canvas.pixels[n];
+            pixels.setPixelRGBA(n % 256, n / 256, 0xFF000000 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | rgb >> 16);
+        }
+        texture.upload();
+    }
+
+    static void render(FlightPlane plane, VehicleModelInstance model, PoseStack poseStack, MultiBufferSource multiBufferSource) {
+        if (plane != Cockpit.local()) {
+            return;
+        }
+        BoneState display = model.getBone("move_fb_displays");
+        if (display == null) {
+            return;
+        }
+        Cockpit.refresh(plane);
+        display.visible = true;
+        try {
+            model.renderSingleBonePass(poseStack, model.getIndex("move_fb_displays"), multiBufferSource.getBuffer(RenderType.entityCutoutNoCull(id)), 0xF000F0, OverlayTexture.NO_OVERLAY, 1.0f, 1.0f, 1.0f, 1.0f, true, false);
+        }
+        finally {
+            display.visible = false;
+        }
+    }
+
+    @SubscribeEvent
+    public static void hud(RenderGuiEvent.Post post) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!expanded || mc.screen != null || mc.options.hideGui) {
+            return;
+        }
+        FlightPlane plane = Cockpit.local();
+        if (plane == null) {
+            return;
+        }
+        Cockpit.refresh(plane);
+        GuiGraphics gui = post.getGuiGraphics();
+        int n = Math.min(gui.guiWidth() - 16, Math.min(450, gui.guiHeight() * 2));
+        int n2 = n / 4;
+        int n3 = (gui.guiWidth() - n) / 2;
+        int n4 = gui.guiHeight() - n2 - 33;
+        gui.fill(n3 - 3, n4 - 3, n3 + n + 3, n4 + n2 + 3, -452718824);
+        gui.blit(id, n3, n4, n, n2, 0.0f, 0.0f, 256, 64, 256, 256);
+        gui.blit(id, n3 + n2, n4 - n2 * 13 / 16, 2 * n2, n2 * 13 / 16, 0.0f, 64.0f, 128, 52, 256, 256);
+    }
+}

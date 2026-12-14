@@ -35,7 +35,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
         m.animate(time,plane.onGround(),((FlightPlane)plane).folded(),speed,
             net.minecraft.util.Mth.wrapDegrees(plane.getYRot()-plane.yRotO),plane.getXRot()-plane.xRotO);
         BoneState dials=model.getBone("move_fb_dials");
-        if(dials!=null)dials.illuminated=live && plane.isVehicle();
+        if(dials!=null)dials.illuminated=false;
+        Cockpit.pose((FlightPlane)plane, model, m);
         BoneState lens=model.getBone("move_fb_lenses");
         if(lens!=null)lens.illuminated=live && m.gear<.1f;
         AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial));
@@ -105,6 +106,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             }
         }
         BoneState glass = model.getBone("move_fb_glass");
+        Cockpit.render((FlightPlane)plane, model, stack, buffers);
         if (glass == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.getCameraType().isFirstPerson() && mc.player != null

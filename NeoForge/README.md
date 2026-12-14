@@ -1,6 +1,16 @@
-# Flight Blocks 0.3.2 · тестовая сборка с AMW
+# Flight Blocks 0.3.9 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.3.2-AMW.jar](FlightBlocks-0.3.2-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.3.9-AMW.jar](FlightBlocks-0.3.9-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.3.9
+
+Перенесены кабины, текстуры и камера из предоставленного JAR 0.3.8. Установи одну версию Flight Blocks. Внутри уже есть AMW 1.0.5.
+
+- На МиГ-29 и Су-33 анимированы ручка управления, рычаг тяги и педали. На Су-24М эти детали есть у обоих кресел.
+- На дисплеях показаны скорость, высота, мощность, запас энергии, состояние шасси, вертикальная скорость, авиагоризонт и ближайшие самолёты Flight Blocks.
+- Клавиша **I** увеличивает приборы, **U** переключает дальность между 64, 128 и 256 блоками, **N** меняет ориентацию обзора по северу или курсу.
+- Свободный обзор плавно возвращается к центру. В F5 расстояние камеры зависит от модели самолёта.
+- Детали кабины получили префикс `move_fb_`, чтобы загрузчик Superb Warfare сохранял отдельные узлы. Проверки `Check` и `CockpitCheck` охватывают загрузку деталей, приборы и свободный обзор. Клиент Minecraft для этой сборки не запускался.
 
 ### Изменения 0.3.2
 
@@ -49,10 +59,10 @@ Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиен
 
 Выбери один вариант для клиента и сервера.
 
-- FlightBlocks-0.3.2-AMW.jar включает оригинальный AcceleratedMCWarfare 1.0.5 целиком через NeoForge Jar-in-Jar. Загружается весь контент AMW. Удали отдельную копию AMW и расширение 1.0.49-rc3 из тестовой сборки. Версия 1.0.5 использует GeckoLib 4.7.5 из указанного Superb Warfare.
+- FlightBlocks-0.3.9-AMW.jar включает оригинальный AcceleratedMCWarfare 1.0.5 целиком через NeoForge Jar-in-Jar. Загружается весь контент AMW. Удали отдельную копию AMW и расширение 1.0.49-rc3 из тестовой сборки. Версия 1.0.5 использует GeckoLib 4.7.5 из указанного Superb Warfare.
 - FlightBlocks-0.3.0.jar включает только компонент сброса из предоставленного AMW. Для полного игрового полёта можно установить AMW 1.0.5 отдельно.
 
-Для сборки полного варианта используй python tools/bundle_amw.py FlightBlocks-0.3.2.jar AcceleratedMcWarfare-1.0.5.jar FlightBlocks-0.3.2-AMW.jar. Компонент сброса восстанавливается командой python tools/import_motion.py AcceleratedMcWarfare-1.0.5.jar. Права на вложенный AMW и его компонент сохраняются за автором AMW.
+Для сборки полного варианта используй python tools/bundle_amw.py FlightBlocks-0.3.9.jar AcceleratedMcWarfare-1.0.5.jar FlightBlocks-0.3.9-AMW.jar. Компонент сброса восстанавливается командой python tools/import_motion.py AcceleratedMcWarfare-1.0.5.jar. Права на вложенный AMW и его компонент сохраняются за автором AMW.
 
 Модели получили отдельные наборы хитбоксов Superb Warfare. При сопровождении сервер отправляет экипажу данные о выбранном объекте и фрагменты местности рядом с ним. Сетевой режим экспериментальный. Рекомендуется отдельный тестовый мир.
 

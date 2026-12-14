@@ -49,5 +49,8 @@
   "voice.flightblocks.su_24m_terrain_ahead": "TERRAIN AHEAD",
   "voice.flightblocks.su_24m_sink_rate": "SINK RATE",
   "voice.flightblocks.su_24m_pull_up": "PULL UP",
-  "key.flightblocks.fold": "Fold Su-33 wings"
+  "key.flightblocks.fold": "Fold Su-33 wings",
+  "key.flightblocks.panel": "Enlarge instruments",
+  "key.flightblocks.range": "Change radar range",
+  "key.flightblocks.north": "North up / heading up"
 }

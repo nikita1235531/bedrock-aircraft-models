@@ -29,6 +29,14 @@ public class Check {
         if(key.contains("sweep") && !file.contains("su_24m"))continue;
         assert instance.getBone("move_"+key)!=null:key;
       }
+      if (!file.contains("projectile")) {
+        var seats = file.contains("su_24m") ? new String[]{"left","right"} : new String[]{"center"};
+        for (String part : new String[]{"displays","ready","gear","warn"})
+          assert instance.getBone("move_fb_"+part)!=null : part;
+        for (String seat : seats)
+          for (String part : new String[]{"stick_"+seat,"power_"+seat,"pedal_"+seat+"-1","pedal_"+seat+"1"})
+            assert instance.getBone("move_fb_"+part)!=null : part;
+      }
       int count=0;
       var parts=new java.util.ArrayList<Object>();
       for(var c:model.chunks()){
