@@ -69,16 +69,24 @@ final class FlightPlane extends A10Entity {
         super.updateOBB();
     }
 
-    // Keep the chase camera in F5 even if the selected SBW profile requests a zoom camera.
+    @OnlyIn(Dist.CLIENT) private PlaneView view;
+    @OnlyIn(Dist.CLIENT) private PlaneView view() {
+        if (view == null) view = new PlaneView();
+        return view;
+    }
+
     @Override @OnlyIn(Dist.CLIENT)
     public Vec3 getCameraPosition(float partial, Player player, boolean zoom, boolean firstPerson) {
         if (FlightMap.tracking(this)) return FlightMap.camera(partial);
-        return super.getCameraPosition(partial, player, zoom && firstPerson, firstPerson);
+        if (!firstPerson) return view().orbit(this, partial, player);
+        return super.getCameraPosition(partial, player, zoom, true);
     }
 
     @Override @OnlyIn(Dist.CLIENT)
     public Vec2 getCameraRotation(float partial, Player player, boolean zoom, boolean firstPerson) {
         if (FlightMap.tracking(this)) return FlightMap.rotation(partial);
-        return super.getCameraRotation(partial, player, zoom && firstPerson, firstPerson);
+        if (firstPerson && (zoom || com.atsuishio.superbwarfare.event.ClientEventHandler.isNacelleCam(player)))
+            return super.getCameraRotation(partial, player, zoom, true);
+        return view().angles(this, partial, player, firstPerson);
     }
 }

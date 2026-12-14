@@ -1,6 +1,12 @@
-# Flight Blocks 0.3.2 · тестовая сборка с AMW
+# Flight Blocks 0.3.4 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.3.2-AMW.jar](FlightBlocks-0.3.2-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. Эта ветка содержит исходники 0.3.4 без готового JAR. Для запуска также нужны [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Камеры 0.3.4
+
+- F5 переключает кабину, вид сзади и вид спереди. Удерживай C и двигай мышь. Это клавиша свободной камеры Superb Warfare, её можно переназначить.
+- В кабине можно повернуться на 135° в каждую сторону и посмотреть вниз на приборы. Внешняя камера вращается вокруг самолёта на 360°. Отпусти клавишу для плавного возврата взгляда. На земле камера остаётся выше центра самолёта.
+- Сохранены звуки 0.3.2. Исходники рассчитаны на Java 21. В клиенте Minecraft эта версия не проверялась.
 
 ### Изменения 0.3.2
 
