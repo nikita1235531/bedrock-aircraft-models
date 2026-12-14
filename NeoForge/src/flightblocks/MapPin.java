@@ -1,0 +1,23 @@
+package flightblocks;
+
+record MapPin(int x, Integer y, int z) {
+    MapPin(int x, int z) {
+        this(x, null, z);
+    }
+
+    static MapPin parse(String text) {
+        String[] parts = text.strip().split("[\\s,;]+");
+        if (parts.length != 2 && parts.length != 3) throw new IllegalArgumentException();
+        int x = Integer.parseInt(parts[0]);
+        int z = Integer.parseInt(parts[parts.length - 1]);
+        Integer y = parts.length == 3 ? Integer.valueOf(parts[1]) : null;
+        if (x < -30_000_000 || x >= 30_000_000 || z < -30_000_000 || z >= 30_000_000) {
+            throw new IllegalArgumentException();
+        }
+        return new MapPin(x, y, z);
+    }
+
+    String coordinates() {
+        return y == null ? x + " " + z : x + " " + y + " " + z;
+    }
+}

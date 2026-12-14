@@ -8,7 +8,7 @@
   "key.flightblocks.map": "Flight map / return to aircraft",
   "flightblocks.map.title": "Flight map",
   "flightblocks.map.count": "Airborne: %s  •  Range: %s",
-  "flightblocks.map.hint": "Click to mark · Del to clear · RMB to view",
+  "flightblocks.map.hint": "LMB — pin · C — coordinates · Del — clear · RMB — view",
   "flightblocks.map.list": "Missiles (%s)",
   "flightblocks.map.empty": "None in flight",
   "flightblocks.map.distance": "#%s  ·  %s m",
@@ -60,5 +60,9 @@
   "flightblocks.preview.controls": "Drag to rotate / click to pause   Scroll to zoom   RMB to reset",
   "flightblocks.map.tablet": "Full AMW map   ·   M to return",
   "flightblocks.map.layer": "Switch terrain layer",
-  "flightblocks.storm.too_low": "Storm Shadow: climb to at least %s blocks above the surface"
+  "flightblocks.storm.too_low": "Storm Shadow: climb to at least %s blocks above the surface",
+  "flightblocks.map.coordinates": "Pin coordinates",
+  "flightblocks.map.save_pin": "Place pin",
+  "flightblocks.map.bad_coordinates": "Enter X Z or X Y Z within the world bounds",
+  "flightblocks.map.pin_coordinates": "Pin  %s"
 }

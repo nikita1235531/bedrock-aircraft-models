@@ -59,7 +59,6 @@ public final class FlightMap extends Screen {
     private static BlockPos marked;
     private static java.util.UUID markedPlane;
     private double downX,downY;
-    private record MapPin(int x,int z) {}
     private static MapPin pin;
     private MapPin mapPin(double x,double y){
         return new MapPin(MapPixels.world(x-left,size,centerX,radius),
@@ -69,29 +68,48 @@ public final class FlightMap extends Screen {
         if(marked!=null && marked.equals(ClientEventHandler.missileLockingPos))ClientEventHandler.missileLockingPos=null;
         marked=null;markedPlane=null;pin=null;
     }
-    private BlockPos surfacePoint(double x,double y){
-        if(!inside(x,y) || minecraft.level==null)return null;
-        var point=mapPin(x,y);
-        int wx=point.x(),wz=point.z();
+    private BlockPos surfacePoint(MapPin point) {
         var level=minecraft.level;
-        if(!level.hasChunkAt(new BlockPos(wx,0,wz)))return null;
-        int wy=level.getHeight(Heightmap.Types.WORLD_SURFACE,wx,wz)-1;
-        if(wy<level.getMinBuildHeight())return null;
-        return new BlockPos(wx,wy,wz);
+        if(level==null || !level.hasChunkAt(new BlockPos(point.x(),0,point.z())))return null;
+        int y=level.getHeight(Heightmap.Types.WORLD_SURFACE,point.x(),point.z())-1;
+        if(y<level.getMinBuildHeight())return null;
+        return new BlockPos(point.x(),y,point.z());
     }
+
     private void mark(double x,double y){
-        var b=surfacePoint(x,y);
-        if(b==null){
-            if(!inside(x,y) || minecraft.level==null)return;
-            forget();
-            pin=mapPin(x,y);
-            markedPlane=plane.getUUID();
-            return;
+        if (!inside(x,y) || minecraft.level == null) return;
+        MapPin clicked = mapPin(x,y);
+        if (!validPin(clicked)) return;
+        savePin(clicked, surfacePoint(clicked));
+    }
+
+    private void savePin(MapPin location, BlockPos block) {
+        forget();
+        pin=block == null ? location : new MapPin(block.getX(),block.getY(),block.getZ());
+        markedPlane=plane.getUUID();
+        if (block != null) {
+            marked=block;
+            ClientEventHandler.missileLockingPos=block;
         }
-        pin=null;
-        marked=b;markedPlane=plane.getUUID();
-        // Reuse SBW's vanilla block-position input. No fire action is dispatched.
-        ClientEventHandler.missileLockingPos=b;
+    }
+
+    boolean isOpenFor(Entity vehicle) {
+        return vehicle == plane && !plane.isRemoved();
+    }
+
+    private boolean validPin(MapPin point) {
+        var level = minecraft.level;
+        if (level == null || !level.getWorldBorder().isWithinBounds(new BlockPos(point.x(),0,point.z()))) return false;
+        return point.y() == null || (point.y() >= level.getMinBuildHeight() && point.y() < level.getMaxBuildHeight());
+    }
+
+    boolean setCoordinatePin(MapPin point) {
+        if (minecraft.player == null || !isOpenFor(minecraft.player.getVehicle()) || !validPin(point)) return false;
+        BlockPos block = point.y() == null ? surfacePoint(point) : new BlockPos(point.x(),point.y(),point.z());
+        savePin(point,block);
+        dragX=panX=point.x()+.5-plane.getX();
+        dragZ=panZ=point.z()+.5-plane.getZ();
+        return true;
     }
     private double dragX,dragZ;
     private int hovered=-1;
@@ -152,7 +170,7 @@ public final class FlightMap extends Screen {
         while(FOLD.consumeClick())if(p!=null && mc.screen==null && p.getType()==FlightBlocks.FLANKER.get())
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
         if(pin!=null && (p==null || !p.getUUID().equals(markedPlane)))forget();
-        if(marked!=null && (p==null || !p.getUUID().equals(markedPlane) || !marked.equals(ClientEventHandler.missileLockingPos)))forget();
+        if(marked!=null && !marked.equals(ClientEventHandler.missileLockingPos))marked=null;
         if(follow!=null && (p==null || !tracking(p)))stop(mc);
         if(active() && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -406,6 +424,10 @@ public final class FlightMap extends Screen {
         goal=next;return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(key==GLFW.GLFW_KEY_C){
+            minecraft.setScreen(new MapCoordinates(this,pin==null?"":pin.coordinates()));
+            return true;
+        }
         if(key==GLFW.GLFW_KEY_M){minecraft.setScreen(new TabletView(this,plane));return true;}
         if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
         if(key==GLFW.GLFW_KEY_DELETE){forget();return true;}
@@ -472,14 +494,10 @@ public final class FlightMap extends Screen {
         g.drawString(font,(int)step+" m",left+7,top+size-19,0xffd0e9fa);
         g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
         g.fill(cx-1,cy-6,cx+2,cy+7,0xff78f8ff);
-        if(marked!=null || pin!=null){
-            double u=((pin!=null?pin.x():marked.getX())+.5-centerX)*size/(2*radius);
-            double v=((pin!=null?pin.z():marked.getZ())+.5-centerZ)*size/(2*radius);
-            if(Math.abs(u)<size*.5-5 && Math.abs(v)<size*.5-5){
-                int px=left+size/2+(int)Math.round(u),py=top+size/2+(int)Math.round(v);
-                g.renderOutline(px-5,py-5,11,11,0xffffd063);
-                g.fill(px-1,py-1,px+2,py+2,0xffffd063);
-            }
+        if (pin != null) {
+            int px=left+project(pin.x()+.5-centerX), py=top+project(pin.z()+.5-centerZ);
+            g.renderOutline(px-5,py-5,11,11,0xffffd063);
+            g.fill(px-1,py-1,px+2,py+2,0xffffd063);
         }
         var hover=inPanel(x,y)?rowAt(x,y):nearest(x,y);
         int id=hover==null?-1:hover.getId();
@@ -494,12 +512,11 @@ public final class FlightMap extends Screen {
         } finally {
             g.disableScissor();
         }
-        var cursor=surfacePoint(x,y);
+        var cursor=inside(x,y)?surfacePoint(mapPin(x,y)):null;
         var status=hover==null?Component.translatable("flightblocks.map.count",contacts.size(),Math.round(radius)):hover.getName();
 
-        if(marked!=null && hover==null)status=Component.translatable("flightblocks.map.point",marked.toShortString());
-        if(cursor!=null && marked==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
-        if(pin!=null && hover==null)status=Component.translatable("flightblocks.map.pin",pin.x(),pin.z());
+        if(cursor!=null && pin==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
+        if(pin!=null && hover==null)status=Component.translatable("flightblocks.map.pin_coordinates",pin.coordinates());
         if(cardAt(x,y))status=Component.translatable("flightblocks.preview.controls");
         if(y>=4 && y<20 && x>=panel && x<panel+panelWidth)
             status=Component.translatable(x<panel+panelWidth/2?"flightblocks.map.tablet":"flightblocks.map.layer");

@@ -8,7 +8,7 @@
   "key.flightblocks.map": "Карта полёта / возврат к самолёту",
   "flightblocks.map.title": "Карта полёта",
   "flightblocks.map.count": "В полёте: %s  •  Радиус: %s",
-  "flightblocks.map.hint": "ЛКМ — точка · Del — убрать · ПКМ — вид",
+  "flightblocks.map.hint": "ЛКМ — метка · C — координаты · Del — убрать · ПКМ — вид",
   "flightblocks.map.list": "Ракеты (%s)",
   "flightblocks.map.empty": "Нет в полёте",
   "flightblocks.map.distance": "#%s  ·  %s м",
@@ -60,5 +60,9 @@
   "flightblocks.preview.controls": "ЛКМ · вращать / пауза   Колесо · масштаб   ПКМ · сброс",
   "flightblocks.map.tablet": "Полная карта AMW   ·   M для возврата",
   "flightblocks.map.layer": "Сменить подложку карты",
-  "flightblocks.storm.too_low": "Storm Shadow: наберите не менее %s блоков над поверхностью"
+  "flightblocks.storm.too_low": "Storm Shadow: наберите не менее %s блоков над поверхностью",
+  "flightblocks.map.coordinates": "Координаты метки",
+  "flightblocks.map.save_pin": "Поставить метку",
+  "flightblocks.map.bad_coordinates": "Введите X Z или X Y Z в границах мира",
+  "flightblocks.map.pin_coordinates": "Метка  %s"
 }
