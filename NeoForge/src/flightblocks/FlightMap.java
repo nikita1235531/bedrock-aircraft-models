@@ -28,6 +28,37 @@ public final class FlightMap extends Screen {
     private static Entity follow;
     private static FlightPlane source;
     private static CameraType previous;
+    private static boolean ready;
+    private static int waiting;
+    private static boolean loaded(Vec3 pos){
+        if(!Double.isFinite(pos.x)||!Double.isFinite(pos.y)||!Double.isFinite(pos.z))return false;
+        var level=Minecraft.getInstance().level;
+        if(level==null)return false;
+        var block=BlockPos.containing(pos);
+        return level.getChunkSource().getChunk(block.getX()>>4,block.getZ()>>4,
+            net.minecraft.world.level.chunk.status.ChunkStatus.FULL,false)!=null;
+    }
+    private static void updateView(Minecraft mc){
+        // Keep the subscription alive while rendering the original view.
+        boolean wasReady=ready;
+        if(loaded(follow.position())){
+            rig.update(follow,0f);
+            ready=loaded(rig.eye);
+        }else ready=false;
+        if(ready){
+            waiting=0;
+            if(!wasReady){
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                rig.hint();
+            }
+        }else{
+            if(wasReady && previous!=null)mc.options.setCameraType(previous);
+            if(++waiting>=60){
+                stop(mc);
+                mc.player.displayClientMessage(Component.translatable("flightblocks.camera.timeout"),true);
+            }
+        }
+    }
     private final FlightPlane plane;
     private final List<Entity> contacts = new ArrayList<>();
     private int size, left, top, refresh;
@@ -134,7 +165,7 @@ public final class FlightMap extends Screen {
     @Override public boolean isPauseScreen(){return false;}
 
     static boolean hasCameraFocus(Entity entity) {
-        return follow==entity && rig.focus!=null;
+        return ready && follow==entity && rig.focus!=null;
     }
 
     static Vec3 shift(Entity e,float partial){
@@ -143,30 +174,30 @@ public final class FlightMap extends Screen {
     }
     static boolean active(){return follow!=null;}
     static boolean tracking(FlightPlane p) {
-        return source==p && follow!=null && !follow.isRemoved() && p.level()==follow.level();
+        return ready && source==p && follow!=null && !follow.isRemoved() && p.level()==follow.level();
     }
     private static final ViewRig rig=new ViewRig();
     static Vec3 camera(float partial){rig.update(follow,partial);return rig.eye;}
     static Vec2 rotation(float partial){rig.update(follow,partial);return rig.angles;}
     @SubscribeEvent public static void wheel(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent ev){
-        if(active() && Minecraft.getInstance().screen==null){rig.zoom(ev.getScrollDeltaY());ev.setCanceled(true);}
+        if(ready && Minecraft.getInstance().screen==null){rig.zoom(ev.getScrollDeltaY());ev.setCanceled(true);}
     }
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST) public static void fov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov ev){
-        if(active())ev.setFOV(rig.fov());
+        if(ready)ev.setFOV(rig.fov());
     }
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
     public static void steady(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles ev){
-        if(!active() || rig.eye==null)return;
+        if(!ready || rig.eye==null)return;
         ev.setYaw(rig.angles.x);ev.setPitch(rig.angles.y);ev.setRoll(0);
     }
     @SubscribeEvent public static void resetView(net.neoforged.neoforge.client.event.InputEvent.Key ev){
-        if(active() && Minecraft.getInstance().screen==null && ev.getAction()==GLFW.GLFW_PRESS && ev.getKey()==GLFW.GLFW_KEY_R)rig.reset(follow);
+        if(ready && Minecraft.getInstance().screen==null && ev.getAction()==GLFW.GLFW_PRESS && ev.getKey()==GLFW.GLFW_KEY_R)rig.reset(follow);
     }
     @SubscribeEvent public static void hud(net.neoforged.neoforge.client.event.RenderGuiEvent.Post ev){
         var mc=Minecraft.getInstance();
-        if(!active() || !rig.show() || mc.screen!=null || mc.options.hideGui)return;
+        if(!active() || (ready && !rig.show()) || mc.screen!=null || mc.options.hideGui)return;
         var g=ev.getGuiGraphics();
-        var label=Component.translatable("flightblocks.camera."+rig.mode.name().toLowerCase(java.util.Locale.ROOT))
+        var label=!ready ? Component.translatable("flightblocks.camera.loading") : Component.translatable("flightblocks.camera."+rig.mode.name().toLowerCase(java.util.Locale.ROOT))
             .append("   ·   F5   /   R   /   J");
         int cx=g.guiWidth()/2,half=mc.font.width(label)/2+8;
         g.fill(cx-half,12,cx+half,31,0xd8091c28);
@@ -177,7 +208,7 @@ public final class FlightMap extends Screen {
         if(mc.getConnection()!=null)net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(-1));
         RemoteView.clear();
         if(previous!=null)mc.options.setCameraType(previous);
-        follow=null;source=null;previous=null;
+        ready=false;waiting=0;follow=null;source=null;previous=null;
     }
 
     @SubscribeEvent public static void clientTick(ClientTickEvent.Post event) {
@@ -201,8 +232,11 @@ public final class FlightMap extends Screen {
             ClientEventHandler.missileLockingPos = marked;
         }
         if (marked!=null && p!=null && p.stormSelected(mc.player)) clearOldSelection();
-        if(follow!=null && (p==null || !tracking(p)))stop(mc);
-        if(active() && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){
+        if(active()){
+            if(p==null || source!=p || follow.isRemoved() || follow.level()!=mc.level)stop(mc);
+            else updateView(mc);
+        }
+        if(ready && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             if (Screen.hasControlDown()) {
                 if(rig.mode==ViewRig.Mode.CINEMA)rig.mode=ViewRig.Mode.FIXED;
@@ -516,7 +550,7 @@ public final class FlightMap extends Screen {
         rig.follow(entity);
         previous = minecraft.options.getCameraType();
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(entity.getId()));
-        minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        ready=false;waiting=0;
         onClose();
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){

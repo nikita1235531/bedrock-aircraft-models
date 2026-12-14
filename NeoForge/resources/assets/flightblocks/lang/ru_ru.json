@@ -1,4 +1,6 @@
 {
+  "flightblocks.camera.loading": "Загрузка мира…  J — выйти",
+  "flightblocks.camera.timeout": "Мир не загрузился. Камера возвращена к самолёту.",
   "entity.flightblocks.storm_shadow": "Storm Shadow",
   "weapon.flightblocks.storm_shadow": "Storm Shadow",
   "entity.flightblocks.mig_29": "МиГ-29 (Россия)",

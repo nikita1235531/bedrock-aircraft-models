@@ -1,4 +1,6 @@
 {
+  "flightblocks.camera.loading": "Loading terrain…  J — exit",
+  "flightblocks.camera.timeout": "Terrain unavailable. Returned to aircraft view.",
   "entity.flightblocks.storm_shadow": "Storm Shadow",
   "weapon.flightblocks.storm_shadow": "Storm Shadow",
   "entity.flightblocks.mig_29": "MiG-29 (Russia)",
