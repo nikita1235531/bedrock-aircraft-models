@@ -880,10 +880,8 @@ public final class FlightMap extends Screen {
         } finally {
             g.disableScissor();
         }
-        var cursor=inside(x,y)?surfacePoint(minecraft.level,mapPin(x,y)):null;
         var status=hover==null?Component.translatable("flightblocks.map.count",ownCount(),Math.round(radius)):hover.getName();
 
-        if(cursor!=null && pin==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
         if(pin!=null && hover==null)status=Component.translatable(pin.y()==null ? "flightblocks.map.pin_xz" : "flightblocks.map.pin_coordinates",pin.coordinates());
         Entity under=inside(x,y)?iconAt(x,y):null;
         if(under!=null)status=Component.translatable(under==selectedContact?"flightblocks.map.clear_contact":"flightblocks.map.select_contact",under.getName());
@@ -896,7 +894,15 @@ public final class FlightMap extends Screen {
         if(y>=4 && y<20 && x>=panel && x<panel+panelWidth)
             status=Component.translatable(x<panel+panelWidth/2?"flightblocks.map.tablet":"flightblocks.map.layer");
         g.drawCenteredString(font,font.plainSubstrByWidth(status.getString(),width-8),width/2,height-26,storm(hover)?0xff64e5cd:0xffffda8b);
-        String hint=Component.translatable("flightblocks.map.hint").getString();
-        g.drawCenteredString(font,font.plainSubstrByWidth(hint,width-8),width/2,height-13,0xffc7dae8);
+        Component footer = Component.translatable("flightblocks.map.hint");
+        if (inside(x, y)) {
+            MapPin point = mapPin(x, y);
+            BlockPos surface = surfacePoint(minecraft.level, point);
+            String elevation = surface == null ? "—" : Integer.toString(surface.getY());
+            footer = Component.translatable("flightblocks.map.cursor_coordinates",
+                point.x(), elevation, point.z());
+        }
+        g.drawCenteredString(font, font.plainSubstrByWidth(footer.getString(), width-8),
+            width/2, height-13, 0xffffffff);
     }
 }
