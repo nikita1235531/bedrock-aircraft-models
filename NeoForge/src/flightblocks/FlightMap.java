@@ -393,12 +393,21 @@ public final class FlightMap extends Screen {
         if (selected) g.renderOutline(x-5,y-5,11,11,color);
     }
 
+    private Entity cardEntity;
+
     private void drawCard(GuiGraphics g,Entity hover) {
         if (layout.card()==0) return;
-        Entity shown=contactType(hover)!=null ? hover : null;
-        if (shown==null) for (Entity item:contacts) {
-            if (contactType(item)!=null) {shown=item;break;}
+        if (contactType(hover) != null) cardEntity = hover;
+        if (cardEntity == null || cardEntity.isRemoved() || !contacts.contains(cardEntity)) {
+            cardEntity = null;
+            for (Entity item : contacts) {
+                if (!item.isRemoved() && contactType(item) != null) {
+                    cardEntity = item;
+                    if (storm(item)) break;
+                }
+            }
         }
+        Entity shown = cardEntity;
         String id = contactType(shown);
         if (id == null) id = plane.isSu24() ? "storm_shadow" : "r27";
         boolean storm = id.equals("storm_shadow");
@@ -472,7 +481,15 @@ public final class FlightMap extends Screen {
         else updateTerrain();
     }
     @Override public boolean mouseClicked(double x,double y,int button){
-        if(cardAt(x,y)){if(button==0)preview.press();else if(button==1)preview.reset();return true;}
+        if (cardAt(x,y)) {
+            if (button == 0) preview.press();
+            if (button == 1) {
+                if (storm(cardEntity) && contacts.contains(cardEntity) && !hasShiftDown()) {
+                    openCamera(cardEntity);
+                } else preview.reset();
+            }
+            return true;
+        }
         if(button==0 && y>=4 && y<20 && x>=panel && x<panel+panelWidth){
             if(x<panel+panelWidth/2)minecraft.setScreen(new TabletView(this,plane));
             else toggleSurface();
@@ -481,14 +498,19 @@ public final class FlightMap extends Screen {
         if(button==0 && inside(x,y)){dragging=true;moved=false;downX=x;downY=y;return true;}
         if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
         Entity p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
-        if(p!=null){
-            follow=p;source=plane;rig.follow(p);
-            previous=minecraft.options.getCameraType();
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(p.getId()));
-            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            onClose();
-        }
+        if (p != null) openCamera(p);
         return true;
+    }
+
+    private void openCamera(Entity entity) {
+        if (entity.isRemoved() || entity.level() != plane.level()) return;
+        follow = entity;
+        source = plane;
+        rig.follow(entity);
+        previous = minecraft.options.getCameraType();
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(entity.getId()));
+        minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        onClose();
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         g.fillGradient(0,0,width,height,0xe0081725,0xf0050d16);
@@ -547,8 +569,11 @@ public final class FlightMap extends Screen {
         var status=hover==null?Component.translatable("flightblocks.map.count",contacts.size(),Math.round(radius)):hover.getName();
 
         if(cursor!=null && pin==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
-        if(pin!=null && hover==null)status=Component.translatable("flightblocks.map.pin_coordinates",pin.coordinates());
-        if(cardAt(x,y))status=Component.translatable("flightblocks.preview.controls");
+        if(pin!=null && hover==null)status=Component.translatable(pin.y()==null ? "flightblocks.map.pin_xz" : "flightblocks.map.pin_coordinates",pin.coordinates());
+        if (cardAt(x,y)) {
+            String hint = storm(cardEntity) ? "flightblocks.preview.follow" : "flightblocks.preview.controls";
+            status = Component.translatable(hint);
+        }
         if(y>=4 && y<20 && x>=panel && x<panel+panelWidth)
             status=Component.translatable(x<panel+panelWidth/2?"flightblocks.map.tablet":"flightblocks.map.layer");
         g.drawCenteredString(font,font.plainSubstrByWidth(status.getString(),width-8),width/2,height-26,storm(hover)?0xff64e5cd:0xffffda8b);

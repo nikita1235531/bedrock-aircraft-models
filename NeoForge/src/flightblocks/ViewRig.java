@@ -72,7 +72,8 @@ final class ViewRig {
 
         // Match EntityRenderDispatcher and FlightMap.shift even when AMW updates xo separately.
         Vec3 rendered=StormRenderer.visualPosition(e,partial);
-        this.focus=filter.sample(rendered,dt);
+        boolean attached = e instanceof StormEntity || StormRenderer.usesSkin(e);
+        this.focus = attached ? rendered : filter.sample(rendered, dt);
         Vec3 focus=this.focus.add(0,e.getBbHeight()*.5,0);
         if (mode == Mode.FIXED && eye != null) {
             transitionMode=mode;transitionArm=null;
@@ -87,7 +88,8 @@ final class ViewRig {
             playerYaw=player.getYRot();playerPitch=player.getXRot();
             desired=Vec3.directionFromRotation(pitch,yaw).scale(-distance);
         }else{
-            Vec3 v=filter.direction.multiply(1,0,1);
+            Vec3 facing = attached ? e.getViewVector(partial) : filter.direction;
+            Vec3 v=facing.multiply(1,0,1);
             if (v.lengthSqr() < .001) v = e.getDeltaMovement().multiply(1,0,1);
             Vec3 front = v.lengthSqr() < .001 ? Vec3.directionFromRotation(0,e.getYRot()) : v.normalize();
             if (mode==Mode.CINEMA) {
@@ -99,7 +101,7 @@ final class ViewRig {
             } else if (mode == Mode.SIDE) {
                 desired = new Vec3(front.z, .2, -front.x).add(front.scale(-.15)).normalize().scale(10);
             } else {
-                Vec3 heading = filter.direction.lengthSqr() > .001 ? filter.direction : e.getDeltaMovement().normalize();
+                Vec3 heading = facing.lengthSqr() > .001 ? facing : e.getDeltaMovement().normalize();
                 double tilt = Math.clamp(Math.asin(Math.clamp(heading.y,-1.,1.)), -.95, .95);
                 desired = ChaseView.trailing(front,tilt);
             }

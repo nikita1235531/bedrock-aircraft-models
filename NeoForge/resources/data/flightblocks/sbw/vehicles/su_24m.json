@@ -338,7 +338,7 @@
       "Position": [
         -0.338,
         2.46988,
-        5.425
+        5.535
       ],
       "CanRotateHead": false,
       "Sensitivity": [
@@ -352,7 +352,7 @@
         "Position": [
           -0.338,
           3.572,
-          5.43
+          5.54
         ],
         "UseFixedCameraPos": true,
         "UseAircraftCamera": true,
@@ -390,7 +390,7 @@
       "Position": [
         0.338,
         2.46988,
-        5.425
+        5.535
       ],
       "CanRotateHead": false,
       "Sensitivity": [
@@ -404,7 +404,7 @@
         "Position": [
           0.338,
           3.572,
-          5.43
+          5.54
         ],
         "UseFixedCameraPos": true,
         "UseAircraftCamera": true,

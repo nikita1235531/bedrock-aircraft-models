@@ -33,7 +33,7 @@ final class CrewView {
             var out=buffers.getBuffer(RenderType.entityCutoutNoCull(skin.texture()));
             pose.pushPose();
             try {
-                pose.translate(dual?(seat==0?-.338:.338):0,dual?3.37:flank?3.70:3.36,dual?-5.43:flank?-4.935:-4.418);
+                pose.translate(dual?(seat==0?-.338:.338):0,dual?3.37:flank?3.70:3.36,dual?-5.54:flank?-4.935:-4.418);
                 pose.scale(.57f,-.57f,.57f);
                 int lit=light & ~240 | Math.max(light & 240, 112);
                 for(String part:PARTS){
@@ -57,7 +57,7 @@ final class CrewView {
                     float shoulder=left?-5:5;
                     float dx=(grip.x-(dual?(seat==0?-.338f:.338f):0)*16)/.57f-shoulder;
                     float dy=((dual?3.37f:flank?3.70f:3.36f)*16-grip.y)/.57f-2;
-                    float dz=(grip.z-(dual?-5.43f:flank?-4.935f:-4.418f)*16)/.57f;
+                    float dz=(grip.z-(dual?-5.54f:flank?-4.935f:-4.418f)*16)/.57f;
                     var reach=new org.joml.Vector3f(dx,dy,dz);
                     pose.pushPose();
                     try {
