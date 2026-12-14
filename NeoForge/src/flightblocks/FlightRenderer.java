@@ -38,8 +38,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         if(dials!=null)dials.illuminated=live && plane.isVehicle();
         BoneState lens=model.getBone("move_fb_lenses");
         if(lens!=null)lens.illuminated=live && m.gear<.1f;
-        BoneState brake=model.getBone("move_fb_brake");
-        if(brake!=null)brake.rotation.rotateX(-.72f*FlightMotion.ease(m.brake));
+        AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial));
         if(plane.getType()==FlightBlocks.FENCER.get()){
             var storm = plane.getGunData(0,2);
             int stores = storm == null ? 0 : storm.ammo.get();
@@ -84,20 +83,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
         }
         for (int side : new int[]{-1,1}) {
             String suffix = side==1 ? "l" : "r";
-            if (plane.getType() == FlightBlocks.FENCER.get()) {
-                BoneState wing = model.getBone("move_fb_sweep_"+suffix);
-                if (wing != null) wing.rotation.rotateY(side*.49f*((FlightPlane)plane).sweep(partial));
-            }
-            BoneState fold=model.getBone("move_fb_fold_"+suffix);
-            if(fold!=null)fold.rotation.rotateZ(-side*1.72f*FlightMotion.ease(m.fold));
-            BoneState flap=model.getBone("move_fb_flap_"+suffix);
-            if(flap!=null)flap.rotation.rotateX(.38f*FlightMotion.ease(m.flaps));
-            BoneState ail=model.getBone("move_fb_ail_"+suffix);
-            if(ail!=null)ail.rotation.rotateX(side*.26f*m.turn);
             BoneState tail=model.getBone("move_fb_tail_"+suffix);
             if(tail!=null)tail.rotation.rotateX(-.24f*m.pitch+side*.06f*m.turn);
-            BoneState rudder=model.getBone("move_fb_rudder_"+suffix);
-            if(rudder!=null)rudder.rotation.rotateY(-.32f*m.turn);
             BoneState jet = model.getBone("move_fb_jet_"+suffix);
             if (jet != null) {
                 jet.visible = m.flame > .01f;

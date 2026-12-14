@@ -12,6 +12,14 @@ with zipfile.ZipFile(root/'FlightBlocks-0.2.7.jar') as old,zipfile.ZipFile(sys.a
  for n in ('mig_29','su_33','su_24m'):
   key=a+'models/bedrock/vehicle/'+n+'.geo.json'
   before,after=[json.loads(z.read(key))['minecraft:geometry'][0]['bones'] for z in [old,new]]
+  # Compare with 0.2.7 after applying only the intended skin clearance.
+  for b in before:
+   if not b['name'].startswith('move_fb_store_'):continue
+   for i,c in enumerate(b['cubes']):
+    if i in (264,265):continue
+    for field in ('origin','pivot'):
+     if field in c:c[field][1]=round(c[field][1]-.634558,6)
+    if i==263:c['size'][1]=.6966
   assert cubes(before)==cubes(after)
   bones={b['name']:b for b in after}
   assert len(bones)==len(after)

@@ -18,6 +18,24 @@ public class Wings {
     }
     assert StormMotion.swing(5)==0 && StormMotion.swing(27)==StormMotion.swing(200);
     for(int i=1;i<=200;i++)assert StormMotion.swing(i)>=StormMotion.swing(i-1);
+    assert StormMotion.pulse(0)==0 && StormMotion.pulse(6)==1 && StormMotion.pulse(12)==0;
+    assert StormMotion.pulse(new StormMotion(100,30).age(100,.5f))==0;
+    for(int i=0;i<=108;i++){
+        float age=i/4f;
+        for(var chunk:model.chunks()){
+            if(chunk.isRootAttached())continue;
+            var panel=instance.getBone(chunk.attachBoneIndex());
+            int side=panel.name().equals("move_panel_1")?1:-1;
+            panel.rotation.rotationY(-side*StormMotion.swing(age));
+            var transform=instance.getGlobalTransform(panel.index());
+            var xyz=chunk.quads().positions();
+            assert xyz.length>0;
+            for(int j=0;j<xyz.length;j+=3){
+                var v=new org.joml.Vector3f(xyz[j],xyz[j+1],xyz[j+2]).mulPosition(transform).mul(16);
+                assert -side*v.x>0 && v.y>4.2834f && v.z<32 : v;
+            }
+        }
+    }
     var clock=new StormMotion(1000,0);
     var samples=new java.util.ArrayList<Double>();
     float last=0;

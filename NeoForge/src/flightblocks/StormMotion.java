@@ -5,6 +5,11 @@ final class StormMotion {
     private final long epoch;
     StormMotion(long now,long age){epoch=now-Math.max(0,age);}
     float age(long now,float partial){return (now-epoch)+partial;}
+    // A single, short-lived pulse. Late observers only see the current phase.
+    static float pulse(float age) {
+        float t = Math.clamp(age / 12f, 0f, 1f);
+        return 16f * t * t * (1f - t) * (1f - t);
+    }
     // Purely graphical cue on the second half of the existing wing animation.
     static float glow(float age) {
         float t=Math.clamp((age-16f)/9f,0f,1f);

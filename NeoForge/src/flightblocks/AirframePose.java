@@ -1,0 +1,71 @@
+package flightblocks;
+
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState;
+import java.util.function.Function;
+
+/** Client-only transforms in Bedrock pixels. The baker mirrors the X axis. */
+final class AirframePose {
+    private AirframePose() {}
+
+    static void apply(Function<String, BoneState> bone, FlightMotion m, float sweep) {
+        BoneState brake = bone.apply("move_fb_brake");
+        if (brake != null) {
+            float angle = .72f * FlightMotion.ease(m.brake);
+            brake.rotation.rotateX(-angle);
+            // Keep the bottom rear edge inside the 25-pixel opening as it lifts.
+            brake.zScale = Math.min(1f, (25f - 5.2f * (float)Math.sin(angle)) / (25f * (float)Math.cos(angle)));
+        }
+        for (int side : new int[]{1, -1}) {
+            String suffix = side == 1 ? "l" : "r";
+            BoneState span = bone.apply("move_fb_span_" + suffix);
+            if (span != null) sweepWing(bone, suffix, side, span, sweep);
+            BoneState fold = bone.apply("move_fb_fold_" + suffix);
+            float controls = 1f;
+            if (fold != null) {
+                // Centre the controls first, including on a mid-fold reversal.
+                controls -= FlightMotion.ease(m.fold * 10f);
+                fold.rotation.rotateZ(-side * (float)(Math.PI / 2) * FlightMotion.ease((m.fold - .1f) / .9f));
+            }
+            BoneState flap = bone.apply("move_fb_flap_" + suffix);
+            if (flap != null) flap.rotation.rotateX(.38f * FlightMotion.ease(m.flaps) * controls);
+            BoneState ail = bone.apply("move_fb_ail_" + suffix);
+            if (ail != null) {
+                float angle = side * .26f * m.turn * controls;
+                ail.rotation.rotateX(angle);
+                // Edge clearance is the hinge radius projected onto Z.
+                float radius = span != null ? 1.94f : fold != null ? 1.83f : 2.51f;
+                ail.z += radius * Math.abs((float)Math.sin(angle));
+            }
+            BoneState rudder = bone.apply("move_fb_rudder_" + suffix);
+            if (rudder != null) {
+                float angle = -.32f * m.turn;
+                rudder.rotation.rotateY(angle);
+                float radius = span != null ? 1.5f : fold != null ? 2.54f : 3.96f;
+                rudder.z += radius * Math.abs((float)Math.sin(angle));
+            }
+        }
+    }
+
+    private static void sweepWing(Function<String, BoneState> bone, String suffix, int side, BoneState span, float sweep) {
+        if (sweep <= 0f) return;
+        // A rigid rotation pushes the trailing edge through the fixed wing.
+        // Instead sweep the span vector (1, .46) along the leading edge and
+        // keep the entire root chord stationary: (x,z) -> (a*x, z+b*x).
+        double angle = .49 * sweep;
+        double a = Math.cos(angle) - .46 * Math.sin(angle);
+        double b = Math.sin(angle) + .46 * (Math.cos(angle) - 1);
+        // Two nested rotations and a scale implement this shear (2D SVD).
+        double sum = Math.atan2(b, a + 1), diff = Math.atan2(b, a - 1);
+        double major = Math.hypot(a + 1, b), minor = Math.hypot(a - 1, b);
+        span.rotation.rotateY(side * (float)((sum + diff) / 2));
+        span.xScale = (float)((major + minor) / 2);
+        span.zScale = (float)((major - minor) / 2);
+        bone.apply("move_fb_sweep_" + suffix).rotation.rotateY(side * (float)((sum - diff) / 2));
+        for (String group : new String[]{"inner", "mid", "outer"}) {
+            BoneState mount = bone.apply("move_fb_" + group + "_" + suffix);
+            float dx = 16f * (mount.definition().pivotX() - span.definition().pivotX());
+            mount.x += (float)(a - 1) * dx;
+            mount.z -= side * (float)b * dx;
+        }
+    }
+}

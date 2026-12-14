@@ -52,10 +52,31 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         stack.mulPose(Axis.XP.rotationDegrees(180-(float)VehicleVecUtils.getXRotFromVector(look)));
         stack.mulPose(Axis.ZP.rotationDegrees(180));
         model.renderToBuffer(stack,buffers,RenderType.entityCutout(SKIN),BedrockModelRenderTypes.polyMeshCutout(SKIN),light,OverlayTexture.NO_OVERLAY);
+        float pulse = StormMotion.pulse(age);
+        if (pulse > 0) drawPulse(stack, buffers, age / 12f, pulse);
         float intensity=StormMotion.glow(age);
         if(intensity>0f)drawGlow(stack,buffers,intensity,age);
         stack.popPose();
         return true;
+    }
+
+    // A luminous expanding circle with a trailing translucent rim, in model space.
+    private static void drawPulse(PoseStack stack, MultiBufferSource buffers, float t, float strength) {
+        var out = buffers.getBuffer(RenderType.entityTranslucent(SKIN));
+        var pose = stack.last();
+        float radius = .14f + .62f * t;
+        float z = 2.67f + .9f * t;
+        for (int i = 0; i < 24; i++) {
+            for (int corner = 0; corner < 4; corner++) {
+                double angle = (i + (corner == 1 || corner == 2 ? 1 : 0)) * Math.PI / 12;
+                boolean rim = corner >= 2;
+                float r = rim ? radius + .11f : radius;
+                out.addVertex(pose, r * (float)Math.cos(angle), r * (float)Math.sin(angle), rim ? z + .24f : z)
+                    .setColor(255, rim ? 142 : 238, rim ? 68 : 190, rim ? 0 : (int)(225 * strength))
+                    .setUv(210.5f/256, 55.5f/256).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(0xf000f0).setNormal(pose, 0f, 1f, 0f);
+            }
+        }
     }
 
     private static void drawGlow(PoseStack stack,MultiBufferSource buffers,float strength,float frame){
