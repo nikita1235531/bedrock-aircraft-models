@@ -46,8 +46,8 @@ public final class FlightLink {
         public Type<Fold> type(){return TYPE;}
     }
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("1");
-        r.playToClient(Scope.TYPE,ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(4097)).map(Scope::new,Scope::data),
+        var r=event.registrar("2");
+        r.playToClient(Scope.TYPE,ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Scope.MAX_FIELDS)).map(Scope::new,Scope::data),
             (msg,ctx)->Cockpit.receive(msg.data()));
         r.playToServer(Cycle.TYPE,ByteBufCodecs.VAR_INT.map(Cycle::new,Cycle::id),(msg,ctx)->{
             var player=ctx.player();

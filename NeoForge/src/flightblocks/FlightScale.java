@@ -2,6 +2,11 @@ package flightblocks;
 
 final class FlightScale {
     static final int AIR=1024, STORES=18000;
+    static final int HUD_RANGE = 2000;
+
+    static boolean hudRange(double distanceSquared) {
+        return distanceSquared <= (double) HUD_RANGE * HUD_RANGE;
+    }
     static int next(int r){
         return switch(r){
             case 64,128,256,512,1024,2048,4096 -> r*2;

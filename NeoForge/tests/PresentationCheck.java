@@ -2,6 +2,11 @@ package flightblocks;
 
 public final class PresentationCheck {
     public static void main(String[] args) {
+        assert FlightScale.hudRange(1999.0 * 1999.0);
+        assert FlightScale.hudRange(2000.0 * 2000.0);
+        assert FlightScale.hudRange(1200.0 * 1200.0 + 1600.0 * 1600.0);
+        assert !FlightScale.hudRange(2000.01 * 2000.01);
+        assert !FlightScale.hudRange(1200.0 * 1200.0 + 1600.0 * 1600.0 + 1);
         assert Presentation.detail(0,64*64,false)==0;
         assert Presentation.detail(0,65*65,false)==1;
         assert Presentation.detail(1,55*55,false)==1;

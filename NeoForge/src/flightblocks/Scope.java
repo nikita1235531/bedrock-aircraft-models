@@ -13,7 +13,19 @@ import ru.player.cruisemissiles.entity.SamMissileChunkKeeper;
 record Scope(List<Integer> data) implements CustomPacketPayload {
     static final Type<Scope> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","scope"));
     public Type<Scope> type(){return TYPE;}
-    record Dot(int id,int kind,int x,int z){}
+    static final int DOT_FIELDS = 5;
+    static final int MAX_FIELDS = 1 + DOT_FIELDS * 1024;
+    private static final int NO_HUD_HEIGHT = Integer.MIN_VALUE;
+
+    record Dot(int id, int kind, int x, int z, int hudY) {
+        Dot(int id, int kind, int x, int z) {
+            this(id, kind, x, z, NO_HUD_HEIGHT);
+        }
+
+        boolean hasHudHeight() {
+            return hudY != NO_HUD_HEIGHT;
+        }
+    }
     private record Last(List<Integer> data,long tick){}
     private static final Map<ServerPlayer,Last> previous=new WeakHashMap<>();
     static void send(ServerLevel level){
@@ -78,7 +90,10 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
             }
             fields.add(e.getId()); fields.add(kind);
             fields.add((int)Math.round(e.getX())); fields.add((int)Math.round(e.getZ()));
-            if(fields.size()>=4097)break;
+            boolean showOnHud = kind != 0 && !(e instanceof StoreRelease)
+                && FlightScale.hudRange(plane.distanceToSqr(e));
+            fields.add(showOnHud ? (int) Math.round(e.getBoundingBox().getCenter().y) : NO_HUD_HEIGHT);
+            if (fields.size() >= MAX_FIELDS) break;
         }
         Last last=previous.get(player);
         long now=level.getGameTime();

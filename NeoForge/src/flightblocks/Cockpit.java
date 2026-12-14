@@ -25,11 +25,13 @@ public final class Cockpit {
     private static java.util.List<Scope.Dot> dots=java.util.List.of();
     static void receive(java.util.List<Integer> data){
         var p=Minecraft.getInstance().player;
-        if(p==null || !(p.getVehicle() instanceof FlightPlane plane) || data.size()%4!=1 || data.get(0)!=plane.getId())return;
+        if(p==null || !(p.getVehicle() instanceof FlightPlane plane) || data.isEmpty() || (data.size()-1)%Scope.DOT_FIELDS!=0 || data.get(0)!=plane.getId())return;
         receiver=plane;
         receivedAt=plane.tickCount;
         var list=new java.util.ArrayList<Scope.Dot>();
-        for(int i=1;i<data.size();i+=4)list.add(new Scope.Dot(data.get(i),data.get(i+1),data.get(i+2),data.get(i+3)));
+        for (int i = 1; i < data.size(); i += Scope.DOT_FIELDS) {
+            list.add(new Scope.Dot(data.get(i), data.get(i+1), data.get(i+2), data.get(i+3), data.get(i+4)));
+        }
         dots=list;
     }
     static java.util.List<Scope.Dot> dots(FlightPlane plane){
@@ -215,6 +217,7 @@ public final class Cockpit {
             return;
         }
         GuiGraphics gui = post.getGuiGraphics();
+        AirMarkerHud.render(gui, mc.player, plane, post.getPartialTick().getGameTimeDeltaPartialTick(false));
         if(strip && mc.options.getCameraType().isFirstPerson()){
             var style=layout(plane);
             int heading=Math.floorMod(Math.round(plane.getYRot()+180),360);
