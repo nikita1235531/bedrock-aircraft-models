@@ -15,8 +15,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 final class FlightRenderer extends BasicVehicleRenderer {
     private final WeakHashMap<VehicleEntity,FlightMotion> states = new WeakHashMap<>();
 
+    private final CrewView crew;
     FlightRenderer(EntityRendererProvider.Context context) {
-        super(context);
+        super(context); crew=new CrewView(context);
     }
 
     @Override
@@ -106,6 +107,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             }
         }
         BoneState glass = model.getBone("move_fb_glass");
+        crew.draw((FlightPlane)plane,stack,buffers,light);
         Cockpit.render((FlightPlane)plane, model, stack, buffers);
         if (glass == null) return;
         Minecraft mc = Minecraft.getInstance();
@@ -115,7 +117,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         try {
             model.renderSingleBonePass(stack, model.getIndex("move_fb_glass"),
                 buffers.getBuffer(RenderType.entityTranslucentCull(getTextureLocation(plane))),
-                light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, .68f, true, false);
+                light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, .47f, true, false);
         } finally {
             glass.visible = false;
         }

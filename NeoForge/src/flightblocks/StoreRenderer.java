@@ -26,6 +26,9 @@ final class StoreRenderer extends EntityRenderer<Agm65Entity> {
     static BakedBedrockModel model(ResourceLocation id){
         var loaded=com.atsuishio.superbwarfare.resource.model.ProjectileModelReloadListener.INSTANCE.getModel(id);
         if(loaded!=null)return loaded;
+        return localModel(id);
+    }
+    static BakedBedrockModel localModel(ResourceLocation id){
         if(!fallback.containsKey(id)){
             try(var source=Minecraft.getInstance().getResourceManager().openAsReader(id)){
                 var json=new com.google.gson.GsonBuilder().registerTypeAdapter(CubesItem.class,new CubesItem.Deserializer()).create();

@@ -1,6 +1,13 @@
-# Flight Blocks 0.4.1 · тестовая сборка с AMW
+# Flight Blocks 0.4.3 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.1-AMW.jar](FlightBlocks-0.4.1-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.3-AMW.jar](FlightBlocks-0.4.3-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.3
+
+- Внешняя камера показывает скины экипажа. Свою модель в первом лице игрок не видит.
+- Для Storm Shadow в сцене используется сетка Flight Blocks. Модель и карточка J используют общий счётчик кадров. Время раскрытия крыльев соответствует [ролику](Su-24M-Storm-Shadow.mp4) с 9 до 10,5 секунды.
+- Сервер удаляет оставшиеся объекты этой сцены Flight Blocks через 1 200 игровых тиков. Время сохраняется при выгрузке чанка. Чужие объекты AMW без метки Flight Blocks под эту очистку не попадают.
+- Возвращён звук версии 0.3.9, убраны полосы конденсата и облако вокруг самолёта. Дым у колёс при посадке, камеры и сохранение карты остаются.
 
 ### Изменения 0.4.1
 

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class AmwRendererMixin {
     @Inject(method="render(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",at=@At("HEAD"),cancellable=true,require=1)
     private void flightblocks$draw(Entity e,double x,double y,double z,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light,CallbackInfo ci){
-        if(!(e instanceof flightblocks.AmwAnimation) && (e.getUUID().getMostSignificantBits()>>>32)!=0x46425353L && !e.hasCustomName())return;
+        if(!flightblocks.StormRenderer.usesSkin(e))return;
         pose.pushPose();
         try {
             pose.translate(x,y,z);

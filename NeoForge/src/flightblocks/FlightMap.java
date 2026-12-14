@@ -264,7 +264,7 @@ public final class FlightMap extends Screen {
         return p.isRemoved()?null:p;
     }
     private static boolean storm(Entity e) {
-        return e instanceof StormEntity || e instanceof AmwAnimation a && a.flightblocks$frame()>=0;
+        return e instanceof StormEntity || StormEntity.marker(e)!=null || e instanceof AmwAnimation a && a.flightblocks$frame()>=0;
     }
     private void drawCard(GuiGraphics g,Entity hover) {
         if (layout.card()==0) return;
@@ -272,9 +272,7 @@ public final class FlightMap extends Screen {
         if (shown==null) for (Entity item:contacts) {
             if (storm(item) && !item.isRemoved()) {shown=item;break;}
         }
-        int frame=shown instanceof StormEntity e?e.frame():
-            shown instanceof AmwAnimation a?a.flightblocks$frame():0;
-        int cell=MapPanel.sprite(frame+partialFrame);
+        int cell=MapPanel.sprite(shown==null ? 0f : StormRenderer.presentation(shown,partialFrame));
         int accent=shown==null?0xff94aabd:0xff64e5cd;
         g.blit(SEQUENCE,panel+4,top+14,panelWidth-8,layout.card()-16,
             (cell%4)*384,(cell/4)*138,384,138,1536,552);
