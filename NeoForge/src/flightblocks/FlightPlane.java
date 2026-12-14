@@ -14,6 +14,23 @@ final class FlightPlane extends A10Entity {
         super(type, level);
     }
 
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> FOLD =
+        net.minecraft.network.syncher.SynchedEntityData.defineId(FlightPlane.class,net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder){
+        super.defineSynchedData(builder);
+        builder.define(FOLD,false);
+    }
+    boolean folded(){return entityData.get(FOLD);}
+    boolean canFold(){
+        return getType()==FlightBlocks.FLANKER.get() && onGround() && !isWreck()
+            && getSynchedGearRot()<.05f && getDeltaMovement().horizontalDistance()<.04;
+    }
+    void toggleFold(){if(canFold())entityData.set(FOLD,!folded());}
+    @Override public void tick(){
+        super.tick();
+        if(!level().isClientSide && folded() && !canFold())entityData.set(FOLD,false);
+    }
+
     private final FlightMotion hitMotion=new FlightMotion();
     private Vec3[] rest;
     private float oldSweep;

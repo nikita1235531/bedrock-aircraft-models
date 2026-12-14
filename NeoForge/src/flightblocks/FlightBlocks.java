@@ -40,7 +40,7 @@ public final class FlightBlocks {
         Hangar.register(bus);
         DeferredRegister<SoundEvent> sounds = DeferredRegister.create(Registries.SOUND_EVENT, "flightblocks");
         for (String id : new String[]{"mig_29", "su_33", "su_24m"}) {
-            for (String suffix : new String[]{"_engine", "_start"}) {
+            for (String suffix : new String[]{"_engine", "_start", "_chime", "_pull_up", "_sink_rate", "_terrain", "_terrain_ahead", "_too_low_gear", "_too_low_terrain"}) {
                 String key = id + suffix;
                 sounds.register(key, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks", key)));
             }

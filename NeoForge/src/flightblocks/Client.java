@@ -10,6 +10,7 @@ public final class Client {
     @SubscribeEvent
     public static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         event.register(FlightMap.KEY);
+        event.register(FlightMap.FOLD);
     }
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {

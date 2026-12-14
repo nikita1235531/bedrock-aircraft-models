@@ -1,1 +1,155 @@
-{"mig_29_engine":{"sounds":[{"name":"flightblocks:mig_29_engine","stream":false}]},"mig_29_start":{"sounds":[{"name":"flightblocks:mig_29_start","stream":false}]},"su_33_engine":{"sounds":[{"name":"flightblocks:su_33_engine","stream":false}]},"su_33_start":{"sounds":[{"name":"flightblocks:su_33_start","stream":false}]},"su_24m_engine":{"sounds":[{"name":"flightblocks:su_24m_engine","stream":false}]},"su_24m_start":{"sounds":[{"name":"flightblocks:su_24m_start","stream":false}]}}
+{
+  "mig_29_engine": {
+    "sounds": [
+      {
+        "name": "flightblocks:mig_29_engine",
+        "stream": false
+      }
+    ]
+  },
+  "mig_29_start": {
+    "sounds": [
+      {
+        "name": "flightblocks:mig_29_start",
+        "stream": false
+      }
+    ]
+  },
+  "su_33_engine": {
+    "sounds": [
+      {
+        "name": "flightblocks:su_33_engine",
+        "stream": false
+      }
+    ]
+  },
+  "su_33_start": {
+    "sounds": [
+      {
+        "name": "flightblocks:su_33_start",
+        "stream": false
+      }
+    ]
+  },
+  "su_24m_engine": {
+    "sounds": [
+      {
+        "name": "flightblocks:su_24m_engine",
+        "stream": false
+      }
+    ]
+  },
+  "su_24m_start": {
+    "sounds": [
+      {
+        "name": "flightblocks:su_24m_start",
+        "stream": false
+      }
+    ]
+  },
+  "mig_29_too_low_terrain": {
+    "sounds": [
+      "superbwarfare:gpws/too_low_terrain"
+    ]
+  },
+  "mig_29_too_low_gear": {
+    "sounds": [
+      "superbwarfare:gpws/too_low_gear"
+    ]
+  },
+  "mig_29_terrain": {
+    "sounds": [
+      "superbwarfare:gpws/terrain"
+    ]
+  },
+  "mig_29_terrain_ahead": {
+    "sounds": [
+      "superbwarfare:gpws/terrain_ahead"
+    ]
+  },
+  "mig_29_sink_rate": {
+    "sounds": [
+      "superbwarfare:gpws/sink_rate"
+    ]
+  },
+  "mig_29_pull_up": {
+    "sounds": [
+      "superbwarfare:gpws/pull_up"
+    ]
+  },
+  "su_33_too_low_terrain": {
+    "sounds": [
+      "superbwarfare:gpws/too_low_terrain"
+    ]
+  },
+  "su_33_too_low_gear": {
+    "sounds": [
+      "superbwarfare:gpws/too_low_gear"
+    ]
+  },
+  "su_33_terrain": {
+    "sounds": [
+      "superbwarfare:gpws/terrain"
+    ]
+  },
+  "su_33_terrain_ahead": {
+    "sounds": [
+      "superbwarfare:gpws/terrain_ahead"
+    ]
+  },
+  "su_33_sink_rate": {
+    "sounds": [
+      "superbwarfare:gpws/sink_rate"
+    ]
+  },
+  "su_33_pull_up": {
+    "sounds": [
+      "superbwarfare:gpws/pull_up"
+    ]
+  },
+  "su_24m_too_low_terrain": {
+    "sounds": [
+      "superbwarfare:gpws/too_low_terrain"
+    ]
+  },
+  "su_24m_too_low_gear": {
+    "sounds": [
+      "superbwarfare:gpws/too_low_gear"
+    ]
+  },
+  "su_24m_terrain": {
+    "sounds": [
+      "superbwarfare:gpws/terrain"
+    ]
+  },
+  "su_24m_terrain_ahead": {
+    "sounds": [
+      "superbwarfare:gpws/terrain_ahead"
+    ]
+  },
+  "su_24m_sink_rate": {
+    "sounds": [
+      "superbwarfare:gpws/sink_rate"
+    ]
+  },
+  "su_24m_pull_up": {
+    "sounds": [
+      "superbwarfare:gpws/pull_up"
+    ]
+  },
+  "mig_29_chime": {
+    "sounds": [
+      "flightblocks:mig_29_chime"
+    ]
+  },
+  "su_33_chime": {
+    "sounds": [
+      "flightblocks:su_33_chime"
+    ]
+  },
+  "su_24m_chime": {
+    "sounds": [
+      "flightblocks:su_24m_chime"
+    ]
+  }
+}

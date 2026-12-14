@@ -23,6 +23,7 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid="flightblocks", value=Dist.CLIENT)
 public final class FlightMap extends Screen {
+    static final KeyMapping FOLD = new KeyMapping("key.flightblocks.fold", GLFW.GLFW_KEY_K, "key.categories.flightblocks");
     static final KeyMapping KEY = new KeyMapping("key.flightblocks.map", GLFW.GLFW_KEY_J, "key.categories.flightblocks");
     private static Entity follow;
     private static FlightPlane source;
@@ -116,6 +117,9 @@ public final class FlightMap extends Screen {
     @SubscribeEvent public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
+        VoiceOverlay.resetIfNeeded(p);
+        while(FOLD.consumeClick())if(p!=null && mc.screen==null && p.getType()==FlightBlocks.FLANKER.get())
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
         if(marked!=null && (p==null || !p.getUUID().equals(markedPlane) || !marked.equals(ClientEventHandler.missileLockingPos)))forget();
         if(follow!=null && (p==null || !tracking(p)))stop(mc);
         if(active() && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){

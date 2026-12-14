@@ -31,6 +31,15 @@ final class FlightRenderer extends BasicVehicleRenderer {
         double time = plane.tickCount + (double)partial;
         boolean parked = plane.onGround() && !plane.isVehicle() && speed < .035f;
         m.update(time, parked, plane.isWreck(), plane.getSynchedGearRot(), speed, plane.getPower());
+        boolean live=!plane.isWreck();
+        m.animate(time,plane.onGround(),((FlightPlane)plane).folded(),speed,
+            net.minecraft.util.Mth.wrapDegrees(plane.getYRot()-plane.yRotO),plane.getXRot()-plane.xRotO);
+        BoneState dials=model.getBone("move_fb_dials");
+        if(dials!=null)dials.illuminated=live && plane.isVehicle();
+        BoneState lens=model.getBone("move_fb_lenses");
+        if(lens!=null)lens.illuminated=live && m.gear<.1f;
+        BoneState brake=model.getBone("move_fb_brake");
+        if(brake!=null)brake.rotation.rotateX(-.72f*FlightMotion.ease(m.brake));
         if(plane.getType()==FlightBlocks.FENCER.get()){
             var storm = plane.getGunData(0,2);
             int stores = storm == null ? 0 : storm.ammo.get();
@@ -63,6 +72,13 @@ final class FlightRenderer extends BasicVehicleRenderer {
             if (leg == null) continue;
             float t = FlightMotion.ease(m.gear);
             leg.visible = t < .999f;
+            BoneState wheel=model.getBone("move_fb_wheel_"+i);
+            if(wheel!=null){
+                wheel.visible=leg.visible;
+                wheel.rotation.rotateX(-m.wheel/(i==0?4.16f:5.84f));
+                wheel.y-=.68f*(1-m.compression)*(1-t);
+            }
+            if(i==0 && lens!=null)lens.visible=leg.visible;
             leg.rotation.rotateX(-1.55f*t);
             if (plane.getType() != FlightBlocks.FENCER.get()) leg.y += 5.6f*t;
         }
@@ -72,6 +88,16 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 BoneState wing = model.getBone("move_fb_sweep_"+suffix);
                 if (wing != null) wing.rotation.rotateY(side*.49f*((FlightPlane)plane).sweep(partial));
             }
+            BoneState fold=model.getBone("move_fb_fold_"+suffix);
+            if(fold!=null)fold.rotation.rotateZ(-side*1.72f*FlightMotion.ease(m.fold));
+            BoneState flap=model.getBone("move_fb_flap_"+suffix);
+            if(flap!=null)flap.rotation.rotateX(.38f*FlightMotion.ease(m.flaps));
+            BoneState ail=model.getBone("move_fb_ail_"+suffix);
+            if(ail!=null)ail.rotation.rotateX(side*.26f*m.turn);
+            BoneState tail=model.getBone("move_fb_tail_"+suffix);
+            if(tail!=null)tail.rotation.rotateX(-.24f*m.pitch+side*.06f*m.turn);
+            BoneState rudder=model.getBone("move_fb_rudder_"+suffix);
+            if(rudder!=null)rudder.rotation.rotateY(-.32f*m.turn);
             BoneState jet = model.getBone("move_fb_jet_"+suffix);
             if (jet != null) {
                 jet.visible = m.flame > .01f;

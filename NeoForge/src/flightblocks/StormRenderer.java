@@ -52,7 +52,30 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         stack.mulPose(Axis.XP.rotationDegrees(180-(float)VehicleVecUtils.getXRotFromVector(look)));
         stack.mulPose(Axis.ZP.rotationDegrees(180));
         model.renderToBuffer(stack,buffers,RenderType.entityCutout(SKIN),BedrockModelRenderTypes.polyMeshCutout(SKIN),light,OverlayTexture.NO_OVERLAY);
+        float intensity=StormMotion.glow(age);
+        if(intensity>0f)drawGlow(stack,buffers,intensity,age);
         stack.popPose();
         return true;
+    }
+
+    private static void drawGlow(PoseStack stack,MultiBufferSource buffers,float strength,float frame){
+        var out=buffers.getBuffer(RenderType.entityTranslucent(SKIN));
+        var pose=stack.last();
+        for(int layer=0;layer<2;layer++){
+            float r=(layer==0?.106f:.061f)*strength;
+            float length=(layer==0?.66f:.32f)*strength*(1+.045f*(float)Math.sin(frame*1.6));
+            for(int i=0;i<8;i++){
+                for(int corner=0;corner<4;corner++){
+                    boolean tip=corner>=2;
+                    double angle=(i+(corner==1||corner==2?1:0))*Math.PI/4;
+                    float radius=tip?.16f*r:r;
+                    out.addVertex(pose,radius*(float)Math.cos(angle),.015f+radius*(float)Math.sin(angle),
+                                2.64f+(tip?length:0f))
+                        .setColor(255,layer==0?130:240,layer==0?50:165,tip?0:(int)((layer==0?170:255)*strength))
+                        .setUv(210.5f/256,55.5f/256).setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(0xf000f0).setNormal(pose,0f,1f,0f);
+                }
+            }
+        }
     }
 }

@@ -33,8 +33,16 @@ public final class FlightLink {
         static final Type<Tile> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","tile"));
         public Type<Tile> type(){return TYPE;}
     }
+    public record Fold(int id) implements CustomPacketPayload {
+        static final Type<Fold> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","fold"));
+        public Type<Fold> type(){return TYPE;}
+    }
     static void network(RegisterPayloadHandlersEvent event){
         var r=event.registrar("1");
+        r.playToServer(Fold.TYPE,ByteBufCodecs.VAR_INT.map(Fold::new,Fold::id),(msg,ctx)->{
+            if(ctx.player().getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id()
+                && plane.getFirstPassenger()==ctx.player())plane.toggleFold();
+        });
         r.playToServer(Select.TYPE,ByteBufCodecs.VAR_INT.map(Select::new,Select::id),(msg,ctx)->{
             ServerPlayer p=(ServerPlayer)ctx.player();
             if(msg.id()<0){feeds.remove(p);return;}
