@@ -6,16 +6,15 @@ public final class StormMotion {
     StormMotion(long now,long age){epoch=now-Math.max(0,age);}
     float age(long now,float partial){return (now-epoch)+partial;}
     public static final int END_FRAME = 120;
-    static final int RISE = 60;
+    private static final double DROP = 5;
 
-    // Block-space keyframes for the in-game animation and MP4 preview.
+    // Minecraft block-space keyframes for the intro animation.
     public static double offsetY(int frame) {
-        if (frame < 40) return -5 * FlightMotion.ease(frame / 40f);
-        return -5 + (RISE + 5) * FlightMotion.ease((frame - 40) / 80f);
+        return -DROP * FlightMotion.ease(Math.clamp(frame / 40f, 0f, 1f));
     }
 
     public static boolean complete(int frame, double origin, double y) {
-        return frame >= END_FRAME && y >= origin + RISE;
+        return frame >= END_FRAME && Math.abs(y - (origin - DROP)) < .01;
     }
 
     static float pulse(float age) {

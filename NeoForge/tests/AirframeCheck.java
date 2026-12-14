@@ -22,7 +22,10 @@ public final class AirframeCheck {
             for (int t = 0; t <= StormMotion.END_FRAME; t++) {
                 double y = origin + StormMotion.offsetY(t);
                 assert StormMotion.complete(t, origin, y) == (t == 120);
-                assert !StormMotion.complete(t, origin, origin + 59.999);
+                assert !StormMotion.complete(t, origin, origin + 60);
+                assert StormMotion.offsetY(t) >= -5;
+                if (t > 0) assert StormMotion.offsetY(t) <= StormMotion.offsetY(t - 1);
+                if (t >= 40) assert StormMotion.offsetY(t) == -5;
                 assert (t == 120 || StormMotion.glow(t - StormMotion.END_FRAME) == 0);
             }
         }

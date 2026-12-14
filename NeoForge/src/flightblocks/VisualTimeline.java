@@ -4,6 +4,11 @@ package flightblocks;
 final class VisualTimeline {
     private double last=Double.NaN;
     private float visible;
+    static float light(float age) {
+        float fade = Math.clamp((age - StormMotion.END_FRAME) / 16f, 0f, 1f);
+        return fade * fade * (3f - 2f * fade);
+    }
+
     float sample(double now,float frame){
         if(Double.isNaN(last)){
             last=now;

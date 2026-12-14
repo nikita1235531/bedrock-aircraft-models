@@ -13,7 +13,9 @@ final class ViewRig {
     Vec2 angles=Vec2.ZERO;
     private double distance=10, wantedDistance=10, lens=64, wantedLens=64;
     private long last,hintUntil;
-    private double playhead;
+    private double playhead,blendTime;
+    private Mode transitionMode;
+    private Vec3 transitionArm;
     void cinema() {
         mode = Mode.CINEMA;
         playhead = 0;
@@ -24,15 +26,22 @@ final class ViewRig {
     private int tick=-1;
     private float frame=-1;
     void reset(Entity entity){
+        boolean resume=eye!=null && focus!=null && FlightMap.active();
         mode=Mode.ORBIT;
         var player=Minecraft.getInstance().player;
         playerYaw=player.getYRot(); playerPitch=player.getXRot();
         yaw=entity.getYRot();pitch=15;
-        eye=arm=focus=null;filter.reset();last=0;tick=-1;
-        distance=wantedDistance=10;lens=wantedLens=64;
+        if(resume){
+            arm=eye.subtract(focus.add(0,entity.getBbHeight()*.5,0));
+            wantedDistance=10;wantedLens=64;
+        }else{
+            eye=arm=focus=null;filter.reset();last=0;tick=-1;
+            distance=wantedDistance=10;lens=wantedLens=64;
+        }
         hint();
     }
     void follow(Entity entity) {
+        eye=arm=focus=null;transitionMode=null;transitionArm=null;
         reset(entity);
         mode = Mode.CHASE;
         lens = wantedLens = 54;
@@ -65,6 +74,7 @@ final class ViewRig {
         this.focus=filter.sample(e.getPosition(partial),dt);
         Vec3 focus=this.focus.add(0,e.getBbHeight()*.5,0);
         if (mode == Mode.FIXED && eye != null) {
+            transitionMode=mode;transitionArm=null;
             angles = ChaseView.aim(eye, focus, angles);
             return;
         }
@@ -93,7 +103,15 @@ final class ViewRig {
                 desired = front.scale(-10.5*Math.cos(tilt)).add(0, 2.4-10.5*Math.sin(tilt), 0);
             }
         }
-        arm=ChaseView.blend(arm,desired,smooth);
+        if (transitionMode!=mode){
+            transitionMode=mode;
+            transitionArm=arm;
+            blendTime=0;
+        }
+        blendTime+=Math.min(dt,.05);
+        if(transitionArm!=null && blendTime<.52)
+            arm=ChaseView.blend(transitionArm,desired,ViewTransition.ease(blendTime));
+        else arm=ChaseView.blend(arm,desired,smooth);
         eye=focus.add(arm);
         var hit=e.level().clip(new net.minecraft.world.level.ClipContext(focus,eye,net.minecraft.world.level.ClipContext.Block.VISUAL,net.minecraft.world.level.ClipContext.Fluid.NONE,e));
         if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.MISS)eye=hit.getLocation().lerp(focus,.05);

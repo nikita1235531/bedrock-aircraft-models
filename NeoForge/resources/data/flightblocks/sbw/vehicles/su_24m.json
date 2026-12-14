@@ -896,43 +896,12 @@
       "ProjectileLife": 3600,
       "SeekWeaponInfo": {
         "SeekDirection": "ClientCamera",
-        "MaxGuidedRange": 48000,
-        "SeekRange": 1024,
-        "SeekAngle": 20,
-        "SeekTime": 10,
-        "MaxTargetHeight": 32,
-        "MinTargetSize": 0.9,
-        "OnlyLockEntity": true
+        "InputBlockPos": true
       },
       "AmmoType": [
         {
           "Ammo": "flightblocks:storm_shadow",
           "ShouldUnload": false
-        },
-        {
-          "Ammo": "flightblocks:storm_shadow",
-          "ShouldUnload": false,
-          "Override": {
-            "SeekWeaponInfo": {
-              "SeekDirection": "ClientCamera",
-              "SeekRange": 512,
-              "SeekAngle": 20,
-              "SeekTime": 10,
-              "MaxTargetHeight": 32,
-              "MinTargetSize": 0.9,
-              "OnlyLockBlock": true
-            }
-          }
-        },
-        {
-          "Ammo": "flightblocks:storm_shadow",
-          "ShouldUnload": false,
-          "Override": {
-            "SeekWeaponInfo": {
-              "SeekDirection": "ClientCamera",
-              "InputBlockPos": true
-            }
-          }
         }
       ],
       "ShootPos": {

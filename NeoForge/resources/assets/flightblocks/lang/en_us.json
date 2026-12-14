@@ -30,7 +30,7 @@
   "entity.flightblocks.r73": "R-73",
   "weapon.flightblocks.r73": "R-73",
   "flightblocks.map.point": "Block %s  ·  coordinate mode",
-  "flightblocks.map.unavailable": "Area not loaded",
+  "flightblocks.map.pin": "Map pin  X %s  Z %s",
   "voice.flightblocks.mig_29_too_low_terrain": "TOO LOW TERRAIN",
   "voice.flightblocks.mig_29_too_low_gear": "TOO LOW GEAR",
   "voice.flightblocks.mig_29_terrain": "TERRAIN",
@@ -56,5 +56,8 @@
   "key.flightblocks.shot": "Cycle aircraft view",
   "flightblocks.shot.0": "Free look",
   "flightblocks.shot.1": "Wing camera",
-  "flightblocks.shot.2": "Tail camera"
+  "flightblocks.shot.2": "Tail camera",
+  "flightblocks.preview.controls": "Drag to rotate / click to pause   Scroll to zoom   RMB to reset",
+  "flightblocks.map.tablet": "Full AMW map   ·   M to return",
+  "flightblocks.map.layer": "Switch terrain layer"
 }

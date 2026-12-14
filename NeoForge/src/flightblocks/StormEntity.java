@@ -72,12 +72,6 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
         Entity carrier=owner==null?null:owner.getRootVehicle();
         if(!(carrier instanceof FlightPlane))return false;
         Vec3 destination=getTargetPos();
-        if(destination==null && getTargetUUID()!=null && !getTargetUUID().isBlank()){
-            try{
-                Entity target=world.getEntity(java.util.UUID.fromString(getTargetUUID()));
-                if(target!=null)destination=target.position();
-            }catch(IllegalArgumentException ignored){}
-        }
         if(destination==null)return false;
         var type=BuiltInRegistries.ENTITY_TYPE.getOptional(AMW).orElse(null);
         if(type==null)return false;
@@ -132,6 +126,11 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
     }
 
     @Override public void tick() {
+        // Reject legacy entity-only selections and empty requests on the server.
+        if (frame()==0 && !level().isClientSide && getTargetPos()==null) {
+            discard();
+            return;
+        }
         if (frame() < StormMotion.END_FRAME) {
             baseTick();
             if (!isRemoved() && level() instanceof ServerLevel server) {

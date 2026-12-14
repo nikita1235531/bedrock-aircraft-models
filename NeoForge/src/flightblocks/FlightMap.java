@@ -35,6 +35,18 @@ public final class FlightMap extends Screen {
     private static final int ROW=MapPanel.ROW;
     private static final net.minecraft.resources.ResourceLocation SEQUENCE =
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("flightblocks","textures/gui/storm_sequence.png");
+    private final ModelCard preview=new ModelCard();
+    private ru.player.cruisemissiles.client.gui.TabletTerrainMap terrain;
+    private boolean flat;
+    private boolean cardAt(double x,double y){
+        return layout.card()>0 && inPanel(x,y) && y<top+layout.card();
+    }
+    private void updateTerrain(){
+        if(terrain!=null && minecraft.level!=null && !flat){
+            ru.player.cruisemissiles.client.gui.TabletTerrainMap.setMapOpen(true);
+            terrain.tick(minecraft.level,size,size,centerX,centerZ,2*radius/size,true);
+        }
+    }
     private MapPanel layout;
     private int panel, panelWidth, first, rows;
     private static final int GRID=144;
@@ -47,15 +59,20 @@ public final class FlightMap extends Screen {
     private static BlockPos marked;
     private static java.util.UUID markedPlane;
     private double downX,downY;
-    private long unavailable;
+    private record MapPin(int x,int z) {}
+    private static MapPin pin;
+    private MapPin mapPin(double x,double y){
+        return new MapPin(MapPixels.world(x-left,size,centerX,radius),
+                          MapPixels.world(y-top,size,centerZ,radius));
+    }
     private static void forget(){
         if(marked!=null && marked.equals(ClientEventHandler.missileLockingPos))ClientEventHandler.missileLockingPos=null;
-        marked=null;markedPlane=null;
+        marked=null;markedPlane=null;pin=null;
     }
     private BlockPos surfacePoint(double x,double y){
         if(!inside(x,y) || minecraft.level==null)return null;
-        int wx=MapPixels.world(x-left,size,centerX,radius);
-        int wz=MapPixels.world(y-top,size,centerZ,radius);
+        var point=mapPin(x,y);
+        int wx=point.x(),wz=point.z();
         var level=minecraft.level;
         if(!level.hasChunkAt(new BlockPos(wx,0,wz)))return null;
         int wy=level.getHeight(Heightmap.Types.WORLD_SURFACE,wx,wz)-1;
@@ -64,8 +81,15 @@ public final class FlightMap extends Screen {
     }
     private void mark(double x,double y){
         var b=surfacePoint(x,y);
-        if(b==null){unavailable=System.nanoTime()+1600000000L;return;}
-        unavailable=0;marked=b;markedPlane=plane.getUUID();
+        if(b==null){
+            if(!inside(x,y) || minecraft.level==null)return;
+            forget();
+            pin=mapPin(x,y);
+            markedPlane=plane.getUUID();
+            return;
+        }
+        pin=null;
+        marked=b;markedPlane=plane.getUUID();
         // Reuse SBW's vanilla block-position input. No fire action is dispatched.
         ClientEventHandler.missileLockingPos=b;
     }
@@ -127,6 +151,7 @@ public final class FlightMap extends Screen {
         }
         while(FOLD.consumeClick())if(p!=null && mc.screen==null && p.getType()==FlightBlocks.FLANKER.get())
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
+        if(pin!=null && (p==null || !p.getUUID().equals(markedPlane)))forget();
         if(marked!=null && (p==null || !p.getUUID().equals(markedPlane) || !marked.equals(ClientEventHandler.missileLockingPos)))forget();
         if(follow!=null && (p==null || !tracking(p)))stop(mc);
         if(active() && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){
@@ -137,7 +162,10 @@ public final class FlightMap extends Screen {
         while(KEY.consumeClick()){
             if(p==null || mc.screen!=null)continue;
             if(follow!=null)stop(mc);
-            else mc.setScreen(new FlightMap(p));
+            else {
+                var screen=new FlightMap(p);
+                mc.setScreen(Screen.hasShiftDown()?new TabletView(screen,p):screen);
+            }
         }
     }
 
@@ -148,16 +176,19 @@ public final class FlightMap extends Screen {
         layout=MapPanel.layout(size,panelWidth,plane.getType()==FlightBlocks.FENCER.get());
         rows=layout.rows();
         centerX=plane.getX()+panX;centerZ=plane.getZ()+panZ;
+        if(terrain==null)terrain=new ru.player.cruisemissiles.client.gui.TabletTerrainMap();
+        updateTerrain();
         if(map==null){
             map=new net.minecraft.client.renderer.texture.DynamicTexture(GRID,GRID,false);
             texture=minecraft.getTextureManager().register("flightblocks_map",map);
         }
         sample();
-        rebuild();
+        if(flat)rebuild();
     }
     @Override public void tick(){
+        updateTerrain();
         if(++refresh%2==0)sample();
-        if(refresh%15==0 || Math.abs(centerX-originX)+radius>extent || Math.abs(centerZ-originZ)+radius>extent || radius<extent*.42)rebuild();
+        if(flat && (refresh%15==0 || Math.abs(centerX-originX)+radius>extent || Math.abs(centerZ-originZ)+radius>extent || radius<extent*.42))rebuild();
     }
     private void sample(){
         var level=minecraft.level;
@@ -177,6 +208,13 @@ public final class FlightMap extends Screen {
         first=Math.clamp(first,0,Math.max(0,contacts.size()-rows));
     }
     @Override public void removed(){
+        preview.held=false;
+        dragging=false;
+        if(terrain!=null) {
+            terrain.close();
+            terrain=null;
+            ru.player.cruisemissiles.client.gui.TabletTerrainMap.setMapOpen(false);
+        }
         if(texture!=null)minecraft.getTextureManager().release(texture);
         texture=null;map=null;
         super.removed();
@@ -217,6 +255,10 @@ public final class FlightMap extends Screen {
     }
     private void surface(GuiGraphics g){
         g.fill(left,top,left+size,top+size,0xff101b29);
+        if(terrain!=null && !flat) {
+            terrain.draw(g,left,top,size,size,centerX,centerZ,2*radius/size);
+            return;
+        }
         if(texture==null)return;
         double scale=size/(2*radius);
         int x=left+(int)Math.round((originX-centerX-extent+radius)*scale);
@@ -231,6 +273,7 @@ public final class FlightMap extends Screen {
     private int my(Entity e){return top+project(e.getPosition(partialFrame).z-centerZ);}
     private boolean inside(double x,double y){return x>=left && x<left+size && y>=top && y<top+size;}
     @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        if(button==0 && preview.held){preview.rotate(dx,dy);return true;}
         if(button!=0 || !dragging)return super.mouseDragged(x,y,button,dx,dy);
         if(!moved && Math.hypot(x-downX,y-downY)<3)return true;
         moved=true;
@@ -238,6 +281,7 @@ public final class FlightMap extends Screen {
         return true;
     }
     @Override public boolean mouseReleased(double x,double y,int button){
+        if(button==0 && preview.held){preview.release();return true;}
         if(button==0 && dragging){
             dragging=false;
             if(!moved && inside(x,y) && Math.hypot(x-downX,y-downY)<3)mark(x,y);
@@ -264,17 +308,20 @@ public final class FlightMap extends Screen {
         return p.isRemoved()?null:p;
     }
     private static boolean storm(Entity e) {
+        // The cursor may be over empty space or a contact may have just despawned.
+        if(e==null || e.isRemoved())return false;
         return e instanceof StormEntity || StormEntity.marker(e)!=null || e instanceof AmwAnimation a && a.flightblocks$frame()>=0;
     }
     private void drawCard(GuiGraphics g,Entity hover) {
         if (layout.card()==0) return;
         Entity shown=storm(hover)?hover:null;
         if (shown==null) for (Entity item:contacts) {
-            if (storm(item) && !item.isRemoved()) {shown=item;break;}
+            if (storm(item)) {shown=item;break;}
         }
-        int cell=MapPanel.sprite(shown==null ? 0f : StormRenderer.presentation(shown,partialFrame));
+        float pose=shown==null ? 70f : StormRenderer.presentation(shown,partialFrame);
+        int cell=MapPanel.sprite(pose);
         int accent=shown==null?0xff94aabd:0xff64e5cd;
-        g.blit(SEQUENCE,panel+4,top+14,panelWidth-8,layout.card()-16,
+        if(!preview.render(g,panel+4,top+14,panelWidth-8,layout.card()-16,pose))g.blit(SEQUENCE,panel+4,top+14,panelWidth-8,layout.card()-16,
             (cell%4)*384,(cell/4)*138,384,138,1536,552);
         g.fill(panel+4,top+4,panel+6,top+12,accent);
         g.drawString(font,"Storm Shadow",panel+10,top+4,0xffedf5ff);
@@ -316,6 +363,7 @@ public final class FlightMap extends Screen {
         }
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        if(cardAt(x,y)){preview.zoom(dy);return true;}
         if(inPanel(x,y)){
             first=Math.clamp(first-(int)Math.signum(dy),0,Math.max(0,contacts.size()-rows));
             return true;
@@ -327,12 +375,25 @@ public final class FlightMap extends Screen {
         goal=next;return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(key==GLFW.GLFW_KEY_M){minecraft.setScreen(new TabletView(this,plane));return true;}
+        if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
         if(key==GLFW.GLFW_KEY_DELETE){forget();return true;}
         if(key==GLFW.GLFW_KEY_R){dragX=dragZ=0;goal=128;return true;}
         if(KEY.matches(key,scan)){onClose();return true;}
         return super.keyPressed(key,scan,mods);
     }
+    private void toggleSurface(){
+        flat=!flat;
+        if(flat){ru.player.cruisemissiles.client.gui.TabletTerrainMap.setMapOpen(false);rebuild();}
+        else updateTerrain();
+    }
     @Override public boolean mouseClicked(double x,double y,int button){
+        if(cardAt(x,y)){if(button==0)preview.press();else if(button==1)preview.reset();return true;}
+        if(button==0 && y>=4 && y<20 && x>=panel && x<panel+panelWidth){
+            if(x<panel+panelWidth/2)minecraft.setScreen(new TabletView(this,plane));
+            else toggleSurface();
+            return true;
+        }
         if(button==0 && inside(x,y)){dragging=true;moved=false;downX=x;downY=y;return true;}
         if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
         Entity p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
@@ -348,7 +409,12 @@ public final class FlightMap extends Screen {
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         g.fillGradient(0,0,width,height,0xe0081725,0xf0050d16);
         g.fill(left-4,top-4,panel+panelWidth+4,top+size+4,0xaa030a10);
-        g.drawCenteredString(font,title,width/2,8,0xffcbf7ff);
+        g.drawString(font,font.plainSubstrByWidth(title.getString(),size),left,8,0xffcbf7ff);
+        int mid=panel+panelWidth/2;
+        g.fill(panel,4,mid-1,20,0xff185565);
+        g.fill(mid+1,4,panel+panelWidth,20,0xff203d50);
+        g.drawCenteredString(font,"M · AMW",(panel+mid)/2,8,0xffc7fff6);
+        g.drawCenteredString(font,flat?"B · AMW":"B · J",(mid+panel+panelWidth)/2,8,0xffc7dae8);
         g.fill(left-1,top-1,left+size+1,top+size+1,0xff477782);
         long now=System.nanoTime();
         double ease=lastFrame==0?1:1-Math.exp(-14*Math.clamp((now-lastFrame)*1e-9,0,.2));
@@ -375,9 +441,9 @@ public final class FlightMap extends Screen {
         g.drawString(font,(int)step+" m",left+7,top+size-19,0xffd0e9fa);
         g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
         g.fill(cx-1,cy-6,cx+2,cy+7,0xff78f8ff);
-        if(marked!=null){
-            double u=(marked.getX()+.5-centerX)*size/(2*radius);
-            double v=(marked.getZ()+.5-centerZ)*size/(2*radius);
+        if(marked!=null || pin!=null){
+            double u=((pin!=null?pin.x():marked.getX())+.5-centerX)*size/(2*radius);
+            double v=((pin!=null?pin.z():marked.getZ())+.5-centerZ)*size/(2*radius);
             if(Math.abs(u)<size*.5-5 && Math.abs(v)<size*.5-5){
                 int px=left+size/2+(int)Math.round(u),py=top+size/2+(int)Math.round(v);
                 g.renderOutline(px-5,py-5,11,11,0xffffd063);
@@ -404,7 +470,10 @@ public final class FlightMap extends Screen {
         if (storm(hover)) status=Component.translatable("flightblocks.camera.preview");
         if(marked!=null && hover==null)status=Component.translatable("flightblocks.map.point",marked.toShortString());
         if(cursor!=null && marked==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
-        if(now<unavailable)status=Component.translatable("flightblocks.map.unavailable");
+        if(pin!=null && hover==null)status=Component.translatable("flightblocks.map.pin",pin.x(),pin.z());
+        if(cardAt(x,y))status=Component.translatable("flightblocks.preview.controls");
+        if(y>=4 && y<20 && x>=panel && x<panel+panelWidth)
+            status=Component.translatable(x<panel+panelWidth/2?"flightblocks.map.tablet":"flightblocks.map.layer");
         g.drawCenteredString(font,font.plainSubstrByWidth(status.getString(),width-8),width/2,height-26,storm(hover)?0xff64e5cd:0xffffda8b);
         String hint=Component.translatable("flightblocks.map.hint").getString();
         g.drawCenteredString(font,font.plainSubstrByWidth(hint,width-8),width/2,height-13,0xffc7dae8);

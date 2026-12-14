@@ -30,7 +30,7 @@
   "entity.flightblocks.r73": "Р-73",
   "weapon.flightblocks.r73": "Р-73",
   "flightblocks.map.point": "Блок %s  ·  режим координат",
-  "flightblocks.map.unavailable": "Участок мира не загружен",
+  "flightblocks.map.pin": "Метка на карте  X %s  Z %s",
   "voice.flightblocks.mig_29_too_low_terrain": "Малая высота",
   "voice.flightblocks.mig_29_too_low_gear": "Проверь шасси",
   "voice.flightblocks.mig_29_terrain": "Земля",
@@ -56,5 +56,8 @@
   "key.flightblocks.shot": "Сменить ракурс самолёта",
   "flightblocks.shot.0": "Свободный обзор",
   "flightblocks.shot.1": "Камера на крыле",
-  "flightblocks.shot.2": "Камера на хвосте"
+  "flightblocks.shot.2": "Камера на хвосте",
+  "flightblocks.preview.controls": "ЛКМ · вращать / пауза   Колесо · масштаб   ПКМ · сброс",
+  "flightblocks.map.tablet": "Полная карта AMW   ·   M для возврата",
+  "flightblocks.map.layer": "Сменить подложку карты"
 }

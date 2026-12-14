@@ -44,7 +44,22 @@ final class PlaneView {
 
     private final LookMotion look = new LookMotion();
 
-    Vec2 angles(FlightPlane plane, float partial, Player player, boolean firstPerson) {
+    private final ViewTransition transition=new ViewTransition();
+    private int sampledTick=-1,sampledMode=-1;
+    private float sampledPartial=-1;
+    private Vec3 position;
+
+    Vec2 angles(FlightPlane plane,float partial,Player player,boolean firstPerson){
+        if(firstPerson){
+            transition.reset();
+            sampledTick=-1;
+            return rawAngles(plane,partial,player,true);
+        }
+        sample(plane,partial,player);
+        return transition.heading();
+    }
+
+    private Vec2 rawAngles(FlightPlane plane, float partial, Player player, boolean firstPerson) {
         Minecraft mc = Minecraft.getInstance();
         boolean front = !firstPerson && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT;
         if (shot != 0 && !firstPerson && !front) {
@@ -63,9 +78,24 @@ final class PlaneView {
     }
 
     Vec3 orbit(FlightPlane plane, float partial, Player player) {
+        sample(plane,partial,player);
+        return position;
+    }
+    private void sample(FlightPlane plane,float partial,Player player){
+        int next=Minecraft.getInstance().options.getCameraType()==CameraType.THIRD_PERSON_FRONT?3:shot;
+        if(sampledMode==next && sampledTick==plane.tickCount && sampledPartial==partial)return;
+        sampledMode=next;sampledTick=plane.tickCount;sampledPartial=partial;
+        Vec3 pivot=plane.getPosition(partial).add(0,plane.getRotateOffsetHeight(),0);
+        Vec2 angles=rawAngles(plane,partial,player,false);
+        Vec3 desired=rawOrbit(plane,partial,angles);
+        transition.sample(next,(plane.tickCount+(double)partial)/20.,desired.subtract(pivot),angles);
+        Vec3 eye=pivot.add(transition.offset());
+        position=CameraTool.maxZoom(new Vector4d(eye.x,eye.y,eye.z,1),new Matrix4d().translation(pivot.x,pivot.y,pivot.z));
+    }
+    private Vec3 rawOrbit(FlightPlane plane,float partial,Vec2 angles){
         if (shot != 0 && Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_BACK)
             return mounted(plane,partial);
-        Vec2 angles = angles(plane, partial, player, false);
+
         double base = plane.getType() == FlightBlocks.MIG.get() ? 17 : plane.getType() == FlightBlocks.FLANKER.get() ? 21 : 23;
         double distance = Math.clamp(base + ClientMouseHandler.custom3pDistanceLerp, base * .7, 55.0);
         Vec3 pivot = plane.getPosition(partial).add(0, plane.getRotateOffsetHeight(), 0);
