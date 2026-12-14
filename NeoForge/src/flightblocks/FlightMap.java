@@ -173,7 +173,7 @@ public final class FlightMap extends Screen {
         panelWidth=Math.clamp(width/3,108,162);
         size=Math.max(48,Math.min(width-panelWidth-24,height-58));
         left=(width-size-panelWidth-8)/2;top=25;panel=left+size+8;
-        layout=MapPanel.layout(size,panelWidth,plane.getType()==FlightBlocks.FENCER.get());
+        layout=MapPanel.layout(size,panelWidth,true);
         rows=layout.rows();
         centerX=plane.getX()+panX;centerZ=plane.getZ()+panZ;
         if(terrain==null)terrain=new ru.player.cruisemissiles.client.gui.TabletTerrainMap();
@@ -293,7 +293,7 @@ public final class FlightMap extends Screen {
         Entity best=null;double dist=100;
         for(var p:contacts){
             double d=Math.pow(mx(p)-x,2)+Math.pow(my(p)-y,2);
-            if(!p.isRemoved() && d<dist){best=p;dist=d;}
+            if(inside(mx(p),my(p)) && !p.isRemoved() && d<dist){best=p;dist=d;}
         }
         return best;
     }
@@ -312,26 +312,57 @@ public final class FlightMap extends Screen {
         if(e==null || e.isRemoved())return false;
         return e instanceof StormEntity || StormEntity.marker(e)!=null || e instanceof AmwAnimation a && a.flightblocks$frame()>=0;
     }
+    private static String contactType(Entity entity) {
+        if (storm(entity)) return "storm_shadow";
+        if (entity != null && entity.getType() == FlightBlocks.R27.get()) return "r27";
+        if (entity != null && entity.getType() == FlightBlocks.R73.get()) return "r73";
+        return null;
+    }
+
+    private static int contactColor(String type) {
+        if ("storm_shadow".equals(type)) return 0xff64e5cd;
+        if ("r27".equals(type)) return 0xffffc071;
+        if ("r73".equals(type)) return 0xffc7a6ff;
+        return 0xffafccda;
+    }
+
+    private void drawContact(GuiGraphics g, Entity contact, boolean selected) {
+        int x = mx(contact), y = my(contact);
+        if (!inside(x,y)) return;
+        int color = selected ? 0xffffffff : contactColor(contactType(contact));
+        Vec3 heading = contact.getViewVector(partialFrame);
+        double length = Math.hypot(heading.x,heading.z);
+        double dx = length < .01 ? 0 : heading.x/length;
+        double dy = length < .01 ? -1 : heading.z/length;
+        g.fill(x-4,y-4,x+5,y+5,0xff101724);
+        g.fill(x-2,y-2,x+3,y+3,color);
+        for (int step=3;step<=8;step++) {
+            int tipX = x+(int)Math.round(dx*step);
+            int tipY = y+(int)Math.round(dy*step);
+            g.fill(tipX,tipY,tipX+2,tipY+2,color);
+        }
+        if (selected) g.renderOutline(x-5,y-5,11,11,color);
+    }
+
     private void drawCard(GuiGraphics g,Entity hover) {
         if (layout.card()==0) return;
-        Entity shown=storm(hover)?hover:null;
+        Entity shown=contactType(hover)!=null ? hover : null;
         if (shown==null) for (Entity item:contacts) {
-            if (storm(item)) {shown=item;break;}
+            if (contactType(item)!=null) {shown=item;break;}
         }
-        float pose=shown==null ? 70f : StormRenderer.presentation(shown,partialFrame);
+        String id = contactType(shown);
+        if (id == null) id = plane.getType()==FlightBlocks.FENCER.get() ? "storm_shadow" : "r27";
+        boolean storm = id.equals("storm_shadow");
+        float pose=shown==null || !storm ? 70f : StormRenderer.presentation(shown,partialFrame);
         int cell=MapPanel.sprite(pose);
-        int accent=shown==null?0xff94aabd:0xff64e5cd;
-        if(!preview.render(g,panel+4,top+14,panelWidth-8,layout.card()-16,pose))g.blit(SEQUENCE,panel+4,top+14,panelWidth-8,layout.card()-16,
+        int accent=contactColor(id);
+        boolean rendered = preview.render(g,panel+4,top+14,panelWidth-8,layout.card()-16,pose,id);
+        if(!rendered && storm) g.blit(SEQUENCE,panel+4,top+14,panelWidth-8,layout.card()-16,
             (cell%4)*384,(cell/4)*138,384,138,1536,552);
         g.fill(panel+4,top+4,panel+6,top+12,accent);
-        g.drawString(font,"Storm Shadow",panel+10,top+4,0xffedf5ff);
-        int right=panel+panelWidth-6;
-        if (shown!=null) {
-            String id="#"+shown.getId();
-            if (font.width(id)+font.width("Storm Shadow")+20<panelWidth)
-                g.drawString(font,id,right-font.width(id),top+4,accent);
-        }
-        g.fill(panel+4,top+layout.card()-2,right+2,top+layout.card()-1,0xff345060);
+        String name=Component.translatable("entity.flightblocks."+id).getString();
+        g.drawString(font,font.plainSubstrByWidth(name,panelWidth-18),panel+10,top+4,0xffedf5ff);
+        g.fill(panel+4,top+layout.card()-2,panel+panelWidth-4,top+layout.card()-1,0xff345060);
     }
     private void drawList(GuiGraphics g,Entity hover){
         g.fillGradient(panel,top,panel+panelWidth,top+size,0xff142837,0xff0a1622);
@@ -345,7 +376,7 @@ public final class FlightMap extends Screen {
             int y=start+i*ROW;
             boolean selected=hover==p;
             g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,selected?net.minecraft.util.FastColor.ARGB32.lerp((float)highlight,0xff1a3040,0xff305967):0xff1a3040);
-            int accent=storm(p)?0xff64e5cd:0xffffae47;
+            int accent=contactColor(contactType(p));
             g.fill(panel+3,y,panel+5,y+ROW-2,selected?0xffffffff:accent);
             if (storm(p)) {
                 int right=panel+panelWidth-10;
@@ -455,19 +486,17 @@ public final class FlightMap extends Screen {
         if(id!=hovered){highlight=0;hovered=id;}
         highlight+=(1-highlight)*ease;
         drawList(g,hover);
-        for(var p:contacts)if(!p.isRemoved()){
-            int u=mx(p),v=my(p);
-            if (storm(p)) {
-                int alpha=55+(int)(31*Math.sin((p.tickCount+partial)*.14));
-                g.renderOutline(u-5,v-5,11,11,(alpha<<24)|0x64e5cd);
+        g.enableScissor(left,top,left+size,top+size);
+        try {
+            for (var contact : contacts) {
+                if (!contact.isRemoved()) drawContact(g,contact,contact==hover);
             }
-            g.fill(u-4,v-4,u+5,v+5,0xff101724);
-            g.fill(u-3,v-3,u+4,v+4,p==hover?0xffffffff:storm(p)?0xff64e5cd:0xffffae47);
-            if (p==hover) g.renderOutline(u-5,v-5,11,11,0xffe6fcff);
+        } finally {
+            g.disableScissor();
         }
         var cursor=surfacePoint(x,y);
         var status=hover==null?Component.translatable("flightblocks.map.count",contacts.size(),Math.round(radius)):hover.getName();
-        if (storm(hover)) status=Component.translatable("flightblocks.camera.preview");
+
         if(marked!=null && hover==null)status=Component.translatable("flightblocks.map.point",marked.toShortString());
         if(cursor!=null && marked==null && hover==null)status=Component.literal("XYZ   "+cursor.toShortString());
         if(pin!=null && hover==null)status=Component.translatable("flightblocks.map.pin",pin.x(),pin.z());

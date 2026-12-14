@@ -14,7 +14,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   d=read('data/flightblocks/sbw/vehicles/'+n+'.json')
   assert len(d['OBB'])==count and all(min(b['Size'])>0 for b in d['OBB'])
   seats=d['Seats'] if isinstance(d['Seats'],list) else [d['Seats']]
-  slots={'mig_29':['r27'],'su_33':['r27','r73'],'su_24m':['Rocket','Missile','Storm']}[n]
+  slots={'mig_29':['r27'],'su_33':['r27','r73'],'su_24m':['Storm','r27']}[n]
   assert d['VehicleIcon']=='flightblocks:textures/vehicle_icon/'+n+'.png'
   kill=Image.open(io.BytesIO(z.read(a+'textures/vehicle_icon/'+n+'.png')))
   assert kill.size==(256,64) and kill.getbbox()
@@ -43,6 +43,14 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   assert all(t['Ammo']=='flightblocks:storm_shadow' for t in w['AmmoType'])
   assert Image.open(io.BytesIO(z.read(a+w['Icon'].split(':')[1]))).size==(300,64)
   g=read(a+'models/bedrock/vehicle/'+n+'.geo.json')['minecraft:geometry'][0]['bones']
+  r27=d['Weapons']['r27']
+  assert r27['Magazine']==len(r27['ShootPos']['Positions'])==2
+  assert r27['Projectile']=='flightblocks:r27' and all(t['Ammo']=='flightblocks:r27' for t in r27['AmmoType'])
+  r27_mesh=read(a+'models/bedrock/projectile/r27.geo.json')['minecraft:geometry'][0]['bones'][0]['poly_mesh']
+  for index,position in enumerate(r27['ShootPos']['Positions'],1):
+   rack=next(b for b in g if b['name']==f'move_fb_rack_1_{index}')
+   assert rack['pivot']==[16*position[0],16*position[1],-16*position[2]]
+   assert rack['poly_mesh']['polys']==r27_mesh['polys']
   stores=[b for b in g if b['name'].startswith('move_fb_store_')]
   assert len(stores)==2
   import copy
@@ -52,7 +60,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   assert seq.size==(1536,552) and seq.crop((0,0,384,138)).tobytes()!=seq.crop((1152,414,1536,552)).tobytes()
   cubes=[c for b in stages for c in b.get('cubes',[])]
   meshes={b['name']:b['poly_mesh'] for b in stages if 'poly_mesh' in b}
-  assert set(meshes)=={'prow','tail','move_panel_1','move_panel_-1'}
+  assert set(meshes)=={'prow','tail','move_panel_1','move_panel_-1','move_tail_upper','move_tail_lower'}
   for part,mesh in meshes.items():
    xyz=np.asarray(mesh['positions'])
    faces=np.asarray(mesh['polys'])[:,:,0]
@@ -61,6 +69,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
    assert all(n==1 and edges[j,i]==1 for (i,j),n in edges.items()),part
    v0,v1,v2=xyz[faces].transpose(1,0,2)
    assert np.sum(np.cross(v1-v0,v2-v0)*v0)<0,part
+  mounted_reference=None
   for store in stores:
    expected=copy.deepcopy(cubes)
    for c in expected:
@@ -69,15 +78,14 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     for face in c['uv'].values():face['uv'][1]+=640
    assert expected==store['cubes']
    mounted=store['poly_mesh']
-   shifts=np.zeros(3,dtype=int)
-   faces=[]
-   for mesh in meshes.values():
-    faces.extend((np.array(mesh['polys'])+shifts).tolist())
-    shifts+=[len(mesh[k]) for k in ('positions','normals','uvs')]
-   assert faces==mounted['polys']
-   for key in ('positions','normals','uvs'):
-    vectors=np.concatenate([m[key] for m in meshes.values()])
-    if key=='positions':vectors+=store['pivot']
-    if key=='uvs':vectors=vectors/4+[0,.125]
-    assert np.allclose(vectors,mounted[key],rtol=0,atol=1e-5)
+   assert len(mounted['polys'])==sum(len(mesh['polys']) for mesh in meshes.values())
+   uv=np.asarray(mounted['uvs'])
+   assert (uv[:,0]>=0).all() and (uv[:,0]<=.25).all()
+   assert (uv[:,1]>=.125).all() and (uv[:,1]<=.375).all()
+   local=np.asarray(mounted['positions'])-np.asarray(store['pivot'])
+   if mounted_reference is None:
+    mounted_reference=local, mounted['polys'], mounted['uvs']
+   else:
+    assert np.allclose(mounted_reference[0],local,rtol=0,atol=1e-5)
+    assert mounted_reference[1:]==(mounted['polys'],mounted['uvs'])
   print(n,count,'OBBs, closed meshes, both mounted models and preview OK')

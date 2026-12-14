@@ -27,14 +27,23 @@ final class ModelCard {
     }
     void zoom(double steps){zoom=Math.clamp(zoom*(float)Math.pow(1.12,steps),.65f,1.7f);}
     void reset(){turn=62;tilt=18;zoom=1;spinning=true;held=false;previous=0;}
-    boolean render(GuiGraphics g,int x,int y,int w,int h,float age){
-        var baked=StoreRenderer.localModel(StormRenderer.MODEL);
+    boolean render(GuiGraphics g,int x,int y,int w,int h,float age) {
+        return render(g,x,y,w,h,age,"storm_shadow");
+    }
+
+    boolean render(GuiGraphics g,int x,int y,int w,int h,float age,String id) {
+        boolean storm = id.equals("storm_shadow");
+        var geometry = storm ? StormRenderer.MODEL : net.minecraft.resources.ResourceLocation
+            .fromNamespaceAndPath("flightblocks","models/bedrock/projectile/"+id+".geo.json");
+        var skin = storm ? StormRenderer.SKIN : net.minecraft.resources.ResourceLocation
+            .fromNamespaceAndPath("flightblocks","textures/bedrock/projectile/"+id+".png");
+        var baked=StoreRenderer.localModel(geometry);
         if(baked==null)return false;
         long now=System.nanoTime();
         if(previous!=0 && !held && spinning)turn=(turn+Math.clamp((now-previous)*1e-9f,0f,.08f)*24f)%360;
         previous=now;
         var model=baked.createInstance();
-        StormRenderer.poseModel(model::getBone, age);
+        if (storm) StormRenderer.poseModel(model::getBone, age);
         float scale=Math.min(w/5.95f,h/(1.1f+5.25f*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
         g.fillGradient(x,y,x+w,y+h,0xff19374a,0xff0a1926);
         for(int px=x+8;px<x+w;px+=12)g.fill(px,y,px+1,y+h,0x1634aac4);
@@ -48,11 +57,11 @@ final class ModelCard {
             pose.scale(scale,-scale,scale);
             pose.mulPose(Axis.XP.rotationDegrees(tilt));
             pose.mulPose(Axis.YP.rotationDegrees(turn));
-            pose.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
+            if (storm) pose.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
             RenderSystem.enableDepthTest();
             var buffers=net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
-            model.renderToBuffer(pose,buffers,RenderType.entityCutoutNoCull(StormRenderer.SKIN),
-                BedrockModelRenderTypes.polyMeshCutout(StormRenderer.SKIN),0xf000f0,OverlayTexture.NO_OVERLAY);
+            model.renderToBuffer(pose,buffers,RenderType.entityCutoutNoCull(skin),
+                BedrockModelRenderTypes.polyMeshCutout(skin),0xf000f0,OverlayTexture.NO_OVERLAY);
             buffers.endBatch();
         } finally {
             pose.popPose();

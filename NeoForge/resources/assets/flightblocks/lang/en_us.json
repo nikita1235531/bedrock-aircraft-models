@@ -59,5 +59,6 @@
   "flightblocks.shot.2": "Tail camera",
   "flightblocks.preview.controls": "Drag to rotate / click to pause   Scroll to zoom   RMB to reset",
   "flightblocks.map.tablet": "Full AMW map   ·   M to return",
-  "flightblocks.map.layer": "Switch terrain layer"
+  "flightblocks.map.layer": "Switch terrain layer",
+  "flightblocks.storm.too_low": "Storm Shadow: climb to at least %s blocks above the surface"
 }

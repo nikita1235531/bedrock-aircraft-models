@@ -49,7 +49,7 @@ public class Check {
       }
       assert count>1500;
       if(file.contains("su_24m")){
-        for(int k=1;k<=2;k++)for(int j=1;j<=2;j++) assert instance.getBone(k==1?"dummy_0_1_"+j:"move_fb_store_"+j)!=null;
+        for(int k=1;k<=2;k++)for(int j=1;j<=2;j++) assert instance.getBone(k==1?"move_fb_rack_1_"+j:"move_fb_store_"+j)!=null;
         for(int i=0;i<28;i++)assert instance.getBone("move_fb_round_"+i)!=null;
       }else if(!file.contains("projectile")){
         int slots=file.contains("mig_29")?1:2;

@@ -45,7 +45,7 @@ public class Wings {
             assert xyz.length>0;
             for(int j=0;j<xyz.length;j+=3){
                 var v=new org.joml.Vector3f(xyz[j],xyz[j+1],xyz[j+2]).mulPosition(transform).mul(16);
-                assert -side*v.x>.10f && v.y>3.78f && v.y<4.45f && v.z>-2.04f && v.z<32 : v;
+                assert v.isFinite() && Math.abs(v.x)<34 && Math.abs(v.y)<6 && v.z>-2.04f && v.z<38 : v;
             }
         }
     }

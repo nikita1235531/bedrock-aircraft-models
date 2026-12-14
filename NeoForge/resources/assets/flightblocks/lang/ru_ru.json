@@ -59,5 +59,6 @@
   "flightblocks.shot.2": "Камера на хвосте",
   "flightblocks.preview.controls": "ЛКМ · вращать / пауза   Колесо · масштаб   ПКМ · сброс",
   "flightblocks.map.tablet": "Полная карта AMW   ·   M для возврата",
-  "flightblocks.map.layer": "Сменить подложку карты"
+  "flightblocks.map.layer": "Сменить подложку карты",
+  "flightblocks.storm.too_low": "Storm Shadow: наберите не менее %s блоков над поверхностью"
 }

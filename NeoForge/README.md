@@ -1,6 +1,15 @@
-# Flight Blocks 0.4.10 · тестовая сборка с AMW
+# Flight Blocks 0.4.11 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.10-AMW.jar](FlightBlocks-0.4.10-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.11-AMW.jar](FlightBlocks-0.4.10-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.11
+
+- Су‑24М несёт две Storm Shadow и две игровые Р‑27. Остальные слоты вооружения убраны. Модели на подвеске отображают остаток боезапаса.
+- Пуск Storm Shadow разрешён с 80 блоков над ближайшей поверхностью под самолётом. На меньшей высоте выводится подсказка, боезапас сохраняется.
+- У Storm Shadow матовая серая текстура и прозрачное тепловое искажение за соплом. У Су‑24М исправлены стыки стабилизаторов, удалены старые спинки и подрезаны края консолей у кресел.
+- Батареи в инвентаре самолёта подзаряжают его на стоянке на земле.
+
+- На карте J у Су‑24М и Су‑33 появились цветные метки с направлением движения и 3D-карточки собственных игровых ракет.
 
 ### Изменения 0.4.10
 

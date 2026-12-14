@@ -1,5 +1,11 @@
 package flightblocks;
 
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import com.atsuishio.superbwarfare.entity.vehicle.A10Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -29,6 +35,39 @@ final class FlightPlane extends A10Entity {
     @Override public void tick(){
         super.tick();
         if(!level().isClientSide && folded() && !canFold())entityData.set(FOLD,false);
+    }
+
+    private static final int STORM_MIN_CLEARANCE = 80;
+    private int nextAltitudeNotice;
+
+    private boolean blocksLowAltitudeShot(LivingEntity shooter, String weapon) {
+        if (level().isClientSide || getType() != FlightBlocks.FENCER.get() || !"Storm".equals(weapon)) {
+            return false;
+        }
+        Vec3 start = position();
+        var surface = level().clip(new ClipContext(start, start.add(0, -STORM_MIN_CLEARANCE, 0),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+        if (!onGround() && (surface.getType() == HitResult.Type.MISS
+                || start.y - surface.getLocation().y >= STORM_MIN_CLEARANCE)) {
+            return false;
+        }
+        if (shooter instanceof ServerPlayer player && tickCount >= nextAltitudeNotice) {
+            nextAltitudeNotice = tickCount + 20;
+            player.displayClientMessage(Component.translatable("flightblocks.storm.too_low", STORM_MIN_CLEARANCE), true);
+        }
+        return true;
+    }
+
+    @Override public void vehicleShoot(LivingEntity shooter, String weapon, Vec3 target) {
+        if (!blocksLowAltitudeShot(shooter, weapon)) super.vehicleShoot(shooter, weapon, target);
+    }
+
+    @Override public void vehicleShoot(LivingEntity shooter, String weapon, UUID lock, Vec3 target) {
+        if (!blocksLowAltitudeShot(shooter, weapon)) super.vehicleShoot(shooter, weapon, lock, target);
+    }
+
+    @Override public void vehicleShoot(LivingEntity shooter, UUID lock, Vec3 target) {
+        if (!blocksLowAltitudeShot(shooter, getGunName(getSeatIndex(shooter)))) super.vehicleShoot(shooter, lock, target);
     }
 
     private final FlightMotion hitMotion=new FlightMotion();

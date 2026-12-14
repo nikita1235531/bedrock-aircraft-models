@@ -42,14 +42,19 @@ final class FlightRenderer extends BasicVehicleRenderer {
         if(lens!=null)lens.illuminated=live && m.gear<.1f;
         AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial));
         if(plane.getType()==FlightBlocks.FENCER.get()){
-            var storm = plane.getGunData(0,2);
+            var storm = plane.getGunData("Storm");
             int stores = storm == null ? 0 : storm.ammo.get();
             for (int slot=1;slot<=2;slot++) {
                 BoneState store = model.getBone("move_fb_store_"+slot);
                 if (store!=null) store.visible = !plane.isWreck() && slot<=stores;
             }
-        }
-        if(plane.getType()!=FlightBlocks.FENCER.get()){
+            var r27 = plane.getGunData("r27");
+            int remaining = r27 == null ? 0 : r27.ammo.get();
+            for (int slot = 1; slot <= 2; slot++) {
+                BoneState rack = model.getBone("move_fb_rack_1_" + slot);
+                if (rack != null) rack.visible = !plane.isWreck() && slot <= remaining;
+            }
+        } else {
             int slots=plane.getType()==FlightBlocks.MIG.get()?1:2;
             for(int i=0;i<slots;i++){
                 var data=plane.getGunData(0,i);

@@ -1,1 +1,1 @@
-{"required":false,"minVersion":"0.8","package":"flightblocks.mixin","compatibilityLevel":"JAVA_21","mixins":["TrackingMixin","AmwAnimationMixin"],"client":["AmwRendererMixin","CacheMixin","VoiceMixin"]}
+{"required":false,"minVersion":"0.8","package":"flightblocks.mixin","compatibilityLevel":"JAVA_21","mixins":["TrackingMixin","AmwAnimationMixin","ParkedRechargeMixin"],"client":["AmwRendererMixin","CacheMixin","VoiceMixin"]}

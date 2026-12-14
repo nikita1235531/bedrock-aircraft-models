@@ -79,34 +79,10 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         stack.mulPose(Axis.ZP.rotationDegrees(180));
         stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
         model.renderToBuffer(stack,buffers,RenderType.entityCutout(SKIN),BedrockModelRenderTypes.polyMeshCutout(SKIN),light,OverlayTexture.NO_OVERLAY);
-        float intensity=VisualTimeline.light(age);
-        if (intensity>0f) {
-            drawGlow(stack,buffers,intensity,age);
-            HeatHaze.add(stack,0,.015f,2.69f,1.25f,.235f,intensity*.36f,age);
-        }
+        float exhaust = VisualTimeline.light(age);
+        HeatHaze.add(stack, 0, .015f, 2.69f,
+            1.65f + 1.15f * exhaust, .32f, .84f * exhaust, entity.tickCount + partial);
         stack.popPose();
         return true;
-    }
-
-    private static void drawGlow(PoseStack stack,MultiBufferSource buffers,float strength,float frame){
-        var out=buffers.getBuffer(RenderType.entityTranslucent(SKIN));
-        var pose=stack.last();
-        for(int layer=0;layer<5;layer++){
-            float t=layer*.25f;
-            float r=(.157f-.113f*t)*strength;
-            float length=(.36f-.23f*t)*strength*(1+.025f*(float)Math.sin(frame*.38));
-            for(int i=0;i<16;i++){
-                for(int corner=0;corner<4;corner++){
-                    boolean tip=corner>=2;
-                    double angle=(i+(corner==1||corner==2?1:0))*Math.PI/8;
-                    float radius=tip?.16f*r:r;
-                    out.addVertex(pose,radius*(float)Math.cos(angle),.015f+radius*(float)Math.sin(angle),
-                                2.642f+(tip?length:0f))
-                        .setColor(255,(int)(163+82*t),(int)(88+124*t),tip?0:(int)((14+119*t*t)*strength))
-                        .setUv(210.5f/256,55.5f/256).setOverlay(OverlayTexture.NO_OVERLAY)
-                        .setLight(0xf000f0).setNormal(pose,0f,1f,0f);
-                }
-            }
-        }
     }
 }
