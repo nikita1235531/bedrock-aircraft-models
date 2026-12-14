@@ -33,7 +33,7 @@ final class ViewRig {
         yaw=entity.getYRot();pitch=15;
         if(resume){
             arm=eye.subtract(focus.add(0,entity.getBbHeight()*.5,0));
-            wantedDistance=10;wantedLens=64;
+            wantedDistance=10;wantedLens=54;
         }else{
             eye=arm=focus=null;filter.reset();last=0;tick=-1;
             distance=wantedDistance=10;lens=wantedLens=64;
@@ -49,10 +49,9 @@ final class ViewRig {
     void hint(){hintUntil=System.nanoTime()+2800000000L;}
     boolean show(){return System.nanoTime()<hintUntil;}
     void cycle(Entity entity){
-        if(mode==Mode.FIXED){reset(entity);return;}
-        mode=Mode.values()[mode.ordinal()+1];
-        if (mode == Mode.CINEMA) { cinema(); return; }
-        wantedLens=mode==Mode.CHASE?54:64;
+        if(mode==Mode.SIDE || mode==Mode.FIXED || mode==Mode.CINEMA){reset(entity);return;}
+        mode=mode==Mode.ORBIT ? Mode.CHASE : Mode.SIDE;
+        wantedLens=54;
         hint();
     }
     void zoom(double delta){
@@ -71,7 +70,9 @@ final class ViewRig {
         double smooth=mode==Mode.CINEMA ? CinePath.damping(dt) : 1-Math.exp(-12*dt);
         distance+=(wantedDistance-distance)*smooth;lens+=(wantedLens-lens)*smooth;
 
-        this.focus=filter.sample(e.getPosition(partial),dt);
+        // Match EntityRenderDispatcher and FlightMap.shift even when AMW updates xo separately.
+        Vec3 rendered=new Vec3(e.xOld,e.yOld,e.zOld).lerp(e.position(),partial);
+        this.focus=filter.sample(rendered,dt);
         Vec3 focus=this.focus.add(0,e.getBbHeight()*.5,0);
         if (mode == Mode.FIXED && eye != null) {
             transitionMode=mode;transitionArm=null;
@@ -96,11 +97,11 @@ final class ViewRig {
                 desired=side.scale(Math.sin(az)).subtract(front.scale(Math.cos(az)))
                     .scale(radius*Math.cos(el)).add(0,radius*Math.sin(el),0);
             } else if (mode == Mode.SIDE) {
-                desired = new Vec3(front.z*10, 2, -front.x*10).add(front.scale(-1.5));
+                desired = new Vec3(front.z, .2, -front.x).add(front.scale(-.15)).normalize().scale(10);
             } else {
                 Vec3 heading = filter.direction.lengthSqr() > .001 ? filter.direction : e.getDeltaMovement().normalize();
                 double tilt = Math.clamp(Math.asin(Math.clamp(heading.y,-1.,1.)), -.95, .95);
-                desired = front.scale(-10.5*Math.cos(tilt)).add(0, 2.4-10.5*Math.sin(tilt), 0);
+                desired = ChaseView.trailing(front,tilt);
             }
         }
         if (transitionMode!=mode){

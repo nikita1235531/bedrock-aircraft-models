@@ -47,7 +47,7 @@ public final class Cockpit {
         model.getBone("move_fb_ready").illuminated = powered;
         model.getBone("move_fb_gear").illuminated = powered && motion.gear < 0.05f;
         model.getBone("move_fb_warn").illuminated = powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
-        for (String seat : plane.getType() == FlightBlocks.FENCER.get() ? PAIR : SINGLE) {
+        for (String seat : plane.isSu24() ? PAIR : SINGLE) {
             model.getBone("move_fb_stick_" + seat).rotation.rotateX(motion.pitch * .32f).rotateZ(-motion.turn * .28f);
             model.getBone("move_fb_power_" + seat).rotation.rotateX(.48f - Math.clamp(plane.getPower(), 0f, 1.5f) * .7f);
             for (int side = -1; side <= 1; side += 2) {
@@ -68,6 +68,7 @@ public final class Cockpit {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         FlightPlane plane = local();
+        WingMonitor.tick(plane);
         boolean active = plane != null && Minecraft.getInstance().screen == null;
         if (plane == null) {
             expanded = false;
@@ -97,6 +98,7 @@ public final class Cockpit {
         lastFrame = plane.tickCount;
         lastPlane = plane.getId();
         float yaw = plane.getYRot();
+        canvas.russian="ru_ru".equals(mc.getLanguageManager().getSelected());
         canvas.draw(plane.tickCount, yaw + 180.0f, plane.getXRot(), plane.getRoll(), (int)Math.round(plane.getAbsoluteSpeed() * 72.0), (int)Math.round(plane.getY()), 20.0 * plane.getDeltaMovement().y, plane.getPower(), plane.getMaxEnergy() > 0 ? (double)plane.getEnergy() / (double)plane.getMaxEnergy() : -1.0, plane.getSynchedGearRot(), range, north);
         for (FlightPlane other : plane.level().getEntitiesOfClass(FlightPlane.class, plane.getBoundingBox().inflate((double)range))) {
             if (other == plane || other.isRemoved() || other.isWreck() || other.isInvisible()) continue;
@@ -165,6 +167,7 @@ public final class Cockpit {
         }
         GuiGraphics gui = post.getGuiGraphics();
         drawHullStatus(gui,plane);
+        WingMonitor.draw(gui,plane,post.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (!expanded) return;
         Cockpit.refresh(plane);
         int n = Math.min(gui.guiWidth() - 16, Math.min(450, gui.guiHeight() * 2));

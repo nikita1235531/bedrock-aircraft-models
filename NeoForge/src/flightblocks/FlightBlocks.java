@@ -18,12 +18,19 @@ public final class FlightBlocks {
         DeferredRegister.create(Registries.ENTITY_TYPE, "flightblocks");
 
     static final Supplier<EntityType<A10Entity>> MIG = plane("mig_29");
+    static final Supplier<EntityType<A10Entity>> MIG_UA = plane("mig_29_ua");
+    static final Supplier<EntityType<A10Entity>> FENCER_UA = plane("su_24m_ua");
     static final Supplier<EntityType<A10Entity>> FLANKER = plane("su_33");
     static final Supplier<EntityType<A10Entity>> FENCER = plane("su_24m");
-    static final Supplier<EntityType<com.atsuishio.superbwarfare.entity.projectile.Agm65Entity>> R27=gameType("r27"), R73=gameType("r73");
-    private static Supplier<EntityType<com.atsuishio.superbwarfare.entity.projectile.Agm65Entity>> gameType(String id){
-        return TYPES.register(id,()->EntityType.Builder.<com.atsuishio.superbwarfare.entity.projectile.Agm65Entity>of(
-            ArcadeInterceptor::new,MobCategory.MISC)
+    static final Supplier<EntityType<StoreRelease>> RELEASE_27=release("r27"), RELEASE_73=release("r73");
+    static final Supplier<EntityType<AmwInterceptor>> R27=flight("r27_amw"), R73=flight("r73_amw");
+
+    private static Supplier<EntityType<StoreRelease>> release(String id) {
+        return TYPES.register(id, () -> EntityType.Builder.<StoreRelease>of(StoreRelease::new, MobCategory.MISC)
+            .sized(.75f,.75f).noSave().updateInterval(1).build("flightblocks:"+id));
+    }
+    private static Supplier<EntityType<AmwInterceptor>> flight(String id) {
+        return TYPES.register(id, () -> EntityType.Builder.<AmwInterceptor>of(AmwInterceptor::new, MobCategory.MISC)
             .sized(.75f,.75f).clientTrackingRange(16).updateInterval(1).build("flightblocks:"+id));
     }
     static final Supplier<EntityType<StormEntity>> STORM = TYPES.register("storm_shadow",

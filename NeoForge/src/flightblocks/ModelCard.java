@@ -13,6 +13,11 @@ final class ModelCard {
     private boolean spinning=true,dragged;
     boolean held;
     private long previous;
+    static ModelCard planView(){
+        ModelCard card=new ModelCard();
+        card.turn=90; card.tilt=90; card.spinning=false;
+        return card;
+    }
     void press(){held=true;dragged=false;}
     void release(){
         if(held && !dragged)spinning=!spinning;
@@ -44,7 +49,8 @@ final class ModelCard {
         previous=now;
         var model=baked.createInstance();
         if (storm) StormRenderer.poseModel(model::getBone, age);
-        float scale=Math.min(w/5.95f,h/(1.1f+5.25f*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
+        float scale=tilt==90 ? Math.min(w/5.95f,h/4.55f)
+            : Math.min(w/5.95f,h/(1.1f+5.25f*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
         g.fillGradient(x,y,x+w,y+h,0xff19374a,0xff0a1926);
         for(int px=x+8;px<x+w;px+=12)g.fill(px,y,px+1,y+h,0x1634aac4);
         for(int py=y+6;py<y+h;py+=12)g.fill(x,py,x+w,py+1,0x1634aac4);

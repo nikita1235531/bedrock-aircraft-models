@@ -20,7 +20,7 @@ final class CrewView {
     }
     void draw(FlightPlane plane,PoseStack pose,MultiBufferSource buffers,int light){
         var mc=Minecraft.getInstance();
-        boolean dual=plane.getType()==FlightBlocks.FENCER.get();
+        boolean dual=plane.isSu24();
         boolean flank=plane.getType()==FlightBlocks.FLANKER.get();
         for(var rider:plane.getPassengers()){
             if(!(rider instanceof AbstractClientPlayer player) || player.isInvisible() || player.isSpectator())continue;

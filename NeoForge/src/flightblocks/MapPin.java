@@ -5,6 +5,11 @@ record MapPin(int x, Integer y, int z) {
         this(x, null, z);
     }
 
+    static MapPin parseXYZ(String x, String y, String z) {
+        if (x.isBlank() || y.isBlank() || z.isBlank()) throw new IllegalArgumentException();
+        return parse(x + " " + y + " " + z);
+    }
+
     static MapPin parse(String text) {
         String[] parts = text.strip().split("[\\s,;]+");
         if (parts.length != 2 && parts.length != 3) throw new IllegalArgumentException();

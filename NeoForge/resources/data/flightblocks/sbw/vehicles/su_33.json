@@ -439,31 +439,6 @@
         {
           "Ammo": "flightblocks:r27",
           "ShouldUnload": false
-        },
-        {
-          "Ammo": "flightblocks:r27",
-          "ShouldUnload": false,
-          "Override": {
-            "SeekWeaponInfo": {
-              "SeekDirection": "ClientCamera",
-              "SeekRange": 512,
-              "SeekAngle": 20,
-              "SeekTime": 10,
-              "MaxTargetHeight": 32,
-              "MinTargetSize": 0.9,
-              "OnlyLockBlock": true
-            }
-          }
-        },
-        {
-          "Ammo": "flightblocks:r27",
-          "ShouldUnload": false,
-          "Override": {
-            "SeekWeaponInfo": {
-              "SeekDirection": "ClientCamera",
-              "InputBlockPos": true
-            }
-          }
         }
       ],
       "ShootPos": {
@@ -536,31 +511,6 @@
         {
           "Ammo": "flightblocks:r73",
           "ShouldUnload": false
-        },
-        {
-          "Ammo": "flightblocks:r73",
-          "ShouldUnload": false,
-          "Override": {
-            "SeekWeaponInfo": {
-              "SeekDirection": "ClientCamera",
-              "SeekRange": 512,
-              "SeekAngle": 20,
-              "SeekTime": 10,
-              "MaxTargetHeight": 32,
-              "MinTargetSize": 0.9,
-              "OnlyLockBlock": true
-            }
-          }
-        },
-        {
-          "Ammo": "flightblocks:r73",
-          "ShouldUnload": false,
-          "Override": {
-            "SeekWeaponInfo": {
-              "SeekDirection": "ClientCamera",
-              "InputBlockPos": true
-            }
-          }
         }
       ],
       "ShootPos": {
@@ -647,7 +597,7 @@
     "CrashPassengers": true
   },
   "VehicleIcon": "flightblocks:textures/vehicle_icon/su_33.png",
-  "ContainerIcon": "superbwarfare:textures/gui/vehicle/type/aircraft.png",
+  "ContainerIcon": "flightblocks:textures/vehicle_icon/container/su_33.png",
   "VehicleContainerType": "Small",
   "Type": "Airplane",
   "EngineType": "Aircraft",

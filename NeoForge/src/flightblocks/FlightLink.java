@@ -57,6 +57,7 @@ public final class FlightLink {
     }
     public static boolean own(ServerPlayer player,Entity e){
         if(!(player.getVehicle() instanceof FlightPlane plane) || e.isRemoved() || e.level()!=plane.level())return false;
+        if(e instanceof AmwInterceptor flight)return flight.belongsTo(plane);
         if(e instanceof Projectile p && (p instanceof StormEntity || p instanceof com.atsuishio.superbwarfare.entity.projectile.Agm65Entity ||
             p instanceof com.atsuishio.superbwarfare.entity.projectile.SmallRocketEntity)){
             Entity owner=p.getOwner();

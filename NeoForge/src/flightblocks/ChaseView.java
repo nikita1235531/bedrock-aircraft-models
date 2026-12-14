@@ -5,6 +5,11 @@ import net.minecraft.world.phys.Vec2;
 
 /** Interpolate the boom in polar coordinates so opposite views never cross the model. */
 final class ChaseView {
+    static Vec3 trailing(Vec3 front,double tilt) {
+        double elevation=.225-tilt;
+        return front.scale(-10*Math.cos(elevation)).add(0,10*Math.sin(elevation),0);
+    }
+
     static Vec3 blend(Vec3 from, Vec3 to, double weight) {
         if (from == null || weight >= 1) return to;
         double yaw = Math.atan2(from.x, from.z);

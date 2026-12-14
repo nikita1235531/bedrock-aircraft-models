@@ -49,8 +49,8 @@ public final class Atmosphere {
 
     private static void touchdown(FlightPlane p) {
         var matrix = p.getVehicleTransform(1);
-        boolean mig = p.getType() == FlightBlocks.MIG.get();
-        boolean fencer = p.getType() == FlightBlocks.FENCER.get();
+        boolean mig = p.isMig();
+        boolean fencer = p.isSu24();
         for (int side : new int[]{-1,1}) {
             var wheel = p.transformPosition(matrix, side*(mig?1.55:fencer?1.77:2.05), .1, mig?-.85:fencer?-2.28:-1.8);
             for (int i=0; i<9; i++) {

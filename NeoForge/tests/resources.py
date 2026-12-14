@@ -89,3 +89,31 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert np.allclose(mounted_reference[0],local,rtol=0,atol=1e-5)
     assert mounted_reference[1:]==(mounted['polys'],mounted['uvs'])
   print(n,count,'OBBs, closed meshes, both mounted models and preview OK')
+ # Check every variant directly from the distributable archive.
+ lang=[read(a+'lang/'+locale+'.json') for locale in ('en_us','ru_ru')]
+ assert lang[0].keys()==lang[1].keys()
+ for key in ('mig_29','mig_29_ua','su_24m','su_24m_ua','su_33'):
+  variant=key.removesuffix('_ua')
+  data=read('data/flightblocks/sbw/vehicles/'+key+'.json')
+  assert data['Weapons']==read('data/flightblocks/sbw/vehicles/'+variant+'.json')['Weapons']
+  for slot in ('r27','r73'):
+   if slot in data['Weapons']:
+    assert len(data['Weapons'][slot]['AmmoType'])==1
+  model=read(a+'sbw/vehicles/'+key+'.json')
+  assert model['Models'][0]['Model'].endswith('/'+variant+'.geo.json')
+  assert model['Models'][0]['Texture'].endswith('/'+key+'.png')
+  for path in [model['Animation'],model['Models'][0]['Model'],model['Models'][0]['Texture']]:
+   assert a+path.split(':')[1] in z.namelist()
+  for path,size in [(data['ContainerIcon'],(128,128)),(data['VehicleIcon'],(256,64)),
+      ('flightblocks:textures/'+read(a+'models/item/'+key+'.json')['textures']['layer0'].split(':')[1]+'.png',(64,64))]:
+   icon=Image.open(io.BytesIO(z.read(a+path.split(':')[1])))
+   assert icon.size==size and icon.getbbox() and icon.getbbox()[0]>0 and icon.getbbox()[2]<size[0]
+  for loc in lang:
+   assert loc['item.flightblocks.'+key]==loc['entity.flightblocks.'+key]
+  if variant!=key:
+   skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/vehicle/'+key+'.png')))
+   for x,y in ([(201,148),(603,206)] if variant=='su_24m' else [(54,188),(777,314),(943,191),(1007,191),(178,406),(242,406)]):
+    assert skin.getpixel((x*2,y*2))[:3]==(255,218,36)
+    assert skin.getpixel((x*2+11,y*2))[:3]==(9,92,198)
+ assert not any('ArcadeIntercept' in name for name in z.namelist())
+ print('All 5 airframes, icons, liveries and language keys OK')

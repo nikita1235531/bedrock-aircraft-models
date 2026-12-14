@@ -41,7 +41,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         BoneState lens=model.getBone("move_fb_lenses");
         if(lens!=null)lens.illuminated=live && m.gear<.1f;
         AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial));
-        if(plane.getType()==FlightBlocks.FENCER.get()){
+        if(((FlightPlane)plane).isSu24()){
             var storm = plane.getGunData("Storm");
             int stores = storm == null ? 0 : storm.ammo.get();
             for (int slot=1;slot<=2;slot++) {
@@ -55,7 +55,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 if (rack != null) rack.visible = !plane.isWreck() && slot <= remaining;
             }
         } else {
-            int slots=plane.getType()==FlightBlocks.MIG.get()?1:2;
+            int slots=((FlightPlane)plane).isMig()?1:2;
             for(int i=0;i<slots;i++){
                 var data=plane.getGunData(0,i);
                 int left=data==null?0:data.ammo.get();
@@ -80,7 +80,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             }
             if(i==0 && lens!=null)lens.visible=leg.visible;
             leg.rotation.rotateX(-1.55f*t);
-            if (plane.getType() != FlightBlocks.FENCER.get()) leg.y += 5.6f*t;
+            if (!((FlightPlane)plane).isSu24()) leg.y += 5.6f*t;
         }
         for (int side : new int[]{-1,1}) {
             String suffix = side==1 ? "l" : "r";

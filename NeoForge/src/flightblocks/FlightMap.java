@@ -80,17 +80,30 @@ public final class FlightMap extends Screen {
         if (!inside(x,y) || minecraft.level == null) return;
         MapPin clicked = mapPin(x,y);
         if (!validPin(clicked)) return;
-        savePin(clicked, surfacePoint(clicked));
+        savePin(plane,clicked, surfacePoint(clicked));
     }
 
-    private void savePin(MapPin location, BlockPos block) {
+    static void savePin(FlightPlane plane, MapPin location, BlockPos block) {
         forget();
         pin=block == null ? location : new MapPin(block.getX(),block.getY(),block.getZ());
         markedPlane=plane.getUUID();
         if (block != null) {
             marked=block;
             ClientEventHandler.missileLockingPos=block;
+            var pilot=Minecraft.getInstance().player;
+            if (pilot!=null && plane.stormSelected(pilot)) clearOldSelection();
         }
+    }
+
+    private static void clearOldSelection() {
+        ClientEventHandler.lockingPosVehicle=null;
+        ClientEventHandler.lockingEntityVehicle=null;
+    }
+
+    public static boolean exteriorSound(Entity plane) {
+        Minecraft mc=Minecraft.getInstance();
+        return plane instanceof FlightPlane && mc.player!=null && mc.player.getVehicle()==plane
+            && !active() && !mc.options.getCameraType().isFirstPerson();
     }
 
     boolean isOpenFor(Entity vehicle) {
@@ -106,7 +119,7 @@ public final class FlightMap extends Screen {
     boolean setCoordinatePin(MapPin point) {
         if (minecraft.player == null || !isOpenFor(minecraft.player.getVehicle()) || !validPin(point)) return false;
         BlockPos block = point.y() == null ? surfacePoint(point) : new BlockPos(point.x(),point.y(),point.z());
-        savePin(point,block);
+        savePin(plane,point,block);
         dragX=panX=point.x()+.5-plane.getX();
         dragZ=panZ=point.z()+.5-plane.getZ();
         return true;
@@ -135,8 +148,13 @@ public final class FlightMap extends Screen {
     @SubscribeEvent public static void wheel(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent ev){
         if(active() && Minecraft.getInstance().screen==null){rig.zoom(ev.getScrollDeltaY());ev.setCanceled(true);}
     }
-    @SubscribeEvent public static void fov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov ev){
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST) public static void fov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov ev){
         if(active())ev.setFOV(rig.fov());
+    }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void steady(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles ev){
+        if(!active() || rig.eye==null)return;
+        ev.setYaw(rig.angles.x);ev.setPitch(rig.angles.y);ev.setRoll(0);
     }
     @SubscribeEvent public static void resetView(net.neoforged.neoforge.client.event.InputEvent.Key ev){
         if(active() && Minecraft.getInstance().screen==null && ev.getAction()==GLFW.GLFW_PRESS && ev.getKey()==GLFW.GLFW_KEY_R)rig.reset(follow);
@@ -171,10 +189,15 @@ public final class FlightMap extends Screen {
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
         if(pin!=null && (p==null || !p.getUUID().equals(markedPlane)))forget();
         if(marked!=null && !marked.equals(ClientEventHandler.missileLockingPos))marked=null;
+        if (marked!=null && p!=null && p.stormSelected(mc.player)) clearOldSelection();
         if(follow!=null && (p==null || !tracking(p)))stop(mc);
         if(active() && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            rig.cycle(follow);
+            if (Screen.hasControlDown()) {
+                if(rig.mode==ViewRig.Mode.CINEMA)rig.mode=ViewRig.Mode.FIXED;
+                else rig.cinema();
+                rig.hint();
+            } else rig.cycle(follow);
         }
         if(mc.screen instanceof FlightMap map && map.plane!=p)map.onClose();
         while(KEY.consumeClick()){
@@ -217,6 +240,10 @@ public final class FlightMap extends Screen {
             if(e.isRemoved())continue;
             String marker=StormEntity.marker(e);
             if(marker!=null && marker.startsWith("flightblocks/"+plane.getUUID()+"/")){contacts.add(e);continue;}
+            if(e instanceof AmwInterceptor flight){
+                if(flight.belongsTo(plane))contacts.add(flight);
+                continue;
+            }
             if(!(e instanceof Projectile p))continue;
             if(!(p instanceof Agm65Entity || p instanceof SmallRocketEntity || p.getType()==FlightBlocks.STORM.get()))continue;
             Entity owner=p.getOwner();
@@ -369,7 +396,7 @@ public final class FlightMap extends Screen {
             if (contactType(item)!=null) {shown=item;break;}
         }
         String id = contactType(shown);
-        if (id == null) id = plane.getType()==FlightBlocks.FENCER.get() ? "storm_shadow" : "r27";
+        if (id == null) id = plane.isSu24() ? "storm_shadow" : "r27";
         boolean storm = id.equals("storm_shadow");
         float pose=shown==null || !storm ? 70f : StormRenderer.presentation(shown,partialFrame);
         int cell=MapPanel.sprite(pose);
@@ -488,10 +515,10 @@ public final class FlightMap extends Screen {
         }
         int cx=mx(plane),cy=my(plane);
         g.fill(left+size/2-7,top,left+size/2+7,top+13,0xc00b1926);
-        g.drawString(font,"N",left+size/2-3,top+3,0xffffffff);
+        g.drawString(font,Component.translatable("flightblocks.map.north"),left+size/2-3,top+3,0xffffffff);
         g.fill(left+3,top+size-22,left+12+Math.max(32,(int)(step*size/(2*radius))),top+size-3,0xbb091723);
         g.fill(left+7,top+size-8,left+7+(int)(step*size/(2*radius)),top+size-7,0xffd0e9fa);
-        g.drawString(font,(int)step+" m",left+7,top+size-19,0xffd0e9fa);
+        g.drawString(font,Component.translatable("flightblocks.map.scale",(int)step),left+7,top+size-19,0xffd0e9fa);
         g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
         g.fill(cx-1,cy-6,cx+2,cy+7,0xff78f8ff);
         if (pin != null) {

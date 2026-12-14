@@ -39,7 +39,7 @@ public final class VoiceOverlay {
             manager.stop(sound);
         }
         source=p; line=warning; since=p.tickCount;
-        String id=p.getType()==FlightBlocks.MIG.get()?"mig_29":p.getType()==FlightBlocks.FLANKER.get()?"su_33":"su_24m";
+        String id=p.isMig()?"mig_29":p.getType()==FlightBlocks.FLANKER.get()?"su_33":"su_24m";
         key=id+"_"+warning.name().toLowerCase(Locale.ROOT);
         sound=SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",key)),1f,1f);
         manager.play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",id+"_chime")),1f,.45f));

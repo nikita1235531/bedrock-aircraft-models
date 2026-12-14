@@ -1,6 +1,5 @@
 package flightblocks;
 import java.util.*;
-import com.atsuishio.superbwarfare.entity.projectile.Agm65Entity;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.common.resource.pojo.*;
 import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.baked.*;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.client.renderer.BedrockModelRenderTypes;
@@ -12,7 +11,7 @@ import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
-final class StoreRenderer extends EntityRenderer<Agm65Entity> {
+final class StoreRenderer extends EntityRenderer<AmwInterceptor> {
     private final ResourceLocation texture,geometry;
     private final float rear;
     private static final Map<ResourceLocation,BakedBedrockModel> fallback=new HashMap<>();
@@ -40,8 +39,8 @@ final class StoreRenderer extends EntityRenderer<Agm65Entity> {
         }
         return fallback.get(id);
     }
-    @Override public ResourceLocation getTextureLocation(Agm65Entity e){return texture;}
-    @Override public void render(Agm65Entity e,float yaw,float partial,PoseStack poses,MultiBufferSource buffers,int light){
+    @Override public ResourceLocation getTextureLocation(AmwInterceptor e){return texture;}
+    @Override public void render(AmwInterceptor e,float yaw,float partial,PoseStack poses,MultiBufferSource buffers,int light){
         var baked=model(geometry);
         if(baked==null)return;
         var shift=FlightMap.shift(e,partial);

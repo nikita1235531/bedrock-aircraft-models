@@ -10,8 +10,10 @@ final class PanelPixels {
     static final int AMBER = 16758355;
     static final int GRID = 1593434;
     static final int DARK = 267550;
-    private static final String ABC = "0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    private static final int[] FONT = new int[]{31599, 11415, 29671, 29647, 23497, 31183, 31215, 29257, 31727, 31695, 448, 11242, 27566, 31015, 27502, 31207, 31204, 31087, 23533, 29847, 4686, 23469, 18727, 24557, 24429, 31599, 31716, 31611, 27565, 31183, 29842, 23407, 23402, 23549, 23213, 23186, 29351};
+    boolean russian;
+    private static final String ABC = "0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZАВГДЕЖЗИКЛМНОПРСТУХЧШЫЬЭЯ/Б";
+    private static final int[] FONT = new int[]{31599, 11415, 29671, 29647, 23497, 31183, 31215, 29257, 31727, 31695, 448, 11242, 27566, 31015, 27502, 31207, 31204, 31087, 23533, 29847, 4686, 23469, 18727, 24557, 24429, 31599, 31716, 31611, 27565, 31183, 29842, 23407, 23402, 23549, 23213, 23186, 29351,
+        11245, 27566, 31012, 11119, 31207, 23533, 25486, 23549, 23469, 15213, 24557, 23533, 31599, 31597, 27556, 31015, 29842, 23502, 23213, 23497, 23407, 18799, 18862, 29391, 15085, 4772, 31150};
 
     private void rect(int x, int y, int width, int height, int color) {
         for (int row = y; row < y + height; row++)
@@ -72,27 +74,27 @@ final class PanelPixels {
             ++n10;
         }
         this.rect(30, 28, 3, 3, ICE);
-        this.text(4, 57, north ? "N UP" : "HDG", 1, MINT);
-        this.text(40, 57, range + "M", 1, ICE);
-        this.text(68, 5, "KMH", 1, MINT);
+        this.text(4, 57, north ? (russian ? "СЕВЕР" : "N UP") : (russian ? "КУРС" : "HDG"), 1, MINT);
+        this.text(40, 57, range + (russian ? "М" : "M"), 1, ICE);
+        this.text(68, 5, (russian ? "КМ/Ч" : "KMH"), 1, MINT);
         this.text(68, 13, "" + Math.clamp((long)speed, 0, 9999), 3, ICE);
         this.rect(68, 32, 55, 1, GRID);
-        this.text(68, 37, "ALT M", 1, MINT);
+        this.text(68, 37, (russian ? "ВЫСОТА М" : "ALT M"), 1, MINT);
         this.text(68, 45, "" + Math.clamp((long)altitude, -999, 99999), 2, ICE);
-        this.text(132, 5, "POWER", 1, MINT);
+        this.text(132, 5, (russian ? "ТЯГА" : "POWER"), 1, MINT);
         this.text(132, 13, "" + Math.round(power * 100.0), 2, ICE);
         this.bar(132, 25, AMBER, Math.min(1.0, power));
-        this.text(132, 36, "ENERGY", 1, MINT);
+        this.text(132, 36, (russian ? "ЭНЕРГИЯ" : "ENERGY"), 1, MINT);
         this.text(132, 44, (String)(energy < 0.0 ? "--" : "" + Math.round(energy * 100.0)), 2, ICE);
         this.bar(132, 56, energy < 0.18 ? AMBER : MINT, energy);
-        this.text(196, 5, "GEAR", 1, MINT);
-        this.text(196, 14, gear < 0.05 ? "DOWN" : (gear > 0.95 ? "UP" : "MOVE"), 2, gear < 0.05 ? MINT : AMBER);
+        this.text(196, 5, (russian ? "ШАССИ" : "GEAR"), 1, MINT);
+        this.text(196, 14, gear < 0.05 ? (russian ? "ВНИЗ" : "DOWN") : (gear > 0.95 ? (russian ? "ВВЕРХ" : "UP") : (russian ? "ХОД" : "MOVE")), 2, gear < 0.05 ? MINT : AMBER);
         n10 = 0;
         while (n10 < 3) {
             this.rect(197 + n10 * 18, 27, 13, 4, gear < 0.05 ? MINT : (gear > 0.95 ? GRID : AMBER));
             ++n10;
         }
-        this.text(196, 37, "V SPEED", 1, MINT);
+        this.text(196, 37, (russian ? "ВЕРТ СКОР" : "V SPEED"), 1, MINT);
         this.text(196, 46, "" + Math.clamp(Math.round(verticalSpeed), -999, 999), 2, ICE);
         double bank = Math.toRadians(roll);
         int n11 = -18;
@@ -105,7 +107,7 @@ final class PanelPixels {
             }
             ++n11;
         }
-        this.text(135, 68, "VERTICAL", 1, MINT);
+        this.text(135, 68, (russian ? "ПО ВЕРТИКАЛИ" : "VERTICAL"), 1, MINT);
         this.rect(134, 93, 49, 1, ICE);
         n11 = -3;
         while (n11 <= 3) {

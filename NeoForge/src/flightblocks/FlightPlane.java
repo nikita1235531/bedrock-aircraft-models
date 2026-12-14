@@ -26,6 +26,9 @@ final class FlightPlane extends A10Entity {
         super.defineSynchedData(builder);
         builder.define(FOLD,false);
     }
+    boolean isSu24(){return getType()==FlightBlocks.FENCER.get() || getType()==FlightBlocks.FENCER_UA.get();}
+    boolean isMig(){return getType()==FlightBlocks.MIG.get() || getType()==FlightBlocks.MIG_UA.get();}
+    boolean stormSelected(Player player){return isSu24() && "Storm".equals(getGunName(getSeatIndex(player)));}
     boolean folded(){return entityData.get(FOLD);}
     boolean canFold(){
         return getType()==FlightBlocks.FLANKER.get() && onGround() && !isWreck()
@@ -40,9 +43,16 @@ final class FlightPlane extends A10Entity {
     private static final int STORM_MIN_CLEARANCE = 80;
     private int nextAltitudeNotice;
 
-    private boolean blocksLowAltitudeShot(LivingEntity shooter, String weapon) {
-        if (level().isClientSide || getType() != FlightBlocks.FENCER.get() || !"Storm".equals(weapon)) {
+    private boolean blocked(LivingEntity shooter, String weapon, Vec3 target) {
+        if (level().isClientSide || !isSu24() || !"Storm".equals(weapon)) {
             return false;
+        }
+        if (target==null) {
+            if (shooter instanceof ServerPlayer player && tickCount >= nextAltitudeNotice) {
+                nextAltitudeNotice=tickCount+20;
+                player.displayClientMessage(Component.translatable("flightblocks.storm.bad_xyz"),true);
+            }
+            return true;
         }
         Vec3 start = position();
         var surface = level().clip(new ClipContext(start, start.add(0, -STORM_MIN_CLEARANCE, 0),
@@ -59,15 +69,16 @@ final class FlightPlane extends A10Entity {
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, String weapon, Vec3 target) {
-        if (!blocksLowAltitudeShot(shooter, weapon)) super.vehicleShoot(shooter, weapon, target);
+        if (!blocked(shooter, weapon, target)) super.vehicleShoot(shooter, weapon, target);
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, String weapon, UUID lock, Vec3 target) {
-        if (!blocksLowAltitudeShot(shooter, weapon)) super.vehicleShoot(shooter, weapon, lock, target);
+        if (!blocked(shooter, weapon, target)) super.vehicleShoot(shooter, weapon, "Storm".equals(weapon) ? null : lock, target);
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, UUID lock, Vec3 target) {
-        if (!blocksLowAltitudeShot(shooter, getGunName(getSeatIndex(shooter)))) super.vehicleShoot(shooter, lock, target);
+        String weapon=getGunName(getSeatIndex(shooter));
+        if (!blocked(shooter, weapon, target)) super.vehicleShoot(shooter, "Storm".equals(weapon) ? null : lock, target);
     }
 
     private final FlightMotion hitMotion=new FlightMotion();
@@ -78,7 +89,7 @@ final class FlightPlane extends A10Entity {
     @Override public void updateOBB(){
         var boxes=getObb();
         int n=boxes.size();
-        boolean folding=getType()==FlightBlocks.FENCER.get();
+        boolean folding=isSu24();
         if(hitMotion!=null && n==(getType()==FlightBlocks.FLANKER.get()?29:27)){
             if(rest==null){
                 rest=new Vec3[n];
