@@ -40,6 +40,36 @@ final class FlightPlane extends A10Entity {
                 || !MapContact.enemy(this,mapContact)))selectContact(null);
         return mapContact;
     }
+    boolean selectedTarget(ServerPlayer player, net.minecraft.world.entity.Entity target) {
+        if (mapContact != target || !player.getUUID().equals(selectedBy)) return false;
+        selectContact(null);
+        return true;
+    }
+
+    private int nextRangeNotice;
+
+    void reportOutOfRange(ServerPlayer player, String weapon, double distanceSquared, int range) {
+        if (tickCount >= nextRangeNotice) {
+            nextRangeNotice = tickCount + 20;
+            player.displayClientMessage(Component.translatable("flightblocks.air.out_of_range",
+                Component.translatable("weapon.flightblocks." + weapon),
+                (int) Math.ceil(Math.sqrt(distanceSquared)), range), true);
+        }
+    }
+
+    private boolean blockAirLaunch(LivingEntity shooter, String weapon, UUID lock) {
+        if (!("r27".equals(weapon) || "r73".equals(weapon))
+                || !(shooter instanceof ServerPlayer player)) return false;
+        var contact = mapContact();
+        if (contact == null && lock != null) contact = MapContact.resolve(player.serverLevel(), lock);
+        if (!AirTargets.eligible(contact)) return false;
+        int range = FlightScale.limit("r27".equals(weapon));
+        double distanceSquared = distanceToSqr(contact);
+        if (distanceSquared <= (double) range * range) return false;
+        reportOutOfRange(player, weapon, distanceSquared, range);
+        return true;
+    }
+
     boolean folded(){return entityData.get(FOLD);}
     boolean canFold(){
         return getType()==FlightBlocks.FLANKER.get() && onGround() && !isWreck()
@@ -81,16 +111,19 @@ final class FlightPlane extends A10Entity {
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, String weapon, Vec3 target) {
-        if (!blocked(shooter, weapon, target)) super.vehicleShoot(shooter, weapon, target);
+        if (!blocked(shooter, weapon, target) && !blockAirLaunch(shooter, weapon, null))
+            super.vehicleShoot(shooter, weapon, target);
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, String weapon, UUID lock, Vec3 target) {
-        if (!blocked(shooter, weapon, target)) super.vehicleShoot(shooter, weapon, "Storm".equals(weapon) ? null : lock, target);
+        if (!blocked(shooter, weapon, target) && !blockAirLaunch(shooter, weapon, lock))
+            super.vehicleShoot(shooter, weapon, "Storm".equals(weapon) ? null : lock, target);
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, UUID lock, Vec3 target) {
         String weapon=getGunName(getSeatIndex(shooter));
-        if (!blocked(shooter, weapon, target)) super.vehicleShoot(shooter, "Storm".equals(weapon) ? null : lock, target);
+        if (!blocked(shooter, weapon, target) && !blockAirLaunch(shooter, weapon, lock))
+            super.vehicleShoot(shooter, "Storm".equals(weapon) ? null : lock, target);
     }
 
     private final FlightMotion hitMotion=new FlightMotion();

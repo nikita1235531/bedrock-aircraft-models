@@ -2,6 +2,7 @@ package flightblocks.mixin;
 
 import java.util.UUID;
 import flightblocks.AmwRadar;
+import flightblocks.TargetNotices;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -40,6 +41,7 @@ abstract class AmwRadarInterceptMixin {
         if (AmwRadar.interceptor(target) && target.level() == level && target.isAlive()
                 && (direct || SamWarhead.proximityTriggered(point, target))) {
             target.discard();
+            TargetNotices.destroyed(target);
         }
     }
 }

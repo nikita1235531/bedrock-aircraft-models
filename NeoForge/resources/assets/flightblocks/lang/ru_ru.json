@@ -1,4 +1,6 @@
 {
+  "flightblocks.air.target_destroyed": "Цель уничтожена — %s",
+  "flightblocks.air.out_of_range": "%s · Цель вне дальности — %s блоков, предел %s",
   "entity.flightblocks.amw_missile": "Ракета AMW",
   "flightblocks.filter.0": "Все отметки",
   "flightblocks.filter.1": "Самолёты",

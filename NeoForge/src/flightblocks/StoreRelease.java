@@ -3,6 +3,7 @@ package flightblocks;
 import com.atsuishio.superbwarfare.entity.projectile.MissileProjectile;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -52,29 +53,44 @@ final class StoreRelease extends MissileProjectile {
             return;
         }
         if(!(level() instanceof ServerLevel world))return;
-        int range = FlightScale.limit(getType() == FlightBlocks.RELEASE_27.get());
+        boolean r27 = getType() == FlightBlocks.RELEASE_27.get();
+        String weapon = r27 ? "r27" : "r73";
+        ServerPlayer pilot = owner instanceof ServerPlayer player ? player
+            : carrier != null && carrier.getFirstPassenger() instanceof ServerPlayer player ? player : null;
         if ((chosen instanceof ru.player.cruisemissiles.entity.MissileEntity || chosen instanceof AmwInterceptor)
-                && (carrier == null || !MapContact.enemy(carrier, chosen)
-                || distanceToSqr(chosen) > (double) range * range)) {
+                && (carrier == null || !MapContact.enemy(carrier, chosen))) {
             discard();
             return;
+        }
+        if (AirTargets.eligible(chosen)) {
+            int range = FlightScale.limit(r27);
+            double distanceSquared = distanceToSqr(chosen);
+            if (distanceSquared > (double) range * range) {
+                if (pilot != null && carrier != null) {
+                    carrier.reportOutOfRange(pilot, weapon, distanceSquared, range);
+                }
+                discard();
+                return;
+            }
         }
         AmwInterceptor flight = null;
         boolean added = false;
         try {
-            var type = getType() == FlightBlocks.RELEASE_27.get() ? FlightBlocks.R27 : FlightBlocks.R73;
+            var type = r27 ? FlightBlocks.R27 : FlightBlocks.R73;
             flight = type.get().create(world);
             if (flight == null) return;
             if(carrier!=null)flight.carrier(carrier);
             flight.setPos(position());
             Entity selected = chosen;
-            if (AirTargets.eligible(selected) && selected != owner && selected != carrier &&
-                    (owner == null || !owner.isPassengerOfSameVehicle(selected))) {
+            boolean guided = AirTargets.eligible(selected) && selected != owner && selected != carrier
+                && (owner == null || !owner.isPassengerOfSameVehicle(selected));
+            if (guided) {
                 flight.setHomingTarget(selected.getId());
             }
             flight.launchAlong(getLookAngle());
             flight.beginVisibleRailLaunch();
             added = world.addFreshEntity(flight);
+            if (added && guided && pilot != null) TargetNotices.watch(selected, pilot);
         } finally {
             if (!added && flight != null) flight.discard();
             discard();

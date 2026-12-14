@@ -1,4 +1,6 @@
 {
+  "flightblocks.air.target_destroyed": "Target destroyed — %s",
+  "flightblocks.air.out_of_range": "%s · Target out of range — %s blocks, limit %s",
   "entity.flightblocks.amw_missile": "AMW missile",
   "flightblocks.filter.0": "All markers",
   "flightblocks.filter.1": "Aircraft",
