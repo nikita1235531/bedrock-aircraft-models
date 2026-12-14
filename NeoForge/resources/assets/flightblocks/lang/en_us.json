@@ -64,5 +64,9 @@
   "flightblocks.map.coordinates": "Pin coordinates",
   "flightblocks.map.save_pin": "Place pin",
   "flightblocks.map.bad_coordinates": "Enter X Z or X Y Z within the world bounds",
-  "flightblocks.map.pin_coordinates": "Pin  %s"
+  "flightblocks.map.pin_coordinates": "Pin  %s",
+  "flightblocks.intercept.confirmed": "Interception confirmed",
+  "flightblocks.damage.hull": "Hull %s%%",
+  "flightblocks.damage.engine": "Engine damaged",
+  "flightblocks.damage.gear": "Gear damaged"
 }

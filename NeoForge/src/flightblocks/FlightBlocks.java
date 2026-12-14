@@ -23,7 +23,7 @@ public final class FlightBlocks {
     static final Supplier<EntityType<com.atsuishio.superbwarfare.entity.projectile.Agm65Entity>> R27=gameType("r27"), R73=gameType("r73");
     private static Supplier<EntityType<com.atsuishio.superbwarfare.entity.projectile.Agm65Entity>> gameType(String id){
         return TYPES.register(id,()->EntityType.Builder.<com.atsuishio.superbwarfare.entity.projectile.Agm65Entity>of(
-            com.atsuishio.superbwarfare.entity.projectile.Agm65Entity::new,MobCategory.MISC)
+            ArcadeInterceptor::new,MobCategory.MISC)
             .sized(.75f,.75f).clientTrackingRange(16).updateInterval(1).build("flightblocks:"+id));
     }
     static final Supplier<EntityType<StormEntity>> STORM = TYPES.register("storm_shadow",

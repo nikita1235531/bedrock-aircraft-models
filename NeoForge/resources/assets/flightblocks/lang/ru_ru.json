@@ -64,5 +64,9 @@
   "flightblocks.map.coordinates": "Координаты метки",
   "flightblocks.map.save_pin": "Поставить метку",
   "flightblocks.map.bad_coordinates": "Введите X Z или X Y Z в границах мира",
-  "flightblocks.map.pin_coordinates": "Метка  %s"
+  "flightblocks.map.pin_coordinates": "Метка  %s",
+  "flightblocks.intercept.confirmed": "Перехват подтверждён",
+  "flightblocks.damage.hull": "Корпус %s%%",
+  "flightblocks.damage.engine": "Двигатель повреждён",
+  "flightblocks.damage.gear": "Шасси повреждено"
 }

@@ -129,18 +129,44 @@ public final class Cockpit {
         }
     }
 
+    private static void drawHullStatus(GuiGraphics gui, FlightPlane plane) {
+        float maximum = plane.getMaxHealth();
+        if (maximum <= 0) return;
+        float hull = Math.clamp(plane.getHealth() / maximum, 0f, 1f);
+        boolean engine = plane.getMainEngineDamaged() || plane.getSubEngineDamaged();
+        boolean gear = plane.getLeftWheelDamaged() || plane.getRightWheelDamaged();
+        if (hull == 1 && !engine && !gear) return;
+
+        var font = Minecraft.getInstance().font;
+        int x = 10, y = 52, width = 110;
+        int accent = hull < .3f ? 0xffff6860 : 0xffffc071;
+        gui.fill(x,y,x+width,y+21+(engine?10:0)+(gear?10:0),0xd019202a);
+        gui.drawString(font, net.minecraft.network.chat.Component.translatable("flightblocks.damage.hull",
+            Math.round(hull*100)), x+5, y+4, accent);
+        gui.fill(x+5,y+15,x+width-5,y+18,0xff343b48);
+        gui.fill(x+5,y+15,x+5+Math.round(hull*(width-10)),y+18,accent);
+        int line = y + 22;
+        if (engine) {
+            gui.drawString(font, net.minecraft.network.chat.Component.translatable("flightblocks.damage.engine"),x+5,line,accent);
+            line += 10;
+        }
+        if (gear) gui.drawString(font, net.minecraft.network.chat.Component.translatable("flightblocks.damage.gear"),x+5,line,accent);
+    }
+
     @SubscribeEvent
     public static void hud(RenderGuiEvent.Post post) {
         Minecraft mc = Minecraft.getInstance();
-        if (!expanded || mc.screen != null || mc.options.hideGui) {
+        if (mc.screen != null || mc.options.hideGui) {
             return;
         }
         FlightPlane plane = Cockpit.local();
         if (plane == null) {
             return;
         }
-        Cockpit.refresh(plane);
         GuiGraphics gui = post.getGuiGraphics();
+        drawHullStatus(gui,plane);
+        if (!expanded) return;
+        Cockpit.refresh(plane);
         int n = Math.min(gui.guiWidth() - 16, Math.min(450, gui.guiHeight() * 2));
         int n2 = n / 4;
         int n3 = (gui.guiWidth() - n) / 2;

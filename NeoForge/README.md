@@ -1,6 +1,11 @@
-# Flight Blocks 0.4.12 · тестовая сборка с AMW
+# Flight Blocks 0.4.13 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.12-AMW.jar](FlightBlocks-0.4.12-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.13-AMW.jar](FlightBlocks-0.4.13-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.13
+
+- Р‑27 и Р‑73 получили игровой бонус скорости после старта. При прямом попадании по летящей сущности `MissileEntity` из AMW обе ракеты удаляются, появляется вспышка и подтверждение перехвата.
+- В кабине отображается состояние корпуса, двигателя и шасси. Индикаторы используют здоровье и состояния деталей Superb Warfare, в том числе после урона от AMW.
 
 ### Изменения 0.4.12
 
