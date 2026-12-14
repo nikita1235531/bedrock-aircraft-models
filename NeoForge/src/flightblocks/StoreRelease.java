@@ -15,6 +15,7 @@ final class StoreRelease extends MissileProjectile {
     static final int PREVIEW_TICKS=4;
     private int frames;
     private Entity chosen;
+    private FlightPlane launchCarrier;
     StoreRelease(EntityType<? extends StoreRelease> type, Level level) { super(type, level); setSilent(true); }
 
     @Override protected Item getDefaultItem() {
@@ -24,10 +25,21 @@ final class StoreRelease extends MissileProjectile {
     @Override public boolean forceLoadChunk() { return false; }
     @Override public boolean shouldBeSaved() { return false; }
 
+    @Override public void setOwner(Entity owner) {
+        super.setOwner(owner);
+        if (owner != null && owner.getRootVehicle() instanceof FlightPlane plane) launchCarrier = plane;
+    }
+
+    FlightPlane carrier() {
+        if (launchCarrier != null) return launchCarrier;
+        Entity owner = getOwner();
+        return owner != null && owner.getRootVehicle() instanceof FlightPlane plane ? plane : null;
+    }
+
     @Override public void tick() {
         if(isRemoved())return;
         Entity owner=getOwner();
-        FlightPlane carrier=owner!=null && owner.getRootVehicle() instanceof FlightPlane p ? p:null;
+        FlightPlane carrier = carrier();
         if(frames==0 && level() instanceof ServerLevel world){
             chosen=carrier==null?null:carrier.mapContact();
             if(chosen==null)chosen=selectedEntity(world);
@@ -40,7 +52,7 @@ final class StoreRelease extends MissileProjectile {
             return;
         }
         if(!(level() instanceof ServerLevel world))return;
-        if(chosen instanceof ru.player.cruisemissiles.entity.MissileEntity &&
+        if((chosen instanceof ru.player.cruisemissiles.entity.MissileEntity || chosen instanceof AmwInterceptor) &&
             (carrier==null || !MapContact.enemy(carrier,chosen))){
             discard();
             return;
@@ -54,7 +66,7 @@ final class StoreRelease extends MissileProjectile {
             if(carrier!=null)flight.carrier(carrier);
             flight.setPos(position());
             Entity selected = chosen;
-            if (selected != null && selected.isAlive() && selected != owner &&
+            if (AirTargets.eligible(selected) && selected != owner && selected != carrier &&
                     (owner == null || !owner.isPassengerOfSameVehicle(selected))) {
                 flight.setHomingTarget(selected.getId());
             }

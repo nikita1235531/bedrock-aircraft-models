@@ -524,8 +524,6 @@
         "SeekRange": 1024,
         "SeekAngle": 20,
         "SeekTime": 10,
-        "MaxTargetHeight": 32,
-        "MinTargetSize": 0.9,
         "OnlyLockEntity": true
       },
       "AmmoType": [

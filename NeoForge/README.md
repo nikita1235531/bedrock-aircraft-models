@@ -1,6 +1,10 @@
-# Flight Blocks 0.4.29 · тестовая сборка с AMW
+# Flight Blocks 0.4.30 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.29-AMW.jar](FlightBlocks-0.4.29-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.30-AMW.jar](FlightBlocks-0.4.30-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.30
+
+Карта J получает отметки Р-27 и Р-73 сразу после отделения, в том числе из серверных снимков. Контакты за пределами текущего масштаба отображаются у края карты. Для захвата Р-27 и Р-73 подходят самолёты и ракеты. Прежние ограничения по размеру и высоте цели сняты. Это ограничение проверяется и при создании ракеты на сервере.
 
 ### Изменения 0.4.29
 

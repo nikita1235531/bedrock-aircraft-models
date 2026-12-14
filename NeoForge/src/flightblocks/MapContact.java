@@ -20,6 +20,9 @@ final class MapContact {
     }
 
     static boolean enemy(FlightPlane plane, Entity contact) {
+        if (contact instanceof AmwInterceptor flight) {
+            return plane.level() == flight.level() && flight.foreignTo(plane);
+        }
         if(!(contact instanceof MissileEntity missile) || !available(missile.isAlive(),missile.isRemoved(),
                 missile.isSamDisabled(),plane.level()==contact.level()))return false;
         var pilot=plane.getFirstPassenger();

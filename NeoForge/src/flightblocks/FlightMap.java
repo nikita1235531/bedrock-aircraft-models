@@ -167,12 +167,13 @@ public final class FlightMap extends Screen {
             if(dot.id()==plane.getId() || !FlightScale.visible(dot.kind(),
                     dot.x()-plane.getX(),dot.z()-plane.getZ()))continue;
             Entity e=plane.level().getEntity(dot.id());
-            if(e!=null && (contacts.contains(e)||hostile.contains(e)))continue;
+            if (e != null && (contacts.contains(e) || hostile.contains(e))) continue;
             var track=tracks.computeIfAbsent(dot.id(),key->new Presentation.Track());
             track.sample(dot.x(),dot.z(),lastFrame);
             double dx=track.x-centerX,dz=track.z-centerZ;
             double scale=MapPanel.edgeScale(dx,dz,radius);
-            int x=left+project(dx*scale),y=top+project(dz*scale);
+            int x = Math.clamp(left + project(dx * scale), left + 4, left + size - 5);
+            int y = Math.clamp(top + project(dz * scale), top + 4, top + size - 5);
             if(scale<1) {
                 if(Math.abs(dx)>Math.abs(dz)) {
                     int edge=dx>0?left+size-2:left;
@@ -435,9 +436,8 @@ public final class FlightMap extends Screen {
             if(MapContact.enemy(plane,e)){hostile.add(e);continue;}
             String marker=StormEntity.marker(e);
             if(marker!=null && marker.startsWith("flightblocks/"+plane.getUUID()+"/")){contacts.add(e);continue;}
-            if(e instanceof AmwInterceptor flight){
-                if(flight.belongsTo(plane))contacts.add(flight);
-                else if(flight.foreignTo(plane))hostile.add(flight);
+            if (e instanceof AmwInterceptor flight) {
+                if (flight.belongsTo(plane)) contacts.add(flight);
                 continue;
             }
             if(!(e instanceof Projectile p))continue;
@@ -596,9 +596,14 @@ public final class FlightMap extends Screen {
     }
 
     private void drawContact(GuiGraphics g, Entity contact, boolean selected) {
-        int x = mx(contact), y = my(contact);
-        if (!inside(x,y)) return;
+        Vec3 position = contact.getPosition(partialFrame);
+        double dxWorld = position.x - centerX;
+        double dzWorld = position.z - centerZ;
+        double edge = MapPanel.edgeScale(dxWorld, dzWorld, radius);
+        int x = Math.clamp(left + project(dxWorld * edge), left + 4, left + size - 5);
+        int y = Math.clamp(top + project(dzWorld * edge), top + 4, top + size - 5);
         int color = selected ? 0xffffffff : contactColor(contactType(contact));
+        if (hostile.contains(contact)) color = 0xffff5140;
         Vec3 heading = contact.getViewVector(partialFrame);
         double length = Math.hypot(heading.x,heading.z);
         double dx = length < .01 ? 0 : heading.x/length;
@@ -878,9 +883,12 @@ public final class FlightMap extends Screen {
             }
             for(var entity:hostile){
                 if(entity.isRemoved() || !entity.isAlive())continue;
-                if(!(entity instanceof AmwInterceptor) && !MapContact.enemy(plane,entity))continue;
+                if (!MapContact.enemy(plane, entity)) continue;
                 int u=mx(entity),v=my(entity);
-                if(!inside(u,v))continue;
+                if (!inside(u, v)) {
+                    drawContact(g, entity, false);
+                    continue;
+                }
                 for(int j=-5;j<=5;j++){
                     int w=5-Math.abs(j);
                     g.fill(u-w,v+j,u+w+1,v+j+1,0xffff5140);

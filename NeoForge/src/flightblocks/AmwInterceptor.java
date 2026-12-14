@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import ru.player.cruisemissiles.entity.Buk9M317MissileEntity;
@@ -13,18 +14,21 @@ final class AmwInterceptor extends Buk9M317MissileEntity {
     private static final EntityDataAccessor<Optional<UUID>> CARRIER =
         SynchedEntityData.defineId(AmwInterceptor.class, EntityDataSerializers.OPTIONAL_UUID);
 
+    private static final EntityDataAccessor<Optional<UUID>> PILOT =
+        SynchedEntityData.defineId(AmwInterceptor.class, EntityDataSerializers.OPTIONAL_UUID);
+
     AmwInterceptor(EntityType<? extends AmwInterceptor> type, Level level) { super(type, level); }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(CARRIER, Optional.empty());
+        data.define(PILOT, Optional.empty());
     }
 
-    private UUID pilot;
     private double travelled;
     void carrier(FlightPlane plane) {
         entityData.set(CARRIER, Optional.of(plane.getUUID()));
-        if(plane.getFirstPassenger()!=null)pilot=plane.getFirstPassenger().getUUID();
+        entityData.set(PILOT, Optional.ofNullable(plane.getFirstPassenger()).map(Entity::getUUID));
     }
 
     @Override public void drivenFlightTick(net.minecraft.server.level.ServerLevel level){
@@ -36,35 +40,27 @@ final class AmwInterceptor extends Buk9M317MissileEntity {
     }
     boolean belongsTo(FlightPlane plane) { return plane.getUUID().equals(entityData.get(CARRIER).orElse(null)); }
 
-    boolean foreignTo(FlightPlane plane){
-        if(!isAlive() || isRemoved() || belongsTo(plane))return false;
-        var id=entityData.get(CARRIER).orElse(null);
-        if(id==null)return false;
-        if(!level().isClientSide){
-            var player=pilot==null?null:level().getPlayerByUUID(pilot);
-            var viewer=plane.getFirstPassenger();
-            return player!=null && viewer!=null && player!=viewer && player.getRootVehicle()!=plane && !viewer.isAlliedTo(player);
-        }
-        for(var other:level().getEntitiesOfClass(FlightPlane.class,plane.getBoundingBox().inflate(512))){
-            if(!other.getUUID().equals(id))continue;
-            var pilot=plane.getFirstPassenger();
-            var owner=other.getFirstPassenger();
-            return pilot!=null && owner!=null && pilot!=owner && !pilot.isAlliedTo(owner);
-        }
-        return false;
+    boolean foreignTo(FlightPlane plane) {
+        if (!isAlive() || isRemoved() || belongsTo(plane) || entityData.get(CARRIER).isEmpty()) return false;
+        Entity viewer = plane.getFirstPassenger();
+        UUID pilot = entityData.get(PILOT).orElse(null);
+        if (viewer == null || viewer.getUUID().equals(pilot)) return false;
+        var owner = pilot == null ? null : level().getPlayerByUUID(pilot);
+        if (owner != null) return owner.getRootVehicle() != plane && !viewer.isAlliedTo(owner);
+        return level().isClientSide && pilot != null && viewer.getTeam() == null;
     }
 
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putDouble("FBTravel",travelled);
-        if(pilot!=null)tag.putUUID("FBPilot",pilot);
+        entityData.get(PILOT).ifPresent(id -> tag.putUUID("FBPilot", id));
         entityData.get(CARRIER).ifPresent(id -> tag.putUUID("FlightBlocksCarrier", id));
     }
 
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         travelled=tag.getDouble("FBTravel");
-        if(tag.hasUUID("FBPilot"))pilot=tag.getUUID("FBPilot");
+        if (tag.hasUUID("FBPilot")) entityData.set(PILOT, Optional.of(tag.getUUID("FBPilot")));
         if (tag.hasUUID("FlightBlocksCarrier")) entityData.set(CARRIER, Optional.of(tag.getUUID("FlightBlocksCarrier")));
     }
 }
