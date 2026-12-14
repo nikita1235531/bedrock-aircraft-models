@@ -16,6 +16,40 @@ public final class HingeCheck {
             var baked = BakedBedrockModel.bake(pojo, BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*", "^dummy_.*")));
             var model = baked.createInstance();
             var m = new FlightMotion();
+            // End strips follow the wing throughout folding and sweep, independently of controls.
+            float limit = file.contains("su_33") ? 116.4f : file.contains("su_24m") ? 141.05f : 90.5f;
+            for (String side : new String[]{"l","r"}) {
+                var tip = model.getBone("move_fb_tip_"+side);
+                var ail = model.getBone("move_fb_ail_"+side);
+                var flap = model.getBone("move_fb_flap_"+side);
+                int seen = 0;
+                for (var c : baked.chunks()) {
+                    int id = c.attachBoneIndex();
+                    if (id!=ail.index() && id!=flap.index() && id!=tip.index()) continue;
+                    seen |= id==tip.index()?1:id==ail.index()?2:4;
+                    var xyz = c.vertices().positions();
+                    for(int j=0;j<xyz.length;j+=3) {
+                        float x = Math.abs(xyz[j]*16);
+                        assert id==tip.index() ? x>=limit-.001f : x<=limit+.001f : x;
+                    }
+                }
+                assert seen==7;
+                for(int step=0;step<=20;step++) {
+                    float t=step/20f;
+                    for(int direction : new int[]{-1,0,1}) {
+                        model.resetPose();
+                        m.fold=t;
+                        m.turn=direction;
+                        m.flaps=Math.abs(direction);
+                        AirframePose.apply(model::getBone,m,t);
+                        var expected = model.getBone("move_fb_fold_"+side);
+                        if(expected==null)expected=model.getBone("move_fb_sweep_"+side);
+                        var actual=model.getGlobalTransform(tip.index());
+                        assert expected==null ? actual.equals(new org.joml.Matrix4f(),.00001f)
+                            : actual.equals(model.getGlobalTransform(expected.index()),.00001f);
+                    }
+                }
+            }
             for (int i = 0; i <= 160; i++) {
                 float t = i / 160f;
                 for (int dir : new int[]{-1, 1}) {

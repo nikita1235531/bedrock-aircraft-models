@@ -40,6 +40,11 @@ def split(faces,plane):
     t=np.array([v,w,center]);t[:,3:]=center[3:]*0+edges[0][0][3:]
     h.append(t[::-1] if i else t)
  return halves
+def separate_tip(ail,sign,num):
+ # Stop the aileron just inboard of the rigid end strip and its navigation light.
+ limit=(90.5,116.4,141.05)[num]
+ return split(ail,lambda x,y,z:sign*x-limit)
+
 for num,n in enumerate(['mig_29','su_33','su_24m']):
  path=root/f'models/bedrock/vehicle/{n}.geo.json'
  g=json.loads(path.read_text());bones=g['minecraft:geometry'][0]['bones'];by={b['name']:b for b in bones}
@@ -77,9 +82,11 @@ for num,n in enumerate(['mig_29','su_33','su_24m']):
   mid,tip=split(outer,lambda x,y,z:sign*x-breakX)
   front,flap=split(mid,lambda x,y,z:z-axis)
   edge,ail=split(tip,lambda x,y,z:z-[46,55,78][num])
+  ail,strip=separate_tip(ail,sign,num)
   part('flap_'+side,parent,[sign*start,height,axis],flap)
   if num==1:parent=part('fold_'+side,parent,[sign*breakX,45,43],edge)
   else:front+=edge
+  part("tip_"+side,k if num==0 else parent,[0,0,0],strip)
   part('ail_'+side,parent,[sign*breakX,height-1,[46,55,78][num]],ail)
   b['poly_mesh']=pack(inner+front)
   fin=by.get('pilot_fin_'+side)
