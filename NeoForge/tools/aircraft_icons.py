@@ -28,19 +28,23 @@ render = r"""async ([parts,source,kind,ua])=>{
    atlas.width=atlas.height=2048;
    const ctx=atlas.getContext('2d');
    ctx.imageSmoothingEnabled=false;
-   ctx.scale(2,2);
-   ctx.drawImage(base.image,0,0);
-   for(const [x,y,a,b,c,r] of decals){
-     ctx.save();
-     ctx.translate(x,y);
-     ctx.transform(r/a,0,-b*r/(a*c),r/c,0,0);
-     for(const [radius,paint] of [[1,'#095cc6'],[.56,'#ffda24']]){
-       ctx.beginPath();
-       ctx.arc(0,0,radius,0,2*Math.PI);
-       ctx.fillStyle=paint;
-       ctx.fill();
+   ctx.drawImage(base.image,0,0,atlas.width,atlas.height);
+   const texel = 2;
+   for (const [x,y,a,b,c,r] of decals) {
+     const rx = r/a, ry = r/c, shear = -b*r/(a*c);
+     const halfWidth = Math.ceil(rx + Math.abs(shear));
+     const halfHeight = Math.ceil(ry);
+     // Sample on the original 1024-pixel atlas grid for hard, blocky edges.
+     for (let py = y-halfHeight; py <= y+halfHeight; py++) {
+       const v = (py+.5-y)/ry;
+       for (let px = x-halfWidth; px <= x+halfWidth; px++) {
+         const u = (px+.5-x-shear*v)/rx;
+         const radius = Math.hypot(u,v);
+         if (radius > 1) continue;
+         ctx.fillStyle = radius <= .56 ? '#ecc133' : '#235db0';
+         ctx.fillRect(px*texel,py*texel,texel,texel);
+       }
      }
-     ctx.restore();
    }
    result.skin=atlas.toDataURL().split(',')[1];
    texture=new T.CanvasTexture(atlas);
