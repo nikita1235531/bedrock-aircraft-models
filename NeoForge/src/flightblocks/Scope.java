@@ -14,11 +14,13 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
     static final Type<Scope> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","scope"));
     public Type<Scope> type(){return TYPE;}
     record Dot(int id,int kind,int x,int z){}
+    private record Last(List<Integer> data,long tick){}
+    private static final Map<ServerPlayer,Last> previous=new WeakHashMap<>();
     static void send(ServerLevel level){
         if(level.getGameTime()%5!=0)return;
         Set<Entity> sources=null;
         for(var player:level.players()){
-            if(!(player.getVehicle() instanceof FlightPlane plane) || plane.isWreck())continue;
+            if(!(player.getVehicle() instanceof FlightPlane plane) || plane.isWreck()){previous.remove(player);continue;}
             if(sources==null){
                 sources=new LinkedHashSet<>();
                 for(Entity e:level.getAllEntities())
@@ -37,6 +39,7 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
         fields.add(plane.getId());
         for(Entity e:sources){
             if(e==plane || e.level()!=level || !e.isAlive() || e.isRemoved() || e.isInvisibleTo(player))continue;
+            if(!FlightScale.visible(e instanceof FlightPlane?0:1,e.getX()-plane.getX(),e.getZ()-plane.getZ()))continue;
             int kind;
             if(e instanceof FlightPlane other){
                 if(other.isWreck())continue;
@@ -65,11 +68,14 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
                 else if(MapContact.enemy(plane,e))kind=3;
                 else continue;
             }
-            if(!FlightScale.visible(kind,e.getX()-plane.getX(),e.getZ()-plane.getZ()))continue;
             fields.add(e.getId()); fields.add(kind);
             fields.add((int)Math.round(e.getX())); fields.add((int)Math.round(e.getZ()));
             if(fields.size()>=4097)break;
         }
+        Last last=previous.get(player);
+        long now=level.getGameTime();
+        if(last!=null && !Presentation.send(last.data().equals(fields),now-last.tick()))return;
         PacketDistributor.sendToPlayer(player,new Scope(fields));
+        previous.put(player,new Last(fields,now));
     }
 }

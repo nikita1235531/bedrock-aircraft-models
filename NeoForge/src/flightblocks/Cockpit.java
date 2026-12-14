@@ -47,6 +47,7 @@ public final class Cockpit {
     static final KeyMapping NORTH = Cockpit.key("north", 78);
     private static final PanelPixels canvas = new PanelPixels();
     private static DynamicTexture texture;
+    private static final int[] previous=new int[PanelPixels.SIZE*PanelPixels.ROWS];
     private static ResourceLocation id;
     private static boolean expanded;
     private static boolean north;
@@ -68,12 +69,17 @@ public final class Cockpit {
         }
         display.visible = false;
         var dials=model.getBone("move_fb_dials");
-        if(dials!=null)dials.illuminated=powered && night && plane==local();
+        boolean glow=powered && night && plane==local();
+        if(dials!=null)dials.illuminated=glow;
+        var switches=model.getBone("move_fb_switches");
+        if(switches!=null)switches.illuminated=glow;
+        var trim=model.getBone("move_fb_panel_trim");
+        if(trim!=null)trim.illuminated=glow;
         model.getBone("move_fb_ready").illuminated = powered;
         model.getBone("move_fb_gear").illuminated = powered && motion.gear < 0.05f;
         model.getBone("move_fb_warn").illuminated = powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
         for (String seat : plane.isSu24() ? PAIR : SINGLE) {
-            model.getBone("move_fb_stick_" + seat).rotation.rotateX(GripPose.pitch(motion.pitch)).rotateZ(GripPose.turn(motion.turn));
+            model.getBone("move_fb_stick_" + seat).rotation.rotateX(GripPose.pitch(motion.stickX)).rotateZ(GripPose.turn(motion.stickZ));
             model.getBone("move_fb_power_" + seat).rotation.rotateX(GripPose.throttle(plane.getPower()));
             for (int side = -1; side <= 1; side += 2) {
                 BoneState pedal = model.getBone("move_fb_pedal_" + seat + side);
@@ -119,6 +125,7 @@ public final class Cockpit {
     private static void refresh(FlightPlane plane) {
         Minecraft mc = Minecraft.getInstance();
         if (texture == null || mc.getTextureManager().getTexture(id) != texture) {
+            java.util.Arrays.fill(previous,-1);
             texture = new DynamicTexture(PanelPixels.SIZE, PanelPixels.SIZE, true);
             id = mc.getTextureManager().register("move_fb_displays", texture);
             lastFrame = -1;
@@ -141,11 +148,16 @@ public final class Cockpit {
             (int)Math.round(plane.getY()),plane.getPower(),
             plane.getMaxEnergy()>0?(double)plane.getEnergy()/plane.getMaxEnergy():0,analog,night);
         var pixels = texture.getPixels();
+        boolean changed=false;
         // HUD blits use logical UVs. The model samples the same normalized regions.
         for (int n = 0; n < canvas.pixels.length; n++) {
             int rgb = canvas.pixels[n];
+            if(previous[n]==rgb)continue;
+            previous[n]=rgb;
+            changed=true;
             pixels.setPixelRGBA(n % PanelPixels.SIZE, n / PanelPixels.SIZE, 0xFF000000 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | rgb >> 16);
         }
+        if(!changed)return;
         texture.upload();
         texture.setFilter(false, false);
     }
@@ -178,7 +190,7 @@ public final class Cockpit {
 
         var font = Minecraft.getInstance().font;
         int x = 10, y = 52, width = 110;
-        int accent = hull < .3f ? 0xffff6860 : 0xffffc071;
+        int accent = 0xffffffff;
         gui.fill(x,y,x+width,y+21+(engine?10:0)+(gear?10:0),0xd019202a);
         gui.drawString(font, net.minecraft.network.chat.Component.translatable("flightblocks.damage.hull",
             Math.round(hull*100)), x+5, y+4, accent);
@@ -214,7 +226,7 @@ public final class Cockpit {
             var line=net.minecraft.network.chat.Component.translatable("flightblocks.cabin."+
                 style.name().toLowerCase(java.util.Locale.ROOT),heading,value);
             int mid=gui.guiWidth()/2, half=mc.font.width(line)/2+6;
-            int color=night?0xffffa651:0xff000000|style.accent;
+            int color=0xffffffff;
             gui.fill(mid-half,5,mid+half,20,0xb807131d);
             gui.fill(mid-half,19,mid+half,20,color);
             gui.drawCenteredString(mc.font,line,mid,9,color);

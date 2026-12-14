@@ -1,4 +1,9 @@
 {
+  "flightblocks.filter.0": "Все отметки",
+  "flightblocks.filter.1": "Самолёты",
+  "flightblocks.filter.2": "Свои",
+  "flightblocks.filter.3": "Чужие",
+
   "flightblocks.speed.profile": "Расчётно • %s / %s км/ч",
   "key.flightblocks.cycle": "Су-24М • сменить подвеску",
   "flightblocks.map.friendly": "Союзная #%s",

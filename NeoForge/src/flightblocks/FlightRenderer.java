@@ -19,6 +19,11 @@ final class FlightRenderer extends BasicVehicleRenderer {
             "flightblocks", "textures/bedrock/canopy.png");
     private final WeakHashMap<VehicleEntity,FlightMotion> states = new WeakHashMap<>();
 
+    private static final String[] INTERIOR={"pilot_panel","pilot_side_consoles","pilot_decor_left","pilot_decor_right",
+        "seat_center","seat_left","seat_right","console_center","console_left","console_right","instrument_deck",
+        "move_fb_dials","move_fb_panel_trim","move_fb_switches","move_fb_ready","move_fb_gear","move_fb_warn",
+        "move_fb_stick_center","move_fb_stick_left","move_fb_stick_right","move_fb_power_center","move_fb_power_left","move_fb_power_right",
+        "move_fb_pedal_center1","move_fb_pedal_center-1","move_fb_pedal_left1","move_fb_pedal_left-1","move_fb_pedal_right1","move_fb_pedal_right-1"};
     private final CrewView crew;
     FlightRenderer(EntityRendererProvider.Context context) {
         super(context); crew=new CrewView(context);
@@ -28,7 +33,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
     public void render(VehicleEntity plane,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light) {
         super.render(plane,yaw,partial,stack,buffers,light);
         FlightMotion m=states.get(plane);
-        if(m!=null && AircraftLights.enabled((FlightPlane)plane,m))
+        if(m!=null && m.detail==0 && AircraftLights.enabled((FlightPlane)plane,m))
             AircraftLights.project((FlightPlane)plane,partial,stack,buffers);
     }
 
@@ -48,7 +53,18 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 .dot(Vec3.directionFromRotation(0,plane.getYRot()));
         m.animate(time,plane.onGround(),((FlightPlane)plane).folded(),speed,
             net.minecraft.util.Mth.wrapDegrees(plane.getYRot()-plane.yRotO),plane.getXRot()-plane.xRotO,roll);
-        Cockpit.pose((FlightPlane)plane, model, m);
+        Minecraft mc=Minecraft.getInstance();
+        m.detail=Presentation.detail(m.detail,mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(plane.position()),
+            mc.player!=null && mc.player.getVehicle()==plane);
+        for(String name:INTERIOR){
+            var part=model.getBone(name);
+            if(part!=null)part.visible=m.detail==0;
+        }
+        var screen=model.getBone("move_fb_displays");
+        if(screen!=null)screen.visible=false;
+        if(m.detail==0)Cockpit.pose((FlightPlane)plane,model,m);
+        var frame=model.getBone("pilot_glass_frame");
+        if(frame!=null)frame.visible=m.detail<2;
         BoneState lens=model.getBone("move_fb_lenses");
         if(lens!=null)lens.illuminated=AircraftLights.enabled((FlightPlane)plane,m);
         AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial));
@@ -57,13 +73,13 @@ final class FlightRenderer extends BasicVehicleRenderer {
             int stores = storm == null ? 0 : storm.ammo.get();
             for (int slot=1;slot<=2;slot++) {
                 BoneState store = model.getBone("move_fb_store_"+slot);
-                if (store!=null) store.visible = !plane.isWreck() && slot<=stores;
+                if (store!=null) store.visible = !plane.isWreck() && m.detail<2 && slot<=stores;
             }
             var r27 = plane.getGunData("r27");
             int remaining = r27 == null ? 0 : r27.ammo.get();
             for (int slot = 1; slot <= 2; slot++) {
                 BoneState rack = model.getBone("move_fb_rack_1_" + slot);
-                if (rack != null) rack.visible = !plane.isWreck() && slot <= remaining;
+                if (rack != null) rack.visible = !plane.isWreck() && m.detail<2 && slot <= remaining;
             }
         } else {
             int slots=((FlightPlane)plane).isMig()?1:2;
@@ -72,7 +88,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 int left=data==null?0:data.ammo.get();
                 for(int j=1;j<=4/slots;j++){
                     var part=model.getBone("move_fb_rack_"+i+"_"+j);
-                    if(part!=null)part.visible=!plane.isWreck() && j<=left;
+                    if(part!=null)part.visible=!plane.isWreck() && m.detail<2 && j<=left;
                 }
             }
         }
@@ -112,7 +128,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
                                  float yaw, float partial, MultiBufferSource buffers, int light) {
         super.renderCustomPart(plane, model, stack, yaw, partial, buffers, light);
         FlightMotion state = states.get(plane);
-        if (state != null && !plane.isWreck()) {
+        if (state != null && state.detail==0 && !plane.isWreck()) {
             float power = Math.clamp(plane.getPower() * .56f + state.flame * .44f, 0f, 1f);
             for (String name : new String[]{"move_fb_jet_l","move_fb_jet_r"}) {
                 BoneState jet = model.getBone(name);
@@ -125,7 +141,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
             }
         }
         BoneState glass = model.getBone("move_fb_glass");
-        crew.draw((FlightPlane)plane,stack,buffers,light,model);
+        if(state!=null && state.detail==2)return;
+        if(state==null || state.detail==0)crew.draw((FlightPlane)plane,stack,buffers,light,model);
         Cockpit.render((FlightPlane)plane, model, stack, buffers);
         if (glass == null) return;
         Minecraft mc = Minecraft.getInstance();
@@ -138,6 +155,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
             model.renderSingleBonePass(stack, model.getIndex("move_fb_glass"),
                 buffers.getBuffer(RenderType.entityTranslucentCull(CANOPY)),
                 light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity, true, false);
+            if(inside && !plane.isWreck() && state!=null && state.canopy<.05f)
+                RainGlass.draw(plane,model,stack,buffers,partial,light);
         } finally {
             glass.visible = false;
         }

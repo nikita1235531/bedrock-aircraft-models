@@ -42,6 +42,8 @@ final class PlaneView {
         return CameraTool.maxZoom(anchor, new Matrix4d().translation(pivot.x,pivot.y,pivot.z));
     }
 
+    private double lean;
+    private long leanTime;
     private final LookMotion look = new LookMotion();
 
     private final ViewTransition transition=new ViewTransition();
@@ -70,6 +72,16 @@ final class PlaneView {
             mc.screen == null && mc.isWindowActive() && ClientEventHandler.isFreeCam(player),
             ClientMouseHandler.freeCameraYaw, ClientMouseHandler.freeCameraPitch);
         float yaw = plane.getYaw(partial) + (front ? 180 : 0) + (float)look.yaw;
+        long now=System.nanoTime();
+        double dt=(now-leanTime)*1.e-9;
+        leanTime=now;
+        if(!firstPerson || dt>.5 || dt<0)lean=0;
+        else {
+            double turn=LookMotion.wrap(plane.getYRot()-plane.yRotO);
+            double target=ClientEventHandler.isFreeCam(player)?0:Math.clamp(turn*1.35,-3.2,3.2);
+            lean+=(target-lean)*Presentation.blend(dt,8);
+        }
+        yaw+=(float)lean;
         double pitch = plane.getPitch(partial);
         pitch = firstPerson ? pitch + look.pitch
             : 12 + look.pitch + (front ? -1 : 1) * Math.clamp(pitch, -55.0, 55.0);

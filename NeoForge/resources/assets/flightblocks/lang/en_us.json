@@ -1,4 +1,9 @@
 {
+  "flightblocks.filter.0": "All markers",
+  "flightblocks.filter.1": "Aircraft",
+  "flightblocks.filter.2": "Own",
+  "flightblocks.filter.3": "Other",
+
   "flightblocks.speed.profile": "Estimated • %s / %s km/h",
   "key.flightblocks.cycle": "Su-24M • cycle stores",
   "flightblocks.map.friendly": "Friendly #%s",

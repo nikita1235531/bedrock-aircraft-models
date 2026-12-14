@@ -123,23 +123,43 @@ public final class FlightMap extends Screen {
         if("r73".equals(id) || "r27".equals(id))return id;
         return plane.isSu24()?"storm_shadow":"r27";
     }
-    private final List<int[]> labelBoxes=new ArrayList<>();
+    private int filter;
+    private final java.util.Map<Integer,Presentation.Track> tracks=new java.util.HashMap<>();
+    private final Presentation.Boxes boxes=new Presentation.Boxes();
+    private static final class Label {
+        int x,y,color,count;
+        String type;
+    }
+    private final Label[] labels=new Label[48];
+    private int used;
     private void drawLabel(GuiGraphics g,int x,int y,String type,int color){
-        if(type==null || labelBoxes.size()>=48)return;
-        String text=Component.translatable("entity.flightblocks."+type).getString();
-        int w=font.width(text)+6;
-        int l=x+9+w<=left+size?x+9:x-9-w;
-        if(l<left)return;
-        for(int i=0;i<9;i++){
-            int t=y-6+(i%2==0?1:-1)*((i+1)/2)*13;
-            if(t<top || t+12>top+size)continue;
-            boolean busy=false;
-            for(var b:labelBoxes)if(l<b[2] && l+w>b[0] && t<b[3] && t+12>b[1]){busy=true;break;}
-            if(busy)continue;
-            labelBoxes.add(new int[]{l,t,l+w,t+12});
-            g.fill(l,t,l+w,t+12,0xdf101724);
-            g.drawString(font,text,l+3,t+2,color);
-            break;
+        if(type==null)return;
+        for(int i=0;i<used;i++){
+            Label l=labels[i];
+            if(Math.abs(x-l.x)<16 && Math.abs(y-l.y)<13 && color==l.color){
+                l.count++;
+                if(!type.equals(l.type))l.type=null;
+                return;
+            }
+        }
+        if(used==labels.length)return;
+        if(labels[used]==null)labels[used]=new Label();
+        Label l=labels[used++];
+        l.x=x;l.y=y;l.color=color;l.type=type;l.count=1;
+    }
+    private void flushLabels(GuiGraphics g){
+        boxes.clear();
+        for(int i=0;i<used;i++){
+            Label l=labels[i];
+            String text=l.type==null?"":Component.translatable("entity.flightblocks."+l.type).getString();
+            if(l.count>1)text+=" ×"+l.count;
+            int w=font.width(text)+6;
+            int x=l.x+9+w<=left+size?l.x+9:l.x-9-w;
+            if(x<left)continue;
+            int y=boxes.place(x,l.y-top-6,w,12,size);
+            if(y<0)continue;
+            g.fill(x,top+y,x+w,top+y+12,0xdf101724);
+            g.drawString(font,text,x+3,top+y+2,l.color);
         }
     }
     private void drawRemote(GuiGraphics g){
@@ -148,7 +168,9 @@ public final class FlightMap extends Screen {
                     dot.x()-plane.getX(),dot.z()-plane.getZ()))continue;
             Entity e=plane.level().getEntity(dot.id());
             if(e!=null && (contacts.contains(e)||hostile.contains(e)))continue;
-            double dx=dot.x()-centerX,dz=dot.z()-centerZ;
+            var track=tracks.computeIfAbsent(dot.id(),key->new Presentation.Track());
+            track.sample(dot.x(),dot.z(),lastFrame);
+            double dx=track.x-centerX,dz=track.z-centerZ;
             double scale=MapPanel.edgeScale(dx,dz,radius);
             int x=left+project(dx*scale),y=top+project(dz*scale);
             if(scale<1) {
@@ -433,6 +455,12 @@ public final class FlightMap extends Screen {
         icons.addAll(remoteOwn);
         icons.addAll(enemies);
         remoteIcons=icons;
+        if(filter!=0){
+            remoteIcons.removeIf(d->!Presentation.show(filter,d.kind()));
+            if(!Presentation.show(filter,-1)){contacts.clear();remoteOwn=List.of();}
+            if(!Presentation.show(filter,1)){hostile.clear();enemies=List.of();}
+        }
+        tracks.values().removeIf(t->lastFrame-t.time>500_000_000L);
         first=Math.clamp(first,0,Math.max(0,count()-rows));
     }
     @Override public void removed(){
@@ -601,7 +629,7 @@ public final class FlightMap extends Screen {
             (cell%4)*384,(cell/4)*138,384,138,1536,552);
         g.fill(panel+4,top+4,panel+6,top+12,accent);
         String name=Component.translatable("entity.flightblocks."+id).getString();
-        g.drawString(font,font.plainSubstrByWidth(name,panelWidth-18),panel+10,top+4,0xffedf5ff);
+        g.drawString(font,font.plainSubstrByWidth(name,panelWidth-34),panel+10,top+4,0xffedf5ff);
         if(!plane.isMig())g.drawString(font,"< >",panel+panelWidth-20,top+4,0xff85e4df);
         if(storm(shown)) {
             String label=font.plainSubstrByWidth(friendlyLabel(shown).getString(),panelWidth-18);
@@ -621,7 +649,7 @@ public final class FlightMap extends Screen {
             int color=foreign?0xffff826e:0xff96ebf4;
             if(enemyTab==foreign)g.fill(x,tabTop(),x+panelWidth/2,start-2,foreign?0xff492630:0xff224456);
             var text=Component.translatable(foreign?"flightblocks.map.enemy":"flightblocks.map.own",foreign?enemies.size():ownCount());
-            g.drawCenteredString(font,text,x+panelWidth/4,start-14,color);
+            g.drawCenteredString(font,font.plainSubstrByWidth(text.getString(),panelWidth/2-3),x+panelWidth/4,start-14,color);
         }
         if(count()==0)g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,start+5,0xffadc1ce);
         for(int i=0;i<rows && first+i<count();i++){
@@ -666,12 +694,13 @@ public final class FlightMap extends Screen {
             return true;
         }
         if(!inside(x,y))return false;
-        double next=Math.clamp(goal*Math.pow(.75,dy),32,FlightScale.STORES);
+        double next=Math.clamp(goal*Math.pow(.8,Math.clamp(dy,-6.,6.)),32,FlightScale.STORES);
         dragX+=(x-left-size*.5)*2*(goal-next)/size;
         dragZ+=(y-top-size*.5)*2*(goal-next)/size;
         goal=next;return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(key==GLFW.GLFW_KEY_F){cycleFilter();return true;}
         if(key==GLFW.GLFW_KEY_C){
             minecraft.setScreen(new MapCoordinates(this,pin==null?"":pin.coordinates()));
             return true;
@@ -688,9 +717,16 @@ public final class FlightMap extends Screen {
         if(flat){ru.player.cruisemissiles.client.gui.TabletTerrainMap.setMapOpen(false);rebuild();}
         else updateTerrain();
     }
+    private void cycleFilter(){
+        filter=(filter+1)%4;
+        first=0;enemyTab=filter==3;friendly=cardEntity=null;previewType=null;
+        sample();
+    }
     @Override public boolean mouseClicked(double x,double y,int button){
+        if(button==0 && y>=4 && y<20 && x>=left && x<left+size){cycleFilter();return true;}
         if(button==0 && inPanel(x,y) && y>=tabTop() && y<top+layout.start()){
             enemyTab=x>=panel+panelWidth/2;
+            if(!Presentation.show(filter,enemyTab?1:-1)){filter=0;sample();}
             first=0;previewType=null;cardEntity=null;friendly=null;
             if(enemyTab){goal=FlightScale.STORES;dragX=dragZ=0;}
             return true;
@@ -774,7 +810,9 @@ public final class FlightMap extends Screen {
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         g.fillGradient(0,0,width,height,0xe0081725,0xf0050d16);
         g.fill(left-4,top-4,panel+panelWidth+4,top+size+4,0xaa030a10);
-        g.drawString(font,font.plainSubstrByWidth(title.getString(),size),left,8,0xffcbf7ff);
+        g.fill(left,4,left+size,20,0xff193745);
+        String filterText=Component.translatable("flightblocks.filter."+filter).getString();
+        g.drawCenteredString(font,font.plainSubstrByWidth("F · "+filterText,size-4),left+size/2,8,0xffffffff);
         int mid=panel+panelWidth/2;
         g.fill(panel,4,mid-1,20,0xff185565);
         g.fill(mid+1,4,panel+panelWidth,20,0xff203d50);
@@ -818,7 +856,7 @@ public final class FlightMap extends Screen {
         drawList(g,hover);
         g.enableScissor(left,top,left+size,top+size);
         try {
-            labelBoxes.clear();
+            used=0;
             drawRemote(g);
             for (var contact : contacts) {
                 if (!contact.isRemoved()) drawContact(g,contact,contact==hover || contact==friendly);
@@ -838,6 +876,7 @@ public final class FlightMap extends Screen {
                 drawLabel(g,u,v,contactType(entity),0xffffaaa0);
                 if(entity==selectedContact)g.renderOutline(u-7,v-7,15,15,0xffffed8c);
             }
+            flushLabels(g);
         } finally {
             g.disableScissor();
         }

@@ -29,18 +29,20 @@ final class WingMonitor {
         }
     }
 
+    static boolean visible(FlightPlane plane){return plane==source && shown!=null && !shown.isRemoved();}
+
     static void draw(GuiGraphics g,FlightPlane plane,float partial) {
         if(plane!=source || shown==null || shown.isRemoved())return;
         float age=StormRenderer.presentation(shown,partial);
         if(age>100)return;
         int w=Math.clamp(g.guiWidth()/4,88,136),h=Math.min(w*3/4,g.guiHeight()/3);
-        int x=g.guiWidth()-w-8,y=9;
+        int x=g.guiWidth()-w-8,y=24;
         var font=Minecraft.getInstance().font;
         g.fill(x-1,y-1,x+w+1,y+h+16,0xdf0a1926);
         if(!card.render(g,x,y,w,h,age))return;
         float open=StormMotion.swing(age)/StormMotion.swing(100);
-        g.fill(x,y+h,x+Math.round(w*open),y+h+2,0xff64e5cd);
+        g.fill(x,y+h,x+Math.round(w*open),y+h+2,0xffffffff);
         g.drawCenteredString(font,Component.translatable("flightblocks.storm.wings",Math.round(open*100)),
-            x+w/2,y+h+5,0xffd5fff9);
+            x+w/2,y+h+5,0xffffffff);
     }
 }

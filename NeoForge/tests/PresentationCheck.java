@@ -2,6 +2,45 @@ package flightblocks;
 
 public final class PresentationCheck {
     public static void main(String[] args) {
+        assert Presentation.detail(0,64*64,false)==0;
+        assert Presentation.detail(0,65*65,false)==1;
+        assert Presentation.detail(1,55*55,false)==1;
+        assert Presentation.detail(1,54*54,false)==0;
+        assert Presentation.detail(1,169*169,false)==2;
+        assert Presentation.detail(2,149*149,false)==2;
+        assert Presentation.detail(2,148*148,false)==1;
+        assert Presentation.detail(2,999999,true)==0;
+        var boxes=new Presentation.Boxes();
+        boxes.add(68,4,184,17);
+        for(int i=0;i<9;i++){
+            int y=boxes.place(80,4,62,11,180);
+            assert y>=22 && y+11<180;
+            assert i==0 || y>=30+i*13-13;
+        }
+        assert boxes.place(3,4,54,11,180)==4;
+        boxes.clear();
+        assert boxes.place(80,4,62,11,180)==4;
+        assert boxes.place(80,4,62,11,13)==-1;
+        for(int fps:new int[]{30,60,144}){
+            var t=new Presentation.Track();
+            t.sample(0,0,1);
+            for(int i=1;i<=fps;i++)t.sample(100,-10,1+i*1000000000L/fps);
+            assert Math.abs(t.x-100*(1-Math.exp(-14)))<1e-8;
+            t.sample(500,500,1000000002L);
+            assert t.x==500 && t.z==500;
+        }
+        for(int kind=-3;kind<=3;kind++){
+            assert Presentation.show(0,kind);
+            assert Presentation.show(1,kind)==(kind==0);
+            assert Presentation.show(2,kind)==(kind<0);
+            assert Presentation.show(3,kind)==(kind>0);
+        }
+        int last=-10,sent=0;
+        for(int tick=0;tick<200;tick+=5){
+            if(Presentation.send(true,tick-last)){last=tick;sent++;}
+            assert Presentation.send(false,tick-last);
+        }
+        assert sent==20;
         assert MapPanel.edgeScale(0,0,128)==1;
         assert MapPanel.edgeScale(-128,128,128)==1;
         assert MapPanel.edgeScale(-512,256,128)==.25;

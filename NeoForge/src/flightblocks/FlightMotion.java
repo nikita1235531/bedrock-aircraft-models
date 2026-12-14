@@ -3,6 +3,8 @@ package flightblocks;
 /** Per-aircraft visual state. Times are measured in Minecraft ticks. */
 final class FlightMotion {
     private double last = Double.NaN;
+    int detail;
+    float stickX,stickZ;
     float canopy, gear, sweep, flame;
 
     float fold,turn,pitch,flaps,brake,compression;
@@ -29,6 +31,9 @@ final class FlightMotion {
         fold=approach(fold,folded?1:0,step/38);
         turn=approach(turn,Math.clamp(yawRate/3,-1f,1f),step*.16f);
         pitch=approach(pitch,Math.clamp(pitchRate/3,-1f,1f),step*.15f);
+        float response=(float)Presentation.blend(step/20.,17);
+        stickX+=response*(pitch-stickX);
+        stickZ+=response*(turn-stickZ);
         flaps=approach(flaps,!ground && gear<.4f && speed<1.6f?1:0,step/16);
         brake=approach(brake,speed>.14f && slowing>.005f?1:0,step/9);
         compression=approach(compression,ground?1:0,step/4);

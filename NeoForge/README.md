@@ -1,6 +1,15 @@
-# Flight Blocks 0.4.26 · тестовая сборка с AMW
+# Flight Blocks 0.4.27 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.26-AMW.jar](FlightBlocks-0.4.26-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.27-AMW.jar](FlightBlocks-0.4.27-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.27
+
+Обнови Flight Blocks на клиенте и на сервере.
+
+- Белые надписи и значки транспортного HUD SBW. Для подписей предусмотрены тени, подложки и разнесение по свободным строкам.
+- В кабинах трёх самолётов появились объёмные переключатели, подсветка панели (O), плавная анимация ручки и наклона головы, капли на стекле во время дождя.
+- На карте J нажимай F или кнопку над картой для смены фильтра. Колесо меняет масштаб у курсора. Удалённые значки движутся плавнее, близкие подписи одного цвета объединяются со счётчиком.
+- После 64 и 168 блоков уменьшается детализация чужих самолётов. Для своего самолёта сохраняется полная модель. Повторяющиеся снимки карты передаются реже, неизменившиеся дисплеи не загружаются на видеокарту повторно.
 
 ### Изменения 0.4.26
 
