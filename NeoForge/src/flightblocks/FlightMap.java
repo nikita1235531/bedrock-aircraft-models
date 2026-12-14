@@ -69,6 +69,7 @@ public final class FlightMap extends Screen {
     private void toggleContact(int id) {
         boolean clear = selectedContactId == id;
         unselect();
+        followSelectedContact = !clear;
         if (clear) return;
         selectedContactId = id;
         selectedPlane = plane;
@@ -190,8 +191,7 @@ public final class FlightMap extends Screen {
                     dot.x()-plane.getX(),dot.z()-plane.getZ()))continue;
             Entity e=plane.level().getEntity(dot.id());
             if (e != null && (contacts.contains(e) || hostile.contains(e))) continue;
-            var track=tracks.computeIfAbsent(dot.id(),key->new Presentation.Track());
-            track.sample(dot.x(),dot.z(),lastFrame);
+            var track = sampleTrack(dot);
             double dx=track.x-centerX,dz=track.z-centerZ;
             double scale=MapPanel.edgeScale(dx,dz,radius);
             int x = Math.clamp(left + project(dx * scale), left + 4, left + size - 5);
@@ -320,11 +320,44 @@ public final class FlightMap extends Screen {
         if (minecraft.player == null || !isOpenFor(minecraft.player.getVehicle()) || !validPin(point)) return false;
         BlockPos block = point.y() == null ? surfacePoint(minecraft.level,point) : new BlockPos(point.x(),point.y(),point.z());
         savePin(plane,point,block);
+        followSelectedContact = false;
         dragX=panX=point.x()+.5-plane.getX();
         dragZ=panZ=point.z()+.5-plane.getZ();
         return true;
     }
     private double dragX,dragZ;
+    private boolean followSelectedContact = true;
+
+    private Presentation.Track sampleTrack(Scope.Dot dot) {
+        var track = tracks.computeIfAbsent(dot.id(), key -> new Presentation.Track());
+        if (track.time != lastFrame) track.sample(dot.x(), dot.z(), lastFrame);
+        return track;
+    }
+
+    private boolean followingContact() {
+        return followSelectedContact && selectedPlane == plane && selectedContactId >= 0
+            && Presentation.show(filter, 1);
+    }
+
+    private void updateFollow(Vec3 planePosition, float partial) {
+        if (!followingContact()) return;
+        Entity target = plane.level().getEntity(selectedContactId);
+        if (target != null && target == selectedContact && !target.isRemoved()) {
+            Vec3 position = target.getPosition(partial);
+            dragX = position.x - planePosition.x;
+            dragZ = position.z - planePosition.z;
+            return;
+        }
+        // Server-only contacts share interpolation with their rendered markers.
+        for (Scope.Dot dot : Cockpit.dots(plane)) {
+            if (dot.id() == selectedContactId && dot.kind() > 0) {
+                var track = sampleTrack(dot);
+                dragX = track.x - planePosition.x;
+                dragZ = track.z - planePosition.z;
+                return;
+            }
+        }
+    }
     private int hovered=-1;
     private double highlight;
 
@@ -568,6 +601,11 @@ public final class FlightMap extends Screen {
         if(button==0 && preview.held){preview.rotate(dx,dy);return true;}
         if(button!=0 || !dragging)return super.mouseDragged(x,y,button,dx,dy);
         if(!moved && Math.hypot(x-downX,y-downY)<3)return true;
+        if (followingContact()) {
+            followSelectedContact = false;
+            dragX = panX;
+            dragZ = panZ;
+        }
         moved=true;
         dragX-=dx*2*radius/size;dragZ-=dy*2*radius/size;
         return true;
@@ -740,8 +778,10 @@ public final class FlightMap extends Screen {
         }
         if(!inside(x,y))return false;
         double next=Math.clamp(goal*Math.pow(.8,Math.clamp(dy,-6.,6.)),32,FlightScale.STORES);
-        dragX+=(x-left-size*.5)*2*(goal-next)/size;
-        dragZ+=(y-top-size*.5)*2*(goal-next)/size;
+        if (!followingContact()) {
+            dragX+=(x-left-size*.5)*2*(goal-next)/size;
+            dragZ+=(y-top-size*.5)*2*(goal-next)/size;
+        }
         goal=next;return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
@@ -753,7 +793,7 @@ public final class FlightMap extends Screen {
         if(key==GLFW.GLFW_KEY_M){minecraft.setScreen(new TabletView(this,plane));return true;}
         if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
         if(key==GLFW.GLFW_KEY_DELETE){friendly=null;unselect();forget();return true;}
-        if(key==GLFW.GLFW_KEY_R){dragX=dragZ=0;goal=128;return true;}
+        if(key==GLFW.GLFW_KEY_R){followSelectedContact=false;dragX=dragZ=0;goal=128;return true;}
         if(KEY.matches(key,scan)){onClose();return true;}
         return super.keyPressed(key,scan,mods);
     }
@@ -785,6 +825,8 @@ public final class FlightMap extends Screen {
                 previewType = "amw_missile".equals(type) ? null : type;
                 if (enemyTab && button == 0 && plane.getFirstPassenger() == minecraft.player) {
                     toggleContact(dot.id());
+                } else {
+                    followSelectedContact = false;
                 }
                 dragX=dot.x()-plane.getX();dragZ=dot.z()-plane.getZ();goal=512;
             }
@@ -865,8 +907,9 @@ public final class FlightMap extends Screen {
         double ease=lastFrame==0?1:1-Math.exp(-14*Math.clamp((now-lastFrame)*1e-9,0,.2));
         lastFrame=now;partialFrame=partial;
         radius+=(goal-radius)*ease;
-        panX+=(dragX-panX)*ease;panZ+=(dragZ-panZ)*ease;
         Vec3 center=plane.getPosition(partial);
+        updateFollow(center, partial);
+        panX+=(dragX-panX)*ease;panZ+=(dragZ-panZ)*ease;
         centerX=center.x+panX;centerZ=center.z+panZ;
         surface(g);
         double step=Math.pow(2,Math.floor(Math.log(radius/3)/Math.log(2)));
