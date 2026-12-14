@@ -5,10 +5,20 @@ final class FlightMotion {
     private double last = Double.NaN;
     float canopy, gear, sweep, flame;
 
-    float fold,turn,pitch,flaps,brake,compression,wheel;
+    float fold,turn,pitch,flaps,brake,compression;
+    double wheel;
+    private double rollSpeed;
+
+    float wheelAngle(boolean front, boolean su24) {
+        double radius = front ? (su24 ? 4.139662 : 4.224) : (su24 ? 5.72339 : 5.84);
+        return (float)((-wheel/radius) % (2*Math.PI));
+    }
     private double visualTime=Double.NaN;
     private float oldSpeed;
     void animate(double now,boolean ground,boolean folded,float speed,float yawRate,float pitchRate){
+        animate(now,ground,folded,speed,yawRate,pitchRate,speed);
+    }
+    void animate(double now,boolean ground,boolean folded,float speed,float yawRate,float pitchRate,double roll){
         boolean first=Double.isNaN(visualTime)||visualTime>now;
         float dt=first?0:(float)(now-visualTime);
         if(!first && dt==0)return;
@@ -22,7 +32,18 @@ final class FlightMotion {
         flaps=approach(flaps,!ground && gear<.4f && speed<1.6f?1:0,step/16);
         brake=approach(brake,speed>.14f && slowing>.005f?1:0,step/9);
         compression=approach(compression,ground?1:0,step/4);
-        if(ground)wheel=(wheel+dt*speed*16)%100000;
+        // Integrate signed travel in model pixels. Skip gaps after culling or teleport.
+        if(first || dt>4 || gear>.95f || Math.abs(roll)>12) {
+            rollSpeed=0;
+        } else if(ground) {
+            rollSpeed=roll;
+            wheel+=dt*rollSpeed*16;
+        } else {
+            double decay=Math.exp(-dt/7.0);
+            wheel+=rollSpeed*7*(1-decay)*16;
+            rollSpeed*=decay;
+            if(Math.abs(rollSpeed)<.001)rollSpeed=0;
+        }
     }
 
     private static float approach(float value, float goal, float step) {

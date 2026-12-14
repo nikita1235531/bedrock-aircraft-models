@@ -7,6 +7,7 @@ import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.Bone
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import java.util.WeakHashMap;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,6 +22,14 @@ final class FlightRenderer extends BasicVehicleRenderer {
     }
 
     @Override
+    public void render(VehicleEntity plane,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light) {
+        super.render(plane,yaw,partial,stack,buffers,light);
+        FlightMotion m=states.get(plane);
+        if(m!=null && AircraftLights.enabled((FlightPlane)plane,m))
+            AircraftLights.project((FlightPlane)plane,partial,stack,buffers);
+    }
+
+    @Override
     public void transformCustomModelPart(VehicleEntity plane, VehicleModelInstance model,
                                           PoseStack stack, float yaw, float partial) {
         super.transformCustomModelPart(plane, model, stack, yaw, partial);
@@ -32,12 +41,13 @@ final class FlightRenderer extends BasicVehicleRenderer {
         double time = plane.tickCount + (double)partial;
         boolean parked = plane.onGround() && !plane.isVehicle() && speed < .035f;
         m.update(time, parked, plane.isWreck(), plane.getSynchedGearRot(), speed, plane.getPower());
-        boolean live=!plane.isWreck();
+        double roll=plane.position().subtract(plane.xo,plane.yo,plane.zo)
+                .dot(Vec3.directionFromRotation(0,plane.getYRot()));
         m.animate(time,plane.onGround(),((FlightPlane)plane).folded(),speed,
-            net.minecraft.util.Mth.wrapDegrees(plane.getYRot()-plane.yRotO),plane.getXRot()-plane.xRotO);
+            net.minecraft.util.Mth.wrapDegrees(plane.getYRot()-plane.yRotO),plane.getXRot()-plane.xRotO,roll);
         Cockpit.pose((FlightPlane)plane, model, m);
         BoneState lens=model.getBone("move_fb_lenses");
-        if(lens!=null)lens.illuminated=live && m.gear<.1f;
+        if(lens!=null)lens.illuminated=AircraftLights.enabled((FlightPlane)plane,m);
         AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial));
         if(((FlightPlane)plane).isSu24()){
             var storm = plane.getGunData("Storm");
@@ -73,7 +83,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             BoneState wheel=model.getBone("move_fb_wheel_"+i);
             if(wheel!=null){
                 wheel.visible=leg.visible;
-                wheel.rotation.rotateX(-m.wheel/(i==0?4.16f:5.84f));
+                wheel.rotation.rotateX(m.wheelAngle(i==0,((FlightPlane)plane).isSu24()));
                 wheel.y-=.68f*(1-m.compression)*(1-t);
             }
             if(i==0 && lens!=null)lens.visible=leg.visible;
@@ -105,6 +115,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 BoneState jet = model.getBone(name);
                 if (jet == null) continue;
                 var pivot = jet.definition();
+                AircraftLights.nozzle(stack,buffers,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.02f,
+                        state.flame,plane.tickCount+partial);
                 HeatHaze.add(stack,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.18f,
                     2.8f+power*2.7f,.63f,power,plane.tickCount+partial+pivot.pivotX()*3);
             }

@@ -1,6 +1,10 @@
-# Flight Blocks 0.4.19 · тестовая сборка с AMW
+# Flight Blocks 0.4.20 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.19-AMW.jar](FlightBlocks-0.4.19-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.20-AMW.jar](FlightBlocks-0.4.20-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.20
+
+На МиГ-29, Су-33 и Су-24М при форсаже светятся ободы сопел. При выпущенном шасси и наличии пассажира или тяги посадочные фары подсвечивают поверхность перед самолётом. Это визуальный эффект на клиенте, уровень света блоков мира не меняется. На шинах видны светлые метки. Колёса вращаются по направлению движения с учётом радиуса и замедляются после отрыва от полосы.
 
 ### Изменения 0.4.19
 
