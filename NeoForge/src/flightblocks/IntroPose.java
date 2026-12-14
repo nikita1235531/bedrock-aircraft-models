@@ -7,6 +7,6 @@ final class IntroPose {
         return t*t*t*(10+t*(6*t-15));
     }
     static float tilt(float frame){
-        return (float)(-13*curve(frame/30.)*(1-curve((frame-30)/35.)));
+        return (float)(-13*curve(frame/30.)*(1-curve((frame-30)/(StormMotion.END_FRAME-30.))));
     }
 }

@@ -6,11 +6,11 @@ public final class StormMotion {
     StormMotion(long now,long age){epoch=now-Math.max(0,age);}
     float age(long now,float partial){return (now-epoch)+partial;}
     public static final int END_FRAME = 120;
-    private static final double DROP = 5;
+    private static final double DROP = 60;
 
     // Minecraft block-space keyframes for the intro animation.
     public static double offsetY(int frame) {
-        return -DROP * FlightMotion.ease(Math.clamp(frame / 40f, 0f, 1f));
+        return -DROP * FlightMotion.ease(Math.clamp(frame / (float) END_FRAME, 0f, 1f));
     }
 
     public static boolean complete(int frame, double origin, double y) {
