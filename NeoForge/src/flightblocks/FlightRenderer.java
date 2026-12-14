@@ -126,13 +126,15 @@ final class FlightRenderer extends BasicVehicleRenderer {
         Cockpit.render((FlightPlane)plane, model, stack, buffers);
         if (glass == null) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.getCameraType().isFirstPerson() && mc.player != null
-                && mc.player.getVehicle() == plane) return;
+        boolean inside = mc.options.getCameraType().isFirstPerson() && mc.player != null
+                && mc.player.getVehicle() == plane;
+        // The panes are closed boxes with inner faces. Cull the far face to avoid double tint.
+        float opacity = inside ? .30f : .39f;
         glass.visible = true;
         try {
             model.renderSingleBonePass(stack, model.getIndex("move_fb_glass"),
                 buffers.getBuffer(RenderType.entityTranslucentCull(getTextureLocation(plane))),
-                light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, .47f, true, false);
+                light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity, true, false);
         } finally {
             glass.visible = false;
         }

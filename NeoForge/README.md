@@ -1,6 +1,10 @@
-# Flight Blocks 0.4.23 · тестовая сборка с AMW
+# Flight Blocks 0.4.24 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.23-AMW.jar](FlightBlocks-0.4.23-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.24-AMW.jar](FlightBlocks-0.4.24-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.24
+
+Стекло кабины видно от первого лица. Для обзора изнутри и снаружи настроена разная прозрачность. Разрешение приборной текстуры увеличено до 512 × 512. Скорость на цифровой панели и стрелочном приборе показана в узлах (УЗ / KT). Обновлены цифры, русские и английские подписи, стрелки приборов и авиагоризонт.
 
 ### Изменения 0.4.23
 

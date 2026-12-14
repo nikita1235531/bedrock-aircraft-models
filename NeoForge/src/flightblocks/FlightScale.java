@@ -10,6 +10,7 @@ final class FlightScale {
         };
     }
     static int kmh(double perTick){return (int)Math.round(perTick*72);}
+    static int knots(double perTick){return (int)Math.round(perTick*72/1.852);}
     static int limit(boolean shortRange){return shortRange?4000:8000;}
     static boolean visible(int kind,double dx,double dz){
         int max=kind==0?AIR:STORES;

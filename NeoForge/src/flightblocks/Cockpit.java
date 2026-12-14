@@ -119,7 +119,7 @@ public final class Cockpit {
     private static void refresh(FlightPlane plane) {
         Minecraft mc = Minecraft.getInstance();
         if (texture == null || mc.getTextureManager().getTexture(id) != texture) {
-            texture = new DynamicTexture(256, 256, false);
+            texture = new DynamicTexture(PanelPixels.SIZE, PanelPixels.SIZE, true);
             id = mc.getTextureManager().register("move_fb_displays", texture);
             lastFrame = -1;
         }
@@ -130,22 +130,24 @@ public final class Cockpit {
         lastPlane = plane.getId();
         float yaw = plane.getYRot();
         canvas.russian="ru_ru".equals(mc.getLanguageManager().getSelected());
-        canvas.draw(plane.tickCount, yaw + 180.0f, plane.getXRot(), plane.getRoll(), FlightScale.kmh(plane.getAbsoluteSpeed()), (int)Math.round(plane.getY()), 20.0 * plane.getDeltaMovement().y, plane.getPower(), plane.getMaxEnergy() > 0 ? (double)plane.getEnergy() / (double)plane.getMaxEnergy() : -1.0, plane.getSynchedGearRot(), range, north);
+        int knots=FlightScale.knots(plane.getAbsoluteSpeed());
+        canvas.draw(plane.tickCount, yaw + 180.0f, plane.getXRot(), plane.getRoll(), knots, (int)Math.round(plane.getY()), 20.0 * plane.getDeltaMovement().y, plane.getPower(), plane.getMaxEnergy() > 0 ? (double)plane.getEnergy() / (double)plane.getMaxEnergy() : -1.0, plane.getSynchedGearRot(), range, north);
         for(var dot:dots(plane)){
             double dx=dot.x()-plane.getX(),dz=dot.z()-plane.getZ();
             if(FlightScale.visible(dot.kind(),dx,dz))
                 canvas.contact(dx,dz,north?180f:yaw,range,dot.kind());
         }
-        canvas.instruments(layout(plane),FlightScale.kmh(plane.getAbsoluteSpeed()),
+        canvas.instruments(layout(plane),knots,
             (int)Math.round(plane.getY()),plane.getPower(),
             plane.getMaxEnergy()>0?(double)plane.getEnergy()/plane.getMaxEnergy():0,analog,night);
         var pixels = texture.getPixels();
-        // The HUD and cockpit share the first 116 rows of a 256-square atlas.
-        for (int n = 0; n < 256 * 116; n++) {
+        // HUD blits use logical UVs. The model samples the same normalized regions.
+        for (int n = 0; n < canvas.pixels.length; n++) {
             int rgb = canvas.pixels[n];
-            pixels.setPixelRGBA(n % 256, n / 256, 0xFF000000 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | rgb >> 16);
+            pixels.setPixelRGBA(n % PanelPixels.SIZE, n / PanelPixels.SIZE, 0xFF000000 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | rgb >> 16);
         }
         texture.upload();
+        texture.setFilter(false, false);
     }
 
     static void render(FlightPlane plane, VehicleModelInstance model, PoseStack poseStack, MultiBufferSource multiBufferSource) {

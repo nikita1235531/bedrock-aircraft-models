@@ -15,7 +15,7 @@ public final class CockpitCheck {
             screen.contact(range+1, 0, i, range);
             assert hash == Arrays.hashCode(screen.pixels);
             screen.contact(0, 0, i, range);
-            assert screen.pixels[29*256+31] == PanelPixels.MINT;
+            assert screen.pixels[58*PanelPixels.SIZE+62] == PanelPixels.MINT;
             look.update(i*16000000L, i/120, i%70<50, i*3, -i*2);
             assert Math.abs(look.yaw) <= 180 && Math.abs(look.pitch) <= 82;
             if (i%120 == 0) assert look.yaw == 0 && look.pitch == 0;

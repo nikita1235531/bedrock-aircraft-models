@@ -4,35 +4,93 @@ import java.util.Arrays;
 import java.util.Locale;
 
 final class PanelPixels {
-    final int[] pixels = new int[65536];
+    static final int SIZE=512, ROWS=232;
+    final int[] pixels = new int[SIZE*ROWS];
     static final int MINT = 5570510;
-    static final int ICE = 11267839;
+    static final int ICE = 0xe6f8ff;
     static final int AMBER = 16758355;
-    static final int GRID = 1593434;
-    static final int DARK = 267550;
+    static final int GRID = 0x266171;
+    static final int DARK = 0x020c13;
     boolean russian;
-    private static final String ABC = "0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZАВГДЕЖЗИКЛМНОПРСТУХЧШЫЬЭЯ/Б";
-    private static final int[] FONT = new int[]{31599, 11415, 29671, 29647, 23497, 31183, 31215, 29257, 31727, 31695, 448, 11242, 27566, 31015, 27502, 31207, 31204, 31087, 23533, 29847, 4686, 23469, 18727, 24557, 24429, 31599, 31716, 31611, 27565, 31183, 29842, 23407, 23402, 23549, 23213, 23186, 29351,
-        11245, 27566, 31012, 11119, 31207, 23533, 25486, 23549, 23469, 15213, 24557, 23533, 31599, 31597, 27556, 31015, 29842, 23502, 23213, 23497, 23407, 18799, 18862, 29391, 15085, 4772, 31150};
-
-    private void rect(int x, int y, int width, int height, int color) {
-        for (int row = y; row < y + height; row++)
-            Arrays.fill(pixels, row * 256 + x, row * 256 + x + width, color);
+    // Five columns per glyph, low bit at the top. Shared Latin/Cyrillic shapes.
+    private static long glyph(char c) {
+        return switch(c) {
+            case '0' -> 0x3e5149453eL;
+            case '1' -> 0x00427f4000L;
+            case '2' -> 0x4261514946L;
+            case '3' -> 0x2141454b31L;
+            case '4' -> 0x1814127f10L;
+            case '5' -> 0x2745454539L;
+            case '6' -> 0x3c4a494930L;
+            case '7' -> 0x0161110907L;
+            case '8' -> 0x3649494936L;
+            case '9' -> 0x064949291eL;
+            case '-' -> 0x0808080808L;
+            case '/' -> 0x4020100804L;
+            case 'A','А' -> 0x7e1111117eL;
+            case 'B','В' -> 0x7f49494936L;
+            case 'C','С' -> 0x3e41414122L;
+            case 'D' -> 0x7f4141221cL;
+            case 'E','Е' -> 0x7f49494941L;
+            case 'G' -> 0x3e4149497aL;
+            case 'H','Н' -> 0x7f0808087fL;
+            case 'I' -> 0x00417f4100L;
+            case 'K','К' -> 0x7f08142241L;
+            case 'L' -> 0x7f40404040L;
+            case 'M','М' -> 0x7f020c027fL;
+            case 'N' -> 0x7f0408107fL;
+            case 'O','О' -> 0x3e4141413eL;
+            case 'P','Р' -> 0x7f09090906L;
+            case 'R' -> 0x7f09192946L;
+            case 'S' -> 0x2649494932L;
+            case 'T','Т' -> 0x01017f0101L;
+            case 'U' -> 0x3f4040403fL;
+            case 'V' -> 0x1f2040201fL;
+            case 'W' -> 0x7f2018207fL;
+            case 'X','Х' -> 0x6314081463L;
+            case 'Y' -> 0x0304780403L;
+            case 'Г' -> 0x7f01010101L;
+            case 'Д' -> 0x703e21217fL;
+            case 'З' -> 0x2241494936L;
+            case 'И' -> 0x7f1008047fL;
+            case 'Л' -> 0x403e01017fL;
+            case 'П' -> 0x7f0101017fL;
+            case 'У' -> 0x434448300fL;
+            case 'Ч' -> 0x070808087fL;
+            case 'Ш' -> 0x7f407f407fL;
+            case 'Ы' -> 0x7f4830007fL;
+            case 'Э' -> 0x224149493eL;
+            case 'Я' -> 0x462919097fL;
+            default -> 0L;
+        };
     }
 
-    private void text(int x, int y, String label, int scale, int color) {
-        for (char c : label.toCharArray()) {
-            int glyph = ABC.indexOf(c);
-            if (glyph >= 0) for (int bit = 0; bit < 15; bit++) {
-                if ((FONT[glyph] & (1 << (14 - bit))) != 0)
-                    rect(x + scale * (bit % 3), y + scale * (bit / 3), scale, scale, color);
-            }
-            x += 4 * scale;
+    private void fill(int x,int y,int w,int h,int color) {
+        for(int row=y;row<y+h;row++)
+            Arrays.fill(pixels,row*SIZE+x,row*SIZE+x+w,color);
+    }
+
+    private void rect(int x,int y,int w,int h,int color) {
+        fill(2*x,2*y,2*w,2*h,color);
+    }
+
+    private void text(int x,int y,String label,int scale,int color) {
+        for(int i=0;i<label.length();i++) {
+            long bits=glyph(label.charAt(i));
+            for(int col=0;col<5;col++,bits>>>=8)
+                for(int row=0;row<7;row++)
+                    if((bits & (1L<<row))!=0)
+                        if(scale==1) {
+                            // Widen the left stem without filling counters or joining adjacent strokes.
+                            fill(2*x+(col==4?0:5-col),2*y+row+row/3,
+                                    col==4?2:1,row%3==2?2:1,color);
+                        } else fill(2*x+(4-col)*scale,2*y+scale+row*scale,scale,scale,color);
+            x+=4*scale;
         }
     }
 
-    private void dot(int x, int y, int color) {
-        pixels[y * 256 + x] = color;
+    private void dot(int x,int y,int color) {
+        rect(x,y,1,1,color);
     }
 
     private void bar(int x, int y, int color, double fraction) {
@@ -75,8 +133,8 @@ final class PanelPixels {
         }
         this.rect(30, 28, 3, 3, ICE);
         this.text(4, 57, north ? (russian ? "СЕВЕР" : "N UP") : (russian ? "КУРС" : "HDG"), 1, MINT);
-        this.text(38, 57, range + (russian ? "М" : "M"), 1, ICE);
-        this.text(68, 5, (russian ? "КМ/Ч" : "KMH"), 1, MINT);
+        this.text(37, 57, range + (russian ? "М" : "M"), 1, ICE);
+        this.text(68, 5, (russian ? "УЗ" : "KT"), 1, MINT);
         this.text(68, 13, "" + Math.clamp((long)speed, 0, 9999), 3, ICE);
         this.rect(68, 32, 55, 1, GRID);
         this.text(68, 37, (russian ? "ВЫСОТА М" : "ALT M"), 1, MINT);
@@ -97,12 +155,13 @@ final class PanelPixels {
         this.text(196, 37, (russian ? "ВЕРТ СКОР" : "V SPEED"), 1, MINT);
         this.text(196, 46, "" + Math.clamp(Math.round(verticalSpeed), -999, 999), 2, ICE);
         double bank = Math.toRadians(roll);
-        int n11 = -18;
-        while (n11 <= 18) {
-            n4 = -59;
-            while (n4 <= 59) {
-                double horizon = (double)n4 * Math.sin(bank) + (double)n11 * Math.cos(bank) - pitch * 0.65;
-                this.dot(64 + n4, 97 + n11, Math.abs(horizon) < 0.65 ? ICE : (horizon < 0.0 ? 612214 : 5783344));
+        double sinBank=Math.sin(bank),cosBank=Math.cos(bank);
+        int n11 = -36;
+        while (n11 <= 37) {
+            n4 = -118;
+            while (n4 <= 119) {
+                double horizon = n4*sinBank+n11*cosBank-pitch*1.3;
+                pixels[(194+n11)*SIZE+128+n4] = Math.abs(horizon) < 1.3 ? ICE : (horizon < 0.0 ? 612214 : 5783344);
                 ++n4;
             }
             ++n11;
@@ -116,7 +175,7 @@ final class PanelPixels {
         }
         n11 = Math.clamp(Math.round(verticalSpeed), -17, 17);
         this.rect(145, 93 - Math.max(0, n11), 10, Math.abs(n11) + 1, n11 >= 0 ? MINT : AMBER);
-        this.text(166, 89 - n11, "" + Math.clamp(Math.round(verticalSpeed), -99, 99), 1, ICE);
+        this.text(166, 91 - n11, "" + Math.clamp(Math.round(verticalSpeed), -99, 99), 1, ICE);
         n4 = -4;
         while (n4 <= 4) {
             this.rect(63 + n4 * 13, 66, 1, 4, GRID);
@@ -143,7 +202,8 @@ final class PanelPixels {
 
     private void radial(int cx,double angle,int from,int to,int color) {
         double x=Math.sin(angle), y=-Math.cos(angle);
-        for(int i=from*2;i<=to*2;i++)dot(cx+(int)Math.round(x*i*.5),30+(int)Math.round(y*i*.5),color);
+        for(int i=from*2;i<=to*2;i++)
+            fill(2*cx+(int)Math.round(x*i),60+(int)Math.round(y*i),2,2,color);
     }
 
     private void gauge(int cx,String unit,int value,double fraction,int accent) {
@@ -165,14 +225,14 @@ final class PanelPixels {
     void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){
         int accent=layout.accent;
         if(analog){
-            gauge(96,russian?"КМ/Ч":"KMH",speed,speed/450.,accent);
+            gauge(96,russian?"УЗ":"KT",speed,speed/250.,accent);
             gauge(160,russian?"ТЯГА":"POWER",(int)Math.round(power*100),power/1.5,accent);
             rect(194,34,61,29,DARK);
             text(196,36,russian?"ВЫСОТА М":"ALT M",1,accent);
             text(196,45,Integer.toString(Math.clamp(altitude,-999,99999)),2,ICE);
             bar(196,57,energy<.18?AMBER:accent,energy);
         }
-        for(int i=0;i<116*256;i++){
+        for(int i=0;i<pixels.length;i++){
             int c=pixels[i]==MINT?accent:pixels[i];
             if(night) c=((c>>16)*3/4<<16)|(((c>>8)&255)*3/5<<8)|((c&255)*2/5);
             pixels[i]=c;
