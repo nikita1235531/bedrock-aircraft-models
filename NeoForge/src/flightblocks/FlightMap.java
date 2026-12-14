@@ -116,6 +116,7 @@ public final class FlightMap extends Screen {
     private int count(){return enemyTab?enemies.size():contacts.size();}
     private int tabTop(){return top+layout.start()-17;}
     private String selectedType(){
+        if(friendly!=null)return "storm_shadow";
         if(previewType!=null)return previewType;
         String id=plane.getGunName(0);
         if("r73".equals(id) || "r27".equals(id))return id;
@@ -368,6 +369,7 @@ public final class FlightMap extends Screen {
             Entity owner=p.getOwner();
             if(owner==plane || owner==minecraft.player || (owner!=null && owner.getVehicle()==plane))contacts.add(p);
         }
+        if(friendly!=null && (!storm(friendly) || !contacts.contains(friendly)))friendly=null;
         contacts.sort(Comparator.comparingInt(Entity::getId));
         first=Math.clamp(first,0,Math.max(0,count()-rows));
     }
@@ -509,14 +511,21 @@ public final class FlightMap extends Screen {
     }
 
     private Entity cardEntity;
+    // Local preview only. Never pass this reference to the hostile selection channel.
+    private Entity friendly;
+
+    private static Component friendlyLabel(Entity e) {
+        return Component.translatable("flightblocks.map.friendly",e.getId());
+    }
 
     private void drawCard(GuiGraphics g,Entity hover) {
         if (layout.card()==0) return;
         String id=selectedType();
-        if(contactType(hover)!=null)id=contactType(hover);
+        if(friendly==null && contactType(hover)!=null)id=contactType(hover);
         cardEntity=null;
         if(!enemyTab){
-            if(hover!=null && id.equals(contactType(hover)))cardEntity=hover;
+            if(storm(friendly))cardEntity=friendly;
+            else if(hover!=null && id.equals(contactType(hover)))cardEntity=hover;
             else for(Entity e:contacts)if(!e.isRemoved() && id.equals(contactType(e))){cardEntity=e;break;}
         }
         Entity shown=cardEntity;
@@ -531,6 +540,12 @@ public final class FlightMap extends Screen {
         String name=Component.translatable("entity.flightblocks."+id).getString();
         g.drawString(font,font.plainSubstrByWidth(name,panelWidth-18),panel+10,top+4,0xffedf5ff);
         if(!plane.isMig())g.drawString(font,"< >",panel+panelWidth-20,top+4,0xff85e4df);
+        if(storm(shown)) {
+            String label=font.plainSubstrByWidth(friendlyLabel(shown).getString(),panelWidth-18);
+            int y=top+layout.card()-13;
+            g.fill(panel+5,y-1,panel+10+font.width(label),y+9,0xdd112936);
+            g.drawString(font,label,panel+8,y,0xff64e5cd);
+        }
         g.fill(panel+4,top+layout.card()-2,panel+panelWidth-4,top+layout.card()-1,0xff345060);
     }
     private void drawList(GuiGraphics g,Entity hover){
@@ -559,7 +574,7 @@ public final class FlightMap extends Screen {
             Entity p=contacts.get(first+i);
             if(p.isRemoved())continue;
             int y=start+i*ROW;
-            boolean selected=hover==p;
+            boolean selected=hover==p || p==friendly;
             g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,selected?net.minecraft.util.FastColor.ARGB32.lerp((float)highlight,0xff1a3040,0xff305967):0xff1a3040);
             int accent=contactColor(contactType(p));
             g.fill(panel+3,y,panel+5,y+ROW-2,selected?0xffffffff:accent);
@@ -597,7 +612,7 @@ public final class FlightMap extends Screen {
         }
         if(key==GLFW.GLFW_KEY_M){minecraft.setScreen(new TabletView(this,plane));return true;}
         if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
-        if(key==GLFW.GLFW_KEY_DELETE){unselect();forget();return true;}
+        if(key==GLFW.GLFW_KEY_DELETE){friendly=null;unselect();forget();return true;}
         if(key==GLFW.GLFW_KEY_R){dragX=dragZ=0;goal=128;return true;}
         if(KEY.matches(key,scan)){onClose();return true;}
         return super.keyPressed(key,scan,mods);
@@ -610,7 +625,7 @@ public final class FlightMap extends Screen {
     @Override public boolean mouseClicked(double x,double y,int button){
         if(button==0 && inPanel(x,y) && y>=tabTop() && y<top+layout.start()){
             enemyTab=x>=panel+panelWidth/2;
-            first=0;previewType=null;cardEntity=null;
+            first=0;previewType=null;cardEntity=null;friendly=null;
             if(enemyTab){goal=FlightScale.STORES;dragX=dragZ=0;}
             return true;
         }
@@ -626,6 +641,7 @@ public final class FlightMap extends Screen {
         if (cardAt(x,y)) {
             if(button==0 && y<top+14 && !plane.isMig()){
                 previewType="r27".equals(selectedType())?(plane.isSu24()?"storm_shadow":"r73"):"r27";
+                friendly=null;
                 preview.reset();
                 return true;
             }
@@ -641,6 +657,19 @@ public final class FlightMap extends Screen {
             if(x<panel+panelWidth/2)minecraft.setScreen(new TabletView(this,plane));
             else toggleSurface();
             return true;
+        }
+        if(inside(x,y) && (button==0 || button==1)) {
+            Entity own=nearest(x,y);
+            if(storm(own) && (button==1 || !enemyTab)) {
+                if(button==1)openCamera(own);
+                else {
+                    friendly=friendly==own?null:own;
+                    previewType=null;
+                    cardEntity=friendly;
+                    preview.reset();
+                }
+                return true;
+            }
         }
         if((button==0 || button==1) && inside(x,y) && plane.getFirstPassenger()==minecraft.player){
             Entity hit=iconAt(x,y);
@@ -665,6 +694,8 @@ public final class FlightMap extends Screen {
 
     private void openCamera(Entity entity) {
         if (entity.isRemoved() || entity.level() != plane.level()) return;
+        if(storm(entity) && minecraft.player!=null)
+            minecraft.player.displayClientMessage(friendlyLabel(entity),true);
         follow = entity;
         source = plane;
         rig.follow(entity);
@@ -722,7 +753,9 @@ public final class FlightMap extends Screen {
         try {
             drawRemote(g);
             for (var contact : contacts) {
-                if (!contact.isRemoved()) drawContact(g,contact,contact==hover);
+                if (!contact.isRemoved()) drawContact(g,contact,contact==hover || contact==friendly);
+                if(contact==friendly && !contact.isRemoved())
+                    g.renderOutline(mx(contact)-7,my(contact)-7,15,15,0xff64e5cd);
             }
             for(var entity:hostile){
                 if(entity.isRemoved() || !entity.isAlive())continue;
@@ -746,6 +779,8 @@ public final class FlightMap extends Screen {
         if(pin!=null && hover==null)status=Component.translatable(pin.y()==null ? "flightblocks.map.pin_xz" : "flightblocks.map.pin_coordinates",pin.coordinates());
         Entity under=inside(x,y)?iconAt(x,y):null;
         if(under!=null)status=Component.translatable(under==selectedContact?"flightblocks.map.clear_contact":"flightblocks.map.select_contact",under.getName());
+        Entity info=storm(hover) && !enemyTab ? hover : (hover==null && under==null ? friendly : null);
+        if(storm(info))status=info.getName().copy().append(" · ").append(friendlyLabel(info));
         if (cardAt(x,y)) {
             String hint = storm(cardEntity) ? "flightblocks.preview.follow" : "flightblocks.preview.controls";
             status = Component.translatable(hint);

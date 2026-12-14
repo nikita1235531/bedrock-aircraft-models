@@ -1,6 +1,7 @@
 {
   "flightblocks.speed.profile": "Estimated • %s / %s km/h",
   "key.flightblocks.cycle": "Su-24M • cycle stores",
+  "flightblocks.map.friendly": "Friendly #%s",
   "flightblocks.map.own": "Own %s",
   "flightblocks.map.enemy": "Enemy %s",
   "flightblocks.map.select_contact": "Select • %s",

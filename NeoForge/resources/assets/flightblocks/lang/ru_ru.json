@@ -1,6 +1,7 @@
 {
   "flightblocks.speed.profile": "Расчётно • %s / %s км/ч",
   "key.flightblocks.cycle": "Су-24М • сменить подвеску",
+  "flightblocks.map.friendly": "Союзная #%s",
   "flightblocks.map.own": "Свои %s",
   "flightblocks.map.enemy": "Чужие %s",
   "flightblocks.map.select_contact": "Выбрать • %s",
