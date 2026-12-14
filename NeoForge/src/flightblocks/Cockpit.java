@@ -19,6 +19,22 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 @EventBusSubscriber(modid="flightblocks", value={Dist.CLIENT})
 public final class Cockpit {
+    static final KeyMapping CYCLE=key("cycle",89);
+    private static FlightPlane receiver;
+    private static int receivedAt;
+    private static java.util.List<Scope.Dot> dots=java.util.List.of();
+    static void receive(java.util.List<Integer> data){
+        var p=Minecraft.getInstance().player;
+        if(p==null || !(p.getVehicle() instanceof FlightPlane plane) || data.size()%4!=1 || data.get(0)!=plane.getId())return;
+        receiver=plane;
+        receivedAt=plane.tickCount;
+        var list=new java.util.ArrayList<Scope.Dot>();
+        for(int i=1;i<data.size();i+=4)list.add(new Scope.Dot(data.get(i),data.get(i+1),data.get(i+2),data.get(i+3)));
+        dots=list;
+    }
+    static java.util.List<Scope.Dot> dots(FlightPlane plane){
+        return plane==receiver && plane.tickCount-receivedAt<=15?dots:java.util.List.of();
+    }
     static final KeyMapping CONTROLS = key("controls", 79);
     static boolean night, analog=true, hands=true, strip=true;
     static void invalidate(){lastFrame=-1;}
@@ -34,7 +50,7 @@ public final class Cockpit {
     private static ResourceLocation id;
     private static boolean expanded;
     private static boolean north;
-    private static int range = 128;
+    private static int range = 1024;
     private static int lastFrame = -1;
     private static int lastPlane = -1;
     private static final String[] SINGLE = {"center"};
@@ -83,10 +99,15 @@ public final class Cockpit {
             expanded = false;
             lastPlane = -1;
         }
+        if(Minecraft.getInstance().player==null || Minecraft.getInstance().player.getVehicle()!=receiver){
+            receiver=null;dots=java.util.List.of();
+        }
+        while(CYCLE.consumeClick())if(active && plane.isSu24() && plane.getSeatIndex(Minecraft.getInstance().player)==0)
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Cycle(plane.getId()));
         while(CONTROLS.consumeClick()) if(active)Minecraft.getInstance().setScreen(new CabinControls(plane));
         while (EXPAND.consumeClick()) if (active) expanded = !expanded;
         while (ZOOM.consumeClick()) if (active) {
-            range = range == 256 ? 64 : range * 2;
+            range = FlightScale.next(range);
             lastFrame = -1;
         }
         while (NORTH.consumeClick()) if (active) {
@@ -109,12 +130,13 @@ public final class Cockpit {
         lastPlane = plane.getId();
         float yaw = plane.getYRot();
         canvas.russian="ru_ru".equals(mc.getLanguageManager().getSelected());
-        canvas.draw(plane.tickCount, yaw + 180.0f, plane.getXRot(), plane.getRoll(), (int)Math.round(plane.getAbsoluteSpeed() * 72.0), (int)Math.round(plane.getY()), 20.0 * plane.getDeltaMovement().y, plane.getPower(), plane.getMaxEnergy() > 0 ? (double)plane.getEnergy() / (double)plane.getMaxEnergy() : -1.0, plane.getSynchedGearRot(), range, north);
-        for (FlightPlane other : plane.level().getEntitiesOfClass(FlightPlane.class, plane.getBoundingBox().inflate((double)range))) {
-            if (other == plane || other.isRemoved() || other.isWreck() || other.isInvisible()) continue;
-            canvas.contact(other.getX() - plane.getX(), other.getZ() - plane.getZ(), north ? 180.0f : yaw, range);
+        canvas.draw(plane.tickCount, yaw + 180.0f, plane.getXRot(), plane.getRoll(), FlightScale.kmh(plane.getAbsoluteSpeed()), (int)Math.round(plane.getY()), 20.0 * plane.getDeltaMovement().y, plane.getPower(), plane.getMaxEnergy() > 0 ? (double)plane.getEnergy() / (double)plane.getMaxEnergy() : -1.0, plane.getSynchedGearRot(), range, north);
+        for(var dot:dots(plane)){
+            double dx=dot.x()-plane.getX(),dz=dot.z()-plane.getZ();
+            if(FlightScale.visible(dot.kind(),dx,dz))
+                canvas.contact(dx,dz,north?180f:yaw,range,dot.kind());
         }
-        canvas.instruments(layout(plane),(int)Math.round(plane.getAbsoluteSpeed()*72),
+        canvas.instruments(layout(plane),FlightScale.kmh(plane.getAbsoluteSpeed()),
             (int)Math.round(plane.getY()),plane.getPower(),
             plane.getMaxEnergy()>0?(double)plane.getEnergy()/plane.getMaxEnergy():0,analog,night);
         var pixels = texture.getPixels();

@@ -25,6 +25,10 @@ public final class FlightLink {
         final Set<ChunkPos> sent=new HashSet<>();
         Feed(UUID target){this.target=target;}
     }
+    public record Cycle(int id) implements CustomPacketPayload {
+        static final Type<Cycle> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","cycle"));
+        public Type<Cycle> type(){return TYPE;}
+    }
     public record Contact(int id) implements CustomPacketPayload {
         static final Type<Contact> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","map_contact"));
         public Type<Contact> type(){return TYPE;}
@@ -43,6 +47,17 @@ public final class FlightLink {
     }
     static void network(RegisterPayloadHandlersEvent event){
         var r=event.registrar("1");
+        r.playToClient(Scope.TYPE,ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(4097)).map(Scope::new,Scope::data),
+            (msg,ctx)->Cockpit.receive(msg.data()));
+        r.playToServer(Cycle.TYPE,ByteBufCodecs.VAR_INT.map(Cycle::new,Cycle::id),(msg,ctx)->{
+            var player=ctx.player();
+            if(player.getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id() && plane.isSu24()
+                    && plane.getSeatIndex(player)==0 && !plane.isWreck()){
+                plane.changeWeapon(0,1,true);
+                String key=plane.stormSelected(player)?"storm_shadow":"r27";
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("weapon.flightblocks."+key),true);
+            }
+        });
         r.playToServer(Fold.TYPE,ByteBufCodecs.VAR_INT.map(Fold::new,Fold::id),(msg,ctx)->{
             if(ctx.player().getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id()
                 && plane.getFirstPassenger()==ctx.player())plane.toggleFold();
@@ -74,6 +89,9 @@ public final class FlightLink {
         if(!e.hasCustomName())return false;
         String id=StormEntity.marker(e);
         return id!=null && id.startsWith("flightblocks/"+plane.getUUID()+"/");
+    }
+    @SubscribeEvent public static void scope(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event){
+        if(event.getLevel() instanceof ServerLevel level)Scope.send(level);
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
         if(!(event.getEntity() instanceof ServerPlayer p))return;

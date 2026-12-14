@@ -46,8 +46,11 @@ final class CabinControls extends Screen {
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         renderBackground(g,x,y,partial);
-        g.fill(width/2-114,height/2-75,width/2+114,height/2+74,0xef0b1c28);
+        g.fill(width/2-114,height/2-75,width/2+114,height/2+93,0xef0b1c28);
         g.drawCenteredString(font,title,width/2,height/2-67,0xff85e4df);
+        int normal=plane.isMig()?245:plane.isSu24()?195:220;
+        int boost=plane.isMig()?360:plane.isSu24()?288:324;
+        g.drawCenteredString(font,Component.translatable("flightblocks.speed.profile",normal,boost),width/2,height/2+76,0xff85e4df);
         super.render(g,x,y,partial);
     }
 }

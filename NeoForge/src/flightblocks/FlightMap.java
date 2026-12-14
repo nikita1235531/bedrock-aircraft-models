@@ -107,6 +107,36 @@ public final class FlightMap extends Screen {
     private final ModelCard preview=new ModelCard();
     private ru.player.cruisemissiles.client.gui.TabletTerrainMap terrain;
     private boolean flat;
+    private boolean enemyTab;
+    private String previewType;
+    private List<Scope.Dot> enemies=List.of();
+    private double distance(Scope.Dot dot){
+        return Math.hypot(dot.x()-plane.getX(),dot.z()-plane.getZ());
+    }
+    private int count(){return enemyTab?enemies.size():contacts.size();}
+    private int tabTop(){return top+layout.start()-17;}
+    private String selectedType(){
+        if(previewType!=null)return previewType;
+        String id=plane.getGunName(0);
+        if("r73".equals(id) || "r27".equals(id))return id;
+        return plane.isSu24()?"storm_shadow":"r27";
+    }
+    private void drawRemote(GuiGraphics g){
+        for(var dot:Cockpit.dots(plane)){
+            if(dot.kind()==0 || distance(dot)>FlightScale.STORES)continue;
+            Entity e=plane.level().getEntity(dot.id());
+            if(e!=null && (contacts.contains(e)||hostile.contains(e)))continue;
+            double dx=dot.x()-centerX,dz=dot.z()-centerZ;
+            if(Math.abs(dx)>radius || Math.abs(dz)>radius)continue;
+            int x=left+project(dx),y=top+project(dz);
+            if(dot.kind()<0)g.renderOutline(x-3,y-3,7,7,contactColor(FlightScale.label(dot.kind())));
+            else for(int j=-4;j<=4;j++){
+                int w=4-Math.abs(j);
+                g.fill(x-w,y+j,x+w+1,y+j+1,0xffff5140);
+            }
+        }
+    }
+
     private boolean cardAt(double x,double y){
         return layout.card()>0 && inPanel(x,y) && y<top+layout.card();
     }
@@ -317,6 +347,8 @@ public final class FlightMap extends Screen {
     }
     private void sample(){
         var level=minecraft.level;
+        enemies=Cockpit.dots(plane).stream().filter(d->d.kind()>0 && distance(d)<=FlightScale.STORES)
+            .sorted(Comparator.comparingDouble(this::distance)).toList();
         contacts.clear();
         hostile.clear();
         if(level==null)return;
@@ -337,7 +369,7 @@ public final class FlightMap extends Screen {
             if(owner==plane || owner==minecraft.player || (owner!=null && owner.getVehicle()==plane))contacts.add(p);
         }
         contacts.sort(Comparator.comparingInt(Entity::getId));
-        first=Math.clamp(first,0,Math.max(0,contacts.size()-rows));
+        first=Math.clamp(first,0,Math.max(0,count()-rows));
     }
     @Override public void removed(){
         preview.held=false;
@@ -433,7 +465,7 @@ public final class FlightMap extends Screen {
         return x>=panel && x<panel+panelWidth && y>=top && y<top+size;
     }
     private Entity rowAt(double x,double y){
-        if(!inPanel(x,y))return null;
+        if(enemyTab || !inPanel(x,y))return null;
         int row=layout.row(y-top);
         if(row<0 || first+row>=contacts.size())return null;
         Entity p=contacts.get(first+row);
@@ -480,19 +512,14 @@ public final class FlightMap extends Screen {
 
     private void drawCard(GuiGraphics g,Entity hover) {
         if (layout.card()==0) return;
-        if (contactType(hover) != null) cardEntity = hover;
-        if (cardEntity == null || cardEntity.isRemoved() || !contacts.contains(cardEntity)) {
-            cardEntity = null;
-            for (Entity item : contacts) {
-                if (!item.isRemoved() && contactType(item) != null) {
-                    cardEntity = item;
-                    if (storm(item)) break;
-                }
-            }
+        String id=selectedType();
+        if(contactType(hover)!=null)id=contactType(hover);
+        cardEntity=null;
+        if(!enemyTab){
+            if(hover!=null && id.equals(contactType(hover)))cardEntity=hover;
+            else for(Entity e:contacts)if(!e.isRemoved() && id.equals(contactType(e))){cardEntity=e;break;}
         }
-        Entity shown = cardEntity;
-        String id = contactType(shown);
-        if (id == null) id = plane.isSu24() ? "storm_shadow" : "r27";
+        Entity shown=cardEntity;
         boolean storm = id.equals("storm_shadow");
         float pose=shown==null || !storm ? 70f : StormRenderer.presentation(shown,partialFrame);
         int cell=MapPanel.sprite(pose);
@@ -503,15 +530,32 @@ public final class FlightMap extends Screen {
         g.fill(panel+4,top+4,panel+6,top+12,accent);
         String name=Component.translatable("entity.flightblocks."+id).getString();
         g.drawString(font,font.plainSubstrByWidth(name,panelWidth-18),panel+10,top+4,0xffedf5ff);
+        if(!plane.isMig())g.drawString(font,"< >",panel+panelWidth-20,top+4,0xff85e4df);
         g.fill(panel+4,top+layout.card()-2,panel+panelWidth-4,top+layout.card()-1,0xff345060);
     }
     private void drawList(GuiGraphics g,Entity hover){
         g.fillGradient(panel,top,panel+panelWidth,top+size,0xff142837,0xff0a1622);
         drawCard(g,hover);
         int start=top+layout.start();
-        g.drawString(font,Component.translatable("flightblocks.map.list",contacts.size()),panel+6,start-14,0xff96ebf4);
-        if(contacts.isEmpty())g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,start+5,0xffadc1ce);
-        for(int i=0;i<rows && first+i<contacts.size();i++){
+        for(int i=0;i<2;i++){
+            int x=panel+i*panelWidth/2;
+            boolean foreign=i==1;
+            int color=foreign?0xffff826e:0xff96ebf4;
+            if(enemyTab==foreign)g.fill(x,tabTop(),x+panelWidth/2,start-2,foreign?0xff492630:0xff224456);
+            var text=Component.translatable(foreign?"flightblocks.map.enemy":"flightblocks.map.own",foreign?enemies.size():contacts.size());
+            g.drawCenteredString(font,text,x+panelWidth/4,start-14,color);
+        }
+        if(count()==0)g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,start+5,0xffadc1ce);
+        for(int i=0;i<rows && first+i<count();i++){
+            if(enemyTab){
+                var dot=enemies.get(first+i);
+                int y=start+i*ROW;
+                g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,0xff322333);
+                g.fill(panel+3,y,panel+5,y+ROW-2,0xffff594b);
+                g.drawString(font,Component.translatable("entity.flightblocks."+FlightScale.label(dot.kind())),panel+8,y+3,0xffffb6ac);
+                g.drawString(font,Component.translatable("flightblocks.map.distance",dot.id(),Math.round(distance(dot))),panel+8,y+14,0xffafccda);
+                continue;
+            }
             Entity p=contacts.get(first+i);
             if(p.isRemoved())continue;
             int y=start+i*ROW;
@@ -528,20 +572,20 @@ public final class FlightMap extends Screen {
             g.drawString(font,name,panel+8,y+3,0xfff0f8ff);
             g.drawString(font,Component.translatable("flightblocks.map.distance",p.getId(),Math.round(p.distanceTo(plane))),panel+8,y+14,0xffafccda);
         }
-        if(contacts.size()>rows){
-            int span=rows*ROW,thumb=Math.max(6,span*rows/contacts.size());
-            int y=start+(span-thumb)*first/(contacts.size()-rows);
+        if(count()>rows){
+            int span=rows*ROW,thumb=Math.max(6,span*rows/count());
+            int y=start+(span-thumb)*first/(count()-rows);
             g.fill(panel+panelWidth-3,y,panel+panelWidth-1,y+thumb,0xff83dbdf);
         }
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
         if(cardAt(x,y)){preview.zoom(dy);return true;}
         if(inPanel(x,y)){
-            first=Math.clamp(first-(int)Math.signum(dy),0,Math.max(0,contacts.size()-rows));
+            first=Math.clamp(first-(int)Math.signum(dy),0,Math.max(0,count()-rows));
             return true;
         }
         if(!inside(x,y))return false;
-        double next=Math.clamp(goal*Math.pow(.75,dy),32,2048);
+        double next=Math.clamp(goal*Math.pow(.75,dy),32,FlightScale.STORES);
         dragX+=(x-left-size*.5)*2*(goal-next)/size;
         dragZ+=(y-top-size*.5)*2*(goal-next)/size;
         goal=next;return true;
@@ -564,7 +608,27 @@ public final class FlightMap extends Screen {
         else updateTerrain();
     }
     @Override public boolean mouseClicked(double x,double y,int button){
+        if(button==0 && inPanel(x,y) && y>=tabTop() && y<top+layout.start()){
+            enemyTab=x>=panel+panelWidth/2;
+            first=0;previewType=null;cardEntity=null;
+            if(enemyTab){goal=FlightScale.STORES;dragX=dragZ=0;}
+            return true;
+        }
+        if(enemyTab && inPanel(x,y) && y>=top+layout.start()){
+            int row=layout.row(y-top);
+            if(row>=0 && first+row<enemies.size()){
+                var dot=enemies.get(first+row);
+                previewType=FlightScale.label(dot.kind());
+                dragX=dot.x()-plane.getX();dragZ=dot.z()-plane.getZ();goal=512;
+            }
+            return true;
+        }
         if (cardAt(x,y)) {
+            if(button==0 && y<top+14 && !plane.isMig()){
+                previewType="r27".equals(selectedType())?(plane.isSu24()?"storm_shadow":"r73"):"r27";
+                preview.reset();
+                return true;
+            }
             if (button == 0) preview.press();
             if (button == 1) {
                 if (storm(cardEntity) && contacts.contains(cardEntity) && !hasShiftDown()) {
@@ -656,6 +720,7 @@ public final class FlightMap extends Screen {
         drawList(g,hover);
         g.enableScissor(left,top,left+size,top+size);
         try {
+            drawRemote(g);
             for (var contact : contacts) {
                 if (!contact.isRemoved()) drawContact(g,contact,contact==hover);
             }

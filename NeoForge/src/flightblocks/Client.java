@@ -12,6 +12,7 @@ public final class Client {
         event.register(PlaneView.SHOT);
         event.register(FlightMap.KEY);
         event.register(Cockpit.ZOOM);
+        event.register(Cockpit.CYCLE);
         event.register(Cockpit.EXPAND);
         event.register(Cockpit.NORTH);
         event.register(Cockpit.CONTROLS);

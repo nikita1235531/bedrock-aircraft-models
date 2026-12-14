@@ -1,0 +1,62 @@
+package flightblocks;
+
+import java.util.*;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.network.PacketDistributor;
+import ru.player.cruisemissiles.entity.MissileChunkKeeper;
+import ru.player.cruisemissiles.entity.SamMissileChunkKeeper;
+
+/** Small, read-only map snapshots. Positive kinds denote foreign stores, negative ones ours. */
+record Scope(List<Integer> data) implements CustomPacketPayload {
+    static final Type<Scope> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","scope"));
+    public Type<Scope> type(){return TYPE;}
+    record Dot(int id,int kind,int x,int z){}
+    static void send(ServerLevel level){
+        if(level.getGameTime()%5!=0)return;
+        Set<Entity> sources=null;
+        for(var player:level.players()){
+            if(!(player.getVehicle() instanceof FlightPlane plane) || plane.isWreck())continue;
+            if(sources==null){
+                sources=new LinkedHashSet<>();
+                for(Entity e:level.getAllEntities())
+                    if(e instanceof FlightPlane || e instanceof AmwInterceptor || e instanceof ru.player.cruisemissiles.entity.MissileEntity)
+                        sources.add(e);
+                sources.addAll(MissileChunkKeeper.activeMissiles());
+                sources.addAll(SamMissileChunkKeeper.activeMissiles());
+            }
+            send(player,plane,sources);
+        }
+    }
+
+    private static void send(ServerPlayer player,FlightPlane plane,Set<Entity> sources){
+        ServerLevel level=player.serverLevel();
+        List<Integer> fields=new ArrayList<>();
+        fields.add(plane.getId());
+        for(Entity e:sources){
+            if(e==plane || e.level()!=level || !e.isAlive() || e.isRemoved() || e.isInvisibleTo(player))continue;
+            int kind;
+            if(e instanceof FlightPlane other){
+                if(other.isWreck())continue;
+                kind=0;
+            }else if(e instanceof AmwInterceptor flight){
+                kind=e.getType()==FlightBlocks.R27.get()?1:2;
+                if(flight.belongsTo(plane))kind=-kind;
+                else if(!flight.foreignTo(plane))continue;
+            }else{
+                String marker=StormEntity.marker(e);
+                if(marker==null)continue;
+                if(marker.startsWith("flightblocks/"+plane.getUUID()+"/"))kind=-3;
+                else if(MapContact.enemy(plane,e))kind=3;
+                else continue;
+            }
+            if(!FlightScale.visible(kind,e.getX()-plane.getX(),e.getZ()-plane.getZ()))continue;
+            fields.add(e.getId()); fields.add(kind);
+            fields.add((int)Math.round(e.getX())); fields.add((int)Math.round(e.getZ()));
+            if(fields.size()>=4097)break;
+        }
+        PacketDistributor.sendToPlayer(player,new Scope(fields));
+    }
+}

@@ -75,7 +75,7 @@ final class PanelPixels {
         }
         this.rect(30, 28, 3, 3, ICE);
         this.text(4, 57, north ? (russian ? "СЕВЕР" : "N UP") : (russian ? "КУРС" : "HDG"), 1, MINT);
-        this.text(40, 57, range + (russian ? "М" : "M"), 1, ICE);
+        this.text(38, 57, range + (russian ? "М" : "M"), 1, ICE);
         this.text(68, 5, (russian ? "КМ/Ч" : "KMH"), 1, MINT);
         this.text(68, 13, "" + Math.clamp((long)speed, 0, 9999), 3, ICE);
         this.rect(68, 32, 55, 1, GRID);
@@ -165,7 +165,7 @@ final class PanelPixels {
     void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){
         int accent=layout.accent;
         if(analog){
-            gauge(96,russian?"КМ/Ч":"KMH",speed,speed/1500.,accent);
+            gauge(96,russian?"КМ/Ч":"KMH",speed,speed/450.,accent);
             gauge(160,russian?"ТЯГА":"POWER",(int)Math.round(power*100),power/1.5,accent);
             rect(194,34,61,29,DARK);
             text(196,36,russian?"ВЫСОТА М":"ALT M",1,accent);
@@ -180,12 +180,15 @@ final class PanelPixels {
     }
 
     void contact(double dx, double dz, double yaw, int range) {
+        contact(dx,dz,yaw,range,0);
+    }
+    void contact(double dx,double dz,double yaw,int range,int kind){
         if (Math.hypot(dx, dz) > (double)range) {
             return;
         }
         double angle = Math.toRadians(yaw);
         int x = 31 + (int)Math.round((-dx * Math.cos(angle) - dz * Math.sin(angle)) * 23.0 / (double)range);
         int y = 29 + (int)Math.round((dx * Math.sin(angle) - dz * Math.cos(angle)) * 23.0 / (double)range);
-        this.rect(x - 1, y - 1, 3, 3, MINT);
+        this.rect(x - 1, y - 1, 3, 3, kind==0?MINT:kind>0?0xff5948:0xffcb65);
     }
 }

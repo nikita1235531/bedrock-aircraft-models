@@ -22,7 +22,21 @@ public final class IntegrationCheck {
         assert flight.getSuperclass().getName().equals("ru.player.cruisemissiles.entity.Buk9M317MissileEntity");
         assert flight.getMethod("tick").getDeclaringClass()==flight.getSuperclass();
         assert flight.getMethod("drivenFlightTick",net.minecraft.server.level.ServerLevel.class)
-                .getDeclaringClass()==flight.getSuperclass();
+                .getDeclaringClass()==flight;
+        assert flight.getSuperclass().getMethod("drivenFlightTick",net.minecraft.server.level.ServerLevel.class)!=null;
+        assert FlightScale.kmh(1)==72 && FlightScale.kmh(4.5)==324;
+        int radius=64;
+        for(int next:new int[]{128,256,512,1024,2048,4096,8192,18000,64}){
+            radius=FlightScale.next(radius);
+            assert radius==next;
+        }
+        assert FlightScale.visible(0,1024,0) && !FlightScale.visible(0,1025,0);
+        for(int kind:new int[]{1,2,3,-1,-2,-3}){
+            assert FlightScale.visible(kind,10800,14400);
+            assert !FlightScale.visible(kind,10801,14400);
+        }
+        assert FlightScale.label(-2).equals("r73") && FlightScale.label(1).equals("r27");
+        assert FlightScale.limit(true)==4000 && FlightScale.limit(false)==8000;
         var bridge=Class.forName("flightblocks.StoreRelease",false,loader);
         assert bridge.getSuperclass().getSimpleName().equals("MissileProjectile");
         assert bridge.getMethod("tick").getDeclaringClass()==bridge;

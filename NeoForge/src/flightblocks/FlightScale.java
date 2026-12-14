@@ -1,0 +1,21 @@
+package flightblocks;
+
+final class FlightScale {
+    static final int AIR=1024, STORES=18000;
+    static int next(int r){
+        return switch(r){
+            case 64,128,256,512,1024,2048,4096 -> r*2;
+            case 8192 -> STORES;
+            default -> 64;
+        };
+    }
+    static int kmh(double perTick){return (int)Math.round(perTick*72);}
+    static int limit(boolean shortRange){return shortRange?4000:8000;}
+    static boolean visible(int kind,double dx,double dz){
+        int max=kind==0?AIR:STORES;
+        return dx*dx+dz*dz<=max*(double)max;
+    }
+    static String label(int kind){
+        return switch(Math.abs(kind)){case 1->"r27";case 2->"r73";default->"storm_shadow";};
+    }
+}

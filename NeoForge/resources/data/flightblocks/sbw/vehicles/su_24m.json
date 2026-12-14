@@ -520,7 +520,7 @@
       "ProjectileLife": 3600,
       "SeekWeaponInfo": {
         "SeekDirection": "ClientCamera",
-        "MaxGuidedRange": 48000,
+        "MaxGuidedRange": 4000,
         "SeekRange": 1024,
         "SeekAngle": 20,
         "SeekTime": 10,
@@ -624,16 +624,17 @@
   "EngineType": "Aircraft",
   "EngineInfo": {
     "EnergyCostRate": 256,
-    "Increment": 1,
-    "Decrement": 1,
-    "PitchSpeed": 1,
-    "YawSpeed": 1,
-    "RollSpeed": 1,
-    "LiftSpeed": 1,
-    "SpeedRate": 1,
+    "Increment": 0.89,
+    "Decrement": 0.94,
+    "PitchSpeed": 0.88,
+    "YawSpeed": 0.86,
+    "RollSpeed": 0.81,
+    "LiftSpeed": 0.97,
+    "SpeedRate": 0.799737,
     "GearRotateAngle": 85,
     "EngineStartSound": "flightblocks:su_24m_start",
-    "EngineSoundVolume": 0.8
+    "EngineSoundVolume": 0.8,
+    "Resistance": 0.94
   },
   "TerrainCompat": [
     [

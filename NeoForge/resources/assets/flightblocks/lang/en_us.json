@@ -1,4 +1,8 @@
 {
+  "flightblocks.speed.profile": "Estimated • %s / %s km/h",
+  "key.flightblocks.cycle": "Su-24M • cycle stores",
+  "flightblocks.map.own": "Own %s",
+  "flightblocks.map.enemy": "Enemy %s",
   "flightblocks.map.select_contact": "Select • %s",
   "flightblocks.map.clear_contact": "Deselect • %s",
   "flightblocks.camera.loading": "Loading terrain…  J — exit",
