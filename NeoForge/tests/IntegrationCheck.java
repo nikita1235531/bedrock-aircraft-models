@@ -19,8 +19,7 @@ public final class IntegrationCheck {
         assert StoreRelease.PREVIEW_TICKS==4;
         int[] sequence = {0,0,0,0,1,2,3,4,5};
         for(int i=1;i<=sequence.length;i++){
-            assert StoreRelease.Preview.frame(true,i)==sequence[i-1];
-            assert StoreRelease.Preview.frame(false,i)==i;
+            assert StoreRelease.Preview.frame(i)==sequence[i-1];
         }
         var loader=IntegrationCheck.class.getClassLoader();
         Class<?> flight=Class.forName("flightblocks.AmwInterceptor",false,loader);

@@ -16,8 +16,8 @@ final class StoreRelease extends MissileProjectile {
     static final int PREVIEW_TICKS=4;
     // Extra silent animation frames before the existing four-frame preview.
     static final class Preview {
-        static int frame(boolean r27, int elapsed) {
-            return Math.max(0, elapsed - (r27 ? 4 : 0));
+        static int frame(int elapsed) {
+            return Math.max(0, elapsed - 4);
         }
     }
     private int frames;
@@ -47,7 +47,7 @@ final class StoreRelease extends MissileProjectile {
         Entity owner=getOwner();
         FlightPlane carrier = carrier();
         boolean r27 = getType() == FlightBlocks.RELEASE_27.get();
-        int previewFrame = Preview.frame(r27, frames + 1);
+        int previewFrame = Preview.frame(frames + 1);
         if(previewFrame <= PREVIEW_TICKS){
             frames++;
             var offset=carrier==null?net.minecraft.world.phys.Vec3.ZERO:carrier.getDeltaMovement();

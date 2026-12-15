@@ -1,6 +1,10 @@
-# Flight Blocks 0.4.54 · тестовая сборка с AMW
+# Flight Blocks 0.4.55 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.54-AMW.jar](FlightBlocks-0.4.54-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.55-AMW.jar](FlightBlocks-0.4.55-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.55
+
+У Р-73 теперь такая же пауза, как у Р-27. Первые 4 игровых тика проходят без звука двигателя, затем 4 тика занимает анимация отделения. Установите 0.4.55 на клиент и сервер.
 
 ### Изменения 0.4.54
 
