@@ -1,0 +1,34 @@
+package flightblocks;
+
+public class EngineLightsCheck {
+    public static void main(String[] args) {
+        var lights=new EngineLights(false);
+        var pixels=new int[PanelPixels.SIZE*PanelPixels.ROWS];
+        assert lights.headlight(1,0)==0;
+        for(int t=1;t<=60;t++) {
+            float before=lights.ignition(false,1);
+            lights.tick(true,true);
+            assert lights.ignition(false,0)==before;
+            assert Math.abs(lights.ignition(false,.5f)-(before+lights.ignition(false,1))/2)<.00001f;
+            if(t==12) {
+                assert lights.ignition(false,1)>.25f && lights.ignition(true,1)==0;
+                java.util.Arrays.fill(pixels,0xffffff);
+                lights.boot(pixels);
+                assert pixels[0]==0xffffff && pixels[128]>pixels[256] && pixels[384]==0;
+                assert pixels[128*512]==0xffffff;
+            }
+        }
+        assert lights.headlight(1,0)==1 && lights.headlight(1,.1f)==0;
+        assert lights.ignition(true,1)==lights.ignition(false,1);
+        assert EngineLights.flash(3)==1 && EngineLights.flash(9)==1 && EngineLights.flash(13)==0;
+        for(int t=1;t<=30;t++) {
+            lights.tick(false,false);
+            assert lights.ignition(true,1)<=lights.ignition(true,0);
+        }
+        assert lights.headlight(1,0)==0 && lights.ignition(true,1)==0;
+        for(int t=1;t<=12;t++)lights.tick(true,true);
+        assert lights.ignition(false,1)>0 && lights.ignition(true,1)==0;
+        var flying=new EngineLights(true);
+        assert flying.ignition(false,0)==.34f && flying.electrical(0)==24;
+    }
+}

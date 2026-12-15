@@ -18,8 +18,28 @@ final class AircraftLights {
     private static final float[] RADIUS={.245f,.325f,.36f,.42f,.57f};
     private static final int[] ALPHA={55,210,245,80,0};
 
-    static boolean enabled(FlightPlane p,FlightMotion m) {
-        return !p.isWreck() && m.gear<.1f && (p.isVehicle() || p.getPower()>.01f);
+    static float brightness(FlightPlane p,FlightMotion m,float partial) {
+        return p.isWreck()?0:Atmosphere.lights(p).headlight(partial,m.gear);
+    }
+
+    static void beacon(FlightPlane p,PoseStack stack,MultiBufferSource buffers,float pulse) {
+        if(pulse<.01f)return;
+        // Fixed spine ahead of the movable air brake, in Bedrock pixels.
+        float y=p.isSu24()?58.6f:p.isMig()?56.25f:63.1f;
+        var pose=stack.last().pose();
+        var center=pose.transformPosition(0,y/16,-18f/16,new org.joml.Vector3f());
+        var out=buffers.getBuffer(RenderType.lightning());
+        float radius=.28f*pose.getScale(new org.joml.Vector3f()).x;
+        for(int i=0;i<12;i++){
+            double a=i*Math.PI/6,b=(i+1)*Math.PI/6;
+            for(int j=0;j<4;j++) {
+                double angle=j<2?a:b;
+                boolean core=j==0 || j==3;
+                float r=core?0:radius;
+                out.addVertex(center.x+r*(float)Math.cos(angle),center.y+r*(float)Math.sin(angle),center.z)
+                    .setColor(255,32,12,core?(int)(255*pulse):0);
+            }
+        }
     }
 
     static void nozzle(PoseStack stack,MultiBufferSource buffers,float x,float y,float z,float flame,float time) {
@@ -53,7 +73,7 @@ final class AircraftLights {
         return f*f;
     }
 
-    static void project(FlightPlane p,float partial,PoseStack stack,MultiBufferSource buffers) {
+    static void project(FlightPlane p,float partial,float brightness,PoseStack stack,MultiBufferSource buffers) {
         Vec3 origin=p.getPosition(partial);
         if(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(origin)>96*96)return;
         var level=p.level();
@@ -71,7 +91,7 @@ final class AircraftLights {
         Vec3 dir=end.subtract(start).multiply(1,0,1).normalize();
         if(dir.lengthSqr()<.9)return;
         double sky=level.getBrightness(LightLayer.SKY,hit.getBlockPos().above())-level.getSkyDarken();
-        double gain=(170-8*Math.max(0,sky))*(1-start.distanceTo(center)/46);
+        double gain=brightness*(170-8*Math.max(0,sky))*(1-start.distanceTo(center)/46);
         var out=buffers.getBuffer(RenderType.lightning());
         var pose=stack.last().pose();
         var pos=new BlockPos.MutableBlockPos();

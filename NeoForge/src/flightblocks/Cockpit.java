@@ -71,13 +71,14 @@ public final class Cockpit {
         }
         display.visible = false;
         var dials=model.getBone("move_fb_dials");
-        boolean glow=powered && night && plane==local();
+        float bus=powered ? Atmosphere.lights(plane).electrical(1) : 0;
+        boolean glow=bus>=4 && night && plane==local();
         if(dials!=null)dials.illuminated=glow;
         var switches=model.getBone("move_fb_switches");
-        if(switches!=null)switches.illuminated=glow;
+        if(switches!=null)switches.illuminated=glow && bus>=8;
         var trim=model.getBone("move_fb_panel_trim");
-        if(trim!=null)trim.illuminated=glow;
-        model.getBone("move_fb_ready").illuminated = powered;
+        if(trim!=null)trim.illuminated=glow && bus>=12;
+        model.getBone("move_fb_ready").illuminated = bus>=24;
         model.getBone("move_fb_gear").illuminated = powered && motion.gear < 0.05f;
         model.getBone("move_fb_warn").illuminated = powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
         for (String seat : plane.isSu24() ? PAIR : SINGLE) {
@@ -149,6 +150,7 @@ public final class Cockpit {
         canvas.instruments(layout(plane),knots,
             (int)Math.round(plane.getY()),plane.getPower(),
             plane.getMaxEnergy()>0?(double)plane.getEnergy()/plane.getMaxEnergy():0,analog,night);
+        Atmosphere.lights(plane).boot(canvas.pixels);
         var pixels = texture.getPixels();
         boolean changed=false;
         // HUD blits use logical UVs. The model samples the same normalized regions.

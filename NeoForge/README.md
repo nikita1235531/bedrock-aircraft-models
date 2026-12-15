@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.32 · тестовая сборка с AMW
+# Flight Blocks 0.4.33 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.32-AMW.jar](FlightBlocks-0.4.32-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.33-AMW.jar](FlightBlocks-0.4.33-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.33
+
+При посадке в кабину по очереди включаются дисплеи, красный проблесковый маяк и фары передней стойки. В ночном режиме постепенно включается и подсветка приборов. При штатном запуске двигателя за три секунды разгораются и выходят на ровное свечение оба сопла с интервалом 0,6 секунды. За ними появляется тепловое искажение. После остановки свечение плавно гаснет. Эффекты работают на МиГ-29, Су-33 и Су-24М во всех окрасках. Управление и тяга не менялись.
+
+[Анимация запуска Су-24М](previews/start-033.gif) · [Видео со звуком](previews/start-033.mp4). Демонстрационный рендер модели и приборов вне Minecraft.
 
 ### Изменения 0.4.32
 

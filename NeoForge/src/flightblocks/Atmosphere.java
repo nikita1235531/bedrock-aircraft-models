@@ -11,11 +11,18 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 @EventBusSubscriber(modid="flightblocks", value=Dist.CLIENT)
 public final class Atmosphere {
     private static final WeakHashMap<FlightPlane, Atmosphere> states = new WeakHashMap<>();
+    private final EngineLights lights;
+
+    static EngineLights lights(FlightPlane p) {
+        return states.computeIfAbsent(p,Atmosphere::new).lights;
+    }
+
     private boolean ground, gearDown;
     private double vertical;
     private int airTicks, cooldown;
 
     private Atmosphere(FlightPlane p) {
+        lights=new EngineLights(p.getPower()>.2f);
         ground = p.onGround();
         gearDown = p.getSynchedGearRot() < .5f;
     }
@@ -30,6 +37,8 @@ public final class Atmosphere {
     }
 
     private void step(FlightPlane p) {
+        // Remote clients may only have synchronised throttle, without the local start flag.
+        lights.tick(p.isVehicle(),p.getEnergy()>0 && (p.getEngineStart() || p.getPower()>=.0004f));
         var mc = Minecraft.getInstance();
         var motion = p.getDeltaMovement();
         double speed = motion.length();

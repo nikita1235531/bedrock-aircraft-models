@@ -33,8 +33,10 @@ final class FlightRenderer extends BasicVehicleRenderer {
     public void render(VehicleEntity plane,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light) {
         super.render(plane,yaw,partial,stack,buffers,light);
         FlightMotion m=states.get(plane);
-        if(m!=null && m.detail==0 && AircraftLights.enabled((FlightPlane)plane,m))
-            AircraftLights.project((FlightPlane)plane,partial,stack,buffers);
+        if(m!=null && m.detail==0) {
+            float gain=AircraftLights.brightness((FlightPlane)plane,m,partial);
+            if(gain>.01f)AircraftLights.project((FlightPlane)plane,partial,gain,stack,buffers);
+        }
     }
 
     @Override
@@ -66,7 +68,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         var frame=model.getBone("pilot_glass_frame");
         if(frame!=null)frame.visible=m.detail<2;
         BoneState lens=model.getBone("move_fb_lenses");
-        if(lens!=null)lens.illuminated=AircraftLights.enabled((FlightPlane)plane,m);
+        if(lens!=null)lens.illuminated=AircraftLights.brightness((FlightPlane)plane,m,partial)>.15f;
         AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial));
         if(((FlightPlane)plane).isSu24()){
             var storm = plane.getGunData("Storm");
@@ -129,13 +131,18 @@ final class FlightRenderer extends BasicVehicleRenderer {
         super.renderCustomPart(plane, model, stack, yaw, partial, buffers, light);
         FlightMotion state = states.get(plane);
         if (state != null && state.detail==0 && !plane.isWreck()) {
-            float power = Math.clamp(plane.getPower() * .56f + state.flame * .44f, 0f, 1f);
+            FlightPlane p=(FlightPlane)plane;
+            EngineLights lights=Atmosphere.lights(p);
+            float pulse=EngineLights.flash(plane.tickCount+partial)*FlightMotion.ease(lights.electrical(partial)/6);
+            AircraftLights.beacon(p,stack,buffers,pulse);
             for (String name : new String[]{"move_fb_jet_l","move_fb_jet_r"}) {
                 BoneState jet = model.getBone(name);
                 if (jet == null) continue;
                 var pivot = jet.definition();
+                float glow=lights.ignition(name.endsWith("_r"),partial);
+                float power=Math.clamp(plane.getPower()*.56f+state.flame*.44f,glow*.42f,1f);
                 AircraftLights.nozzle(stack,buffers,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.02f,
-                        state.flame,plane.tickCount+partial);
+                        glow+(1-glow)*state.flame,plane.tickCount+partial);
                 HeatHaze.add(stack,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.18f,
                     2.8f+power*2.7f,.63f,power,plane.tickCount+partial+pivot.pivotX()*3);
             }
