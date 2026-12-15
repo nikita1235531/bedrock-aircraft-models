@@ -65,20 +65,23 @@ def intake_trim():
     """Faceted belly silhouette with a recessed dark patch and light edge pixels."""
     out=mesh()
     def ring(width,top,bottom,z,slope=0):
-        points=[(-.78,0),(.78,0),(1,.34),(1,.92),(.96,1),(-.96,1),(-1,.92),(-1,.34)]
+        points=[(-.86,0),(.86,0),(1,.24),(1,.8),(.9,1),(-.9,1),(-1,.8),(-1,.24)]
         out['positions'].extend([[round(x*width,6),round(bottom+(top-bottom)*y,6),
                                   round(z+y*slope,6)] for x,y in points])
-    def face(ids,tone):
+    def face(ids,tone,uv=None):
         a,b,c=[np.array(out['positions'][i]) for i in ids[:3]]
         n=np.cross(b-a,c-a)
         idx=len(out['normals'])
         out['normals'].append((n/np.linalg.norm(n)).tolist())
-        out['uvs'].append([(160.5+tone)/256,1-168.5/256])
+        start=len(out['uvs'])
+        if uv is None:
+            uv=[(160.5+tone,168.5)]*len(ids)
+        out['uvs'].extend([[u/256,1-v/256] for u,v in uv])
         for i in range(1,len(ids)-1):
-            out['polys'].append([[ids[j],idx,idx] for j in (0,i+1,i)])
-    ring(3.38,-3.56,-5.64,-8.7,1.35)
-    ring(3.66,-3.45,-5.83,-8.45,1.35)
-    ring(3.79,-3.45,-5.86,-6.9)
+            out['polys'].append([[ids[j],idx,start+j] for j in (0,i+1,i)])
+    ring(3.58,-3.56,-5.88,-8.7,.45)
+    ring(3.76,-3.45,-6.04,-8.4,.45)
+    ring(3.76,-3.45,-6.04,-7.2)
     ring(3.79,-3.45,-5.86,14.4)
     ring(3.75,-3.45,-5.83,14.6)
     ring(3.61,-3.38,-5.42,22.9)
@@ -92,15 +95,22 @@ def intake_trim():
             tone=[8,7,8,7,7,7,8,7][j]
             if row==0: tone=6
             if row==3: tone=5
-            face([a,b,b+8,a+8],tone)
+            # Shared pixel columns align seams on the mirrored side and underside tiles.
+            u,v=[96.1,97,100,154,155,175,178,191,195.9][row:row+2]
+            y,h=[(210,16),(227,2),(230,4),(235,2),(235,2),(235,2),(230,4),(227,2)][j]
+            lo,hi=y+.1,y+h-.1
+            if j>4: lo,hi=hi,lo
+            face([a,b,b+8,a+8],tone,[(u,lo),(u,hi),(v,hi),(v,lo)])
     face(list(range(64,72)),7)
-    ring(3.12,-3.77,-5.39,-8.61,1.14)
-    ring(3.12,-3.77,-5.39,-8.08,1.14)
+    ring(3.17,-3.77,-5.51,-8.69,.45)
+    ring(3.17,-3.77,-5.51,-8.08,.45)
     for j in range(8):
         k=(j+1)%8
-        face([j,72+j,72+k,k],6 if j in (0,1,7) else 7)
+        face([j,72+j,72+k,k],[6,2,7,5,5,5,7,2][j])
         face([72+j,80+j,80+k,72+k],5)
-    face(list(reversed(range(80,88))),3)
+    cap=list(reversed(range(80,88)))
+    face(cap,3,[(212+out['positions'][i][0]*3.7,245-(out['positions'][i][1]+4.64)*4.4)
+                for i in cap])
     return out
 
 
