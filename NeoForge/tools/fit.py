@@ -53,7 +53,7 @@ for name,seatZ in [('mig_29',66.6),('su_33',70.4),('su_24m',86.8)]:
     # Reuse the folded display mesh with the original projectile UVs in a free atlas tile.
     texture=assets/'textures/bedrock/vehicle'/(name+'.png')
     atlas=Image.open(texture).convert('RGBA')
-    atlas.paste(Image.open(assets/'textures/bedrock/projectile/storm_shadow.png').convert('RGBA'),(0,640))
+    atlas.paste(Image.open(assets/'textures/bedrock/projectile/storm_shadow.png').convert('RGBA').resize((256,256),Image.Resampling.NEAREST),(0,640))
     atlas.save(texture)
     d['Weapons']['Storm'].pop('ProjectileDummyInfo',None)
     for slot in (1,2):
