@@ -43,6 +43,9 @@ final class FlightRenderer extends BasicVehicleRenderer {
     public void transformCustomModelPart(VehicleEntity plane, VehicleModelInstance model,
                                           PoseStack stack, float yaw, float partial) {
         super.transformCustomModelPart(plane, model, stack, yaw, partial);
+        var effects=Atmosphere.effects((FlightPlane)plane);
+        effects.model=model.baseModel();
+        effects.texture=getTextureLocation(plane);
         // Keep glass out of the depth buffer until all opaque mesh and cockpit parts are drawn.
         BoneState glass = model.getBone("move_fb_glass");
         if (glass != null) glass.visible = false;
@@ -114,7 +117,10 @@ final class FlightRenderer extends BasicVehicleRenderer {
         for (int side : new int[]{-1,1}) {
             String suffix = side==1 ? "l" : "r";
             BoneState tail=model.getBone("move_fb_tail_"+suffix);
-            if(tail!=null)tail.rotation.rotateX(-.24f*m.pitch+side*.06f*m.turn);
+            if(tail!=null){
+                tail.visible=!plane.isWreck() && plane.getHealth()>0;
+                tail.rotation.rotateX(-.24f*m.pitch+side*.06f*m.turn);
+            }
             BoneState jet = model.getBone("move_fb_jet_"+suffix);
             // Keep the pivot, hide the old opaque stepped mesh.
             if(jet!=null)jet.visible=false;
@@ -133,7 +139,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             if(state.detail==0)AircraftLights.beacon(p,stack,buffers,pulse);
             for (String name : new String[]{"move_fb_jet_l","move_fb_jet_r"}) {
                 BoneState jet = model.getBone(name);
-                if (jet == null) continue;
+                if (jet == null || (name.endsWith("_l")?plane.getMainEngineDamaged():plane.getSubEngineDamaged())) continue;
                 var pivot = jet.definition();
                 if(state.flame>.005f){
                     var out=buffers.getBuffer(RenderType.lightning());

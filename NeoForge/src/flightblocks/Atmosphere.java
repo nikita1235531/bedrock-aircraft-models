@@ -12,6 +12,18 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public final class Atmosphere {
     private static final WeakHashMap<FlightPlane, Atmosphere> states = new WeakHashMap<>();
     private final EngineLights lights;
+    private final CrashEffects effects=new CrashEffects();
+
+    static CrashEffects effects(FlightPlane p){
+        return states.computeIfAbsent(p,Atmosphere::new).effects;
+    }
+
+    @SubscribeEvent public static void onLeave(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event){
+        if(event.getEntity() instanceof FlightPlane p && p.level().isClientSide){
+            Atmosphere a=states.remove(p);
+            if(a!=null && (p.isWreck() || p.getHealth()<=0))a.effects.tick(p);
+        }
+    }
 
     static EngineLights lights(FlightPlane p) {
         return states.computeIfAbsent(p,Atmosphere::new).lights;
@@ -29,11 +41,9 @@ public final class Atmosphere {
 
     @SubscribeEvent public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof FlightPlane p) || !p.level().isClientSide) return;
-        if (p.isWreck() || p.isRemoved()) {
-            states.remove(p);
-            return;
-        }
-        states.computeIfAbsent(p, Atmosphere::new).step(p);
+        Atmosphere a=states.computeIfAbsent(p,Atmosphere::new);
+        a.effects.tick(p);
+        if(!p.isWreck() && !p.isRemoved())a.step(p);
     }
 
     private void step(FlightPlane p) {

@@ -194,8 +194,10 @@ public final class Cockpit {
 
         var font = Minecraft.getInstance().font;
         int x = 10, y = 52, width = 110;
-        int accent = 0xffffffff;
-        gui.fill(x,y,x+width,y+21+(engine?10:0)+(gear?10:0),0xd019202a);
+        int accent = DamageState.tint(hull);
+        gui.fill(x,y,x+width+40,y+42,0xd019202a);
+        DamageState.diagram((u,v,w,h,c)->gui.fill(x+width+u,y+5+v,x+width+u+w,y+5+v+h,c),
+                hull,CrashEffects.faults(plane));
         gui.drawString(font, net.minecraft.network.chat.Component.translatable("flightblocks.damage.hull",
             Math.round(hull*100)), x+5, y+4, accent);
         gui.fill(x+5,y+15,x+width-5,y+18,0xff343b48);
