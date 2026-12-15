@@ -1,4 +1,6 @@
 {
+  "flightblocks.alert.lock": "ВАС ЗАХВАТИЛИ",
+  "flightblocks.alert.incoming": "РАКЕТА НА ВАС",
   "flightblocks.air.no_lock": "%s · Сначала захвати цель",
   "flightblocks.air.target_destroyed": "Цель уничтожена — %s",
   "flightblocks.air.out_of_range": "%s · Цель вне дальности — %s блоков, предел %s",

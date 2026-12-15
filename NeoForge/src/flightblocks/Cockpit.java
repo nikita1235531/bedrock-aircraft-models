@@ -80,7 +80,7 @@ public final class Cockpit {
         if(trim!=null)trim.illuminated=glow && bus>=12;
         model.getBone("move_fb_ready").illuminated = bus>=24;
         model.getBone("move_fb_gear").illuminated = powered && motion.gear < 0.05f;
-        model.getBone("move_fb_warn").illuminated = powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
+        model.getBone("move_fb_warn").illuminated = AlertDisplay.lamp(plane) || powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
         for (String seat : plane.isSu24() ? PAIR : SINGLE) {
             model.getBone("move_fb_stick_" + seat).rotation.rotateX(GripPose.pitch(motion.stickX)).rotateZ(GripPose.turn(motion.stickZ));
             model.getBone("move_fb_power_" + seat).rotation.rotateX(GripPose.throttle(plane.getPower()));
@@ -103,6 +103,7 @@ public final class Cockpit {
     public static void tick(ClientTickEvent.Post event) {
         FlightPlane plane = local();
         WingMonitor.tick(plane);
+        AlertDisplay.tick(plane);
         boolean active = plane != null && Minecraft.getInstance().screen == null;
         if (plane == null) {
             expanded = false;
@@ -239,6 +240,7 @@ public final class Cockpit {
             gui.drawCenteredString(mc.font,line,mid,9,color);
         }
         drawHullStatus(gui,plane);
+        AlertDisplay.draw(gui,plane);
         WingMonitor.draw(gui,plane,post.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (!expanded) return;
         Cockpit.refresh(plane);

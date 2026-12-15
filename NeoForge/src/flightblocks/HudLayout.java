@@ -22,6 +22,7 @@ public final class HudLayout {
         gui=event.getGuiGraphics();
         if(mc.player!=null && mc.player.getVehicle() instanceof FlightPlane plane){
             int w=gui.guiWidth();
+            if(AlertDisplay.active(plane) && mc.options.getCameraType().isFirstPerson())boxes.add(w/2-69,23,138,19);
             if(Cockpit.strip && mc.options.getCameraType().isFirstPerson())
                 boxes.add(w/2-92,4,184,17);
             if(plane.getHealth()<plane.getMaxHealth() || plane.getMainEngineDamaged() || plane.getSubEngineDamaged()

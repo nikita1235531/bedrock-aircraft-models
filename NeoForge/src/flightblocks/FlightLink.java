@@ -45,8 +45,14 @@ public final class FlightLink {
         static final Type<Fold> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","fold"));
         public Type<Fold> type(){return TYPE;}
     }
+    public record Alert(int id,boolean incoming) implements CustomPacketPayload {
+        static final Type<Alert> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","alert"));
+        public Type<Alert> type(){return TYPE;}
+    }
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("2");
+        var r=event.registrar("3");
+        r.playToClient(Alert.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Alert::id,
+            ByteBufCodecs.BOOL,Alert::incoming,Alert::new),(msg,ctx)->AlertDisplay.receive(msg));
         r.playToClient(Scope.TYPE,ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Scope.MAX_FIELDS)).map(Scope::new,Scope::data),
             (msg,ctx)->Cockpit.receive(msg.data()));
         r.playToServer(Cycle.TYPE,ByteBufCodecs.VAR_INT.map(Cycle::new,Cycle::id),(msg,ctx)->{

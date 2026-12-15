@@ -1,4 +1,6 @@
 {
+  "flightblocks.alert.lock": "TARGET LOCK",
+  "flightblocks.alert.incoming": "MISSILE INBOUND",
   "flightblocks.air.no_lock": "%s · Acquire a target first",
   "flightblocks.air.target_destroyed": "Target destroyed — %s",
   "flightblocks.air.out_of_range": "%s · Target out of range — %s blocks, limit %s",

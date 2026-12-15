@@ -67,6 +67,7 @@ final class StoreRelease extends MissileProjectile {
             flight.launchAlong(getLookAngle());
             flight.beginVisibleRailLaunch();
             added = world.addFreshEntity(flight);
+            if (added && guided) CabinNotices.launched(flight,selected);
             if (added && guided && pilot != null) TargetNotices.watch(selected, pilot);
         } finally {
             if (!added && flight != null) flight.discard();

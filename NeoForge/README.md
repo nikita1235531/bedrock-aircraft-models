@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.52 · тестовая сборка с AMW
+# Flight Blocks 0.4.53 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.52-AMW.jar](FlightBlocks-0.4.52-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.53-AMW.jar](FlightBlocks-0.4.53-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.53
+
+- В кабине при сигнале захвата SBW появляется жёлтое «ВАС ЗАХВАТИЛИ». При ракетной тревоге появляется красное «РАКЕТА НА ВАС», мигает лампа и повторяется двойной сигнал.
+- Уведомления о пусках Flight Blocks привязаны к исходной игровой цели до удаления снаряда. При смене цели в полёте предупреждение может остаться у прежнего экипажа. Для SBW используются штатные звуковые события в блоке самолёта или пилота.
+- Установите 0.4.53 и на клиент, и на сервер. Обновлён сетевой протокол.
 
 ### Изменения 0.4.52
 
