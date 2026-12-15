@@ -9,47 +9,63 @@ public class RivetAtlas {
     record Patch(int x,int y,int color){}
     static final List<Patch> dots=new ArrayList<>();
 
-    static void dot(BufferedImage skin,int x,int y) {
-        // Sample an untouched neighbour so repeated builds do not darken the heads.
-        int rgb=skin.getRGB(x+1,y);
-        for(int i=0;i<2;i++){
-            int c=0xff000000;
-            for(int shift=0;shift<=16;shift+=8){
-                int channel=(rgb>>shift)&255;
-                c|=Math.clamp(channel+(skin.getWidth()==256?(i==0?18:-33):(i==0?26:-49)),0,255)<<shift;
+    static void pixel(int x,int y,int rgb,int shade){
+        dots.add(new Patch(x,y,0xff000000|(rgb+shade*0x010101)));
+    }
+
+    // Work in panel coordinates, then mirror the side strips into their UV islands.
+    static void graphite(){
+        for(int u=0;u<66;u++)for(int v=0;v<15;v++){
+            int shade=v==0?18:v<7?4:v<14?-8:-14;
+            if(u==12 || u==52)shade-=16;
+            if(u==13 || u==53)shade+=5;
+            if((u==11 || u==51) && (v==3 || v==10))shade-=13;
+            if(u>=31 && u<39 && v==11 && u%2==1)shade-=11;
+            int color=0x747f85;
+            if((u>=4 && u<=5 && v>=3 && v<=4) || (u>=6 && u<=7 && v>=9 && v<=10)){
+                color=0xb09648;
+                shade-=u%2*13;
             }
-            dots.add(new Patch(x,y+i,c));
+            pixel(200-u,51+v,color,shade);
+            pixel(108+u,66+v,color,shade);
+        }
+        for(int x=0;x<76;x++)for(int y=0;y<108;y++){
+            boolean upper=x<20 || (x>=40 && x<58);
+            int u=upper?y:107-y;
+            int edge=x<40?x%20:(x-40)%18;
+            int shade=upper?10:-12;
+            if(edge==0 || edge==(x<40?19:17))shade+=10;
+            if(u==20 || u==85)shade-=16;
+            if(u==21 || u==86)shade+=5;
+            if((u==19 || u==84) && (edge==3 || edge==14))shade-=13;
+            pixel(x,y,0x89969b,shade);
         }
     }
 
-    static void layout(String name,BufferedImage skin) {
-        dots.clear();
-        if(name.equals("storm_shadow")){
-            // The broad panels run vertically in the atlas, the side strips horizontally.
-            for(int x:new int[]{2,17,22,37,42,55,60,73})
-                for(int y=7;y<106;y+=11)dot(skin,x,y);
-            for(int x:new int[]{6,11,26,31,46,51,64,69})
-                for(int y:new int[]{23,55,97})dot(skin,x,y);
-            for(int row:new int[]{51,66}){
-                int start=row==51?135:108;
-                for(int x=start+3;x<start+64;x+=8)
-                    for(int y:new int[]{row+2,row+12})dot(skin,x,y);
-                for(int x:new int[]{start+3,start+59})
-                    for(int y:new int[]{row+5,row+9})dot(skin,x,y);
+    static void silver(boolean big){
+        int[] seams=big?new int[]{24,45,68,80,113}:new int[]{16,24,48,81,114};
+        for(int y=0;y<80;y++)for(int x=big?5:8;x<(big?125:120);x++){
+            int j=y%20;
+            int shade=j<5?5:j<10?-6:j<16?-9:9;
+            int color=big?0xa4b3b7:0xafbdbf;
+            if(x<(big?21:15))shade+=16;
+            if(x>=(big?116:99))shade-=14;
+            if(big && x>=69 && x<80)shade-=8;
+            for(int seam:seams){
+                if(x==seam)shade-=20;
+                if(x==seam+1)shade+=10;
+                if(x==seam-1 && (j==2 || j==7))shade-=17;
             }
-        }else{
-            // Eight UV strips alternate broad faces and narrow bevels.
-            boolean big=name.equals("r27");
-            for(int j=0;j<80;j+=20){
-                for(int x:big?new int[]{24,46,66,79,112}:new int[]{16,25,47,82,113}){
-                    dot(skin,x,j+2);
-                    dot(skin,x,j+7);
-                    dot(skin,x,j+15);
-                }
-                for(int x:big?new int[]{39,53,60,86,101}:new int[]{31,39,55,70,91,104})
-                    dot(skin,x,j+1);
-            }
+            if(j==6 && (big?x>=52 && x<63:x>=58 && x<69) && x%2==0)shade-=14;
+            if((big?x>=31 && x<=33:x>=19 && x<=21) && j>=4 && j<6)color=0x9e514b;
+            pixel(x,y,color,shade);
         }
+    }
+
+    static void layout(String name){
+        dots.clear();
+        if(name.equals("storm_shadow"))graphite();
+        else silver(name.equals("r27"));
     }
 
     static void bake(Path path,int u,int v,int scale)throws Exception{
@@ -62,7 +78,7 @@ public class RivetAtlas {
     public static void main(String[] args)throws Exception{
         for(String name:List.of("r27","r73","storm_shadow")){
             Path skin=folder.resolve("projectile/"+name+".png");
-            layout(name,ImageIO.read(skin.toFile()));
+            layout(name);
             bake(skin,0,0,1);
             for(String plane:List.of("mig_29","mig_29_ua","su_33","su_24m","su_24m_ua")){
                 Path path=folder.resolve("vehicle/"+plane+".png");
