@@ -98,19 +98,18 @@ public class RivetAtlas {
                 if(y==1 || x==left)color=0xc2cacc;
                 else if(y==14 || x==19)color=0x323d46;
                 else if(x<11)color=y<=3?0xa9b1b2:y>=11?0x424e59:0x69757c;
-                else color=slat(18-x,14-y);
+                else color=inset(18-x,14-y);
             }
             pixel(96+x,238+y,color,0);
         }
         for(int x=0;x<48;x++)for(int y=0;y<16;y++)
-            pixel(202+x,229+y,slat(Math.min(x,47-x),y),0);
+            pixel(202+x,229+y,inset(Math.min(x,47-x),y),0);
     }
 
-    static int slat(int edge,int row){
+    static int inset(int edge,int row){
         if(row>=14)return 0xbec8cb;
         if(row<2 || edge==0)return 0x202830;
-        if(row%2==1)return 0x111921;
-        return edge==1?0x414951:row<6?0x78838a:0x9ca6aa;
+        return edge==1?0x303a42:0x111921;
     }
 
     static void details(int body){
