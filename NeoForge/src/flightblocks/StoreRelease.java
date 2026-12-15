@@ -14,6 +14,12 @@ import java.util.UUID;
 /** SBW populates its projectile after construction. Hand it off before any SBW movement tick. */
 final class StoreRelease extends MissileProjectile {
     static final int PREVIEW_TICKS=4;
+    // Extra silent animation frames before the existing four-frame preview.
+    static final class Preview {
+        static int frame(boolean r27, int elapsed) {
+            return Math.max(0, elapsed - (r27 ? 4 : 0));
+        }
+    }
     private int frames;
     private FlightPlane launchCarrier;
     StoreRelease(EntityType<? extends StoreRelease> type, Level level) { super(type, level); setSilent(true); }
@@ -40,15 +46,15 @@ final class StoreRelease extends MissileProjectile {
         if(isRemoved())return;
         Entity owner=getOwner();
         FlightPlane carrier = carrier();
-        // Render the inert SBW placeholder for four game ticks before AMW starts its effects.
-        if(frames<PREVIEW_TICKS){
+        boolean r27 = getType() == FlightBlocks.RELEASE_27.get();
+        int previewFrame = Preview.frame(r27, frames + 1);
+        if(previewFrame <= PREVIEW_TICKS){
             frames++;
             var offset=carrier==null?net.minecraft.world.phys.Vec3.ZERO:carrier.getDeltaMovement();
-            setPos(position().add(offset).add(0,-.055*frames,0));
+            setPos(position().add(offset).add(0,-.055*previewFrame,0));
             return;
         }
         if(!(level() instanceof ServerLevel world))return;
-        boolean r27 = getType() == FlightBlocks.RELEASE_27.get();
         ServerPlayer pilot = owner instanceof ServerPlayer player ? player
             : carrier != null && carrier.getFirstPassenger() instanceof ServerPlayer player ? player : null;
         Entity selected = selectedEntity(world);

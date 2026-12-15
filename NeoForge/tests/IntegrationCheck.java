@@ -17,6 +17,11 @@ public final class IntegrationCheck {
         for(int bits=0;bits<16;bits++)
             assert MapContact.available((bits&1)!=0,(bits&2)!=0,(bits&4)!=0,(bits&8)!=0)==(bits==9);
         assert StoreRelease.PREVIEW_TICKS==4;
+        int[] sequence = {0,0,0,0,1,2,3,4,5};
+        for(int i=1;i<=sequence.length;i++){
+            assert StoreRelease.Preview.frame(true,i)==sequence[i-1];
+            assert StoreRelease.Preview.frame(false,i)==i;
+        }
         var loader=IntegrationCheck.class.getClassLoader();
         Class<?> flight=Class.forName("flightblocks.AmwInterceptor",false,loader);
         assert flight.getSuperclass().getName().equals("ru.player.cruisemissiles.entity.Buk9M317MissileEntity");
