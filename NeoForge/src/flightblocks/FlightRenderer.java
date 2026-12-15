@@ -168,13 +168,13 @@ final class FlightRenderer extends BasicVehicleRenderer {
         Minecraft mc = Minecraft.getInstance();
         boolean inside = mc.options.getCameraType().isFirstPerson() && mc.player != null
                 && mc.player.getVehicle() == plane;
-        // The panes are closed boxes with inner faces. Cull the far face to avoid double tint.
-        float opacity = inside ? .30f : .39f;
+        // A single curved sheet is visible from both sides.
+        float opacity = inside ? .16f : .32f;
         glass.visible = true;
         try {
             model.renderSingleBonePass(stack, model.getIndex("move_fb_glass"),
-                buffers.getBuffer(RenderType.entityTranslucentCull(CANOPY)),
-                light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity, true, false);
+                buffers.getBuffer(CanopyLayer.GLASS.apply(CANOPY)),
+                light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity, false, false);
             if(inside && !plane.isWreck() && state!=null && state.canopy<.05f)
                 RainGlass.draw(plane,model,stack,buffers,partial,light);
         } finally {

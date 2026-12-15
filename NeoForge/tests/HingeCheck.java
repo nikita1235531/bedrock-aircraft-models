@@ -16,6 +16,31 @@ public final class HingeCheck {
             var baked = BakedBedrockModel.bake(pojo, BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*", "^dummy_.*")));
             var model = baked.createInstance();
             var m = new FlightMotion();
+            var hood=model.getBone("move_fb_canopy");
+            var pane=model.getBone("move_fb_glass");
+            int glassVertices=0;
+            for(var chunk:baked.chunks()){
+                if(chunk.attachBoneIndex()!=pane.index())continue;
+                assert chunk.quads().positions().length==0;
+                var vertices=chunk.vertices();
+                glassVertices+=vertices.positions().length/3;
+                for(float uv:vertices.uvs())assert uv>=0 && uv<=1;
+                for(float n:vertices.normals())assert Float.isFinite(n);
+            }
+            assert glassVertices>0;
+            var pivot=hood.definition();
+            var hinge=new Vector3f(pivot.pivotX(),pivot.pivotY(),pivot.pivotZ());
+            float lastY=-Float.MAX_VALUE;
+            for(int step=0;step<=24;step++){
+                hood.rotation.rotationX(.79f*FlightMotion.ease(step/24f));
+                var transform=model.getGlobalTransform(pane.index());
+                assert transform.equals(model.getGlobalTransform(hood.index()),.00001f);
+                assert new Vector3f(hinge).mulPosition(transform).distance(hinge)<.00001f;
+                var front=new Vector3f(hinge).add(0,-.6f,-2).mulPosition(transform);
+                assert front.y>=lastY;
+                lastY=front.y;
+            }
+            hood.rotation.identity();
             // End strips follow the wing throughout folding and sweep, independently of controls.
             float limit = file.contains("su_33") ? 116.4f : file.contains("su_24m") ? 141.05f : 90.5f;
             for (String side : new String[]{"l","r"}) {

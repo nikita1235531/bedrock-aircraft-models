@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.57 · тестовая сборка с AMW
+# Flight Blocks 0.4.58 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.57-AMW.jar](FlightBlocks-0.4.57-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.58-AMW.jar](FlightBlocks-0.4.58-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.58
+
+Фонари кабин получили цельное изогнутое стекло. У МиГ-29 компактная форма с боковыми стойками, у Су-33 вытянутый купол, у Су-24М широкая кабина с центральной перемычкой. Стекло и рама открываются вместе. Обновлена отрисовка дождя на стекле.
+
+[До и после](previews/canopy-058.png) · [Закрытые и открытые фонари](previews/canopy-open-058.png)
 
 ### Изменения 0.4.57
 

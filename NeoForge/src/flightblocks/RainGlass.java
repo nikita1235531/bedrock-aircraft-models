@@ -5,7 +5,6 @@ import com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -46,7 +45,7 @@ final class RainGlass {
             frame=step;
         }
         model.renderSingleBonePass(pose,model.getIndex("move_fb_glass"),
-            buffers.getBuffer(RenderType.entityTranslucentCull(id)),light,OverlayTexture.NO_OVERLAY,
-            1f,1f,1f,.88f*rain,true,false);
+            buffers.getBuffer(CanopyLayer.GLASS.apply(id)),light,OverlayTexture.NO_OVERLAY,
+            1f,1f,1f,.88f*rain,false,false);
     }
 }
