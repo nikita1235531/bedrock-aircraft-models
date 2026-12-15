@@ -22,10 +22,16 @@ public final class VoiceOverlay {
             source=null; sound=null; line=null;
         }
     }
+    static boolean speaking(FlightPlane plane){
+        return source==plane && sound!=null && Minecraft.getInstance().getSoundManager().isActive(sound);
+    }
+    static void interrupt(FlightPlane plane){
+        if(source==plane)resetIfNeeded(null);
+    }
     public static boolean speak(Player player,GPWSWarning warning){
         if(!(player.getVehicle() instanceof FlightPlane p))return false;
         resetIfNeeded(p);
-        if(p.onGround() || p.isWreck() || warning==GPWSWarning.NONE)return true;
+        if(AlertDisplay.speaking(p) || p.onGround() || p.isWreck() || warning==GPWSWarning.NONE)return true;
         var manager=Minecraft.getInstance().getSoundManager();
         if(line!=null){
             int dt=p.tickCount-since;
@@ -42,7 +48,7 @@ public final class VoiceOverlay {
         String id=p.isMig()?"mig_29":p.getType()==FlightBlocks.FLANKER.get()?"su_33":"su_24m";
         key=id+"_"+warning.name().toLowerCase(Locale.ROOT);
         sound=SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",key)),1f,1f);
-        manager.play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",id+"_chime")),1f,.45f));
+        if(p.getType()!=FlightBlocks.FLANKER.get())manager.play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",id+"_chime")),1f,.45f));
         manager.play(sound);
         return true;
     }

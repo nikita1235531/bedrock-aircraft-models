@@ -9,7 +9,6 @@
   "flightblocks.filter.1": "Aircraft",
   "flightblocks.filter.2": "Own",
   "flightblocks.filter.3": "Other",
-
   "flightblocks.speed.profile": "Estimated • %s / %s km/h",
   "key.flightblocks.cycle": "Su-24M • cycle stores",
   "flightblocks.map.friendly": "Friendly #%s",
@@ -58,12 +57,12 @@
   "voice.flightblocks.mig_29_terrain_ahead": "TERRAIN AHEAD",
   "voice.flightblocks.mig_29_sink_rate": "SINK RATE",
   "voice.flightblocks.mig_29_pull_up": "PULL UP",
-  "voice.flightblocks.su_33_too_low_terrain": "TOO LOW TERRAIN",
-  "voice.flightblocks.su_33_too_low_gear": "TOO LOW GEAR",
-  "voice.flightblocks.su_33_terrain": "TERRAIN",
-  "voice.flightblocks.su_33_terrain_ahead": "TERRAIN AHEAD",
-  "voice.flightblocks.su_33_sink_rate": "SINK RATE",
-  "voice.flightblocks.su_33_pull_up": "PULL UP",
+  "voice.flightblocks.su_33_too_low_terrain": "Dangerous altitude",
+  "voice.flightblocks.su_33_too_low_gear": "Check landing gear",
+  "voice.flightblocks.su_33_terrain": "Altitude",
+  "voice.flightblocks.su_33_terrain_ahead": "Dangerous proximity",
+  "voice.flightblocks.su_33_sink_rate": "Dangerous altitude",
+  "voice.flightblocks.su_33_pull_up": "Climb",
   "voice.flightblocks.su_24m_too_low_terrain": "TOO LOW TERRAIN",
   "voice.flightblocks.su_24m_too_low_gear": "TOO LOW GEAR",
   "voice.flightblocks.su_24m_terrain": "TERRAIN",
@@ -109,5 +108,7 @@
   "flightblocks.cabin.analog": "Analog gauges",
   "flightblocks.cabin.mig": "HDG %s°   BANK %s°",
   "flightblocks.cabin.flanker": "HDG %s°   V/S %s m/s",
-  "flightblocks.cabin.fencer": "HDG %s°   SWEEP %s%%"
+  "flightblocks.cabin.fencer": "HDG %s°   SWEEP %s%%",
+  "voice.flightblocks.su_33_incoming": "MISSILE",
+  "voice.flightblocks.su_33_lock": "RADAR ATTACK"
 }

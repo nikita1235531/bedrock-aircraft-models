@@ -60,7 +60,12 @@ with zipfile.ZipFile(root/'FlightBlocks-0.2.7.jar') as old,zipfile.ZipFile(root/
    if k.startswith('move_fb_') and 'poly_mesh' in b and 'rack' not in k:
     mesh=b['poly_mesh'];assert np.isfinite(mesh['positions']).all() and np.isfinite(mesh['uvs']).all()
   for w in ['pull_up','terrain','terrain_ahead','sink_rate','too_low_gear','too_low_terrain']:
-   assert sounds[n+'_'+w]['sounds']==['superbwarfare:gpws/'+w]
+   if n=='su_33':
+    clip,=sounds[n+'_'+w]['sounds']
+    assert clip.startswith('flightblocks:su_33_')
+    assert new.read(a+'sounds/'+clip.split(':')[1]+'.ogg').startswith(b'OggS')
+   else:
+    assert sounds[n+'_'+w]['sounds']==['superbwarfare:gpws/'+w]
    assert lang['voice.flightblocks.'+n+'_'+w]
   assert new.read(a+'sounds/'+n+'_chime.ogg').startswith(b'OggS')
   print(n,'controls, cube preservation and warning mappings OK')

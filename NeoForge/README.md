@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.55 · тестовая сборка с AMW
+# Flight Blocks 0.4.56 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.55-AMW.jar](FlightBlocks-0.4.55-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.56-AMW.jar](FlightBlocks-0.4.56-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.56
+
+- На самолётах Flight Blocks отклик мыши в воздухе сглажен и зависит от скорости. Крен помогает начать поворот, а резкий вираж немного снижает скорость. Встречное движение мыши ослабляет помощь. На земле и в режиме автоматического полёта остаётся управление Superb Warfare.
+- Су-33 получил семь русских реплик из предоставленной записи «War Thunder Russian Voice Warning System Lines». Для быстрого снижения и малой высоты звучит «Высота опасная». Сообщения в кабине переведены на русский и английский. Остальные самолёты сохраняют прежнюю озвучку.
+- Установите 0.4.56 на клиент и сервер.
 
 ### Изменения 0.4.55
 

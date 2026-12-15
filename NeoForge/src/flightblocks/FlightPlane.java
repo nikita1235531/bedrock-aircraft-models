@@ -61,6 +61,41 @@ final class FlightPlane extends A10Entity {
             && getSynchedGearRot()<.05f && getDeltaMovement().horizontalDistance()<.04;
     }
     void toggleFold(){if(canFold())entityData.set(FOLD,!folded());}
+    private final FlightHandling handling=new FlightHandling();
+    private boolean steering;
+    private int lastPilot=-1;
+
+    @Override public float getMouseMoveSpeedX(){
+        return steering?handling.x:super.getMouseMoveSpeedX();
+    }
+    @Override public float getMouseMoveSpeedY(){
+        return steering?handling.y:super.getMouseMoveSpeedY();
+    }
+
+    @Override public void travel(){
+        if(!(getFirstPassenger() instanceof Player pilot) || onGround() || isWreck()
+                || isInFluidType() || getLoiterActive() || getHealth()<=.1f*getMaxHealth()){
+            handling.reset();
+            lastPilot=-1;
+            super.travel();
+            return;
+        }
+        if(lastPilot!=pilot.getId())handling.reset();
+        lastPilot=pilot.getId();
+        handling.update(super.getMouseMoveSpeedX(),super.getMouseMoveSpeedY(),
+                (float)getDeltaMovement().length(),getRoll(),getXRot());
+        steering=true;
+        try {
+            super.travel();
+        } finally {
+            steering=false;
+        }
+        if(!onGround() && !isWreck()){
+            if(handling.turn!=0)setYRot(getYRot()+handling.turn);
+            if(handling.retention<1)setDeltaMovement(getDeltaMovement().scale(handling.retention));
+        }
+    }
+
     @Override public void tick(){
         super.tick();
         if(!level().isClientSide && mapContact!=null)mapContact();

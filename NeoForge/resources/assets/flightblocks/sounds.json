@@ -79,32 +79,32 @@
   },
   "su_33_too_low_terrain": {
     "sounds": [
-      "superbwarfare:gpws/too_low_terrain"
+      "flightblocks:su_33_low"
     ]
   },
   "su_33_too_low_gear": {
     "sounds": [
-      "superbwarfare:gpws/too_low_gear"
+      "flightblocks:su_33_gear"
     ]
   },
   "su_33_terrain": {
     "sounds": [
-      "superbwarfare:gpws/terrain"
+      "flightblocks:su_33_height"
     ]
   },
   "su_33_terrain_ahead": {
     "sounds": [
-      "superbwarfare:gpws/terrain_ahead"
+      "flightblocks:su_33_close"
     ]
   },
   "su_33_sink_rate": {
     "sounds": [
-      "superbwarfare:gpws/sink_rate"
+      "flightblocks:su_33_low"
     ]
   },
   "su_33_pull_up": {
     "sounds": [
-      "superbwarfare:gpws/pull_up"
+      "flightblocks:su_33_climb"
     ]
   },
   "su_24m_too_low_terrain": {
@@ -150,6 +150,16 @@
   "su_24m_chime": {
     "sounds": [
       "flightblocks:su_24m_chime"
+    ]
+  },
+  "su_33_incoming": {
+    "sounds": [
+      "flightblocks:su_33_incoming"
+    ]
+  },
+  "su_33_lock": {
+    "sounds": [
+      "flightblocks:su_33_lock"
     ]
   }
 }

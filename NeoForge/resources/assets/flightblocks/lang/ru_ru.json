@@ -9,7 +9,6 @@
   "flightblocks.filter.1": "Самолёты",
   "flightblocks.filter.2": "Свои",
   "flightblocks.filter.3": "Чужие",
-
   "flightblocks.speed.profile": "Расчётно • %s / %s км/ч",
   "key.flightblocks.cycle": "Су-24М • сменить подвеску",
   "flightblocks.map.friendly": "Союзная #%s",
@@ -58,12 +57,12 @@
   "voice.flightblocks.mig_29_terrain_ahead": "Впереди земля",
   "voice.flightblocks.mig_29_sink_rate": "Быстрое снижение",
   "voice.flightblocks.mig_29_pull_up": "Набирай высоту",
-  "voice.flightblocks.su_33_too_low_terrain": "Малая высота",
+  "voice.flightblocks.su_33_too_low_terrain": "Высота опасная",
   "voice.flightblocks.su_33_too_low_gear": "Проверь шасси",
-  "voice.flightblocks.su_33_terrain": "Земля",
-  "voice.flightblocks.su_33_terrain_ahead": "Впереди земля",
-  "voice.flightblocks.su_33_sink_rate": "Быстрое снижение",
-  "voice.flightblocks.su_33_pull_up": "Набирай высоту",
+  "voice.flightblocks.su_33_terrain": "Высота",
+  "voice.flightblocks.su_33_terrain_ahead": "Опасное сближение",
+  "voice.flightblocks.su_33_sink_rate": "Высота опасная",
+  "voice.flightblocks.su_33_pull_up": "Переведи в набор",
   "voice.flightblocks.su_24m_too_low_terrain": "Малая высота",
   "voice.flightblocks.su_24m_too_low_gear": "Проверь шасси",
   "voice.flightblocks.su_24m_terrain": "Земля",
@@ -109,5 +108,7 @@
   "flightblocks.cabin.analog": "Стрелочные приборы",
   "flightblocks.cabin.mig": "КУРС %s°   КРЕН %s°",
   "flightblocks.cabin.flanker": "КУРС %s°   ВЕРТ. %s м/с",
-  "flightblocks.cabin.fencer": "КУРС %s°   КРЫЛО %s%%"
+  "flightblocks.cabin.fencer": "КУРС %s°   КРЫЛО %s%%",
+  "voice.flightblocks.su_33_incoming": "РАКЕТА",
+  "voice.flightblocks.su_33_lock": "АТАКА БРЛС"
 }
