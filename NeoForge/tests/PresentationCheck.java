@@ -72,6 +72,13 @@ public final class PresentationCheck {
         for (int i=0;i<=100;i++) for (int j=-50;j<=50;j++) {
             float u=i/100f,v=j/50f,s=HazeWave.envelope(u,v);
             assert s>=0 && s<=1 && Math.abs(HazeWave.wave(u,v,i))<=1;
+            float fade=HazeWave.fade(u,v);
+            assert fade>=0 && fade<=1 && (s!=0 || fade==0);
+            for(int seed : new int[]{0,73}) {
+                float r=HazeWave.ripple(u,v,i,seed);
+                assert Math.abs(r)<=1;
+                assert Math.abs(r-HazeWave.ripple(u,v,i+.001f,seed))<.004f;
+            }
             if (i==0 || i==100 || Math.abs(j)==50) assert s==0;
         }
         for(int i=0;i<=1400;i++){

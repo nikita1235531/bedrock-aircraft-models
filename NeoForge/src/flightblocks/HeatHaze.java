@@ -22,10 +22,20 @@ public final class HeatHaze {
     private static TextureTarget snapshot;
     private static boolean collecting;
     private static final int ROWS = 24, COLS = 10;
-    private record Wake(Vector4f start, Vector4f end, float radius, float power, float time) {}
+    private record Wake(Vector4f start, Vector4f end, float radius, float power, float time, boolean plume) {}
 
     static void add(PoseStack pose, float x, float y, float z, float length, float radius,
                     float power, float time) {
+        collect(pose,x,y,z,length,radius,power,time,false);
+    }
+
+    static void addPlume(PoseStack pose, float x, float y, float z, float length, float radius,
+                         float power, float time) {
+        collect(pose,x,y,z,length,radius,power,time,true);
+    }
+
+    private static void collect(PoseStack pose, float x, float y, float z, float length, float radius,
+                                float power, float time, boolean plume) {
         if (!collecting || power <= .015f || wakes.size() >= 32) return;
         Matrix4f m = new Matrix4f(RenderSystem.getProjectionMatrix())
             .mul(RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
@@ -38,7 +48,7 @@ public final class HeatHaze {
         if (Math.min(a.x,b.x)>1.3f || Math.max(a.x,b.x)<-1.3f ||
             Math.min(a.y,b.y)>1.3f || Math.max(a.y,b.y)<-1.3f) return;
         if (halfWidth * Minecraft.getInstance().getMainRenderTarget().height < 3) return;
-        wakes.add(new Wake(a,b,halfWidth,Math.min(power,1),time));
+        wakes.add(new Wake(a,b,halfWidth,Math.min(power,1),time,plume));
     }
 
     @SubscribeEvent public static void stage(RenderLevelStageEvent event) {
@@ -114,17 +124,25 @@ public final class HeatHaze {
         float nx=len<.0001f?1:-dy/len, ny=len<.0001f?0:dx/len;
         // Round end caps keep the effect visible in a rear view.
         float r=wake.radius;
-        for(int i=0;i<ROWS;i++) for(int j=0;j<COLS;j++) for(int corner=0;corner<4;corner++){
-            float u=(i+((corner==1||corner==2)?1:0))/(float)ROWS;
+        int rows=wake.plume ? 48 : ROWS;
+        for(int i=0;i<rows;i++) for(int j=0;j<COLS;j++) for(int corner=0;corner<4;corner++){
+            float u=(i+((corner==1||corner==2)?1:0))/(float)rows;
             float v=2*(j+(corner>=2?1:0))/(float)COLS-1;
-            float cross=v*r*(.78f+u*.68f);
-            float cap=r*(2*u-1);
+            float cross=v*r*(wake.plume ? .56f+1.12f*u : .78f+u*.68f);
+            float cap=r*(2*u-1)*(wake.plume ? Math.max(0,1-len/r) : 1);
             float x=a.x+(dx*u+nx*cross+ny*cap)/aspect;
             float y=a.y+dy*u+ny*cross-nx*cap;
             float z=a.z+(b.z-a.z)*u;
-            float scale=HazeWave.envelope(u,v)*wake.power*Math.min(4f,r*height*.11f);
-            float sx=scale*HazeWave.wave(u,v,wake.time);
-            float sy=scale*HazeWave.wave(u,-v,wake.time+3.1f);
+            float sx,sy;
+            if (wake.plume) {
+                float scale=HazeWave.fade(u,v)*wake.power*Math.min(6f,r*height*.11f);
+                sx=scale*HazeWave.ripple(u,v,wake.time,0);
+                sy=scale*HazeWave.ripple(u,v,wake.time,73);
+            } else {
+                float scale=HazeWave.envelope(u,v)*wake.power*Math.min(4f,r*height*.11f);
+                sx=scale*HazeWave.wave(u,v,wake.time);
+                sy=scale*HazeWave.wave(u,-v,wake.time+3.1f);
+            }
             mesh.addVertex(x,y,z).setUv(.5f+x*.5f+sx/width,.5f+y*.5f+sy/height)
                 .setColor(255,255,255,255);
         }

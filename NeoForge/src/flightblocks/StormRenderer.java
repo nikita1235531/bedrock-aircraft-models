@@ -96,7 +96,7 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
         model.renderToBuffer(stack,buffers,RenderType.entityCutout(SKIN),BedrockModelRenderTypes.polyMeshCutout(SKIN),light,OverlayTexture.NO_OVERLAY);
         float exhaust = VisualTimeline.light(age);
-        HeatHaze.add(stack, 0, .015f, 2.69f,
+        HeatHaze.addPlume(stack, 0, .015f, 2.69f,
             1.65f + 1.15f * exhaust, .32f, .84f * exhaust, entity.tickCount + partial);
         stack.popPose();
         return true;
