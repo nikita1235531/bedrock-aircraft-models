@@ -80,32 +80,39 @@ public class RivetAtlas {
             if(y>=57 && y<=60 && edge==5)shade+=5;
             pixel(x,y,body,shade);
         }
-        // The aft mesh reuses short strips. Keep shading continuous across repeats.
-        int[][] sides={{240,51,248,63,4,14},{240,65,252,76,4,13},
-            {198,94,200,94,2,12},{232,94,92,96,2,11},{98,96,100,96,2,10},
-            {130,96,132,96,2,9},{241,103,243,103,2,8},{117,106,119,106,2,7},
-            {88,108,90,108,2,6},{92,113,113,113,2,5}};
-        for(int n=0;n<sides.length;n++){
-            int[] r=sides[n];
-            int w=r[4],h=r[5];
-            for(int i=0;i<w;i++)for(int j=0;j<h;j++){
-                int shade=j==0?15:j<h/2?4:j==h-1?-14:-8;
-                if(n==1 || n==5 || n==9)shade-=15;
-                if(n==2 || n==6)shade+=5;
-                pixel(r[0]+w-1-i,r[1]+j,body,shade);
-                pixel(r[2]+i,r[3]+j,body,shade);
+        // Aft UVs use the unused rows below the fairing. Keep seams aligned
+        // through all eight strips, including the narrow bevels.
+        for(int strip=0;strip<4;strip++)for(int x=0;x<76;x++){
+            int height=strip==3?4:24;
+            for(int y=0;y<height;y++){
+                int edge=Math.min(y,height-1-y);
+                int shade=switch(strip){
+                    case 0 -> y<12?4:-8;
+                    case 1 -> 9;
+                    case 2 -> -12;
+                    default -> 2;
+                };
+                if(strip!=3 && edge==0)shade+=7;
+                if(strip==1 && edge<3)shade+=4;
+                if(x==14 || x==27 || x==59 || x==70)shade-=16;
+                if(x==15 || x==28 || x==60 || x==71)shade+=7;
+                if(x>=72)shade-=13;
+                if(strip==0 && x>=17 && x<=23 && y>=6 && y<=8)
+                    shade+=y==8?-13:6;
+                if(strip==0 && x>=62 && x<=67 && (y==9 || y==13))shade-=16;
+                if(strip==1 && x>=37 && x<=51 && edge>=8)
+                    shade+=edge==8 || x==37 || x==51?-10:3;
+                pixel(x,168+strip*24+y,body,shade);
             }
         }
-        // Paired upper and lower strips, plus the small tail fins.
-        int[][] roof={{87,119,17,3},{121,119,16,3},{153,119,15,3},
-            {36,127,15,1},{98,127,14,1},{154,127,13,1},{206,127,12,1},
-            {0,128,11,1},{44,128,10,1},{84,128,9,1},{120,128,8,1},
-            {152,128,7,1},{180,128,6,1}};
-        for(int[] r:roof)for(int x=0;x<r[2];x++)for(int y=0;y<r[3];y++){
-            int shade=x==0 || x==r[2]-1?16:9;
-            if(r[2]==15 || r[2]==9 || r[2]==6)shade-=14;
-            pixel(r[0]+x,r[1]+y,body,shade);
-            pixel(r[0]+r[2]+x,r[1]+y,body,shade-19);
+        // Pixel trim and recessed centre on the back of the model.
+        for(int y=0;y<16;y++)for(int x=0;x<16;x++){
+            int edge=Math.min(Math.min(x,15-x),Math.min(y,15-y));
+            pixel(80+x,168+y,body,edge==0?9:edge==1?-8:-19);
+            int color=edge==0?0x4a565f:edge==1?0x313a43:0x1c242c;
+            pixel(100+x,168+y,color,y==1?9:y>=13?-6:0);
+            int r=(2*x-15)*(2*x-15)+(2*y-15)*(2*y-15);
+            pixel(120+x,168+y,r>205?body:r>98?0x343e45:0x89979c,0);
         }
         for(int x=95;x<=111;x++)for(int y=107;y<=112;y++){
             int shade=y==107?17:y==112?-16:0;
