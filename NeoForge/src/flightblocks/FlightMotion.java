@@ -7,8 +7,8 @@ final class FlightMotion {
     float stickX,stickZ,throttle,steer,flex;
 
     float aperture(){return 1f+.092f*ease(flame);}
-    float doorOpen(){return 1f-ease((gear-.78f)/.22f);}
-    float legTravel(){return ease(gear/.78f);}
+    float doorOpen(){return ease(gear/.2f)*ease((1-gear)/.2f);}
+    float legTravel(){return ease((gear-.2f)/.6f);}
     float canopy, gear, sweep, flame;
 
     float fold,turn,pitch,flaps,brake,compression;

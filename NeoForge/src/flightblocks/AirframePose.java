@@ -15,6 +15,9 @@ final class AirframePose {
             // Keep the bottom rear edge inside the 25-pixel opening as it lifts.
             brake.zScale = Math.min(1f, (25f - 5.2f * (float)Math.sin(angle)) / (25f * (float)Math.cos(angle)));
         }
+        float open=m.doorOpen();
+        boolean fencer=bone.apply("move_fb_span_l")!=null;
+        boolean flanker=bone.apply("move_fb_fold_l")!=null;
         for (int side : new int[]{1, -1}) {
             String suffix = side == 1 ? "l" : "r";
             BoneState wing=bone.apply("move_fb_flex_"+suffix);
@@ -23,7 +26,12 @@ final class AirframePose {
             if(nozzle!=null)nozzle.xScale=nozzle.yScale=m.aperture();
             for(int leg=-1;leg<=1;leg++){
                 BoneState door=bone.apply("move_fb_door_"+leg+"_"+suffix);
-                if(door!=null)door.rotation.rotateZ(-side*1.41f*m.doorOpen());
+                if(door==null)continue;
+                // The closed bay is already covered by the continuous belly mesh.
+                door.visible=open>0 && m.detail<2;
+                float slope=leg==0 ? (fencer?.043f:flanker?.038f:.046f)
+                                   : (fencer?-.078f:flanker?-.012f:.008f);
+                door.rotation.rotateX(slope).rotateZ(-side*1.32f*open);
             }
             BoneState span = bone.apply("move_fb_span_" + suffix);
             if (span != null) sweepWing(bone, suffix, side, span, sweep);

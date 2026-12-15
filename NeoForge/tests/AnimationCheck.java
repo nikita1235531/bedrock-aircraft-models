@@ -11,7 +11,9 @@ public final class AnimationCheck {
         var frames=new java.util.HashSet<Integer>();
         for(int i=0;i<=100;i++){
             m.gear=i/100f;
-            assert m.doorOpen()==1 || m.legTravel()==1;
+            if(m.legTravel()>0 && m.legTravel()<1)assert m.doorOpen()>.999f;
+            if(i==0 || i==100)assert m.doorOpen()==0;
+            if(i==50)assert m.doorOpen()==1;
             lights.tick(true,true);
             peak=Math.max(peak,Math.abs(lights.vibration(.5f)));
             panel.advance(1,210,1.3);

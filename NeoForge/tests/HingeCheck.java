@@ -16,6 +16,15 @@ public final class HingeCheck {
             var baked = BakedBedrockModel.bake(pojo, BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*", "^dummy_.*")));
             var model = baked.createInstance();
             var m = new FlightMotion();
+            for(float end:new float[]{0,1}){
+                m.gear=end;
+                model.resetPose();
+                AirframePose.apply(model::getBone,m,0);
+                for(String suffix:new String[]{"l","r"})for(int leg=-1;leg<=1;leg++)
+                    assert !model.getBone("move_fb_door_"+leg+"_"+suffix).visible;
+            }
+            model.resetPose();
+            m.gear=.5f;
             m.flex=.021f;
             m.flame=1;
             AirframePose.apply(model::getBone,m,.65f);
@@ -31,6 +40,7 @@ public final class HingeCheck {
                 assert point.mulPosition(model.getGlobalTransform(tip.index())).y>2.72f;
                 for(int i=-1;i<=1;i++){
                     var door=model.getBone("move_fb_door_"+i+"_"+suffix);
+                    assert door.visible;
                     var hinge=door.definition();
                     var edge=new Vector3f(hinge.pivotX()+(suffix.equals("l")?.2f:-.2f),hinge.pivotY(),hinge.pivotZ());
                     assert edge.mulPosition(model.getGlobalTransform(door.index())).y<hinge.pivotY()-.17f;
