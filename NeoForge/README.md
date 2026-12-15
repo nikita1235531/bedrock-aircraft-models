@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.35 · тестовая сборка с AMW
+# Flight Blocks 0.4.36 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.35-AMW.jar](FlightBlocks-0.4.35-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.36-AMW.jar](FlightBlocks-0.4.36-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.36
+
+На всех самолётах у форсажной струи появились мягкие края и светлые ромбы, которые постепенно теряют яркость за соплом. Цвет меняется от янтарного у основания до голубого на конце. Мелкие колебания движутся вдоль струи, а яркость учитывает угол обзора.
+
+[Превью форсажа Су-24М вне игры](previews/flame-036.gif)
 
 ### Изменения 0.4.35
 

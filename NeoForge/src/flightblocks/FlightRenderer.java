@@ -138,7 +138,11 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 if(state.flame>.005f){
                     var out=buffers.getBuffer(RenderType.lightning());
                     var pose=stack.last().pose();
-                    Afterburner.draw(state.flame,plane.tickCount+partial+pivot.pivotX(),state.detail,
+                    var camera=new org.joml.Matrix4f(pose).invert().transformPosition(0,0,0,new org.joml.Vector3f());
+                    float dx=camera.x-pivot.pivotX(),dy=camera.y-pivot.pivotY();
+                    float axial=.17f*(camera.z-pivot.pivotZ());
+                    float distance=Math.max(.35f,(float)Math.sqrt(dx*dx+dy*dy+axial*axial));
+                    Afterburner.draw(state.flame,plane.tickCount+partial+pivot.pivotX(),state.detail,dx/distance,dy/distance,
                         (x,y,z,r,g,b,a)->out.addVertex(pose,pivot.pivotX()+x,pivot.pivotY()+y,pivot.pivotZ()+z)
                             .setColor(r,g,b,a));
                 }

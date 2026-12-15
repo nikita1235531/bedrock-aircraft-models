@@ -14,37 +14,67 @@ final class Afterburner {
         }
     }
 
-    static void draw(float flame,float time,int detail,Vertex out) {
+    static void draw(float flame,float time,int detail,float viewX,float viewY,Vertex out) {
         if(flame<=.005f)return;
-        float length=3.65f*flame*(1+.035f*(float)Math.sin(time*1.14)+.018f*(float)Math.sin(time*2.7));
+        float length=3.85f*flame*(1+.012f*sin(time*.78f)+.009f*sin(time*1.83f));
         float width=.23f+.105f*flame;
-        // Draw the luminous core before the cooler outer layers.
         int step=1<<detail;
-        shell(out,time,flame,length*.58f,width*.64f,step,255,208,145,164);
-        shell(out,time,flame,length,width,step,100,158,255,110);
-        if(detail==0)shell(out,time,flame,length*1.08f,width*1.29f,step,146,78,255,42);
+        // The bright cells stay near the nozzle while small ripples travel downstream.
+        for(int layer=0;layer<(detail==0?3:2);layer++){
+            shell(out,time,flame,length,width,step,layer,viewX,viewY);
+        }
     }
 
+    private static float sin(float x){return (float)Math.sin(x);}
+
     private static void shell(Vertex out,float time,float flame,float length,float width,int step,
-                              int r,int g,int b,int opacity) {
-        float z=0,radius=width;
-        int alpha=Math.round(flame*opacity);
-        for(int j=step;j<=20;j+=step){
-            float t=j/20f;
-            float wave=(float)Math.sin(19*t-.45*time);
-            float nextZ=length*t;
-            float nextRadius=width*(1-t*t)*(1+.12f*wave);
-            int nextAlpha=Math.round(flame*opacity*(1-t)*(.87f-.13f*wave));
-            for(int i=0;i<SIDES;i+=step){
-                int k=(i+step)%SIDES;
-                out.emit(X[i]*radius,Y[i]*radius,z,r,g,b,alpha);
-                out.emit(X[k]*radius,Y[k]*radius,z,r,g,b,alpha);
-                out.emit(X[k]*nextRadius,Y[k]*nextRadius,nextZ,r,g,b,nextAlpha);
-                out.emit(X[i]*nextRadius,Y[i]*nextRadius,nextZ,r,g,b,nextAlpha);
+                              int layer,float viewX,float viewY) {
+        float oldRadius=0,oldZ=0,oldX=0,oldY=0,oldAlpha=0;
+        int oldRed=0,oldGreen=0,oldBlue=0;
+        float phase=.22f*sin(time*.48f);
+        for(int j=0;j<=32;j+=step){
+            float t=j/32f;
+            float wave=sin(43*t-time*1.31f);
+            float cell=.5f+.5f*sin(26*t+phase-1.3f);
+            float fade=(1-t)*(1-t);
+            float jitter=t*t*width*.17f;
+            float x=jitter*sin(27*t-time*1.15f),y=jitter*sin(34*t-time*.83f);
+            float z=length*t;
+            float warm=FlightMotion.ease(1-t*3.4f);
+            float radius,alpha;
+            int red,green,blue;
+            if(layer==0){
+                radius=width*(.14f+.43f*cell)*(1-.42f*t);
+                alpha=(24+122*cell*cell+50*warm)*fade;
+                red=255;green=204;blue=(int)(222-96*warm);
+            }else if(layer==1){
+                radius=width*(.83f+.1f*(1-cell)+.06f*t*wave)*(1-.25f*t);
+                alpha=(116+13*wave)*(1-t)*(1-.45f*t);
+                red=(int)(104+125*warm);green=(int)(142+4*warm);blue=(int)(255-176*warm);
+            }else{
+                radius=width*(1+.31f*t+.07f*t*wave);
+                alpha=(49+6*wave)*fade;
+                red=(int)(140+98*warm);green=90;blue=(int)(255-180*warm);
             }
-            z=nextZ;
-            radius=nextRadius;
-            alpha=nextAlpha;
+            alpha*=flame;
+            if(j>0){
+                for(int i=0;i<SIDES;i+=step){
+                    int k=(i+step)%SIDES;
+                    float a=angle(i,viewX,viewY),b=angle(k,viewX,viewY);
+                    out.emit(oldX+X[i]*oldRadius,oldY+Y[i]*oldRadius,oldZ,oldRed,oldGreen,oldBlue,Math.round(a*oldAlpha));
+                    out.emit(oldX+X[k]*oldRadius,oldY+Y[k]*oldRadius,oldZ,oldRed,oldGreen,oldBlue,Math.round(b*oldAlpha));
+                    out.emit(x+X[k]*radius,y+Y[k]*radius,z,red,green,blue,Math.round(b*alpha));
+                    out.emit(x+X[i]*radius,y+Y[i]*radius,z,red,green,blue,Math.round(a*alpha));
+                }
+            }
+            oldRadius=radius;oldZ=z;oldX=x;oldY=y;oldAlpha=alpha;
+            oldRed=red;oldGreen=green;oldBlue=blue;
         }
+    }
+
+    // Fade tangential faces so the edge of each translucent layer disappears.
+    private static float angle(int i,float x,float y) {
+        float dot=X[i]*x+Y[i]*y;
+        return .035f+.965f*dot*dot;
     }
 }
