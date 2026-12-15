@@ -64,8 +64,11 @@ def aft():
 def intake_trim():
     """Faceted belly silhouette with a recessed dark patch and light edge pixels."""
     out=mesh()
-    def ring(width,top,bottom,z,slope=0):
+    def ring(width,top,bottom,z,slope=0,flush=False):
         points=[(-.86,0),(.86,0),(1,.24),(1,.8),(.9,1),(-.9,1),(-1,.8),(-1,.24)]
+        # The two upper corners tuck into the painted bevel instead of leaving a shelf.
+        if flush:
+            points=[(-.86,0),(.86,0),(.98,.18),(1,.89),(.94,1),(-.94,1),(-1,.89),(-.98,.18)]
         out['positions'].extend([[round(x*width,6),round(bottom+(top-bottom)*y,6),
                                   round(z+y*slope,6)] for x,y in points])
     def face(ids,tone,uv=None):
@@ -79,15 +82,15 @@ def intake_trim():
         out['uvs'].extend([[u/256,1-v/256] for u,v in uv])
         for i in range(1,len(ids)-1):
             out['polys'].append([[ids[j],idx,start+j] for j in (0,i+1,i)])
-    ring(3.58,-3.56,-5.88,-8.7,.45)
-    ring(3.76,-3.45,-6.04,-8.4,.45)
-    ring(3.76,-3.45,-6.04,-7.2)
-    ring(3.79,-3.45,-5.86,14.4)
-    ring(3.75,-3.45,-5.83,14.6)
-    ring(3.61,-3.38,-5.42,22.9)
-    ring(3.4,-3.31,-5.15,24.1)
-    ring(2.84,-2.91,-3.96,29.3)
-    ring(2.68,-2.8,-3.16,31.4)
+    ring(4.20,-3.04,-5.88,-7.42,-1.45,True)
+    ring(4.25,-3.04,-6.00,-7.17,-1.45,True)
+    ring(4.25,-3.04,-6.00,-6.0,-1.45,True)
+    ring(4.25,-3.04,-5.86,14.4,flush=True)
+    ring(4.24,-3.04,-5.84,14.6,flush=True)
+    ring(4.20,-3.04,-5.48,22.9,flush=True)
+    ring(4.14,-3.04,-5.15,24.1,flush=True)
+    ring(3.78,-2.91,-3.96,29.3,flush=True)
+    ring(3.45,-2.8,-3.16,31.4,flush=True)
     for row in range(8):
         for j in range(8):
             a=row*8+j
@@ -97,19 +100,19 @@ def intake_trim():
             if row==3: tone=5
             # Shared pixel columns align seams on the mirrored side and underside tiles.
             u,v=[96.1,97,100,154,155,175,178,191,195.9][row:row+2]
-            y,h=[(210,16),(227,2),(230,4),(235,2),(235,2),(235,2),(230,4),(227,2)][j]
+            y,h=[(210,16),(227,2),(238,16),(235,2),(235,2),(235,2),(238,16),(227,2)][j]
             lo,hi=y+.1,y+h-.1
             if j>4: lo,hi=hi,lo
             face([a,b,b+8,a+8],tone,[(u,lo),(u,hi),(v,hi),(v,lo)])
     face(list(range(64,72)),7)
-    ring(3.17,-3.77,-5.51,-8.69,.45)
-    ring(3.17,-3.77,-5.51,-8.08,.45)
+    ring(3.77,-3.77,-5.51,-7.75,-.91)
+    ring(3.77,-3.77,-5.51,-7.14,-.91)
     for j in range(8):
         k=(j+1)%8
         face([j,72+j,72+k,k],[6,2,7,5,5,5,7,2][j])
         face([72+j,80+j,80+k,72+k],5)
     cap=list(reversed(range(80,88)))
-    face(cap,3,[(212+out['positions'][i][0]*3.7,245-(out['positions'][i][1]+4.64)*4.4)
+    face(cap,3,[(226+out['positions'][i][0]*6.15,237-(out['positions'][i][1]+4.64)*8.8)
                 for i in cap])
     return out
 
