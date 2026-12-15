@@ -32,6 +32,13 @@ final class EngineLights {
         return FlightMotion.ease((electrical(partial)-10)/14)*FlightMotion.ease(1-gear*10);
     }
 
+    float vibration(float partial){
+        if(spool==0 || spool>=START)return 0;
+        float t=spool-1+partial;
+        return .092f*FlightMotion.ease(t/6)*FlightMotion.ease((START-1-t)/30)
+                *(float)Math.sin(t*1.83);
+    }
+
     float ignition(boolean right,float partial) {
         return right ? oldRight+(this.right-oldRight)*partial : oldLeft+(left-oldLeft)*partial;
     }

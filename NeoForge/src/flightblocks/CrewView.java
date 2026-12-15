@@ -66,6 +66,9 @@ final class CrewView {
                     try {
                         pose.translate(shoulder/16f,2/16f,0);
                         pose.mulPose(new org.joml.Quaternionf().rotationTo(0,1,0,dx,dy,dz));
+                        // Roll around the shoulder-to-grip axis without moving the wrist off its handle.
+                        float twist=stick ? control.rotation.z*1.5f : control.rotation.x*.8f;
+                        pose.mulPose(new org.joml.Quaternionf().rotateY(left?-twist:twist));
                         pose.scale(.86f,reach.length()/9f,.86f);
                         piece.setPos((left?-1:1)*(root==slim?.5f:1f),0,0);
                         piece.render(pose,out,lit,OverlayTexture.NO_OVERLAY);

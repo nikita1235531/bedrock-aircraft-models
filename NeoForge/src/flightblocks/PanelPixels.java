@@ -206,6 +206,18 @@ final class PanelPixels {
             fill(2*cx+(int)Math.round(x*i),60+(int)Math.round(y*i),2,2,color);
     }
 
+    private double indicatedSpeed=Double.NaN,indicatedPower;
+    void advance(int ticks,int speed,double power){
+        double blend=ticks<0 || ticks>10 || Double.isNaN(indicatedSpeed) ? 1 : -Math.expm1(-ticks*.31);
+        if(blend==1){indicatedSpeed=speed;indicatedPower=power;return;}
+        indicatedSpeed+=(speed-indicatedSpeed)*blend;
+        indicatedPower+=(power-indicatedPower)*blend;
+    }
+    static int dim(int rgb,int percent){
+        if(percent==100)return rgb;
+        return (((rgb>>16)&255)*percent/100<<16) | (((rgb>>8)&255)*percent/100<<8) | ((rgb&255)*percent/100);
+    }
+
     private void gauge(int cx,String unit,int value,double fraction,int accent) {
         rect(cx-32,0,64,64,DARK);
         for(int i=0;i<=240;i++){
@@ -225,8 +237,8 @@ final class PanelPixels {
     void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){
         int accent=layout.accent;
         if(analog){
-            gauge(96,russian?"УЗ":"KT",speed,speed/250.,accent);
-            gauge(160,russian?"ТЯГА":"POWER",(int)Math.round(power*100),power/1.5,accent);
+            gauge(96,russian?"УЗ":"KT",speed,(Double.isNaN(indicatedSpeed)?speed:indicatedSpeed)/250.,accent);
+            gauge(160,russian?"ТЯГА":"POWER",(int)Math.round(power*100),(Double.isNaN(indicatedSpeed)?power:indicatedPower)/1.5,accent);
             rect(194,34,61,29,DARK);
             text(196,36,russian?"ВЫСОТА М":"ALT M",1,accent);
             text(196,45,Integer.toString(Math.clamp(altitude,-999,99999)),2,ICE);

@@ -38,6 +38,7 @@ public final class Cockpit {
         return plane==receiver && plane.tickCount-receivedAt<=15?dots:java.util.List.of();
     }
     static final KeyMapping CONTROLS = key("controls", 79);
+    static int brightness=100;
     static boolean night, analog=true, hands=true, strip=true;
     static void invalidate(){lastFrame=-1;}
     private static PanelPixels.Layout layout(FlightPlane p){
@@ -63,7 +64,7 @@ public final class Cockpit {
         return new KeyMapping("key.flightblocks." + string, n, "key.categories.flightblocks");
     }
 
-    static void pose(FlightPlane plane, VehicleModelInstance model, FlightMotion motion) {
+    static void pose(FlightPlane plane, VehicleModelInstance model, FlightMotion motion, float partial) {
         boolean powered = plane.isVehicle() && !plane.isWreck();
         BoneState display = model.getBone("move_fb_displays");
         if (display == null) {
@@ -72,7 +73,10 @@ public final class Cockpit {
         display.visible = false;
         var dials=model.getBone("move_fb_dials");
         float bus=powered ? Atmosphere.lights(plane).electrical(1) : 0;
-        boolean glow=bus>=4 && night && plane==local();
+        boolean glow=bus>=4 && night && plane==local() && brightness>=50;
+        float shake=Atmosphere.lights(plane).vibration(partial);
+        var dash=model.getBone("move_fb_dashboard");
+        if(dash!=null){dash.y+=shake;dash.x+=shake*.38f;}
         if(dials!=null)dials.illuminated=glow;
         var switches=model.getBone("move_fb_switches");
         if(switches!=null)switches.illuminated=glow && bus>=8;
@@ -83,7 +87,7 @@ public final class Cockpit {
         model.getBone("move_fb_warn").illuminated = AlertDisplay.lamp(plane) || powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
         for (String seat : plane.isSu24() ? PAIR : SINGLE) {
             model.getBone("move_fb_stick_" + seat).rotation.rotateX(GripPose.pitch(motion.stickX)).rotateZ(GripPose.turn(motion.stickZ));
-            model.getBone("move_fb_power_" + seat).rotation.rotateX(GripPose.throttle(plane.getPower()));
+            model.getBone("move_fb_power_" + seat).rotation.rotateX(GripPose.throttle(motion.throttle));
             for (int side = -1; side <= 1; side += 2) {
                 BoneState pedal = model.getBone("move_fb_pedal_" + seat + side);
                 pedal.rotation.rotateX(.16f + .15f * (side * motion.turn + motion.brake));
@@ -137,6 +141,8 @@ public final class Cockpit {
         if (lastFrame == plane.tickCount && lastPlane == plane.getId()) {
             return;
         }
+        canvas.advance(lastPlane==plane.getId() && lastFrame>=0 ? plane.tickCount-lastFrame : -1,
+                FlightScale.knots(plane.getAbsoluteSpeed()),plane.getPower());
         lastFrame = plane.tickCount;
         lastPlane = plane.getId();
         float yaw = plane.getYRot();
@@ -156,7 +162,7 @@ public final class Cockpit {
         boolean changed=false;
         // HUD blits use logical UVs. The model samples the same normalized regions.
         for (int n = 0; n < canvas.pixels.length; n++) {
-            int rgb = canvas.pixels[n];
+            int rgb = PanelPixels.dim(canvas.pixels[n],brightness);
             if(previous[n]==rgb)continue;
             previous[n]=rgb;
             changed=true;

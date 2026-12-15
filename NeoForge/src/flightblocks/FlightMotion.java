@@ -4,7 +4,11 @@ package flightblocks;
 final class FlightMotion {
     private double last = Double.NaN;
     int detail;
-    float stickX,stickZ;
+    float stickX,stickZ,throttle,steer,flex;
+
+    float aperture(){return 1f+.092f*ease(flame);}
+    float doorOpen(){return 1f-ease((gear-.78f)/.22f);}
+    float legTravel(){return ease(gear/.78f);}
     float canopy, gear, sweep, flame;
 
     float fold,turn,pitch,flaps,brake,compression;
@@ -31,6 +35,9 @@ final class FlightMotion {
         fold=approach(fold,folded?1:0,step/38);
         turn=approach(turn,Math.clamp(yawRate/3,-1f,1f),step*.16f);
         pitch=approach(pitch,Math.clamp(pitchRate/3,-1f,1f),step*.15f);
+        steer=approach(steer,ground && gear<.06f ? turn*.49f : 0,step*.065f);
+        float load=ground || folded ? 0 : Math.clamp(Math.abs(turn)*.52f-pitch,-.6f,1f);
+        flex=approach(flex,load*.026f*ease(speed/.8f),step*.003f);
         float response=(float)Presentation.blend(step/20.,17);
         stickX+=response*(pitch-stickX);
         stickZ+=response*(turn-stickZ);
@@ -63,6 +70,7 @@ final class FlightMotion {
     void update(double time, boolean parked, boolean wreck, float extension, float speed, float power) {
         float dt = Double.isNaN(last) || time < last ? 100f : (float)(time-last);
         last = time;
+        throttle+=(power-throttle)*(float)Presentation.blend(dt/20.,14);
         gear = approach(gear, Math.clamp(extension, 0f, 1f), dt*.065f);
         canopy = approach(canopy, parked && !wreck ? 1f : 0f, dt/24f);
         float target = ease((speed-.65f)/1.8f)*ease(gear);

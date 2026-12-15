@@ -17,6 +17,14 @@ final class AirframePose {
         }
         for (int side : new int[]{1, -1}) {
             String suffix = side == 1 ? "l" : "r";
+            BoneState wing=bone.apply("move_fb_flex_"+suffix);
+            if(wing!=null)wing.rotation.rotateZ(-side*m.flex*(1-FlightMotion.ease(m.fold*10)));
+            BoneState nozzle=bone.apply("move_fb_nozzle_"+suffix);
+            if(nozzle!=null)nozzle.xScale=nozzle.yScale=m.aperture();
+            for(int leg=-1;leg<=1;leg++){
+                BoneState door=bone.apply("move_fb_door_"+leg+"_"+suffix);
+                if(door!=null)door.rotation.rotateZ(-side*1.41f*m.doorOpen());
+            }
             BoneState span = bone.apply("move_fb_span_" + suffix);
             if (span != null) sweepWing(bone, suffix, side, span, sweep);
             BoneState fold = bone.apply("move_fb_fold_" + suffix);

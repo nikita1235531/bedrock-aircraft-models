@@ -27,13 +27,22 @@ final class CabinControls extends Screen {
         }).bounds(width/2-106,height/2-51+row*23,212,20).build());
     }
 
+    private Component brightnessLabel(){
+        return Component.translatable("flightblocks.cabin.brightness",Cockpit.brightness+"%");
+    }
+
     @Override protected void init(){
         toggle(0,"night",()->Cockpit.night,()->Cockpit.night=!Cockpit.night);
         toggle(1,"analog",()->Cockpit.analog,()->Cockpit.analog=!Cockpit.analog);
         toggle(2,"hands",()->Cockpit.hands,()->Cockpit.hands=!Cockpit.hands);
         toggle(3,"strip",()->Cockpit.strip,()->Cockpit.strip=!Cockpit.strip);
+        addRenderableWidget(Button.builder(brightnessLabel(),b->{
+            Cockpit.brightness=Cockpit.brightness%100+25;
+            Cockpit.invalidate();
+            b.setMessage(brightnessLabel());
+        }).bounds(width/2-106,height/2+41,212,20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose())
-            .bounds(width/2-106,height/2+46,212,20).build());
+            .bounds(width/2-106,height/2+64,212,20).build());
     }
 
     @Override public boolean isPauseScreen(){return false;}
@@ -46,11 +55,11 @@ final class CabinControls extends Screen {
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         renderBackground(g,x,y,partial);
-        g.fill(width/2-114,height/2-75,width/2+114,height/2+93,0xef0b1c28);
+        g.fill(width/2-114,height/2-75,width/2+114,height/2+103,0xef0b1c28);
         g.drawCenteredString(font,title,width/2,height/2-67,0xff85e4df);
         int normal=plane.isMig()?245:plane.isSu24()?195:220;
         int boost=plane.isMig()?360:plane.isSu24()?288:324;
-        g.drawCenteredString(font,Component.translatable("flightblocks.speed.profile",normal,boost),width/2,height/2+76,0xff85e4df);
+        g.drawCenteredString(font,Component.translatable("flightblocks.speed.profile",normal,boost),width/2,height/2+89,0xff85e4df);
         super.render(g,x,y,partial);
     }
 }

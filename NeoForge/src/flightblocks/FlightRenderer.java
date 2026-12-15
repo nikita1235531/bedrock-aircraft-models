@@ -19,7 +19,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             "flightblocks", "textures/bedrock/canopy.png");
     private final WeakHashMap<VehicleEntity,FlightMotion> states = new WeakHashMap<>();
 
-    private static final String[] INTERIOR={"pilot_panel","pilot_side_consoles","pilot_decor_left","pilot_decor_right",
+    private static final String[] INTERIOR={"move_fb_dashboard","pilot_panel","pilot_side_consoles","pilot_decor_left","pilot_decor_right",
         "seat_center","seat_left","seat_right","console_center","console_left","console_right","instrument_deck",
         "move_fb_dials","move_fb_panel_trim","move_fb_switches","move_fb_ready","move_fb_gear","move_fb_warn",
         "move_fb_stick_center","move_fb_stick_left","move_fb_stick_right","move_fb_power_center","move_fb_power_left","move_fb_power_right",
@@ -66,7 +66,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         }
         var screen=model.getBone("move_fb_displays");
         if(screen!=null)screen.visible=false;
-        if(m.detail==0)Cockpit.pose((FlightPlane)plane,model,m);
+        if(m.detail==0)Cockpit.pose((FlightPlane)plane,model,m,partial);
         var frame=model.getBone("pilot_glass_frame");
         if(frame!=null)frame.visible=m.detail<2;
         BoneState lens=model.getBone("move_fb_lenses");
@@ -101,11 +101,12 @@ final class FlightRenderer extends BasicVehicleRenderer {
         for (int i=-1; i<=1; i++) {
             BoneState leg = model.getBone("move_gear_"+i);
             if (leg == null) continue;
-            float t = FlightMotion.ease(m.gear);
+            float t = m.legTravel();
             leg.visible = t < .999f;
             BoneState wheel=model.getBone("move_fb_wheel_"+i);
             if(wheel!=null){
                 wheel.visible=leg.visible;
+                if(i==0)wheel.rotation.rotateY(-m.steer*(1-t));
                 wheel.rotation.rotateX(m.wheelAngle(i==0,((FlightPlane)plane).isSu24()));
                 wheel.y-=.68f*(1-m.compression)*(1-t);
             }
@@ -148,7 +149,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
                     float axial=.17f*(camera.z-pivot.pivotZ());
                     float distance=Math.max(.35f,(float)Math.sqrt(dx*dx+dy*dy+axial*axial));
                     Afterburner.draw(state.flame,plane.tickCount+partial+pivot.pivotX(),state.detail,dx/distance,dy/distance,
-                        (x,y,z,r,g,b,a)->out.addVertex(pose,pivot.pivotX()+x,pivot.pivotY()+y,pivot.pivotZ()+z)
+                        (x,y,z,r,g,b,a)->out.addVertex(pose,pivot.pivotX()+x*state.aperture(),pivot.pivotY()+y*state.aperture(),pivot.pivotZ()+z)
                             .setColor(r,g,b,a));
                 }
                 if(state.detail!=0)continue;

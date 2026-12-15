@@ -1,4 +1,5 @@
 {
+  "flightblocks.cabin.brightness": "Panel brightness   %s",
   "flightblocks.power.normal": "THR %s%%",
   "flightblocks.power.boost": "WEP %s%%",
   "flightblocks.alert.lock": "TARGET LOCK",

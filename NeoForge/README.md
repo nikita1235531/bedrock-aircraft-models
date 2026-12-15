@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.61 · тестовая сборка с AMW
+# Flight Blocks 0.4.62 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.61-AMW.jar](FlightBlocks-0.4.61-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.62-AMW.jar](FlightBlocks-0.4.62-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.62
+
+- В кабине клавиша O открывает настройки. Кнопка яркости переключает 25, 50, 75 и 100 % до перезапуска клиента. Ночной режим переключается отдельно.
+- Кисти поворачиваются вместе с ручками. Стрелки плавно догоняют показания скорости и тяги, при запуске слегка вибрирует приборная панель.
+- Створки открываются перед выпуском шасси и закрываются после уборки. Переднее колесо поворачивается при рулении. На форсаже расширяются сопла, в манёврах слегка изгибаются крылья.
 
 ### Изменения 0.4.61
 

@@ -26,29 +26,22 @@ with zipfile.ZipFile(root/'FlightBlocks-0.2.7.jar') as old,zipfile.ZipFile(root/
   with zipfile.ZipFile(root/'FlightBlocks-0.3.2-AMW.jar') as baseline:
    reference=json.loads(baseline.read(key))['minecraft:geometry'][0]['bones']
   assert expected==cubes(reference)
-  def exterior(parts):
-   cockpit=('seat_', 'console_', 'pilot_panel','pilot_seat','pilot_side_consoles',
-            'move_fb_dials','move_fb_displays','move_fb_ready','move_fb_warn','move_fb_gear',
-            'move_fb_stick_', 'move_fb_power_', 'move_fb_pedal_', 'move_fb_panel_trim')
-   return [part for part in parts if not part['name'].startswith(cockpit)]
-  old_parts, new_parts = exterior(reference), exterior(after)
-  if n=='su_24m':
-   tails={'move_fb_tail_l','move_fb_tail_r'}
-   for name in tails:
-    old_tail, new_tail = (next(part for part in parts if part['name']==name)
-                          for parts in (old_parts,new_parts))
-    prev_mesh, mesh = (part['poly_mesh'] for part in (old_tail,new_tail))
-    assert mesh['polys']==prev_mesh['polys'] and mesh['uvs']==prev_mesh['uvs']
-    pts=np.asarray(mesh['positions'])
-    prev_pts=np.asarray(prev_mesh['positions'])
-    assert np.array_equal(pts[:,1:], prev_pts[:,1:])
-    assert np.array_equal(pts[np.abs(prev_pts[:,0])>=36],prev_pts[np.abs(prev_pts[:,0])>=36])
-    assert np.abs(pts[:,0]).min()<13
-   old_parts=[part for part in old_parts if not part['name'].startswith(('move_fb_store_', 'dummy_0_1_'))]
-   new_parts=[part for part in new_parts if not part['name'].startswith(('move_fb_store_', 'move_fb_rack_1_'))]
-   old_parts=[part for part in old_parts if part['name'] not in tails]
-   new_parts=[part for part in new_parts if part['name'] not in tails]
-  assert old_parts==new_parts
+  # Compare every original mesh, cube, UV and pivot with the pre-animation release.
+  with zipfile.ZipFile(root/'FlightBlocks-0.4.61-AMW.jar') as baseline:
+   original=json.loads(baseline.read(key))['minecraft:geometry'][0]['bones']
+  groups={'move_fb_dashboard'}|{'move_fb_'+kind+'_'+side for kind in ('flex','nozzle') for side in 'lr'}
+  doors={f'move_fb_door_{i}_{side}' for i in (-1,0,1) for side in 'lr'}
+  extras={b['name'] for b in after}-{b['name'] for b in original}
+  assert extras==groups|doors
+  restored=[]
+  for part in after:
+   if part['name'] in extras:
+    assert part['parent']==original[0]['name']
+    assert len(part.get('cubes',[]))==(3 if part['name'] in doors else 0)
+    continue
+   if part.get('parent') in groups:part=dict(part,parent=original[0]['name'])
+   restored.append(part)
+  assert restored==original
   assert len(next(b for b in after if b['name']=='move_fb_displays')['cubes'])==6
   bones={b['name']:b for b in after}
   assert len(bones)==len(after)

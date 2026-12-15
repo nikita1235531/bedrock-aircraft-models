@@ -16,6 +16,28 @@ public final class HingeCheck {
             var baked = BakedBedrockModel.bake(pojo, BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*", "^dummy_.*")));
             var model = baked.createInstance();
             var m = new FlightMotion();
+            m.flex=.021f;
+            m.flame=1;
+            AirframePose.apply(model::getBone,m,.65f);
+            for(String suffix:new String[]{"l","r"}){
+                var tip=model.getBone("move_fb_tip_"+suffix);
+                var nozzle=model.getBone("move_fb_nozzle_"+suffix);
+                var p=nozzle.definition();
+                var axis=new Vector3f(p.pivotX(),p.pivotY(),p.pivotZ());
+                var tr=model.getGlobalTransform(nozzle.index());
+                assert new Vector3f(axis).mulPosition(tr).distance(axis)<.00001f;
+                assert new Vector3f(axis).add(.5f,0,0).mulPosition(tr).distance(axis)>.54f;
+                var point=new Vector3f(suffix.equals("l")?-6:6,2.7f,3);
+                assert point.mulPosition(model.getGlobalTransform(tip.index())).y>2.72f;
+                for(int i=-1;i<=1;i++){
+                    var door=model.getBone("move_fb_door_"+i+"_"+suffix);
+                    var hinge=door.definition();
+                    var edge=new Vector3f(hinge.pivotX()+(suffix.equals("l")?.2f:-.2f),hinge.pivotY(),hinge.pivotZ());
+                    assert edge.mulPosition(model.getGlobalTransform(door.index())).y<hinge.pivotY()-.17f;
+                }
+            }
+            model.resetPose();
+            m=new FlightMotion();
             var hood=model.getBone("move_fb_canopy");
             var pane=model.getBone("move_fb_glass");
             int glassVertices=0;

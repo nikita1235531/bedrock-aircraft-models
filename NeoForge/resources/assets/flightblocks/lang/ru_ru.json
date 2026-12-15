@@ -1,4 +1,5 @@
 {
+  "flightblocks.cabin.brightness": "Яркость подсветки   %s",
   "flightblocks.power.normal": "ТЯГА %s%%",
   "flightblocks.power.boost": "ФОРСАЖ %s%%",
   "flightblocks.alert.lock": "ВАС ЗАХВАТИЛИ",
