@@ -111,9 +111,22 @@ public class RivetAtlas {
             pixel(80+x,168+y,body,edge==0?9:edge==1?-8:-19);
             int color=edge==0?0x4a565f:edge==1?0x313a43:0x1c242c;
             pixel(100+x,168+y,color,y==1?9:y>=13?-6:0);
-            int r=(2*x-15)*(2*x-15)+(2*y-15)*(2*y-15);
-            pixel(120+x,168+y,r>205?body:r>98?0x343e45:0x89979c,0);
         }
+        // Low-resolution stepped ring on a graphite tile, without antialiasing.
+        String[] badge={"..####..",".#++++#.","#+....+#","#+....+#",
+                        "#+....+#","#+....+#",".#++++#.","..####.."};
+        for(int y=0;y<8;y++)for(int x=0;x<8;x++){
+            char mark=badge[y].charAt(x);
+            pixel(120+x,168+y,mark=='#'?0x29343e:mark=='+'?0x46525b:0x78868d,0);
+        }
+        // Closed outline for the raised top plate.
+        for(int y=0;y<38;y++)for(int x=0;x<14;x++){
+            boolean border=x==0 || x==13 || y==0 || y==37;
+            pixel(144+x,168+y,border?0x58656e:body,border?0:x==1?10:0);
+        }
+        int[] chips={0x242931,0xe5bc55,0x818e95,0x121921,0x25303a,0x56646f,
+                     0x9caab1,0x74828a,0x65727b,0x36434d};
+        for(int i=0;i<chips.length;i++)pixel(160+i,168,chips[i],0);
         for(int x=95;x<=111;x++)for(int y=107;y<=112;y++){
             int shade=y==107?17:y==112?-16:0;
             if(x==98 || x==108)shade-=15;
@@ -163,7 +176,7 @@ public class RivetAtlas {
     }
 
     public static void main(String[] args)throws Exception{
-        for(String name:List.of("r27","r73","storm_shadow")){
+        for(String name:args.length==0?List.of("r27","r73","storm_shadow"):List.of(args)){
             Path skin=folder.resolve("projectile/"+name+".png");
             layout(name);
             bake(skin,0,0,1);

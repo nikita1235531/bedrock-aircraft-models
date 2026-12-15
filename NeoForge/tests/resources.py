@@ -60,7 +60,15 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   assert seq.size==(1536,552) and seq.crop((0,0,384,138)).tobytes()!=seq.crop((1152,414,1536,552)).tobytes()
   cubes=[c for b in stages for c in b.get('cubes',[])]
   meshes={b['name']:b['poly_mesh'] for b in stages if 'poly_mesh' in b}
-  assert set(meshes)=={'prow','tail','move_panel_1','move_panel_-1','move_tail_upper','move_tail_lower'}
+  assert set(meshes)=={'prow','tail','aft','lower_fairing','move_panel_1','move_panel_-1','move_tail_upper','move_tail_lower'}
+  groups={b['name']:b for b in stages}
+  for i,cube in enumerate(groups['band']['cubes'][:12]):
+   assert all(face['uv']==[160+i//6,168] for face in cube['uv'].values())
+  skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/projectile/storm_shadow.png')))
+  for x in range(14):
+   for y in range(38):
+    if x in (0,13) or y in (0,37):
+     assert skin.getpixel((144+x,168+y))[:3]==(88,101,110)
   for part,mesh in meshes.items():
    xyz=np.asarray(mesh['positions'])
    faces=np.asarray(mesh['polys'])[:,:,0]
@@ -113,7 +121,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   if variant!=key:
    skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/vehicle/'+key+'.png')))
    for x,y in ([(201,148),(603,206)] if variant=='su_24m' else [(54,188),(777,314),(943,191),(1007,191),(178,406),(242,406)]):
-    assert skin.getpixel((x*2,y*2))[:3]==(255,218,36)
-    assert skin.getpixel((x*2+11,y*2))[:3]==(9,92,198)
+    assert skin.getpixel((x*2,y*2))[:3]==(236,193,51)
+    assert skin.getpixel((x*2+11,y*2))[:3]==(35,93,176)
  assert not any('ArcadeIntercept' in name for name in z.namelist())
  print('All 5 airframes, icons, liveries and language keys OK')

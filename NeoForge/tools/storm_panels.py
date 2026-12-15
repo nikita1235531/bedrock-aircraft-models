@@ -61,6 +61,64 @@ def aft():
     return out
 
 
+def intake_trim():
+    """Faceted belly silhouette with a recessed dark patch and light edge pixels."""
+    out=mesh()
+    def ring(width,top,bottom,z,slope=0):
+        points=[(-.78,0),(.78,0),(1,.34),(1,.92),(.96,1),(-.96,1),(-1,.92),(-1,.34)]
+        out['positions'].extend([[round(x*width,6),round(bottom+(top-bottom)*y,6),
+                                  round(z+y*slope,6)] for x,y in points])
+    def face(ids,tone):
+        a,b,c=[np.array(out['positions'][i]) for i in ids[:3]]
+        n=np.cross(b-a,c-a)
+        idx=len(out['normals'])
+        out['normals'].append((n/np.linalg.norm(n)).tolist())
+        out['uvs'].append([(160.5+tone)/256,1-168.5/256])
+        for i in range(1,len(ids)-1):
+            out['polys'].append([[ids[j],idx,idx] for j in (0,i+1,i)])
+    ring(3.38,-3.56,-5.64,-8.7,1.35)
+    ring(3.66,-3.45,-5.83,-8.45,1.35)
+    ring(3.79,-3.45,-5.86,-6.9)
+    ring(3.79,-3.45,-5.86,14.4)
+    ring(3.75,-3.45,-5.83,14.6)
+    ring(3.61,-3.38,-5.42,22.9)
+    ring(3.4,-3.31,-5.15,24.1)
+    ring(2.84,-2.91,-3.96,29.3)
+    ring(2.68,-2.8,-3.16,31.4)
+    for row in range(8):
+        for j in range(8):
+            a=row*8+j
+            b=row*8+(j+1)%8
+            tone=[8,7,8,7,7,7,8,7][j]
+            if row==0: tone=6
+            if row==3: tone=5
+            face([a,b,b+8,a+8],tone)
+    face(list(range(64,72)),7)
+    ring(3.12,-3.77,-5.39,-8.61,1.14)
+    ring(3.12,-3.77,-5.39,-8.08,1.14)
+    for j in range(8):
+        k=(j+1)%8
+        face([j,72+j,72+k,k],6 if j in (0,1,7) else 7)
+        face([72+j,80+j,80+k,72+k],5)
+    face(list(reversed(range(80,88))),3)
+    return out
+
+
+def paint(parts):
+    def solid(cube,tone):
+        for face in cube['uv'].values():
+            face.update(uv=[160+tone,168],uv_size=[1,1])
+    for i,cube in enumerate(parts['band']['cubes']):
+        solid(cube,i//6)
+    top=parts['wings']['cubes']
+    top[2]['uv']['up']=dict(uv=[144,168],uv_size=[14,38])
+    solid(top[3],7)
+    top[4]['uv']['up']=dict(uv=[120,168],uv_size=[8,8])
+    lower=parts['lower_fairing']
+    lower['poly_mesh']=intake_trim()
+    lower.pop('cubes',None)
+
+
 def update(parts):
     parts['aft'].pop('cubes',None)
     parts['aft']['poly_mesh']=aft()
@@ -68,7 +126,7 @@ def update(parts):
     if len(caps)==71:
         del caps[6:12]
     caps[6]['uv']['south']=dict(uv=[100,168],uv_size=[16,16])
-    parts['wings']['cubes'][4]['uv']['up']=dict(uv=[120,168],uv_size=[16,16])
+    paint(parts)
     # Close the slit between the centre strip and its cover.
     for cube in caps:
         if cube['origin']==[-.1,3.756,-1.99]:
