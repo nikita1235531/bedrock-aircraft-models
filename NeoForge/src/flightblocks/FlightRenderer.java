@@ -116,12 +116,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
             BoneState tail=model.getBone("move_fb_tail_"+suffix);
             if(tail!=null)tail.rotation.rotateX(-.24f*m.pitch+side*.06f*m.turn);
             BoneState jet = model.getBone("move_fb_jet_"+suffix);
-            if (jet != null) {
-                jet.visible = m.flame > .01f;
-                jet.illuminated = true;
-                jet.zScale = m.flame*(1f+.075f*(float)Math.sin(time*1.77+side));
-                jet.xScale = jet.yScale = .68f+.32f*m.flame;
-            }
+            // Keep the pivot, hide the old opaque stepped mesh.
+            if(jet!=null)jet.visible=false;
         }
     }
 
@@ -130,15 +126,23 @@ final class FlightRenderer extends BasicVehicleRenderer {
                                  float yaw, float partial, MultiBufferSource buffers, int light) {
         super.renderCustomPart(plane, model, stack, yaw, partial, buffers, light);
         FlightMotion state = states.get(plane);
-        if (state != null && state.detail==0 && !plane.isWreck()) {
+        if (state != null && !plane.isWreck() && (state.detail==0 || state.flame>.005f)) {
             FlightPlane p=(FlightPlane)plane;
             EngineLights lights=Atmosphere.lights(p);
             float pulse=EngineLights.flash(plane.tickCount+partial)*FlightMotion.ease(lights.electrical(partial)/6);
-            AircraftLights.beacon(p,stack,buffers,pulse);
+            if(state.detail==0)AircraftLights.beacon(p,stack,buffers,pulse);
             for (String name : new String[]{"move_fb_jet_l","move_fb_jet_r"}) {
                 BoneState jet = model.getBone(name);
                 if (jet == null) continue;
                 var pivot = jet.definition();
+                if(state.flame>.005f){
+                    var out=buffers.getBuffer(RenderType.lightning());
+                    var pose=stack.last().pose();
+                    Afterburner.draw(state.flame,plane.tickCount+partial+pivot.pivotX(),state.detail,
+                        (x,y,z,r,g,b,a)->out.addVertex(pose,pivot.pivotX()+x,pivot.pivotY()+y,pivot.pivotZ()+z)
+                            .setColor(r,g,b,a));
+                }
+                if(state.detail!=0)continue;
                 float glow=lights.ignition(name.endsWith("_r"),partial);
                 float power=Math.clamp(plane.getPower()*.56f+state.flame*.44f,glow*.42f,1f);
                 AircraftLights.nozzle(stack,buffers,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.02f,
