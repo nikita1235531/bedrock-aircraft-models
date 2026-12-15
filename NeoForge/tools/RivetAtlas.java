@@ -32,12 +32,9 @@ public class RivetAtlas {
             int shade=v==0?18:v<7?4:v<14?-8:-14;
             if(u==12 || u==52)shade-=16;
             if(u==13 || u==53)shade+=5;
-            if((u==11 || u==51) && (v==3 || v==10))shade-=13;
-            if(u>=31 && u<39 && v==11 && u%2==1)shade-=11;
+            if((u==11 || u==51) && (v==3 || v==10))shade-=9;
             if(u==28 || u==43)shade-=12;
             if(u==29 || u==44)shade+=6;
-            if((u==27 || u==42) && (v==3 || v==10))shade-=16;
-            if((v==2 || v==12) && u%6==3 && u>=15)shade-=12;
             if(u>=33 && u<=38 && v>=3 && v<=5)shade+=v==5?-9:6;
             int color=body;
             if((u>=4 && u<=5 && v>=3 && v<=4) || (u>=6 && u<=7 && v>=9 && v<=10)){
@@ -55,7 +52,6 @@ public class RivetAtlas {
             if(edge==0 || edge==(x<40?19:17))shade+=10;
             if(u==20 || u==85)shade-=16;
             if(u==21 || u==86)shade+=5;
-            if((u==19 || u==84) && (edge==3 || edge==14))shade-=13;
             if(u==46 || u==71)shade-=12;
             if(u==47 || u==72)shade+=6;
             pixel(x,y,body,shade);
@@ -80,7 +76,6 @@ public class RivetAtlas {
             int shade=edge<=2?10:edge==3?4:edge==4?-3:-9;
             if(y==40 || y==41 || y==76)shade-=17;
             if(y==42 || y==77)shade+=8;
-            if((y==38 || y==74) && (edge==2 || edge==4))shade-=18;
             if(y>=56 && y<=62 && edge==4)shade+=10;
             if(y>=57 && y<=60 && edge==5)shade+=5;
             pixel(x,y,body,shade);
@@ -97,7 +92,6 @@ public class RivetAtlas {
                 int shade=j==0?15:j<h/2?4:j==h-1?-14:-8;
                 if(n==1 || n==5 || n==9)shade-=15;
                 if(n==2 || n==6)shade+=5;
-                if(i==1 && (j==2 || j==h-3) && (n==0 || n==3 || n==7))shade-=18;
                 pixel(r[0]+w-1-i,r[1]+j,body,shade);
                 pixel(r[2]+i,r[3]+j,body,shade);
             }
