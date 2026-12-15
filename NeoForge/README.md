@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.58 · тестовая сборка с AMW
+# Flight Blocks 0.4.59 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.58-AMW.jar](FlightBlocks-0.4.58-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.59-AMW.jar](FlightBlocks-0.4.59-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.59
+
+Стекло кабин МиГ-29, Су-33 и Су-24М получило пиксельные блики и тёмную окантовку. Рисунок выполнен на сетке 32×32 в текстуре 128×128. Форма фонарей и анимация сохранены.
+
+[Сравнение с 0.4.58](previews/canopy-059.png)
 
 ### Изменения 0.4.58
 
