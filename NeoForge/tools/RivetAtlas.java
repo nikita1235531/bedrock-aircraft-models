@@ -34,6 +34,11 @@ public class RivetAtlas {
             if(u==13 || u==53)shade+=5;
             if((u==11 || u==51) && (v==3 || v==10))shade-=13;
             if(u>=31 && u<39 && v==11 && u%2==1)shade-=11;
+            if(u==28 || u==43)shade-=12;
+            if(u==29 || u==44)shade+=6;
+            if((u==27 || u==42) && (v==3 || v==10))shade-=16;
+            if((v==2 || v==12) && u%6==3 && u>=15)shade-=12;
+            if(u>=33 && u<=38 && v>=3 && v<=5)shade+=v==5?-9:6;
             int color=body;
             if((u>=4 && u<=5 && v>=3 && v<=4) || (u>=6 && u<=7 && v>=9 && v<=10)){
                 color=0xb09648;
@@ -51,6 +56,8 @@ public class RivetAtlas {
             if(u==20 || u==85)shade-=16;
             if(u==21 || u==86)shade+=5;
             if((u==19 || u==84) && (edge==3 || edge==14))shade-=13;
+            if(u==46 || u==71)shade-=12;
+            if(u==47 || u==72)shade+=6;
             pixel(x,y,body,shade);
         }
         // The curved nose samples a narrow strip under the top panel.
@@ -63,6 +70,61 @@ public class RivetAtlas {
             {44,120,2,2},{49,120,8,2},{96,129,18,1}};
         for(int[] r:cap)for(int y=r[1];y<r[1]+r[3];y++)
             for(int x=r[0];x<r[0]+r[2];x++)pixel(x,y,0x12161a,0);
+        details(body);
+    }
+
+    static void details(int body){
+        // Narrow mirrored UV strip on the curved front.
+        for(int x=2;x<=12;x++)for(int y=19;y<=92;y++){
+            int edge=Math.abs(x-7);
+            int shade=edge<=2?10:edge==3?4:edge==4?-3:-9;
+            if(y==40 || y==41 || y==76)shade-=17;
+            if(y==42 || y==77)shade+=8;
+            if((y==38 || y==74) && (edge==2 || edge==4))shade-=18;
+            if(y>=56 && y<=62 && edge==4)shade+=10;
+            if(y>=57 && y<=60 && edge==5)shade+=5;
+            pixel(x,y,body,shade);
+        }
+        // The aft mesh reuses short strips. Keep shading continuous across repeats.
+        int[][] sides={{240,51,248,63,4,14},{240,65,252,76,4,13},
+            {198,94,200,94,2,12},{232,94,92,96,2,11},{98,96,100,96,2,10},
+            {130,96,132,96,2,9},{241,103,243,103,2,8},{117,106,119,106,2,7},
+            {88,108,90,108,2,6},{92,113,113,113,2,5}};
+        for(int n=0;n<sides.length;n++){
+            int[] r=sides[n];
+            int w=r[4],h=r[5];
+            for(int i=0;i<w;i++)for(int j=0;j<h;j++){
+                int shade=j==0?15:j<h/2?4:j==h-1?-14:-8;
+                if(n==1 || n==5 || n==9)shade-=15;
+                if(n==2 || n==6)shade+=5;
+                if(i==1 && (j==2 || j==h-3) && (n==0 || n==3 || n==7))shade-=18;
+                pixel(r[0]+w-1-i,r[1]+j,body,shade);
+                pixel(r[2]+i,r[3]+j,body,shade);
+            }
+        }
+        // Paired upper and lower strips, plus the small tail fins.
+        int[][] roof={{87,119,17,3},{121,119,16,3},{153,119,15,3},
+            {36,127,15,1},{98,127,14,1},{154,127,13,1},{206,127,12,1},
+            {0,128,11,1},{44,128,10,1},{84,128,9,1},{120,128,8,1},
+            {152,128,7,1},{180,128,6,1}};
+        for(int[] r:roof)for(int x=0;x<r[2];x++)for(int y=0;y<r[3];y++){
+            int shade=x==0 || x==r[2]-1?16:9;
+            if(r[2]==15 || r[2]==9 || r[2]==6)shade-=14;
+            pixel(r[0]+x,r[1]+y,body,shade);
+            pixel(r[0]+r[2]+x,r[1]+y,body,shade-19);
+        }
+        for(int x=95;x<=111;x++)for(int y=107;y<=112;y++){
+            int shade=y==107?17:y==112?-16:0;
+            if(x==98 || x==108)shade-=15;
+            if(x==99 || x==109)shade+=7;
+            pixel(x,y,body,shade);
+        }
+        // Dark inset on the end face, with a light bevel.
+        for(int[] r:new int[][]{{102,114,8,5},{228,105,6,8},{132,114,6,5}})
+            for(int i=0;i<r[2];i++)for(int j=0;j<r[3];j++){
+                boolean rim=r[0]!=132 || i==0 || j==0 || i==r[2]-1 || j==r[3]-1;
+                pixel(r[0]+i,r[1]+j,rim?0x535f68:0x20262d,j==0?13:0);
+            }
     }
 
     static void silver(boolean big){
