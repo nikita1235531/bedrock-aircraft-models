@@ -2,6 +2,7 @@ package flightblocks;
 
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.particles.ParticleTypes;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -29,6 +30,42 @@ public final class Atmosphere {
         return states.computeIfAbsent(p,Atmosphere::new).lights;
     }
 
+    private final FlybyMix mix=new FlybyMix();
+    private FlybySound flyby;
+    private Vec3 lastPosition, lastListener;
+
+    private void updateFlyby(FlightPlane p,Minecraft mc){
+        Vec3 pos=p.position(), listener=mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 velocity=lastPosition==null?Vec3.ZERO:pos.subtract(lastPosition);
+        Vec3 listenerVelocity=lastListener==null?Vec3.ZERO:listener.subtract(lastListener);
+        lastPosition=pos;
+        lastListener=listener;
+        Vec3 delta=listener.subtract(pos);
+        double distance=delta.length();
+        boolean own=mc.player==null || mc.player.getRootVehicle()==p;
+        if(own || velocity.lengthSqr()>1024 || listenerVelocity.lengthSqr()>1024){
+            if(flyby!=null)mc.getSoundManager().stop(flyby);
+            flyby=null;
+            mix.volume=0;
+            mix.pitch=1;
+            return;
+        }
+        double closing=velocity.subtract(listenerVelocity).dot(delta)/Math.max(1,distance);
+        mix.update(distance,velocity.length(),closing,!p.onGround() && !p.isInWater());
+        if(mix.volume<.004f){
+            if(flyby!=null)mc.getSoundManager().stop(flyby);
+            flyby=null;
+            return;
+        }
+        var manager=mc.getSoundManager();
+        if(flyby==null || flyby.isStopped() || (p.tickCount%20==0 && !manager.isActive(flyby))){
+            String id=p.isMig()?"mig_29":p.getType()==FlightBlocks.FLANKER.get()?"su_33":"su_24m";
+            flyby=new FlybySound(id);
+            flyby.follow(pos,mix);
+            manager.play(flyby);
+        }else flyby.follow(pos,mix);
+    }
+
     private boolean ground, gearDown;
     private double vertical;
     private int airTicks, cooldown;
@@ -50,6 +87,7 @@ public final class Atmosphere {
         // Remote clients may only have synchronised throttle, without the local start flag.
         lights.tick(p.isVehicle(),p.getEnergy()>0 && (p.getEngineStart() || p.getPower()>=.0004f));
         var mc = Minecraft.getInstance();
+        updateFlyby(p,mc);
         var motion = p.getDeltaMovement();
         double speed = motion.length();
         boolean down = p.getSynchedGearRot() < (gearDown ? .58f : .42f);

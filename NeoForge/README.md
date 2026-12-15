@@ -1,6 +1,10 @@
-# Flight Blocks 0.4.56 · тестовая сборка с AMW
+# Flight Blocks 0.4.57 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.56-AMW.jar](FlightBlocks-0.4.56-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.57-AMW.jar](FlightBlocks-0.4.57-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.57
+
+МиГ-29, Су-33 и Су-24М получили разные звуки пролёта. При приближении слышен нарастающий свист, после прохода тон понижается и затихает гул. Эффект слышат наблюдатели и экипажи других самолётов. Для своего самолёта в кабине и F5 сохраняется прежний звук двигателя. Установите 0.4.57 на клиент и сервер.
 
 ### Изменения 0.4.56
 

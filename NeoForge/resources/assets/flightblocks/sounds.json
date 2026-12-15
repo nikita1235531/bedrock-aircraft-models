@@ -161,5 +161,20 @@
     "sounds": [
       "flightblocks:su_33_lock"
     ]
+  },
+  "mig_29_flyby": {
+    "sounds": [
+      "flightblocks:mig_29_flyby"
+    ]
+  },
+  "su_33_flyby": {
+    "sounds": [
+      "flightblocks:su_33_flyby"
+    ]
+  },
+  "su_24m_flyby": {
+    "sounds": [
+      "flightblocks:su_24m_flyby"
+    ]
   }
 }
