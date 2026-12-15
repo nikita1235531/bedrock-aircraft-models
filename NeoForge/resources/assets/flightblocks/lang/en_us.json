@@ -1,4 +1,6 @@
 {
+  "flightblocks.power.normal": "THR %s%%",
+  "flightblocks.power.boost": "WEP %s%%",
   "flightblocks.alert.lock": "TARGET LOCK",
   "flightblocks.alert.incoming": "MISSILE INBOUND",
   "flightblocks.air.no_lock": "%s · Acquire a target first",

@@ -239,6 +239,18 @@ public final class Cockpit {
             gui.fill(mid-half,19,mid+half,20,color);
             gui.drawCenteredString(mc.font,line,mid,9,color);
         }
+        if (!expanded && plane.getSeatIndex(mc.player)==0) {
+            int pct=Throttle.percent(plane.getPower());
+            boolean boost=pct>100;
+            int color=boost ? 0xffffb552 : 0xff89edd8;
+            var text=net.minecraft.network.chat.Component.translatable(
+                boost ? "flightblocks.power.boost" : "flightblocks.power.normal",pct);
+            int right=16+Math.max(66,mc.font.width(text));
+            gui.fill(9,24,right+3,43,0xc407131d);
+            gui.drawString(mc.font,text,13,27,color,false);
+            gui.fill(13,38,right,40,0xff41525e);
+            gui.fill(13,38,13+Math.round((right-13)*Math.min(100,pct)/100f),40,color);
+        }
         drawHullStatus(gui,plane);
         AlertDisplay.draw(gui,plane);
         WingMonitor.draw(gui,plane,post.getPartialTick().getGameTimeDeltaPartialTick(false));

@@ -11,6 +11,11 @@ final class HazeWave {
                      + .35*Math.sin(33*along-9*across-.93*time));
     }
 
+    static float jetStrength(float power,float flame,float ignition) {
+        float throttle=Math.clamp(power,0f,1f);
+        return Math.clamp(.18f*ignition+.55f*throttle+.27f*flame,0f,1f);
+    }
+
     static float fade(float u,float v) {
         float rise=Math.min(1,u*7);
         float edge=1-v*v;

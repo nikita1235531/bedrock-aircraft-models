@@ -2,6 +2,20 @@ package flightblocks;
 
 public final class PresentationCheck {
     public static void main(String[] args) {
+        float power=0;
+        for(int i=0;i<50;i++)power=Throttle.step(power,true,false,false);
+        assert power==1 && Throttle.step(power,true,false,false)==1;
+        assert Throttle.step(.56f,false,false,false)==.56f;
+        assert Throttle.step(.56f,true,true,false)==.56f;
+        for(int i=0;i<60;i++)power=Throttle.step(power,true,false,true);
+        assert Throttle.percent(power)==300 && power==3;
+        assert Throttle.step(1.02f,false,true,false)==1;
+        for(int i=0;i<110;i++)power=Throttle.step(power,false,true,false);
+        assert power==0 && Throttle.percent(power)==0;
+        assert HazeWave.jetStrength(0,0,0)==0;
+        assert HazeWave.jetStrength(0,0,1)<HazeWave.jetStrength(.5f,0,1);
+        assert HazeWave.jetStrength(1,0,1)<HazeWave.jetStrength(1.42f,1,1);
+        assert HazeWave.jetStrength(3,1,1)==1;
         assert FlightScale.hudRange(1999.0 * 1999.0);
         assert FlightScale.hudRange(2000.0 * 2000.0);
         assert FlightScale.hudRange(1200.0 * 1200.0 + 1600.0 * 1600.0);

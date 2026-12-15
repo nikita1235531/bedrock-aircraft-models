@@ -153,11 +153,11 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 }
                 if(state.detail!=0)continue;
                 float glow=lights.ignition(name.endsWith("_r"),partial);
-                float power=Math.clamp(plane.getPower()*.56f+state.flame*.44f,glow*.42f,1f);
+                float power=HazeWave.jetStrength(plane.getPower(),state.flame,glow);
                 AircraftLights.nozzle(stack,buffers,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.02f,
                         AircraftLights.radiance(glow,plane.getPower(),state.flame),plane.tickCount+partial);
-                HeatHaze.add(stack,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.18f,
-                    2.8f+power*2.7f,.63f,power,plane.tickCount+partial+pivot.pivotX()*3);
+                HeatHaze.addPlume(stack,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.18f,
+                    2.1f+power*3.4f,.48f+.23f*power,power,plane.tickCount+partial+pivot.pivotX()*17);
             }
         }
         BoneState glass = model.getBone("move_fb_glass");

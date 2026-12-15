@@ -1,6 +1,7 @@
 package flightblocks;
 
 import java.util.UUID;
+import com.atsuishio.superbwarfare.data.vehicle.subdata.EngineInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -72,7 +73,33 @@ final class FlightPlane extends A10Entity {
         return steering?handling.y:super.getMouseMoveSpeedY();
     }
 
+    @Override public void setPower(float power){
+        // SBW normally applies reverse thrust on the ground while S is held.
+        super.setPower(Math.max(0, power));
+    }
+
     @Override public void travel(){
+        // Let SBW process fuel, sounds, braking and damage. Never restore power
+        // after a shutdown, loss of control or a change of pilot.
+        float before=getPower();
+        int cost=getEngineInfo() instanceof EngineInfo.Aircraft engine
+                ? (int)(engine.getEnergyCostRate()*Math.abs(before)) : 0;
+        var pilot=getFirstPassenger();
+        boolean manual=pilot instanceof Player && getSeatIndex(pilot)==0
+                && (!level().isClientSide || isControlledByLocalInstance())
+                && !isWreck() && !getLoiterActive() && !isInFluidType()
+                && getHealth()>.1f*getMaxHealth() && !downInputDown()
+                && !getMainEngineDamaged() && !getSubEngineDamaged() && getEnergy()>cost;
+        travelWithHandling();
+        if (manual && pilot==getFirstPassenger() && getEnergy()>0 && !isWreck()
+                && !getMainEngineDamaged() && !getSubEngineDamaged()
+                && (before>0 || forwardInputDown() || backInputDown())) {
+            float next=Throttle.step(before,forwardInputDown(),backInputDown(),sprintInputDown());
+            if (next!=getPower()) setPower(next);
+        }
+    }
+
+    private void travelWithHandling(){
         if(!(getFirstPassenger() instanceof Player pilot) || onGround() || isWreck()
                 || isInFluidType() || getLoiterActive() || getHealth()<=.1f*getMaxHealth()){
             handling.reset();
