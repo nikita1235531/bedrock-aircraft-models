@@ -79,7 +79,7 @@ project = dict(meta=dict(format_version='4.10', model_format='free', box_uv=Fals
                name='Storm Shadow', model_identifier='storm_shadow', visible_box=[6,3,0],
                resolution=dict(width=256, height=256), elements=elements, outliner=outliner,
                textures=[dict(name='storm_shadow.png', id='0', uuid=uid('texture'),
-                              width=128, height=128, uv_width=256, uv_height=256,
+                              width=256, height=256, uv_width=256, uv_height=256,
                               visible=True, internal=True, mode='bitmap',
                               source='data:image/png;base64,'+base64.b64encode(texture).decode())],
                animations=[dict(name='animation.storm_shadow.deploy', uuid=uid('deploy'),

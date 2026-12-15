@@ -13,40 +13,44 @@ public class RivetAtlas {
         dots.add(new Patch(x,y,0xff000000|(rgb+shade*0x010101)));
     }
 
-    // Keep the 256-unit UV grid and paint the physical texture at half resolution.
+    // Work in panel coordinates, then mirror the side strips into their UV islands.
     static void graphite(){
+        // One material on all three sections. Leave directional shading to the renderer.
         final int body=0x808d93, gold=0xd9b453, charcoal=0x292d32;
-        for(int y=0;y<128;y++)for(int x=0;x<128;x++){
+        for(int y=0;y<256;y++)for(int x=0;x<256;x++){
             int color=body;
-            if(x==127 && y<17)color=y<8?charcoal:gold;
-            if(y>=17 && y<25 && (x==125 || x==126))color=x==125?charcoal:gold;
-            if((x>=108 && y==61)||(x>=118 && y==60))color=charcoal;
-            if(x>=108 && y==62)color=gold;
-            if(x>=46 && x<56 && y>=41 && y<48)color=charcoal;
-            if(x>=88 && x<=110 && y==54)color=0x929fa4;
-            if(x>=88 && x<=110 && y==56)color=0x738087;
+            if(x>=254 && y<34)color=y<17?charcoal:gold;
+            if(y>=34 && y<49 && x>=250 && x<254)color=x<252?charcoal:gold;
+            if((x>=216 && y==122)||(x>=236 && y==121))color=charcoal;
+            if((x>=216 && y==125)||(x>=236 && y==124))color=gold;
+            if(x>=92 && x<112 && y>=81 && y<96)color=charcoal;
+            if(x>=176 && x<222 && y==108)color=0x929fa4;
+            if(x>=176 && x<222 && y==113)color=0x738087;
             pixel(x,y,color,0);
         }
-        for(int u=0;u<33;u++)for(int v=0;v<8;v++){
+        for(int u=0;u<66;u++)for(int v=0;v<15;v++){
             int shade=0;
-            if(u==6 || u==26)shade-=18;
-            if(u==7 || u==27)shade+=5;
-            if((u==5 || u==25) && (v==2 || v==5))shade-=14;
-            if(u>=14 && u<=22 && v==6 && u%2==0)shade-=12;
+            if(u==12 || u==52)shade-=16;
+            if(u==13 || u==53)shade+=5;
+            if((u==11 || u==51) && (v==3 || v==10))shade-=13;
+            if(u>=31 && u<39 && v==11 && u%2==1)shade-=11;
             int color=body;
-            if((u==2 && v==2) || (u==3 && v==5))color=0xc39e46;
-            pixel(99-u,25+v,color,shade);
-            pixel(54+u,33+v,color,shade);
+            if((u>=4 && u<=5 && v>=3 && v<=4) || (u>=6 && u<=7 && v>=9 && v<=10)){
+                color=0xb09648;
+                shade-=u%2*13;
+            }
+            pixel(200-u,51+v,color,shade);
+            pixel(108+u,66+v,color,shade);
         }
-        for(int x=0;x<38;x++)for(int y=0;y<54;y++){
-            boolean upper=x<10 || (x>=20 && x<29);
-            int u=upper?y:53-y;
-            int edge=x<20?x%10:(x-20)%9;
+        for(int x=0;x<76;x++)for(int y=0;y<108;y++){
+            boolean upper=x<20 || (x>=40 && x<58);
+            int u=upper?y:107-y;
+            int edge=x<40?x%20:(x-40)%18;
             int shade=0;
-            if(edge==0 || edge==(x<20?9:8))shade+=4;
-            if(u==10 || u==43)shade-=18;
-            if(u==11 || u==44)shade+=6;
-            if((u==9 || u==42) && (edge==1 || edge==7))shade-=14;
+            if(edge==0 || edge==(x<40?19:17))shade+=4;
+            if(u==20 || u==85)shade-=16;
+            if(u==21 || u==86)shade+=5;
+            if((u==19 || u==84) && (edge==3 || edge==14))shade-=13;
             pixel(x,y,body,shade);
         }
     }
@@ -79,7 +83,7 @@ public class RivetAtlas {
 
     static void bake(Path path,int u,int v,int scale)throws Exception{
         BufferedImage atlas=path.endsWith("storm_shadow.png")?
-            new BufferedImage(128,128,BufferedImage.TYPE_INT_RGB):ImageIO.read(path.toFile());
+            new BufferedImage(256,256,BufferedImage.TYPE_INT_RGB):ImageIO.read(path.toFile());
         for(Patch p:dots)for(int i=0;i<scale;i++)for(int j=0;j<scale;j++)
             atlas.setRGB((u+p.x)*scale+i,(v+p.y)*scale+j,p.color);
         ImageIO.write(atlas,"png",path.toFile());
@@ -96,7 +100,7 @@ public class RivetAtlas {
                 boolean su24=plane.startsWith("su_24m");
                 if(name.equals("r27"))bake(path,su24?896:0,su24?512:640,scale);
                 if(name.equals("r73")&&plane.equals("su_33"))bake(path,0,768,1);
-                if(name.equals("storm_shadow")&&su24)bake(path,0,320,scale*2);
+                if(name.equals("storm_shadow")&&su24)bake(path,0,640,scale);
             }
         }
     }
