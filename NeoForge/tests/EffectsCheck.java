@@ -30,6 +30,12 @@ public final class EffectsCheck {
             m.update(8,false,true,0,1,1.6f);
             assert m.flame==0;
         }
+        assert AircraftLights.radiance(0,1,0)==0;
+        float idle=AircraftLights.radiance(.34f,0,0);
+        float cruise=AircraftLights.radiance(.34f,1,0);
+        assert idle>0 && idle<cruise && cruise<1;
+        assert AircraftLights.radiance(.34f,1.4f,1)==1;
+        assert AircraftLights.radiance(.82f,1,0)==1;
         assert AircraftLights.falloff(0,0)==1;
         assert AircraftLights.falloff(6,0)==0 && AircraftLights.falloff(0,3)==0;
         assert AircraftLights.falloff(0,-2)==AircraftLights.falloff(0,2);

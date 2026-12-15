@@ -142,7 +142,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 float glow=lights.ignition(name.endsWith("_r"),partial);
                 float power=Math.clamp(plane.getPower()*.56f+state.flame*.44f,glow*.42f,1f);
                 AircraftLights.nozzle(stack,buffers,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.02f,
-                        glow+(1-glow)*state.flame,plane.tickCount+partial);
+                        AircraftLights.radiance(glow,plane.getPower(),state.flame),plane.tickCount+partial);
                 HeatHaze.add(stack,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.18f,
                     2.8f+power*2.7f,.63f,power,plane.tickCount+partial+pivot.pivotX()*3);
             }

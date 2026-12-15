@@ -15,8 +15,18 @@ import org.joml.Matrix4f;
 
 /** Client-only additive lighting. No temporary blocks or light-engine updates. */
 final class AircraftLights {
-    private static final float[] RADIUS={.245f,.325f,.36f,.42f,.57f};
-    private static final int[] ALPHA={55,210,245,80,0};
+    // Hot core and soft falloff using the endpoints of AMW's FireGlow palette.
+    private static final float[] RADIUS={0,.12f,.23f,.30f,.36f,.42f,.54f,.72f,.96f};
+    private static final int[] ALPHA={255,244,207,166,110,66,34,12,0};
+    private static final int SEGMENTS=32;
+    private static final float[] COS=new float[SEGMENTS], SIN=new float[SEGMENTS];
+    static {
+        for(int i=0;i<SEGMENTS;i++){
+            double angle=2*Math.PI*i/SEGMENTS;
+            COS[i]=(float)Math.cos(angle);
+            SIN[i]=(float)Math.sin(angle);
+        }
+    }
 
     static float brightness(FlightPlane p,FlightMotion m,float partial) {
         return p.isWreck()?0:Atmosphere.lights(p).headlight(partial,m.gear);
@@ -42,30 +52,36 @@ final class AircraftLights {
         }
     }
 
-    static void nozzle(PoseStack stack,MultiBufferSource buffers,float x,float y,float z,float flame,float time) {
-        if(flame<=.01f)return;
+    static float radiance(float ignition,float throttle,float flame) {
+        float hot=ignition*(1.15f+.9f*FlightMotion.ease(throttle));
+        return Math.clamp(hot+(1-hot)*flame,0f,1f);
+    }
+
+    static void nozzle(PoseStack stack,MultiBufferSource buffers,float x,float y,float z,float glow,float time) {
+        if(glow<=.005f)return;
         var out=buffers.getBuffer(RenderType.lightning());
-        float intensity=flame*(.94f+.06f*(float)Math.sin(time*1.77+x));
+        float intensity=glow*(.97f+.03f*(float)Math.sin(time*1.77+x));
         var pose=stack.last().pose();
-        float dx=1,dy=0;
-        for(int i=1;i<=24;i++) {
-            double angle=i*Math.PI/12;
-            float nx=(float)Math.cos(angle),ny=(float)Math.sin(angle);
-            for(int j=0;j<RADIUS.length-1;j++) {
-                rim(out,pose,x,y,z,dx,dy,j,intensity);
-                rim(out,pose,x,y,z,dx,dy,j+1,intensity);
-                rim(out,pose,x,y,z,nx,ny,j+1,intensity);
-                rim(out,pose,x,y,z,nx,ny,j,intensity);
+        for(int j=0;j<RADIUS.length-1;j++){
+            for(int i=0;i<SEGMENTS;i++){
+                int next=(i+1)%SEGMENTS;
+                rim(out,pose,x,y,z,i,j,intensity);
+                rim(out,pose,x,y,z,i,j+1,intensity);
+                rim(out,pose,x,y,z,next,j+1,intensity);
+                rim(out,pose,x,y,z,next,j,intensity);
             }
-            dx=nx;
-            dy=ny;
         }
     }
 
     private static void rim(VertexConsumer out,Matrix4f pose,float x,float y,float z,
-                            float dx,float dy,int band,float intensity) {
-        out.addVertex(pose,x+dx*RADIUS[band],y+dy*RADIUS[band],z)
-                .setColor(255,band<2?185:85,band<2?84:20,(int)(ALPHA[band]*intensity));
+                            int sector,int band,float intensity) {
+        float r=RADIUS[band];
+        float age=FlightMotion.ease(r/.72f);
+        // Keep the core inside the lip and let the halo widen as the engine brightens.
+        float radius=r+Math.max(0,r-.36f)*.48f*(intensity-1);
+        out.addVertex(pose,x+COS[sector]*radius,y+SIN[sector]*radius,z)
+                .setColor(Math.round(255-71*age),Math.round(117-91*age),Math.round(14-11*age),
+                          Math.round(ALPHA[band]*intensity));
     }
 
     static double falloff(double forward,double lateral) {
