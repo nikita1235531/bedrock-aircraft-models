@@ -45,7 +45,6 @@ final class FlightRenderer extends BasicVehicleRenderer {
         super.transformCustomModelPart(plane, model, stack, yaw, partial);
         var effects=Atmosphere.effects((FlightPlane)plane);
         effects.model=model.baseModel();
-        effects.texture=getTextureLocation(plane);
         // Keep glass out of the depth buffer until all opaque mesh and cockpit parts are drawn.
         BoneState glass = model.getBone("move_fb_glass");
         if (glass != null) glass.visible = false;

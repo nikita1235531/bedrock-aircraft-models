@@ -4,7 +4,6 @@ import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.baked.BakedB
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import ru.player.cruisemissiles.registry.ModParticles;
@@ -12,7 +11,6 @@ import ru.player.cruisemissiles.registry.ModParticles;
 final class CrashEffects {
     private final DamageState state=new DamageState();
     BakedBedrockModel model;
-    ResourceLocation texture;
 
     static int faults(FlightPlane p){
         return (p.getMainEngineDamaged()?1:0)|(p.getSubEngineDamaged()?2:0)
@@ -31,6 +29,17 @@ final class CrashEffects {
         var pose=p.getVehicleTransform(1);
         var random=p.getRandom();
         var motion=p.getDeltaMovement();
+        if(count==DamageState.BREAKUP){
+            var origin=p.transformPosition(pose,0,2.6,-1);
+            level.addParticle(ParticleTypes.FLASH,origin.x,origin.y,origin.z,0,0,0);
+            for(int i=0;i<12;i++){
+                double x=origin.x+random.nextGaussian()*1.4;
+                double y=origin.y+random.nextGaussian()*.8;
+                double z=origin.z+random.nextGaussian()*1.4;
+                level.addParticle(ModParticles.EXPLOSION_FIRE.get(),x,y,z,0,.08,0);
+                level.addParticle(ModParticles.EXPLOSION_SMOKE.get(),x,y,z,0,.13,0);
+            }
+        }
         if(count==DamageState.BREAKUP && model!=null){
             var orientation=pose.getNormalizedRotation(new org.joml.Quaterniond());
             var rotation=new Quaternionf(orientation).rotateY((float)Math.PI);
@@ -42,7 +51,7 @@ final class CrashEffects {
                 var pos=p.transformPosition(pose,-center.x,center.y,-center.z);
                 var impulse=new org.joml.Vector3f(-side*.48f,.33f,.21f).rotate(rotation);
                 var velocity=motion.scale(.72).add(impulse.x,impulse.y,impulse.z);
-                mc.particleEngine.add(new AirframeDebris(level,model,texture,name,center,
+                mc.particleEngine.add(new AirframeDebris(level,model,name,center,
                         new Vec3(pos.x,pos.y,pos.z),velocity,rotation,side*.19f));
             }
         }

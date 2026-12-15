@@ -2,6 +2,10 @@ package flightblocks;
 
 public final class DamageCheck {
     public static void main(String[] args){
+        for(int i=-100;i<=200;i++){
+            float uv=DebrisUV.coordinate(i/100f);
+            assert uv>=6.5f/16 && uv<=8.5f/16;
+        }
         DamageState s=new DamageState();
         assert s.update(0,15,true)==0;
         assert s.update(1,0,false)==0;

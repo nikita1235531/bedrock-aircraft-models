@@ -16,21 +16,24 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.particles.ParticleTypes;
+import ru.player.cruisemissiles.registry.ModParticles;
 
 /** Independent visual fragment. No aircraft reference, entity, drops or server simulation. */
 final class AirframeDebris extends Particle {
     private final BakedModelInstance mesh;
-    private final ResourceLocation paint;
+    private static final ResourceLocation PAINT=ResourceLocation.fromNamespaceAndPath(
+            "cruisemissiles","textures/particle/explosion_debris.png");
     private final int bone;
     private final Vec3 center;
     private final Quaternionf attitude;
     private final float spin;
     private float phase,previous;
 
-    AirframeDebris(ClientLevel level, BakedBedrockModel model, ResourceLocation paint,
+    AirframeDebris(ClientLevel level, BakedBedrockModel model,
                    String name, Vec3 center, Vec3 pos, Vec3 velocity, Quaternionf rotation,float spin){
         super(level,pos.x,pos.y,pos.z);
-        this.paint=paint;
         this.center=center;
         this.attitude=rotation;
         this.spin=spin;
@@ -46,7 +49,10 @@ final class AirframeDebris extends Particle {
     @Override public void tick(){
         previous=phase;
         super.tick();
-        if(!onGround)phase+=spin;
+        if(onGround || removed)return;
+        phase+=spin;
+        if(age<32 && age%2==0)level.addParticle(ParticleTypes.FLAME,x,y,z,0,.03,0);
+        if(age<52 && age%3==0)level.addParticle(ModParticles.EXPLOSION_SMOKE.get(),x,y,z,0,.05,0);
     }
 
     @Override public ParticleRenderType getRenderType(){return ParticleRenderType.CUSTOM;}
@@ -63,10 +69,12 @@ final class AirframeDebris extends Particle {
         stack.scale(scale,scale,scale);
         stack.translate(-center.x,-center.y,-center.z);
         var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
-        var quads=RenderType.entityCutoutNoCull(paint);
-        var triangles=BedrockModelRenderTypes.polyMeshCutout(paint);
-        mesh.renderSingleBone(stack,bone,buffers,quads,triangles,getLightColor(partial),
-                OverlayTexture.NO_OVERLAY,.78f,.77f,.76f,1,true);
+        var quads=RenderType.entityCutoutNoCull(PAINT);
+        var triangles=BedrockModelRenderTypes.polyMeshCutout(PAINT);
+        MultiBufferSource brown=type->new DebrisUV(buffers.getBuffer(type));
+        float heat=Math.max(0,1-(age+partial)/25f);
+        mesh.renderSingleBone(stack,bone,brown,quads,triangles,getLightColor(partial),
+                OverlayTexture.NO_OVERLAY,1f,.88f-.28f*heat,.72f-.4f*heat,1,true);
         buffers.endBatch(quads);
         buffers.endBatch(triangles);
     }
