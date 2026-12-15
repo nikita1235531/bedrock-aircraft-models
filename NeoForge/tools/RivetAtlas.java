@@ -92,15 +92,7 @@ public class RivetAtlas {
             int shade=y==0?9:y>=14?-17:-8;
             if(x==79)shade=-32;
             if(x==80)shade=6;
-            int color=body+shade*0x010101;
-            int left=1+(14-y)/3;
-            if(y>=1 && y<=14 && x>=left && x<=19){
-                if(y==1 || x==left)color=0xc2cacc;
-                else if(y==14 || x==19)color=0x323d46;
-                else if(x<11)color=y<=3?0xa9b1b2:y>=11?0x424e59:0x69757c;
-                else color=inset(18-x,14-y);
-            }
-            pixel(96+x,238+y,color,0);
+            pixel(96+x,238+y,body,shade);
         }
         for(int x=0;x<48;x++)for(int y=0;y<16;y++)
             pixel(202+x,229+y,inset(Math.min(x,47-x),y),0);
