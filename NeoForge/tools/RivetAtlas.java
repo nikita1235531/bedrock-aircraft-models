@@ -15,7 +15,7 @@ public class RivetAtlas {
 
     // Work in panel coordinates, then mirror the side strips into their UV islands.
     static void graphite(){
-        // One material on all three sections. Leave directional shading to the renderer.
+        // Use one base paint for all panels, with a narrow edge highlight.
         final int body=0x808d93, gold=0xd9b453, charcoal=0x292d32;
         for(int y=0;y<256;y++)for(int x=0;x<256;x++){
             int color=body;
@@ -29,7 +29,7 @@ public class RivetAtlas {
             pixel(x,y,color,0);
         }
         for(int u=0;u<66;u++)for(int v=0;v<15;v++){
-            int shade=0;
+            int shade=v==0?18:v<7?4:v<14?-8:-14;
             if(u==12 || u==52)shade-=16;
             if(u==13 || u==53)shade+=5;
             if((u==11 || u==51) && (v==3 || v==10))shade-=13;
@@ -46,13 +46,23 @@ public class RivetAtlas {
             boolean upper=x<20 || (x>=40 && x<58);
             int u=upper?y:107-y;
             int edge=x<40?x%20:(x-40)%18;
-            int shade=0;
-            if(edge==0 || edge==(x<40?19:17))shade+=4;
+            int shade=upper?10:-12;
+            if(edge==0 || edge==(x<40?19:17))shade+=10;
             if(u==20 || u==85)shade-=16;
             if(u==21 || u==86)shade+=5;
             if((u==19 || u==84) && (edge==3 || edge==14))shade-=13;
             pixel(x,y,body,shade);
         }
+        // The curved nose samples a narrow strip under the top panel.
+        for(int x=2;x<=12;x++)for(int y=9;y<19;y++)
+            pixel(x,y,0x15191e,y==18?10:x<6?4:0);
+        // Separate UV islands on the flat end and its bevels.
+        int[][] cap={{41,117,4,3},{224,118,6,3},{183,119,6,3},{211,119,12,2},
+            {115,113,8,5},{228,113,4,5},{230,118,4,2},{40,120,4,2},
+            {254,117,2,2},{47,119,2,2},{242,128,14,1},{253,119,2,2},
+            {44,120,2,2},{49,120,8,2},{96,129,18,1}};
+        for(int[] r:cap)for(int y=r[1];y<r[1]+r[3];y++)
+            for(int x=r[0];x<r[0]+r[2];x++)pixel(x,y,0x12161a,0);
     }
 
     static void silver(boolean big){

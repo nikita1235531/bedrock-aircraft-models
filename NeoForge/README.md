@@ -1,6 +1,12 @@
-# Flight Blocks 0.4.40 · тестовая сборка с AMW
+# Flight Blocks 0.4.41 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.40-AMW.jar](FlightBlocks-0.4.40-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.41-AMW.jar](FlightBlocks-0.4.41-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.41
+
+На Storm Shadow вернулись чёрный наконечник и светотень панелей в стиле 0.4.38. Сохранены общий серо-синий тон корпуса и разрешение 256×256. Обновлены обе окраски Су-24М и проект Blockbench.
+
+[Сравнение с 0.4.40](previews/storm-041.png) · [Крупный план](previews/storm-nose-041.png)
 
 ### Изменения 0.4.40
 
