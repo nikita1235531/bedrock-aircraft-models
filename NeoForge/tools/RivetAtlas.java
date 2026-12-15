@@ -67,35 +67,38 @@ public class RivetAtlas {
         for(int[] r:cap)for(int y=r[1];y<r[1]+r[3];y++)
             for(int x=r[0];x<r[0]+r[2];x++)pixel(x,y,0x12161a,0);
         details(body);
-        lowerPanels();
+        lowerPanels(body);
     }
 
-    static void lowerPanels(){
+    static void lowerPanels(int body){
         for(int x=0;x<100;x++)for(int y=0;y<27;y++){
             int edge=Math.min(y,15-y);
-            int base=y<16?0x687983:y<19?0x94a4aa:y<24?0x758790:0x53616b;
-            int shade=edge==0?14:edge==1?-8:0;
-            if(y==20 || y==25)shade+=11;
-            if(x<4)shade=x<1?32:x==1?-26:5;
-            if(x==14 || x==43 || x==58 || x==79)shade-=25;
-            if(x==15 || x==44 || x==59 || x==80)shade+=15;
+            // Match the fuselage paint and keep the shading relative to that swatch.
+            int shade=y<16?(edge==0?10:edge==1?-4:0):y<19?9:y<24?-8:-12;
+            if(y==20 || y==25)shade+=6;
+            if(x<4)shade=x==0?18:x==1?-14:4;
+            if(x==14 || x==43 || x==58 || x==79)shade-=16;
+            if(x==15 || x==44 || x==59 || x==80)shade+=5;
             if(edge>=3 && x>=22 && x<=37){
                 boolean rim=edge==3 || x==22 || x==37;
-                shade=rim?-22:edge==4 || x==23?11:-5;
+                shade=rim?-14:edge==4 || x==23?6:-3;
             }
-            if(edge==2 && (x==12 || x==41 || x==56 || x==77))shade=-26;
-            if(y==21 && x>=7 && x<=11)base=0xc4a456;
-            if(y==21 && x==9)base=0x333e47;
-            if(y==21 && x>=27 && x<=34 && x%2==0)shade=-27;
-            if(edge>=5 && edge<=6 && x>=64 && x<=71)shade=edge==5?-15:6;
-            pixel(96+x,210+y,base,shade);
+            if(edge==2 && (x==12 || x==41 || x==56 || x==77))shade=-12;
+            if(y==21 && x>=27 && x<=34 && x%2==0)shade-=13;
+            if(edge>=5 && edge<=6 && x>=64 && x<=71)shade=edge==5?-9:5;
+            pixel(96+x,210+y,body,shade);
         }
-        // A stepped inner shadow with a narrow reflected edge.
+        // Nested pixel bands suggest depth within the existing opening.
         for(int x=0;x<24;x++)for(int y=0;y<8;y++){
             int side=Math.min(x,23-x);
-            int tone=y==7?0x435462:y==6?0x24313d:y<2?0x080f16:0x121e29;
-            if(side<2)tone=0x293844;
-            if(side==2 && y>2 || side==3 && y==6)tone=0x53616b;
+            int depth=Math.min(side,Math.min(y,7-y));
+            if(side<2 && (y<2 || y>5))depth=0;
+            int tone=switch(depth){
+                case 0 -> y==7?0x96a3a9:y==0?0x424f55:0x69767c;
+                case 1 -> y>=5?0x48555b:0x283237;
+                case 2 -> y>=4?0x212b30:0x151d21;
+                default -> 0x090f12;
+            };
             pixel(200+x,241+y,tone,0);
         }
     }

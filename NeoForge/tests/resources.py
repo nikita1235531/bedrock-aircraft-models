@@ -65,6 +65,12 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   for i,cube in enumerate(groups['band']['cubes'][:12]):
    assert all(face['uv']==[160+i//6,168] for face in cube['uv'].values())
   skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/projectile/storm_shadow.png')))
+  # Match the lower paint to a plain fuselage swatch on both aircraft skins.
+  assert skin.getpixel((104,217))[:3]==skin.getpixel((94,0))[:3]
+  for variant,scale in [('su_24m',1),('su_24m_ua',2)]:
+   atlas=Image.open(io.BytesIO(z.read(a+'textures/bedrock/vehicle/'+variant+'.png')))
+   tile=atlas.crop((0,640*scale,256*scale,896*scale)).convert('RGB')
+   assert tile.tobytes()==skin.convert('RGB').resize(tile.size,Image.Resampling.NEAREST).tobytes()
   for x in range(14):
    for y in range(38):
     if x in (0,13) or y in (0,37):
