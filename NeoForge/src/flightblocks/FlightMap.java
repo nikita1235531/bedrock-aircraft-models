@@ -25,6 +25,7 @@ import org.lwjgl.glfw.GLFW;
 public final class FlightMap extends Screen {
     static final KeyMapping COBRA = new KeyMapping("key.flightblocks.cobra", GLFW.GLFW_KEY_COMMA, "key.categories.flightblocks");
     static final KeyMapping KULBIT = new KeyMapping("key.flightblocks.kulbit", GLFW.GLFW_KEY_PERIOD, "key.categories.flightblocks");
+    static final KeyMapping REVERSAL = new KeyMapping("key.flightblocks.reversal", GLFW.GLFW_KEY_SEMICOLON, "key.categories.flightblocks");
     static final KeyMapping FOLD = new KeyMapping("key.flightblocks.fold", GLFW.GLFW_KEY_K, "key.categories.flightblocks");
     static final KeyMapping KEY = new KeyMapping("key.flightblocks.map", GLFW.GLFW_KEY_J, "key.categories.flightblocks");
     static final KeyMapping RELEASE = new KeyMapping("key.flightblocks.release",GLFW.GLFW_KEY_BACKSLASH,"key.categories.flightblocks");
@@ -450,6 +451,11 @@ public final class FlightMap extends Screen {
         ready=false;waiting=0;follow=null;source=null;previous=null;
     }
 
+    private static void trick(KeyMapping key,Maneuver.Kind kind,FlightPlane plane,Minecraft mc){
+        while(key.consumeClick())if(plane!=null && mc.screen==null && !active())
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Trick(plane.getId(),kind.ordinal()));
+    }
+
     @SubscribeEvent public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
@@ -471,10 +477,9 @@ public final class FlightMap extends Screen {
         while (PlaneView.SHOT.consumeClick()) {
             if (p != null && mc.screen == null && !active()) p.view().cycle();
         }
-        while(COBRA.consumeClick())if(p!=null && mc.screen==null && !active())
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Trick(p.getId(),false));
-        while(KULBIT.consumeClick())if(p!=null && mc.screen==null && !active())
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Trick(p.getId(),true));
+        trick(COBRA,Maneuver.Kind.COBRA,p,mc);
+        trick(KULBIT,Maneuver.Kind.KULBIT,p,mc);
+        trick(REVERSAL,Maneuver.Kind.REVERSAL,p,mc);
         while(FOLD.consumeClick())if(p!=null && mc.screen==null && p.getType()==FlightBlocks.FLANKER.get())
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
         if(pin!=null && (p==null || !p.getUUID().equals(markedPlane)))forget();

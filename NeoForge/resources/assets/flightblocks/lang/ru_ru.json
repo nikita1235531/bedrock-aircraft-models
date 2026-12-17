@@ -1,4 +1,5 @@
 {
+  "key.flightblocks.reversal": "Боковой разворот с переворотом",
   "key.flightblocks.cobra": "Кобра",
   "key.flightblocks.kulbit": "Кульбит (360°)",
   "flightblocks.trick.wait": "До следующего манёвра %s с",

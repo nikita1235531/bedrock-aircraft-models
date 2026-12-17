@@ -35,10 +35,11 @@ final class FlightPlane extends A10Entity {
         net.minecraft.network.syncher.SynchedEntityData.defineId(FlightPlane.class,net.minecraft.network.syncher.EntityDataSerializers.LONG);
     long wings(){return entityData.get(WINGS);}
     WingDamage wingLayout(){return isMig()?WingDamage.MIG:isSu24()?WingDamage.FENCER:WingDamage.FLANKER;}
-    // Signed start time distinguishes Cobra from Kulbit. Entry yaw, pitch and speed
-    // are sent once so observers and the pilot can evaluate the same trajectory.
-    private static final EntityDataAccessor<Long> TRICK=SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Vector3f> ENTRY=SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.VECTOR3);
+    // Send the integrated state. A late observer cannot reconstruct the flight from time alone.
+    private static final EntityDataAccessor<Boolean> TRICK=SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Vector3f> ATTITUDE=SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> VELOCITY=SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.VECTOR3);
+    private Maneuver maneuver;
     private long nextTrick;
     private int trickPilot,nextTrickNotice;
     private Aerobatics profile(){return isMig()?Aerobatics.MIG:isSu24()?Aerobatics.FENCER:Aerobatics.FLANKER;}
@@ -48,53 +49,66 @@ final class FlightPlane extends A10Entity {
             && !getMainEngineDamaged() && !getSubEngineDamaged() && getHealth()>.3f*getMaxHealth()
             && !WingDamage.broken(wings(),0) && !WingDamage.broken(wings(),1);
     }
-    void startTrick(ServerPlayer player,boolean kulbit){
+    void startTrick(ServerPlayer player,Maneuver.Kind kind){
         long now=level().getGameTime();
-        if(player!=getFirstPassenger() || getSeatIndex(player)!=0 || entityData.get(TRICK)!=0)return;
+        if(player!=getFirstPassenger() || getSeatIndex(player)!=0 || entityData.get(TRICK))return;
         double speed=getDeltaMovement().length();
-        if(now<nextTrick || !readyForTrick() || !profile().envelope(kulbit,speed,getRoll(),getXRot())){
+        if(now<nextTrick || !readyForTrick() || !kind.accepts(speed,getRoll(),getXRot())){
             if(tickCount>=nextTrickNotice){
                 nextTrickNotice=tickCount+10;
                 player.displayClientMessage(now<nextTrick
                     ?Component.translatable("flightblocks.trick.wait",(nextTrick-now+19)/20)
-                    :Component.translatable("flightblocks.trick.blocked",kulbit?80:58),true);
+                    :Component.translatable("flightblocks.trick.blocked",(int)Math.ceil(kind.minimum*72)),true);
             }
             return;
         }
         trickPilot=player.getId();
-        nextTrick=now+profile().duration(kulbit)+60;
-        entityData.set(ENTRY,new Vector3f(getYRot(),getXRot(),(float)speed));
-        entityData.set(TRICK,(now+1)*(kulbit?-1:1));
-        player.displayClientMessage(Component.translatable(kulbit?"key.flightblocks.kulbit":"key.flightblocks.cobra"),true);
+        maneuver=new Maneuver(profile(),kind,getYRot(),-getXRot(),getRoll());
+        entityData.set(ATTITUDE,new Vector3f(getYRot(),getXRot(),getRoll()));
+        entityData.set(VELOCITY,getDeltaMovement().toVector3f());
+        entityData.set(TRICK,true);
+        player.displayClientMessage(Component.translatable("key.flightblocks."+kind.key),true);
     }
-    private void flyTrick(){
-        long start=entityData.get(TRICK);
-        if(start==0)return;
-        var pilot=getFirstPassenger();
-        boolean server=!level().isClientSide;
-        if(!readyForTrick() || pilot==null || server && pilot.getId()!=trickPilot){
-            if(server)entityData.set(TRICK,0L);
-            return;
+
+    private void stopTrick(){
+        maneuver=null;
+        nextTrick=level().getGameTime()+60;
+        entityData.set(TRICK,false);
+    }
+
+    private void flyTrick(Vec3 incoming,float throttle){
+        double gravity=computed().getGravity();
+        if(!level().isClientSide){
+            var pilot=getFirstPassenger();
+            if(maneuver==null || !readyForTrick() || pilot==null || pilot.getId()!=trickPilot || getSeatIndex(pilot)!=0){
+                stopTrick();
+                return;
+            }
+            double surface=AirframeHealth.authority(damage(),1);
+            double tail=.55+.0045*AirframeHealth.health(damage(),AirframeHealth.TAIL);
+            Vec3 v=maneuver.advance(incoming,throttle,surface,tail,gravity);
+            entityData.set(ATTITUDE,new Vector3f((float)maneuver.gameYaw(),(float)maneuver.gamePitch(),(float)maneuver.gameRoll()));
+            entityData.set(VELOCITY,v.toVector3f());
         }
-        boolean kulbit=start<0;
-        var style=profile();
-        int ticks=style.duration(kulbit);
-        long age=level().getGameTime()-Math.abs(start)+1;
-        if(age<0)return;
-        float t=Math.min(1,age/(float)ticks);
-        var entry=entityData.get(ENTRY);
-        float pitch=net.minecraft.util.Mth.wrapDegrees(entry.y-style.angle(kulbit,t));
-        // Keep interpolation continuous when the nose passes through -180 degrees.
+        var angles=entityData.get(ATTITUDE);
+        float pitch=net.minecraft.util.Mth.wrapDegrees(angles.y);
+        // Keep the previous pose in the same Euler chart through the half roll.
+        if(Math.abs(net.minecraft.util.Mth.wrapDegrees(yRotO-angles.x))>120){
+            xRotO=-180-xRotO;
+            yRotO+=180;
+            setPrevRoll(getPrevRoll()+180);
+        }
         xRotO=pitch+net.minecraft.util.Mth.wrapDegrees(xRotO-pitch);
+        yRotO=angles.x+net.minecraft.util.Mth.wrapDegrees(yRotO-angles.x);
+        setPrevRoll(angles.z+net.minecraft.util.Mth.wrapDegrees(getPrevRoll()-angles.z));
         setXRot(pitch);
-        setYRot(entry.x);
-        setRoll(getRoll()*.76f);
-        if(server || isControlledByLocalInstance()){
-            Vec3 path=Vec3.directionFromRotation(entry.y,entry.x);
-            setDeltaMovement(path.scale(entry.z*style.forward(kulbit,t))
-                .add(0,entry.z*style.lift(kulbit,t)+computed().getGravity(),0));
+        setYRot(angles.x);
+        setRoll(angles.z);
+        // SBW subtracts gravity after travel(). It is already integrated in FlightForces.
+        if(!level().isClientSide || isControlledByLocalInstance()){
+            var v=entityData.get(VELOCITY);
+            setDeltaMovement(v.x,v.y+gravity,v.z);
         }
-        if(server && age>=ticks)entityData.set(TRICK,0L);
     }
     private float lastHull=-1;
     private double repairCredit;
@@ -189,8 +203,9 @@ final class FlightPlane extends A10Entity {
         builder.define(FOLD,false);
         builder.define(DAMAGE,0);
         builder.define(WINGS,0L);
-        builder.define(TRICK,0L);
-        builder.define(ENTRY,new Vector3f());
+        builder.define(TRICK,false);
+        builder.define(ATTITUDE,new Vector3f());
+        builder.define(VELOCITY,new Vector3f());
         builder.define(WAYPOINT,java.util.Optional.empty());
     }
     boolean isSu24(){return getType()==FlightBlocks.FENCER.get() || getType()==FlightBlocks.FENCER_UA.get();}
@@ -256,11 +271,13 @@ final class FlightPlane extends A10Entity {
                 && !isWreck() && !getLoiterActive() && !isInFluidType()
                 && getHealth()>.1f*getMaxHealth() && !downInputDown()
                 && !getMainEngineDamaged() && !getSubEngineDamaged() && getEnergy()>cost;
-        if(entityData.get(TRICK)!=0){
+        if(!level().isClientSide && maneuver!=null && maneuver.done)stopTrick();
+        if(entityData.get(TRICK)){
+            Vec3 incoming=getDeltaMovement();
             handling.reset();
             steering=true;
             try {super.travel();} finally {steering=false;}
-            flyTrick();
+            flyTrick(incoming,before);
         }else travelWithHandling();
         if (manual && pilot==getFirstPassenger() && getEnergy()>0 && !isWreck()
                 && !getMainEngineDamaged() && !getSubEngineDamaged()

@@ -41,7 +41,7 @@ public final class FlightLink {
         static final Type<Tile> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","tile"));
         public Type<Tile> type(){return TYPE;}
     }
-    public record Trick(int id,boolean kulbit) implements CustomPacketPayload {
+    public record Trick(int id,int kind) implements CustomPacketPayload {
         static final Type<Trick> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","trick"));
         public Type<Trick> type(){return TYPE;}
     }
@@ -62,11 +62,12 @@ public final class FlightLink {
         public Type<Nav> type(){return TYPE;}
     }
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("5");
+        var r=event.registrar("6");
         r.playToServer(Trick.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Trick::id,
-            ByteBufCodecs.BOOL,Trick::kulbit,Trick::new),(msg,ctx)->{
+            ByteBufCodecs.VAR_INT,Trick::kind,Trick::new),(msg,ctx)->{
             if(ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof FlightPlane plane
-                    && plane.getId()==msg.id())plane.startTrick(player,msg.kulbit());
+                    && plane.getId()==msg.id() && msg.kind()>=0 && msg.kind()<Maneuver.Kind.values().length)
+                plane.startTrick(player,Maneuver.Kind.values()[msg.kind()]);
         });
         r.playToServer(Rack.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Rack::id,
             ByteBufCodecs.VAR_INT,Rack::slot,Rack::new),(msg,ctx)->{
