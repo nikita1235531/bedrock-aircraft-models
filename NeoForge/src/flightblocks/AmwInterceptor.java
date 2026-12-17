@@ -26,6 +26,7 @@ final class AmwInterceptor extends Buk9M317MissileEntity {
     }
 
     private double travelled;
+    double travelled(){return travelled;}
     void carrier(FlightPlane plane) {
         entityData.set(CARRIER, Optional.of(plane.getUUID()));
         entityData.set(PILOT, Optional.ofNullable(plane.getFirstPassenger()).map(Entity::getUUID));

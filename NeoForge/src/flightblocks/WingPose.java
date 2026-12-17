@@ -10,6 +10,8 @@ final class WingPose {
     static void apply(Function<String,BoneState> bone,long damage,FlightMotion motion){
         for(int side=0;side<2;side++){
             String suffix="_"+SIDES[side];
+            var flex=bone.apply("move_fb_flex"+suffix);
+            if(flex!=null)flex.visible=!WingDamage.missing(damage,side);
             boolean gone=WingDamage.broken(damage,side);
             for(int section=0;section<3;section++){
                 int stage=WingDamage.stage(WingDamage.lost(damage,side*3+section));

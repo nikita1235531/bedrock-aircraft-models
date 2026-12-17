@@ -45,7 +45,8 @@ public final class FlightMap extends Screen {
     private static final ViewStream stream=new ViewStream();
     private static boolean waitingRelease;
     // Render-only stand-in for a distant AMW object. Never add it to the client level.
-    private static StormEntity image;
+    private static Entity image;
+    private static FlightLink.ViewSample telemetry;
 
     private static void begin(Minecraft mc,FlightPlane plane,Entity entity,boolean release){
         subscribe(mc,plane,entity.getId(),entity,release);
@@ -53,7 +54,8 @@ public final class FlightMap extends Screen {
     private static void subscribe(Minecraft mc,FlightPlane plane,int id,Entity local,boolean release){
         if(!active())previous=mc.options.getCameraType();
         armed=null;
-        stream.start(id,local==null || storm(local),plane.level().getGameTime());
+        telemetry=null;
+        stream.start(id,local==null || storm(local) || local instanceof AmwInterceptor,plane.level().getGameTime());
         image=null;
         source=plane;
         follow=null;
@@ -80,6 +82,7 @@ public final class FlightMap extends Screen {
         var mc=Minecraft.getInstance();
         if(mc.level==null || !stream.receive(sample.id(),mc.level.getGameTime()) || source.level()!=mc.level)return;
         if(sample.age()<0){stop(mc);return;}
+        telemetry=sample;
         Entity local=mc.level.getEntity(sample.id());
         if(image==null && local!=null && !local.isRemoved() && source.distanceToSqr(local)<96*96
                 && local.position().distanceToSqr(sample.pos())<16*16){
@@ -88,7 +91,12 @@ public final class FlightMap extends Screen {
             return;
         }
         boolean first=image==null;
-        if(first)image=new StormEntity(FlightBlocks.STORM.get(),mc.level);
+        if(first)image=switch(sample.kind()){
+            case 1 -> FlightBlocks.R27.get().create(mc.level);
+            case 2 -> FlightBlocks.R73.get().create(mc.level);
+            default -> new StormEntity(FlightBlocks.STORM.get(),mc.level);
+        };
+        if(image==null){stop(mc);return;}
         image.setOldPosAndRot();
         image.setDeltaMovement(first?Vec3.ZERO:sample.pos().subtract(image.position()));
         image.setPos(sample.pos());
@@ -524,8 +532,27 @@ public final class FlightMap extends Screen {
     }
     @SubscribeEvent public static void hud(net.neoforged.neoforge.client.event.RenderGuiEvent.Post ev){
         var mc=Minecraft.getInstance();
-        if(!active() || (ready && !rig.show()) || mc.screen!=null || mc.options.hideGui)return;
+        if(mc.screen!=null || mc.options.hideGui)return;
         var g=ev.getGuiGraphics();
+        if(!active()){
+            if(mc.player!=null && mc.player.getVehicle() instanceof FlightPlane p && !p.onGround() && !p.isWreck()){
+                var loads=p.loads;
+                String fault=loads.spin*loads.spin>.04?"spin":loads.stall>.32?"stall":
+                    p.tailGone() || WingDamage.jammed(p.wings(),0) || WingDamage.jammed(p.wings(),1)?"jam":null;
+                var text=Component.literal(String.format(java.util.Locale.ROOT,"%.1f G",loads.g));
+                if(fault!=null)text.append("  ").append(Component.translatable("flightblocks.flight."+fault));
+                g.drawString(mc.font,text,8,g.guiHeight()-42,fault==null?0xffadede1:0xffff854a);
+            }
+            return;
+        }
+        if(ready && telemetry!=null){
+            var info=Component.translatable("flightblocks.camera.data",Math.round(telemetry.speed()),
+                    Math.round(telemetry.pos().y),Math.round(telemetry.distance()));
+            int width=mc.font.width(info)/2+7,x=g.guiWidth()/2;
+            g.fill(x-width,34,x+width,50,0xd8091c28);
+            g.drawCenteredString(mc.font,info,x,38,0xff9cf3e7);
+        }
+        if(ready && !rig.show())return;
         var label=!ready ? Component.translatable("flightblocks.camera.loading") : Component.translatable("flightblocks.camera."+rig.mode.name().toLowerCase(java.util.Locale.ROOT))
             .append("   ·   F5   /   R   /   J");
         int cx=g.guiWidth()/2,half=mc.font.width(label)/2+8;
@@ -550,7 +577,7 @@ public final class FlightMap extends Screen {
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
         if(armed!=null && (armed!=p || p.isWreck()))armed=null;
         while(RELEASE.consumeClick()){
-            if(p==null || !p.isSu24() || p.isWreck() || mc.screen!=null)continue;
+            if(p==null || p.isWreck() || mc.screen!=null)continue;
             if(active()){stop(mc);continue;}
             if(armed==p)armed=null;
             else{
@@ -972,7 +999,7 @@ public final class FlightMap extends Screen {
         if(inPanel(x,y) && row>=0 && (enemyTab || first+row>=contacts.size())){
             if(first+row<count()){
                 var dot=enemyTab?enemies.get(first+row):remoteOwn.get(first+row-contacts.size());
-                if(!enemyTab && dot.kind()==-3 && (button==0 || button==1)){
+                if(!enemyTab && dot.kind()<0 && (button==0 || button==1)){
                     subscribe(minecraft,plane,dot.id(),minecraft.level.getEntity(dot.id()),false);
                     onClose();
                     return true;
@@ -1011,7 +1038,7 @@ public final class FlightMap extends Screen {
         }
         if(inside(x,y) && (button==0 || button==1)) {
             Entity own=nearest(x,y);
-            if(storm(own) && (button==1 || !enemyTab)) {
+            if((storm(own) && (button==1 || !enemyTab)) || (own instanceof AmwInterceptor && button==1)) {
                 if(button==1)openCamera(own);
                 else {
                     friendly=friendly==own?null:own;

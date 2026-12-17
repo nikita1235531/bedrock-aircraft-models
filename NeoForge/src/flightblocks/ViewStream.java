@@ -4,13 +4,13 @@ package flightblocks;
 final class ViewStream {
     private int id=-1;
     private long last;
-    private boolean storm;
+    private boolean streamed;
 
     boolean active(){return id>=0;}
     boolean matches(int entity){return active() && id==entity;}
-    void start(int entity,boolean storm,long tick){
+    void start(int entity,boolean streamed,long tick){
         id=entity;
-        this.storm=storm;
+        this.streamed=streamed;
         last=tick;
     }
     boolean receive(int entity,long tick){
@@ -19,10 +19,10 @@ final class ViewStream {
         return true;
     }
     boolean lost(boolean missing,long tick){
-        return !active() || (storm?tick-last>60:missing);
+        return !active() || (streamed?tick-last>60:missing);
     }
     boolean bridgeGap(boolean wasReady,int waiting){
-        return active() && storm && wasReady && waiting<6;
+        return active() && streamed && wasReady && waiting<6;
     }
     void clear(){id=-1;}
 }

@@ -43,10 +43,13 @@ final class FlightPlane extends A10Entity {
     private long nextTrick;
     private int trickPilot,nextTrickNotice;
     private Aerobatics profile(){return isMig()?Aerobatics.MIG:isSu24()?Aerobatics.FENCER:Aerobatics.FLANKER;}
+    final FlightLoads loads=new FlightLoads();
+    boolean tailGone(){return AirframeHealth.health(damage(),AirframeHealth.TAIL)==0;}
     private boolean readyForTrick(){
         return !onGround() && !isInFluidType() && !isWreck() && !getLoiterActive()
             && !folded() && getSynchedGearRot()>.95f && getPower()>0 && getEnergy()>0
             && !getMainEngineDamaged() && !getSubEngineDamaged() && getHealth()>.3f*getMaxHealth()
+            && !tailGone() && !WingDamage.jammed(wings(),0) && !WingDamage.jammed(wings(),1)
             && !WingDamage.broken(wings(),0) && !WingDamage.broken(wings(),1);
     }
     void startTrick(ServerPlayer player,Maneuver.Kind kind){
@@ -274,7 +277,7 @@ final class FlightPlane extends A10Entity {
         if(!level().isClientSide && maneuver!=null && maneuver.done)stopTrick();
         if(entityData.get(TRICK)){
             Vec3 incoming=getDeltaMovement();
-            handling.reset();
+            handling.reset();loads.reset();
             steering=true;
             try {super.travel();} finally {steering=false;}
             flyTrick(incoming,before);
@@ -291,15 +294,19 @@ final class FlightPlane extends A10Entity {
         if(!(getFirstPassenger() instanceof Player pilot) || onGround() || isWreck()
                 || isInFluidType() || getLoiterActive() || getHealth()<=.1f*getMaxHealth()){
             handling.reset();
-            lastPilot=-1;
+            loads.reset();lastPilot=-1;
             super.travel();
             return;
         }
-        if(lastPilot!=pilot.getId())handling.reset();
+        if(lastPilot!=pilot.getId()){handling.reset();loads.reset();}
         lastPilot=pilot.getId();
         float bias=WingDamage.pull(wings())*Math.clamp((float)getDeltaMovement().length(),0f,1f);
-        handling.update(AirframeHealth.authority(damage(),super.getMouseMoveSpeedX())+bias,
-                super.getMouseMoveSpeedY()*(.55f+.0045f*AirframeHealth.health(damage(),AirframeHealth.TAIL)),
+        Vec3 incoming=getDeltaMovement();
+        float rollControl=(WingDamage.control(wings(),0)+WingDamage.control(wings(),1))*.5f;
+        float pitchControl=Math.min(1,AirframeHealth.health(damage(),AirframeHealth.TAIL)/45f);
+        float flow=1-.65f*loads.stall;
+        handling.update(AirframeHealth.authority(damage(),super.getMouseMoveSpeedX())*rollControl*flow+bias,
+                super.getMouseMoveSpeedY()*pitchControl*flow,
                 (float)getDeltaMovement().length(),getRoll(),getXRot(),profile());
         steering=true;
         try {
@@ -308,8 +315,24 @@ final class FlightPlane extends A10Entity {
             steering=false;
         }
         if(!onGround() && !isWreck()){
-            if(handling.turn!=0)setYRot(getYRot()+handling.turn);
-            if(handling.retention<1)setDeltaMovement(getDeltaMovement().scale(handling.retention));
+            Vec3 v=getDeltaMovement();
+            float wing=(WingDamage.missing(wings(),1)?1:0)-(WingDamage.missing(wings(),0)?1:0);
+            float engine=((getSubEngineDamaged()?1:0)-(getMainEngineDamaged()?1:0))*Math.clamp(getPower(),0f,1f);
+            double gravity=computed().getGravity();
+            double minSpeed=(isSu24()?.58:isMig()?.42:.48)*(getSynchedGearRot()<.5f?.65:1);
+            // Include horizontal acceleration in banked turns. One G at level cruise.
+            Vec3 acceleration=v.subtract(incoming).add(0,gravity,0);
+            Vec3 normal=acceleration.subtract(v.normalize().scale(acceleration.dot(v.normalize())));
+            double load=Math.copySign(normal.length(),acceleration.y);
+            loads.update(v.length(),v.normalize().dot(getLookAngle()),load-gravity,gravity,
+                    getRoll(),wing+engine*.3f,minSpeed);
+            float pressure=Math.clamp((float)v.length(),0,1);
+            setYRot(getYRot()+handling.turn*pitchControl+.45f*engine+2.4f*loads.spin);
+            setRoll(getRoll()+wing*pressure*2.7f+loads.spin*3);
+            float drop=loads.stall+(tailGone()?.45f:0);
+            setXRot(Math.clamp(getXRot()+drop*1.2f,-90f,90f));
+            double loss=loads.drag+.01*Math.abs(wing);
+            setDeltaMovement(v.scale(handling.retention*(1-loss)).add(0,-gravity*(drop+.5*Math.abs(wing)),0));
         }
     }
 
@@ -411,12 +434,20 @@ final class FlightPlane extends A10Entity {
                 box.setPosition(center.add(-Math.signum(center.x)*trim,0,0));
                 box.getOBB().setExtents(new org.joml.Vector3d(size.x-trim,size.y,size.z));
             }
+            // Restore the original extents on repair, including boxes not trimmed above.
+            for(int i=n-9;i<n-5;i++){
+                var box=boxes.get(i);
+                Vec3 size=box.getSize();
+                boolean missing=WingDamage.missing(wings(),rest[i].x>0?0:1);
+                if(missing || i<n-7 || Math.abs(rest[i].x)+size.x<=wingLayout().cut)
+                    box.getOBB().setExtents(new org.joml.Vector3d(size.x,size.y,size.z).mul(missing?0:1));
+            }
             // The final pair of wing boxes precedes the three wheel boxes.
             for(int i=n-5;i<n-3;i++){
                 var box=boxes.get(i);
                 Vec3 size=box.getSize(),center=rest[i];
                 int side=center.x>0?0:1;
-                double scale=WingDamage.broken(wings(),side)?0:1;
+                double scale=WingDamage.broken(wings(),side)||WingDamage.missing(wings(),side)?0:1;
                 box.getOBB().setExtents(new org.joml.Vector3d(size.x,size.y,size.z).mul(scale));
                 if(wingLayout()==WingDamage.FLANKER){
                     double angle=foldAmount()*Math.PI/2;

@@ -92,6 +92,7 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
             try{
                 initialize.invoke(nativeEntity,List.of(BlockPos.containing(destination)),preset,getLookAngle(),carrier.getDeltaMovement(),12);
                 ready=true;
+                FlightLink.track(nativeEntity);
                 for(Entity crew:carrier.getPassengers())if(crew instanceof net.minecraft.server.level.ServerPlayer player)
                     net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                         new FlightLink.Transfer(carrier.getId(),getId(),nativeEntity.getId()));
@@ -139,6 +140,7 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
             baseTick();
             if (!isRemoved() && level() instanceof ServerLevel server) {
                 if (frame() == 0 && transfer(server)) discard();
+                else if(frame()==0){FlightLink.track(this);intro(server);}
                 else intro(server);
             }
             return;

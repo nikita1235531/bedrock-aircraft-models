@@ -73,6 +73,10 @@ final class StoreRelease extends MissileProjectile {
             flight.launchAlong(getLookAngle());
             flight.beginVisibleRailLaunch();
             added = world.addFreshEntity(flight);
+            if(added && carrier!=null)for(Entity crew:carrier.getPassengers())
+                if(crew instanceof ServerPlayer player)
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                        new FlightLink.Transfer(carrier.getId(),getId(),flight.getId()));
             if (added && guided) CabinNotices.launched(flight,selected);
             if (added && guided && pilot != null) TargetNotices.watch(selected, pilot);
         } finally {

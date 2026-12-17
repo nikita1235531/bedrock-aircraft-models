@@ -114,11 +114,18 @@ final class FlightRenderer extends BasicVehicleRenderer {
             leg.rotation.rotateX(-1.55f*t);
             if (!((FlightPlane)plane).isSu24()) leg.y += 5.6f*t;
         }
+        FlightPlane aircraft=(FlightPlane)plane;
+        boolean burnt=plane.isWreck() && plane.getSympatheticDetonated();
+        var canopy=model.getBone("move_fb_canopy");
+        if(canopy!=null)canopy.visible=!burnt;
+        if(burnt && frame!=null)frame.visible=false;
         for (int side : new int[]{-1,1}) {
             String suffix = side==1 ? "l" : "r";
+            var nozzle=model.getBone("move_fb_nozzle_"+suffix);
+            if(nozzle!=null)nozzle.visible=!burnt;
             BoneState tail=model.getBone("move_fb_tail_"+suffix);
             if(tail!=null){
-                tail.visible=!plane.isWreck() && plane.getHealth()>0;
+                tail.visible=!aircraft.tailGone() && !plane.isWreck() && plane.getHealth()>0;
                 tail.rotation.rotateX(-.24f*m.pitch+side*.06f*m.turn);
             }
             BoneState jet = model.getBone("move_fb_jet_"+suffix);

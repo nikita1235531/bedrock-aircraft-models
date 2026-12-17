@@ -52,10 +52,12 @@ enum WingDamage {
         int i=side*3;
         return Math.max(lost(damage,i),Math.max(lost(damage,i+1),lost(damage,i+2)));
     }
+    static boolean missing(long damage,int side){return lost(damage,side*3)>=100;}
+    static boolean jammed(long damage,int side){return missing(damage,side) || lost(damage,side*3+1)>=75;}
     static boolean broken(long damage,int side){return lost(damage,side*3+2)>=100;}
     static int stage(int loss){return loss>=50?2:loss>0?1:0;}
     static float control(long damage,int side){
-        return 1f-lost(damage,side*3+2)*.01f;
+        return jammed(damage,side)?0:1f-lost(damage,side*3+2)*.01f;
     }
     static float pull(long damage){
         // SBW positive roll banks right. Symmetric damage cancels.

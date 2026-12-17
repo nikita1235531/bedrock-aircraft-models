@@ -6,6 +6,10 @@ import net.minecraft.world.phys.Vec3;
 
 public final class CameraStreamCheck {
     public static void main(String[] args) {
+        var trip=new FlightLink.Trip(Vec3.ZERO);
+        trip.sample(new Vec3(3,4,0));
+        trip.sample(new Vec3(3,4,7));
+        assert trip.distance==12;
         var stream=new ViewStream();
         assert !stream.active() && !stream.receive(27,0);
         stream.start(27,true,10);
@@ -21,8 +25,8 @@ public final class CameraStreamCheck {
         assert stream.lost(true,101) && !stream.lost(false,500);
         var buffer=new FriendlyByteBuf(Unpooled.buffer());
         try{
-            for(int age:new int[]{0,128,10000,-1}){
-                var frame=new FlightLink.ViewSample(91,new Vec3(300.625,-21.5,-5010.125),-179.25f,80.5f,age);
+            for(int kind=1;kind<=3;kind++)for(int age:new int[]{0,128,10000,-1}){
+                var frame=new FlightLink.ViewSample(91,new Vec3(300.625,-21.5,-5010.125),-179.25f,80.5f,age,kind,670f,1234.125);
                 FlightLink.ViewSample.CODEC.encode(buffer,frame);
                 assert frame.equals(FlightLink.ViewSample.CODEC.decode(buffer));
                 assert !buffer.isReadable();

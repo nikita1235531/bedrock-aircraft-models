@@ -50,7 +50,9 @@ public final class WingCheck {
                         AirframePose.apply(mesh::getBone,motion,0,state);
                         float shift=ail.z-rest,otherShift=opposite.z-otherRest;
                         assert otherShift>0;
-                        if(gone){
+                        assert mesh.getBone("move_fb_flex"+suffix).visible==!(section==0 && loss==100);
+                        assert mesh.getBone("move_fb_flex"+other).visible;
+                        if(gone || section==0 && loss==100 || section==1 && loss>=75){
                             assert Math.abs(shift)<1e-6 && Math.abs(ail.rotation.x)<1e-6 : name+" "+ail.z+" "+ail.rotation.x;
                         }else if(section==2 && loss>0){
                             assert shift>0 && shift<otherShift;

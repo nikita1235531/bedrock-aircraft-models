@@ -41,6 +41,7 @@ final class StoreRenderer<T extends net.minecraft.world.entity.Entity> extends E
     }
     @Override public ResourceLocation getTextureLocation(T e){return texture;}
     @Override public void render(T e,float yaw,float partial,PoseStack poses,MultiBufferSource buffers,int light){
+        if(FlightMap.replaced(e))return;
         var baked=model(geometry);
         if(baked==null)return;
         var shift=FlightMap.shift(e,partial);

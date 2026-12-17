@@ -16,7 +16,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.particles.ParticleTypes;
 import ru.player.cruisemissiles.registry.ModParticles;
 
@@ -24,7 +23,7 @@ import ru.player.cruisemissiles.registry.ModParticles;
 final class AirframeDebris extends Particle {
     private final BakedModelInstance mesh;
     private static final ResourceLocation PAINT=ResourceLocation.fromNamespaceAndPath(
-            "cruisemissiles","textures/particle/explosion_debris.png");
+            "cruisemissiles","textures/entity/missile/wreck_cut.png");
     private final int bone;
     private final Vec3 center;
     private final Quaternionf attitude;
@@ -40,7 +39,18 @@ final class AirframeDebris extends Particle {
         mesh=model.createInstance();
         bone=mesh.getIndex(name);
         xd=velocity.x;yd=velocity.y;zd=velocity.z;
-        lifetime=110;
+        lifetime=320;
+        if(name.startsWith("move_fb_flex")){
+            WingPose.apply(mesh::getBone,0,new FlightMotion());
+            for(int i=0;i<2;i++)for(int j=1;j<=4;j++){
+                var rack=mesh.getBone("move_fb_rack_"+i+"_"+j);
+                if(rack!=null)rack.visible=false;
+            }
+            for(int i=1;i<=2;i++){
+                var store=mesh.getBone("move_fb_store_"+i);
+                if(store!=null)store.visible=false;
+            }
+        }
         friction=.976f;
         gravity=.92f;
         setSize(1.3f,.28f);
@@ -49,10 +59,10 @@ final class AirframeDebris extends Particle {
     @Override public void tick(){
         previous=phase;
         super.tick();
-        if(onGround || removed)return;
-        phase+=spin;
+        if(removed)return;
+        if(!onGround)phase+=spin;
         if(age<32 && age%2==0)level.addParticle(ParticleTypes.FLAME,x,y,z,0,.03,0);
-        if(age<52 && age%3==0)level.addParticle(ModParticles.EXPLOSION_SMOKE.get(),x,y,z,0,.05,0);
+        if(age<200 && age%7==0)level.addParticle(ModParticles.EXPLOSION_SMOKE.get(),x,y,z,0,.05,0);
     }
 
     @Override public ParticleRenderType getRenderType(){return ParticleRenderType.CUSTOM;}
@@ -71,10 +81,10 @@ final class AirframeDebris extends Particle {
         var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
         var quads=RenderType.entityCutoutNoCull(PAINT);
         var triangles=BedrockModelRenderTypes.polyMeshCutout(PAINT);
-        MultiBufferSource brown=type->new DebrisUV(buffers.getBuffer(type));
+        // AMW supplies a white fracture mask. Tint it from hot metal to charcoal.
         float heat=Math.max(0,1-(age+partial)/25f);
-        mesh.renderSingleBone(stack,bone,brown,quads,triangles,getLightColor(partial),
-                OverlayTexture.NO_OVERLAY,1f,.88f-.28f*heat,.72f-.4f*heat,1,true);
+        mesh.renderSingleBone(stack,bone,buffers,quads,triangles,getLightColor(partial),
+                OverlayTexture.NO_OVERLAY,.23f+.58f*heat,.21f+.12f*heat,.2f-.08f*heat,1,true);
         buffers.endBatch(quads);
         buffers.endBatch(triangles);
     }

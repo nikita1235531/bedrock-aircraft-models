@@ -50,8 +50,9 @@ public final class AircraftBlast {
                 corners[i]=pos;
                 box=box==null?new AABB(pos,pos):box.minmax(new AABB(pos,pos));
             }
+            float u=DebrisUV.coordinate(0),v=DebrisUV.coordinate(1);
             float[][] uv=new float[6][];
-            for(int i=0;i<6;i++)uv[i]=new float[]{.4f,.4f,.53f,.4f,.53f,.53f,.4f,.53f};
+            for(int i=0;i<6;i++)uv[i]=new float[]{u,u,v,u,v,v,u,v};
             var piece=new GeoCubeMesh.Cuboid(id,corners,box,uv);
             MachineDebrisEntity.spawn(level,plane,panel,List.of(piece),
                 "cruisemissiles:textures/particle/explosion_debris.png",center);
