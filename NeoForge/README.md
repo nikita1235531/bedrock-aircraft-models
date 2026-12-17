@@ -1,6 +1,11 @@
-# Flight Blocks 0.4.71 · тестовая сборка с AMW
+# Flight Blocks 0.4.72 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.71-AMW.jar](FlightBlocks-0.4.71-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.4.72-AMW.jar](FlightBlocks-0.4.72-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.4.72
+
+- На Storm Shadow убраны светлая полоса и яркий прямоугольник над клипсами воздухозаборника. Приглушён кант на верхней грани корпуса. [Сравнение](previews/storm-072/seam.png)
+- [Дополнительный ресурспак для 0.4.72](Storm-Shadow-072-visual.zip) убирает пятно на носу и приводит оперение на подвеске к первому кадру анимации. Если установлен тестовый пак 0.4.70, замени его этим ZIP в папке resourcepacks и включи в настройках игры.
 
 ### Изменения 0.4.71
 
