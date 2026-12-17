@@ -49,8 +49,35 @@ public final class FlightLink {
         static final Type<Alert> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","alert"));
         public Type<Alert> type(){return TYPE;}
     }
+    public record Rack(int id,int slot) implements CustomPacketPayload {
+        static final Type<Rack> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","rack"));
+        public Type<Rack> type(){return TYPE;}
+    }
+    public record Nav(int id,int x,int z,boolean clear) implements CustomPacketPayload {
+        static final Type<Nav> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","waypoint"));
+        public Type<Nav> type(){return TYPE;}
+    }
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("3");
+        var r=event.registrar("4");
+        r.playToServer(Rack.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Rack::id,
+            ByteBufCodecs.VAR_INT,Rack::slot,Rack::new),(msg,ctx)->{
+            var player=ctx.player();
+            if(player.getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id()
+                    && plane.getSeatIndex(player)==0 && !plane.isWreck()
+                    && msg.slot()>=0 && msg.slot()<(plane.isMig()?1:2)){
+                plane.changeWeapon(0,msg.slot(),false);
+            }
+        });
+        r.playToServer(Nav.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Nav::id,
+            ByteBufCodecs.VAR_INT,Nav::x,ByteBufCodecs.VAR_INT,Nav::z,ByteBufCodecs.BOOL,Nav::clear,Nav::new),(msg,ctx)->{
+            var player=ctx.player();
+            if(player.getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id()
+                    && plane.navigator(player) && !plane.isWreck()){
+                var pos=new net.minecraft.core.BlockPos(msg.x(),0,msg.z());
+                if(msg.clear())plane.waypoint(null);
+                else if(plane.level().getWorldBorder().isWithinBounds(pos))plane.waypoint(pos);
+            }
+        });
         r.playToClient(Alert.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Alert::id,
             ByteBufCodecs.BOOL,Alert::incoming,Alert::new),(msg,ctx)->AlertDisplay.receive(msg));
         r.playToClient(Scope.TYPE,ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Scope.MAX_FIELDS)).map(Scope::new,Scope::data),

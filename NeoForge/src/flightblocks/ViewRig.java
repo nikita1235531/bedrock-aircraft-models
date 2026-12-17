@@ -13,6 +13,17 @@ final class ViewRig {
     Vec2 angles=Vec2.ZERO;
     private double distance=10, wantedDistance=10, lens=64, wantedLens=64;
     private long last,hintUntil;
+    private Vec3 releaseArm;
+    private double releaseSeconds;
+
+    void departure(FlightPlane plane,Entity e){
+        Vec3 front=Vec3.directionFromRotation(0,plane.getYRot());
+        Vec3 side=new Vec3(front.z,0,-front.x);
+        double sign=e.position().subtract(plane.position()).dot(side)<0?-1:1;
+        releaseArm=side.scale(sign*7).subtract(front.scale(2)).add(0,-1.4,0);
+        releaseSeconds=0;
+        lens=66;
+    }
     private double playhead,blendTime;
     private Mode transitionMode;
     private Vec3 transitionArm;
@@ -27,6 +38,7 @@ final class ViewRig {
     private float frame=-1;
     void reset(Entity entity){
         boolean resume=eye!=null && focus!=null && FlightMap.active();
+        releaseArm=null;
         mode=Mode.ORBIT;
         var player=Minecraft.getInstance().player;
         playerYaw=player.getYRot(); playerPitch=player.getXRot();
@@ -49,6 +61,7 @@ final class ViewRig {
     void hint(){hintUntil=System.nanoTime()+2800000000L;}
     boolean show(){return System.nanoTime()<hintUntil;}
     void cycle(Entity entity){
+        releaseArm=null;
         if(mode==Mode.SIDE || mode==Mode.FIXED || mode==Mode.CINEMA){reset(entity);return;}
         mode=mode==Mode.ORBIT ? Mode.CHASE : Mode.SIDE;
         wantedLens=54;
@@ -104,6 +117,14 @@ final class ViewRig {
                 Vec3 heading = facing.lengthSqr() > .001 ? facing : e.getDeltaMovement().normalize();
                 double tilt = Math.clamp(Math.asin(Math.clamp(heading.y,-1.,1.)), -.95, .95);
                 desired = ChaseView.trailing(front,tilt);
+            }
+        }
+        if(releaseArm!=null){
+            if(mode!=Mode.CHASE)releaseArm=null;
+            else{
+                if(dt<1)releaseSeconds+=dt;
+                desired=ChaseView.blend(releaseArm,desired,ViewTransition.ease((releaseSeconds-.38)*.33));
+                if(releaseSeconds>=2)releaseArm=null;
             }
         }
         if (transitionMode!=mode){

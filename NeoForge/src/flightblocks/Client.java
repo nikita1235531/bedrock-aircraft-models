@@ -11,6 +11,9 @@ public final class Client {
     public static void keys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         event.register(PlaneView.SHOT);
         event.register(FlightMap.KEY);
+        event.register(FlightMap.RELEASE);
+        event.register(Cockpit.CONSOLE);
+        event.register(Cockpit.RACKS);
         event.register(Cockpit.ZOOM);
         event.register(Cockpit.CYCLE);
         event.register(Cockpit.EXPAND);

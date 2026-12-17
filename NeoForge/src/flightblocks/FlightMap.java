@@ -25,7 +25,31 @@ import org.lwjgl.glfw.GLFW;
 public final class FlightMap extends Screen {
     static final KeyMapping FOLD = new KeyMapping("key.flightblocks.fold", GLFW.GLFW_KEY_K, "key.categories.flightblocks");
     static final KeyMapping KEY = new KeyMapping("key.flightblocks.map", GLFW.GLFW_KEY_J, "key.categories.flightblocks");
+    static final KeyMapping RELEASE = new KeyMapping("key.flightblocks.release",GLFW.GLFW_KEY_BACKSLASH,"key.categories.flightblocks");
+    private static FlightPlane armed;
+    private static long armedAt;
     private static Entity follow;
+
+    static void offerRelease(FlightPlane plane,Entity shown,long start) {
+        Minecraft mc=Minecraft.getInstance();
+        if(plane!=armed || active() || mc.screen!=null || start<armedAt || shown.isRemoved()
+                || plane.isWreck() || plane.level().getGameTime()-start>18)return;
+        if(shown instanceof StormEntity && shown.tickCount<3)return; // Wait for AMW handoff.
+        armed=null;
+        begin(mc,plane,shown,true);
+    }
+
+    private static void begin(Minecraft mc,FlightPlane plane,Entity entity,boolean release){
+        armed=null;
+        follow=entity;
+        source=plane;
+        rig.follow(entity);
+        if(release)rig.departure(plane,entity);
+        previous=mc.options.getCameraType();
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(entity.getId()));
+        ready=false;
+        waiting=0;
+    }
     private static Entity selectedContact;
     private static int selectedContactId = -1;
     private static FlightPlane selectedPlane;
@@ -248,6 +272,10 @@ public final class FlightMap extends Screen {
     private static java.util.UUID markedPlane;
     private double downX,downY;
     private static MapPin pin;
+    static BlockPos route(FlightPlane plane){
+        if(plane.waypoint()!=null)return plane.waypoint();
+        return pin!=null && plane.getUUID().equals(markedPlane)?new BlockPos(pin.x(),0,pin.z()):null;
+    }
     private MapPin mapPin(double x,double y){
         return new MapPin(MapPixels.world(x-left,size,centerX,radius),
                           MapPixels.world(y-top,size,centerZ,radius));
@@ -285,6 +313,12 @@ public final class FlightMap extends Screen {
 
     static void savePin(FlightPlane plane, MapPin location, BlockPos block) {
         forget();
+        var crew=Minecraft.getInstance().player;
+        if(crew!=null && plane.navigator(crew)){
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new FlightLink.Nav(plane.getId(),location.x(),location.z(),false));
+            return;
+        }
         pin=block == null ? location : new MapPin(block.getX(),block.getY(),block.getZ());
         markedPlane=plane.getUUID();
         if (block != null) {
@@ -417,6 +451,18 @@ public final class FlightMap extends Screen {
     @SubscribeEvent public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
+        if(armed!=null && (armed!=p || p.isWreck()))armed=null;
+        while(RELEASE.consumeClick()){
+            if(p==null || !p.isSu24() || p.isWreck() || mc.screen!=null)continue;
+            if(active()){stop(mc);continue;}
+            if(armed==p)armed=null;
+            else{
+                armed=p;
+                armedAt=p.level().getGameTime();
+            }
+            mc.player.displayClientMessage(Component.translatable(armed==null?
+                "flightblocks.release.off":"flightblocks.release.wait"),true);
+        }
         FlightTerrain.tick(mc,p);
         VoiceOverlay.resetIfNeeded(p);
         syncSelection(p,mc);
@@ -792,7 +838,11 @@ public final class FlightMap extends Screen {
         }
         if(key==GLFW.GLFW_KEY_M){minecraft.setScreen(new TabletView(this,plane));return true;}
         if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
-        if(key==GLFW.GLFW_KEY_DELETE){friendly=null;unselect();forget();return true;}
+        if(key==GLFW.GLFW_KEY_DELETE){
+            if(plane.navigator(minecraft.player))
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Nav(plane.getId(),0,0,true));
+            friendly=null;unselect();forget();return true;
+        }
         if(key==GLFW.GLFW_KEY_R){followSelectedContact=false;dragX=dragZ=0;goal=128;return true;}
         if(KEY.matches(key,scan)){onClose();return true;}
         return super.keyPressed(key,scan,mods);
@@ -883,12 +933,7 @@ public final class FlightMap extends Screen {
         if (entity.isRemoved() || entity.level() != plane.level()) return;
         if(storm(entity) && minecraft.player!=null)
             minecraft.player.displayClientMessage(friendlyLabel(entity),true);
-        follow = entity;
-        source = plane;
-        rig.follow(entity);
-        previous = minecraft.options.getCameraType();
-        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(entity.getId()));
-        ready=false;waiting=0;
+        begin(minecraft,plane,entity,false);
         onClose();
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
@@ -929,6 +974,14 @@ public final class FlightMap extends Screen {
         g.drawString(font,Component.translatable("flightblocks.map.scale",(int)step),left+7,top+size-19,0xffd0e9fa);
         g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
         g.fill(cx-1,cy-6,cx+2,cy+7,0xff78f8ff);
+        BlockPos wp=plane.waypoint();
+        if(wp!=null){
+            int wx=left+project(wp.getX()+.5-centerX), wz=top+project(wp.getZ()+.5-centerZ);
+            if(wx>=left+7 && wx<left+size-7 && wz>=top+7 && wz<top+size-7){
+                g.renderOutline(wx-6,wz-6,13,13,0xff6affcb);
+                g.drawCenteredString(font,"NAV",wx,wz-16,0xff6affcb);
+            }
+        }
         if (pin != null) {
             int px=left+project(pin.x()+.5-centerX), py=top+project(pin.z()+.5-centerZ);
             g.renderOutline(px-5,py-5,11,11,0xffffd063);

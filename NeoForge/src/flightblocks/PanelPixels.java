@@ -49,6 +49,8 @@ final class PanelPixels {
             case 'W' -> 0x7f2018207fL;
             case 'X','Х' -> 0x6314081463L;
             case 'Y' -> 0x0304780403L;
+            case 'Ь' -> 0x7f48484830L;
+            case 'F' -> 0x7f09090901L;
             case 'Г' -> 0x7f01010101L;
             case 'Д' -> 0x703e21217fL;
             case 'З' -> 0x2241494936L;
@@ -246,8 +248,94 @@ final class PanelPixels {
         }
         for(int i=0;i<pixels.length;i++){
             int c=pixels[i]==MINT?accent:pixels[i];
-            if(night) c=((c>>16)*3/4<<16)|(((c>>8)&255)*3/5<<8)|((c&255)*2/5);
-            pixels[i]=c;
+            pixels[i]=night?nightColor(c):c;
+        }
+    }
+
+    private static int nightColor(int c){
+        return ((c>>16)*3/4<<16)|(((c>>8)&255)*3/5<<8)|((c&255)*2/5);
+    }
+
+    // Keep an unmodified source row so two displays may show the same page.
+    private final int[] source=new int[SIZE*128];
+    void station(Stations seat,Stations.Data data,boolean night){
+        System.arraycopy(pixels,0,source,0,source.length);
+        int color=switch(seat){
+            case MIG -> Layout.MIG.accent;
+            case FLANKER -> Layout.FLANKER.accent;
+            case PILOT -> Layout.FENCER.accent;
+            case NAV -> 0x7ef1e3;
+        };
+        for(int i=0;i<4;i++){
+            int page=seat.page(i), x=i*64;
+            if(page<4){
+                for(int row=0;row<128;row++)
+                    System.arraycopy(source,row*SIZE+128*page,pixels,row*SIZE+2*x,128);
+                continue;
+            }
+            rect(x,0,64,64,DARK);
+            rect(x+3,1,58,1,color);
+            switch(page){
+                case 4 -> {
+                    String[] labels=russian?new String[]{"ЛЕВ","ПРАВ","ХВОСТ","СЕТЬ"}:new String[]{"L","R","TAIL","BUS"};
+                    for(int j=0;j<4;j++){
+                        int hp=AirframeHealth.health(data.damage(),j), y=5+11*j;
+                        int tint=hp<30?0xff5948:hp<75?AMBER:color;
+                        text(x+4,y,labels[j],1,ICE);
+                        rect(x+25,y,20,4,GRID);
+                        rect(x+25,y,(hp+4)/5,4,tint);
+                        text(x+48,y,""+hp,1,tint);
+                    }
+                    text(x+4,53,russian?"ДВ":"ENG",1,ICE);
+                    text(x+32,53,russian?"ШАС":"GEAR",1,ICE);
+                    for(int j=0;j<4;j++)
+                        rect(x+17+7*(j%2)+32*(j/2),53,5,5,(data.faults()&(1<<j))==0?color:0xff5948);
+                }
+                case 5 -> {
+                    text(x+4,5,russian?"КУРС":"HDG",1,color);
+                    text(x+32,4,""+data.heading(),2,ICE);
+                    rect(x+4,16,56,1,GRID);
+                    if(data.distance()<0){
+                        text(x+4,27,russian?"НЕТ МЕТКИ":"NO PIN",1,AMBER);
+                    }else{
+                        double turn=Math.toRadians(data.course()-data.heading());
+                        for(int k=-5;k<=15;k++){
+                            int half=k<8?0:(15-k)/2;
+                            for(int l=-half;l<=half;l++){
+                                int u=(int)Math.round(k*Math.sin(turn)+l*Math.cos(turn));
+                                int v=(int)Math.round(-k*Math.cos(turn)+l*Math.sin(turn));
+                                dot(x+20+u,34+v,color);
+                            }
+                        }
+                        text(x+37,29,""+data.course(),2,ICE);
+                        text(x+5,54,data.distance()+(russian?" М":" M"),1,color);
+                    }
+                }
+                case 6 -> {
+                    String first=seat==Stations.MIG || seat==Stations.FLANKER?"R-27":"STORM";
+                    for(int j=0;j<2;j++){
+                        int y=7+28*j, count=j==0?data.first():data.second();
+                        if(count<0)continue;
+                        int tint=j==data.active()?color:ICE;
+                        text(x+4,y,j==0?first:seat==Stations.FLANKER?"R-73":"R-27",2,tint);
+                        text(x+49,y,""+Math.min(count,9),2,count==0?AMBER:tint);
+                        for(int k=0;k<(seat==Stations.MIG?4:2);k++)
+                            rect(x+5+13*k,y+13,11,4,k<count?tint:GRID);
+                    }
+                }
+                case 7 -> {
+                    for(int row=0;row<104;row++)
+                        System.arraycopy(pixels,(128+row)*SIZE+64,pixels,(12+row)*SIZE+x*2,128);
+                    rect(x+4,60,56,1,color);
+                }
+            }
+        }
+        // A failed electrical bus blanks the outer MFDs, leaving backup instruments.
+        int bus=AirframeHealth.health(data.damage(),AirframeHealth.BUS);
+        if(bus<30)rect(192,0,64,64,DARK);
+        if(bus==0)rect(0,0,64,64,DARK);
+        if(night)for(int i=0;i<pixels.length;i++){
+            pixels[i]=nightColor(pixels[i]);
         }
     }
 

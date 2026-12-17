@@ -23,9 +23,65 @@ final class FlightPlane extends A10Entity {
 
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> FOLD =
         net.minecraft.network.syncher.SynchedEntityData.defineId(FlightPlane.class,net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DAMAGE =
+        net.minecraft.network.syncher.SynchedEntityData.defineId(FlightPlane.class,net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<java.util.Optional<net.minecraft.core.BlockPos>> WAYPOINT =
+        net.minecraft.network.syncher.SynchedEntityData.defineId(FlightPlane.class,net.minecraft.network.syncher.EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private float lastHull=-1;
+    private double repairCredit;
+    int damage(){return entityData.get(DAMAGE);}
+    net.minecraft.core.BlockPos waypoint(){return entityData.get(WAYPOINT).orElse(null);}
+    void waypoint(net.minecraft.core.BlockPos pos){entityData.set(WAYPOINT,java.util.Optional.ofNullable(pos));}
+    boolean navigator(Player player){return isSu24() && getSeatIndex(player)==1;}
+
+    @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource source,float amount){
+        float before=getHealth();
+        boolean applied=super.hurt(source,amount);
+        float loss=before-getHealth();
+        if(!level().isClientSide && loss>0 && getMaxHealth()>0){
+            lastHull=getHealth();
+            // Prefer a nearby projectile over the (possibly distant) shooter.
+            var direct=source.getDirectEntity();
+            Vec3 at=direct instanceof net.minecraft.world.entity.projectile.Projectile
+                ? direct.position() : source.getSourcePosition();
+            if(at!=null && distanceToSqr(at)<16*16){
+                var local=transformPosition(new org.joml.Matrix4d(getVehicleTransform(1)).invert(),at.x,at.y,at.z);
+                int section=AirframeHealth.section(local.x,local.z);
+                entityData.set(DAMAGE,AirframeHealth.hit(damage(),section,Math.clamp(Math.round(loss*300/getMaxHealth()),1,100)));
+            }
+        }
+        return applied;
+    }
+
+    private void repairModules(){
+        float hp=getHealth();
+        if(hp>=getMaxHealth() && getMaxHealth()>0){
+            if(damage()!=0)entityData.set(DAMAGE,0);
+            repairCredit=0;
+        }else if(lastHull>=0 && hp>lastHull && getMaxHealth()>0){
+            repairCredit+=(hp-lastHull)*300/getMaxHealth();
+            int amount=(int)repairCredit;
+            repairCredit-=amount;
+            if(amount>0)entityData.set(DAMAGE,AirframeHealth.repair(damage(),amount));
+        }
+        lastHull=hp;
+    }
+
+    @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
+        super.addAdditionalSaveData(tag);
+        tag.putInt("FlightBlocksDamage",damage());
+    }
+    @Override protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
+        super.readAdditionalSaveData(tag);
+        entityData.set(DAMAGE,tag.getInt("FlightBlocksDamage"));
+        lastHull=getHealth();
+    }
+
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);
         builder.define(FOLD,false);
+        builder.define(DAMAGE,0);
+        builder.define(WAYPOINT,java.util.Optional.empty());
     }
     boolean isSu24(){return getType()==FlightBlocks.FENCER.get() || getType()==FlightBlocks.FENCER_UA.get();}
     boolean isMig(){return getType()==FlightBlocks.MIG.get() || getType()==FlightBlocks.MIG_UA.get();}
@@ -109,7 +165,8 @@ final class FlightPlane extends A10Entity {
         }
         if(lastPilot!=pilot.getId())handling.reset();
         lastPilot=pilot.getId();
-        handling.update(super.getMouseMoveSpeedX(),super.getMouseMoveSpeedY(),
+        handling.update(AirframeHealth.authority(damage(),super.getMouseMoveSpeedX()),
+                super.getMouseMoveSpeedY()*(.55f+.0045f*AirframeHealth.health(damage(),AirframeHealth.TAIL)),
                 (float)getDeltaMovement().length(),getRoll(),getXRot());
         steering=true;
         try {
@@ -125,6 +182,10 @@ final class FlightPlane extends A10Entity {
 
     @Override public void tick(){
         super.tick();
+        if(!level().isClientSide){
+            repairModules();
+            if(!isVehicle() && waypoint()!=null)waypoint(null);
+        }
         if(!level().isClientSide && mapContact!=null)mapContact();
         if(!level().isClientSide && folded() && !canFold())entityData.set(FOLD,false);
     }

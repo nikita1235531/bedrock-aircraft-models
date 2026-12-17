@@ -27,6 +27,7 @@ final class WingMonitor {
             long time=SceneTime.start(id,now,now-e.tickCount);
             if(time>=newest){shown=e;newest=time;}
         }
+        if(shown!=null)FlightMap.offerRelease(plane,shown,newest);
     }
 
     static boolean visible(FlightPlane plane){return plane==source && shown!=null && !shown.isRemoved();}

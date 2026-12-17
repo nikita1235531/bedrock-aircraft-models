@@ -20,7 +20,42 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 @EventBusSubscriber(modid="flightblocks", value={Dist.CLIENT})
 public final class Cockpit {
     static final KeyMapping CYCLE=key("cycle",89);
-    private static FlightPlane receiver;
+    static final KeyMapping CONSOLE=key("console",org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_BRACKET);
+    static final KeyMapping RACKS=key("racks",org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_BRACKET);
+
+    static Stations seat(FlightPlane plane){
+        if(plane.isMig())return Stations.MIG;
+        if(!plane.isSu24())return Stations.FLANKER;
+        return plane.navigator(Minecraft.getInstance().player)?Stations.NAV:Stations.PILOT;
+    }
+
+    static int ammo(FlightPlane plane,int slot){
+        if(slot==1 && plane.isMig())return -1;
+        var gun=plane.getGunData(0,slot);
+        return gun==null?0:gun.ammo.get();
+    }
+
+    static void tile(GuiGraphics g,FlightPlane plane,int index,int x,int y,int size){
+        refresh(plane);
+        g.blit(id,x,y,size,size,index*64f,0f,64,64,256,256);
+    }
+    private static FlightPlane receiver, crewPlane;
+    private static net.minecraft.core.BlockPos lastWaypoint;
+    private static void routeNotice(FlightPlane plane){
+        if(plane!=crewPlane){
+            lastWaypoint=null;
+            crewPlane=plane;
+        }
+        if(plane==null || !plane.isSu24())return;
+        var waypoint=plane.waypoint();
+        if(java.util.Objects.equals(waypoint,lastWaypoint))return;
+        lastWaypoint=waypoint;
+        var player=Minecraft.getInstance().player;
+        player.displayClientMessage(waypoint==null?
+            net.minecraft.network.chat.Component.translatable("flightblocks.nav.clear"):
+            net.minecraft.network.chat.Component.translatable("flightblocks.nav.shared",waypoint.getX(),waypoint.getZ()),true);
+    }
+
     private static int receivedAt;
     private static java.util.List<Scope.Dot> dots=java.util.List.of();
     static void receive(java.util.List<Integer> data){
@@ -57,6 +92,7 @@ public final class Cockpit {
     private static int range = 1024;
     private static int lastFrame = -1;
     private static int lastPlane = -1;
+    private static Stations lastSeat;
     private static final String[] SINGLE = {"center"};
     private static final String[] PAIR = {"left", "right"};
 
@@ -107,6 +143,7 @@ public final class Cockpit {
     public static void tick(ClientTickEvent.Post event) {
         FlightPlane plane = local();
         WingMonitor.tick(plane);
+        routeNotice(plane);
         AlertDisplay.tick(plane);
         boolean active = plane != null && Minecraft.getInstance().screen == null;
         if (plane == null) {
@@ -116,6 +153,8 @@ public final class Cockpit {
         if(Minecraft.getInstance().player==null || Minecraft.getInstance().player.getVehicle()!=receiver){
             receiver=null;dots=java.util.List.of();
         }
+        while(CONSOLE.consumeClick())if(active)Minecraft.getInstance().setScreen(new StationScreen(plane,false));
+        while(RACKS.consumeClick())if(active)Minecraft.getInstance().setScreen(new StationScreen(plane,true));
         while(CYCLE.consumeClick())if(active && plane.isSu24() && plane.getSeatIndex(Minecraft.getInstance().player)==0)
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Cycle(plane.getId()));
         while(CONTROLS.consumeClick()) if(active)Minecraft.getInstance().setScreen(new CabinControls(plane));
@@ -138,13 +177,14 @@ public final class Cockpit {
             id = mc.getTextureManager().register("move_fb_displays", texture);
             lastFrame = -1;
         }
-        if (lastFrame == plane.tickCount && lastPlane == plane.getId()) {
+        if (lastFrame == plane.tickCount && lastPlane == plane.getId() && lastSeat==seat(plane)) {
             return;
         }
         canvas.advance(lastPlane==plane.getId() && lastFrame>=0 ? plane.tickCount-lastFrame : -1,
                 FlightScale.knots(plane.getAbsoluteSpeed()),plane.getPower());
         lastFrame = plane.tickCount;
         lastPlane = plane.getId();
+        lastSeat=seat(plane);
         float yaw = plane.getYRot();
         canvas.russian="ru_ru".equals(mc.getLanguageManager().getSelected());
         int knots=FlightScale.knots(plane.getAbsoluteSpeed());
@@ -156,7 +196,12 @@ public final class Cockpit {
         }
         canvas.instruments(layout(plane),knots,
             (int)Math.round(plane.getY()),plane.getPower(),
-            plane.getMaxEnergy()>0?(double)plane.getEnergy()/plane.getMaxEnergy():0,analog,night);
+            plane.getMaxEnergy()>0?(double)plane.getEnergy()/plane.getMaxEnergy():0,analog,false);
+        var wp=FlightMap.route(plane);
+        double dx=wp==null?0:wp.getX()+.5-plane.getX(), dz=wp==null?0:wp.getZ()+.5-plane.getZ();
+        canvas.station(lastSeat,new Stations.Data(plane.damage(),CrashEffects.faults(plane),
+            Stations.heading(yaw+180),Stations.bearing(dx,dz),wp==null?-1:(int)Math.round(Math.hypot(dx,dz)),
+            ammo(plane,0),ammo(plane,1),plane.getWeaponIndex(0)),night);
         Atmosphere.lights(plane).boot(canvas.pixels);
         var pixels = texture.getPixels();
         boolean changed=false;
@@ -197,7 +242,7 @@ public final class Cockpit {
         float hull = Math.clamp(plane.getHealth() / maximum, 0f, 1f);
         boolean engine = plane.getMainEngineDamaged() || plane.getSubEngineDamaged();
         boolean gear = plane.getLeftWheelDamaged() || plane.getRightWheelDamaged();
-        if (hull == 1 && !engine && !gear) return;
+        if (hull == 1 && !engine && !gear && plane.damage()==0) return;
 
         var font = Minecraft.getInstance().font;
         int x = 10, y = 52, width = 110;
@@ -209,6 +254,14 @@ public final class Cockpit {
             Math.round(hull*100)), x+5, y+4, accent);
         gui.fill(x+5,y+15,x+width-5,y+18,0xff343b48);
         gui.fill(x+5,y+15,x+5+Math.round(hull*(width-10)),y+18,accent);
+        if(plane.damage()!=0){
+            gui.fill(x,y+42,x+width+40,y+58,0xd019202a);
+            for(int j=0;j<4;j++){
+                int hp=AirframeHealth.health(plane.damage(),j);
+                gui.drawString(font,net.minecraft.network.chat.Component.translatable("flightblocks.module."+j,hp),
+                    x+4+36*j,y+46,DamageState.tint(hp*.01f),false);
+            }
+        }
         int line = y + 22;
         if (engine) {
             gui.drawString(font, net.minecraft.network.chat.Component.translatable("flightblocks.damage.engine"),x+5,line,accent);

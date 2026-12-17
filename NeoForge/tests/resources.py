@@ -131,3 +131,24 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert skin.getpixel((x*2+11,y*2))[:3]==(35,93,176)
  assert not any('ArcadeIntercept' in name for name in z.namelist())
  print('All 5 airframes, icons, liveries and language keys OK')
+ # Release builds must load the same nested dependency they were compiled against.
+ nested=read("META-INF/jarjar/metadata.json")["jars"]
+ assert any(lib["path"].endswith("AcceleratedMcWarfare-1.0.5.jar") and z.getinfo(lib["path"]).file_size>0 for lib in nested)
+ for store in stores:
+  expected_pose=np.concatenate([np.asarray(mesh["positions"])*([.55,.55,1] if name.startswith("move_tail_") else [1,1,1])
+                                for name,mesh in meshes.items()])
+  assert np.allclose(np.asarray(store["poly_mesh"]["positions"])-store["pivot"],expected_pose,rtol=0,atol=1e-5)
+ banks=set()
+ for name in ('mig_29','su_33','su_24m'):
+  bones={b['name']:b for b in read(a+'models/bedrock/vehicle/'+name+'.geo.json')['minecraft:geometry'][0]['bones']}
+  assert len(bones['move_fb_displays']['cubes'])==6
+  controls=bones['move_fb_switches']['cubes']
+  banks.add(len(controls))
+  for variant in ([name] if name=='su_33' else [name,name+'_ua']):
+   skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/vehicle/'+variant+'.png'))).convert("RGBA")
+   scale=skin.width//1024
+   for c in controls:
+    x,y=c["uv"]["south"]["uv"]
+    assert skin.crop((x*scale,y*scale,(x+2)*scale,(y+2)*scale)).getextrema()[3]==(255,255)
+ assert len(banks)==3
+ print('AMW descriptor, folded tail, three cockpit banks and opaque controls on all five skins OK')
