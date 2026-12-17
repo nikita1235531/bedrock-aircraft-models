@@ -41,6 +41,10 @@ public final class FlightLink {
         static final Type<Tile> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","tile"));
         public Type<Tile> type(){return TYPE;}
     }
+    public record Trick(int id,boolean kulbit) implements CustomPacketPayload {
+        static final Type<Trick> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","trick"));
+        public Type<Trick> type(){return TYPE;}
+    }
     public record Fold(int id) implements CustomPacketPayload {
         static final Type<Fold> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","fold"));
         public Type<Fold> type(){return TYPE;}
@@ -58,7 +62,12 @@ public final class FlightLink {
         public Type<Nav> type(){return TYPE;}
     }
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("4");
+        var r=event.registrar("5");
+        r.playToServer(Trick.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Trick::id,
+            ByteBufCodecs.BOOL,Trick::kulbit,Trick::new),(msg,ctx)->{
+            if(ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof FlightPlane plane
+                    && plane.getId()==msg.id())plane.startTrick(player,msg.kulbit());
+        });
         r.playToServer(Rack.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Rack::id,
             ByteBufCodecs.VAR_INT,Rack::slot,Rack::new),(msg,ctx)->{
             var player=ctx.player();
@@ -124,6 +133,11 @@ public final class FlightLink {
         if(!e.hasCustomName())return false;
         String id=StormEntity.marker(e);
         return id!=null && id.startsWith("flightblocks/"+plane.getUUID()+"/");
+    }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void impact(com.atsuishio.superbwarfare.api.event.ProjectileHitEvent.HitEntity hit){
+        if(hit.getTarget() instanceof FlightPlane plane && !plane.level().isClientSide)
+            plane.recordImpact(hit.getProjectile(),hit.getHitVec());
     }
     @SubscribeEvent public static void scope(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event){
         if(event.getLevel() instanceof ServerLevel level)Scope.send(level);

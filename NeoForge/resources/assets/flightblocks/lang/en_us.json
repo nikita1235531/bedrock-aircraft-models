@@ -1,4 +1,8 @@
 {
+  "key.flightblocks.cobra": "Cobra",
+  "key.flightblocks.kulbit": "Kulbit (360°)",
+  "flightblocks.trick.wait": "Next manoeuvre in %s s",
+  "flightblocks.trick.blocked": "Retract gear, level out, check engines and wings · %s–302 km/h",
   "flightblocks.cabin.brightness": "Panel brightness   %s",
   "flightblocks.power.normal": "THR %s%%",
   "flightblocks.power.boost": "WEP %s%%",

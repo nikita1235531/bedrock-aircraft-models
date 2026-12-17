@@ -8,6 +8,10 @@ final class AirframePose {
     private AirframePose() {}
 
     static void apply(Function<String, BoneState> bone, FlightMotion m, float sweep) {
+        apply(bone, m, sweep, 0L);
+    }
+
+    static void apply(Function<String, BoneState> bone, FlightMotion m, float sweep, long damage) {
         BoneState brake = bone.apply("move_fb_brake");
         if (brake != null) {
             float angle = .72f * FlightMotion.ease(m.brake);
@@ -46,7 +50,7 @@ final class AirframePose {
             if (flap != null) flap.rotation.rotateX(.38f * FlightMotion.ease(m.flaps) * controls);
             BoneState ail = bone.apply("move_fb_ail_" + suffix);
             if (ail != null) {
-                float angle = side * .26f * m.turn * controls;
+                float angle = side * .26f * m.turn * controls * WingDamage.control(damage, side==1 ? 0 : 1);
                 ail.rotation.rotateX(angle);
                 // Edge clearance is the hinge radius projected onto Z.
                 float radius = span != null ? 1.94f : fold != null ? 1.83f : 2.51f;
@@ -60,6 +64,7 @@ final class AirframePose {
                 rudder.z += radius * Math.abs((float)Math.sin(angle));
             }
         }
+        WingPose.apply(bone,damage,m);
     }
 
     private static void sweepWing(Function<String, BoneState> bone, String suffix, int side, BoneState span, float sweep) {

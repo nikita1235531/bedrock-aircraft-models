@@ -20,6 +20,8 @@ public final class Client {
         event.register(Cockpit.NORTH);
         event.register(Cockpit.CONTROLS);
         event.register(FlightMap.FOLD);
+        event.register(FlightMap.COBRA);
+        event.register(FlightMap.KULBIT);
     }
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {

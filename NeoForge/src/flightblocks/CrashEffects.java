@@ -11,6 +11,49 @@ import ru.player.cruisemissiles.registry.ModParticles;
 final class CrashEffects {
     private final DamageState state=new DamageState();
     BakedBedrockModel model;
+    private long previousWings;
+    private boolean sampled,detonated;
+    private int smokeUntil;
+
+    private void wingHit(FlightPlane p,ClientLevel level,int side,int zone,boolean detached){
+        int sign=side==0?1:-1;
+        WingDamage wing=p.wingLayout();
+        double tip=(wing.cut+wing.span)/2;
+        double span=switch(zone){
+            case 0 -> (wing.root+wing.mid)/2;
+            case 1 -> (wing.mid+wing.cut)/2;
+            default -> tip;
+        };
+        double chord=switch(wing){
+            case MIG -> .56*span-.31;
+            case FLANKER -> .57*span-.84;
+            case FENCER -> .36*span+1.6;
+        };
+        double x=span,z=chord,y=wing.height;
+        if(wing==WingDamage.FENCER){
+            double angle=.49*p.sweep(1);
+            x+=(Math.cos(angle)-.46*Math.sin(angle)-1)*(span-wing.root);
+            z+=(Math.sin(angle)+.46*(Math.cos(angle)-1))*(span-wing.root);
+        }else if(wing==WingDamage.FLANKER && zone==2){
+            double angle=p.foldAmount()*Math.PI/2;
+            x=wing.cut+(span-wing.cut)*Math.cos(angle);
+            y+=(span-wing.cut)*Math.sin(angle);
+        }
+        var pose=p.getVehicleTransform(1);
+        var hit=p.transformPosition(pose,sign*x,y,-z);
+        var random=p.getRandom();
+        for(int i=0;i<(detached?12:5);i++)
+            level.addParticle(ModParticles.IMPROVED_DEBRIS.get(),hit.x,hit.y,hit.z,
+                random.nextGaussian()*.14,random.nextDouble()*.17,random.nextGaussian()*.14);
+        if(!detached || model==null)return;
+        String suffix=side==0?"_l":"_r";
+        String part=wing==WingDamage.FLANKER?"move_fb_fold":"move_fb_break";
+        var rotation=new Quaternionf(pose.getNormalizedRotation(new org.joml.Quaterniond())).rotateY((float)Math.PI);
+        var impulse=new org.joml.Vector3f(-sign*.32f,.11f,.08f).rotate(rotation);
+        var velocity=p.getDeltaMovement().scale(.82).add(impulse.x,impulse.y,impulse.z);
+        Minecraft.getInstance().particleEngine.add(new AirframeDebris(level,model,part+suffix,
+            new Vec3(-sign*tip,wing.height,chord),new Vec3(hit.x,hit.y,hit.z),velocity,rotation,sign*.15f));
+    }
 
     static int faults(FlightPlane p){
         return (p.getMainEngineDamaged()?1:0)|(p.getSubEngineDamaged()?2:0)
@@ -23,12 +66,33 @@ final class CrashEffects {
         int flags=faults(p);
         boolean dead=p.isWreck() || hp==0;
         int count=state.update(hp,flags,dead);
-        if(count==0 && (dead || (flags&3)==0 && hp>.55f))return;
+        long old=previousWings,current=p.wings();
+        boolean changed=sampled && old!=current;
+        boolean burnt=p.isWreck() && p.getSympatheticDetonated();
+        if(sampled && burnt && !detonated)smokeUntil=p.tickCount+240;
+        detonated=burnt;
+        boolean smouldering=burnt && p.tickCount<smokeUntil && p.tickCount%4==0 && !p.isInFluidType();
+        previousWings=current;
+        sampled=true;
+        if(!smouldering && !changed && count==0 && (dead || (flags&3)==0 && hp>.55f))return;
         var mc=Minecraft.getInstance();
         if(mc.level!=level || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())>128*128)return;
         var pose=p.getVehicleTransform(1);
         var random=p.getRandom();
         var motion=p.getDeltaMovement();
+        if(smouldering){
+            var vent=p.transformPosition(pose,random.nextDouble()*2-1,2.7,-random.nextDouble()*4);
+            level.addParticle(ModParticles.EXPLOSION_SMOKE.get(),vent.x,vent.y,vent.z,0,.1,0);
+            if(smokeUntil-p.tickCount>160)
+                level.addParticle(ModParticles.EXPLOSION_FIRE.get(),vent.x,vent.y,vent.z,0,.04,0);
+        }
+        if(changed){
+            for(int i=0;i<6;i++)if(WingDamage.lost(current,i)>WingDamage.lost(old,i)){
+                boolean detached=i%3==2 && WingDamage.broken(current,i/3);
+                if(!dead || detached)wingHit(p,level,i/3,i%3,detached);
+                if(!dead)count=0; // Wing hits emit debris at the affected panel, not at the fuselage.
+            }
+        }
         if(count==DamageState.BREAKUP){
             var origin=p.transformPosition(pose,0,2.6,-1);
             level.addParticle(ParticleTypes.FLASH,origin.x,origin.y,origin.z,0,0,0);

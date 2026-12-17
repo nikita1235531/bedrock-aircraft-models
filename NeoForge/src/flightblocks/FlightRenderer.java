@@ -33,7 +33,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
     public void render(VehicleEntity plane,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light) {
         super.render(plane,yaw,partial,stack,buffers,light);
         FlightMotion m=states.get(plane);
-        if(m!=null && m.detail==0) {
+        if(!plane.isWreck() && m!=null && m.detail==0) {
             float gain=AircraftLights.brightness((FlightPlane)plane,m,partial);
             if(gain>.01f)AircraftLights.project((FlightPlane)plane,partial,gain,stack,buffers);
         }
@@ -71,7 +71,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         if(frame!=null)frame.visible=m.detail<2;
         BoneState lens=model.getBone("move_fb_lenses");
         if(lens!=null)lens.illuminated=AircraftLights.brightness((FlightPlane)plane,m,partial)>.15f;
-        AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial));
+        AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial),((FlightPlane)plane).wings());
         if(((FlightPlane)plane).isSu24()){
             var storm = plane.getGunData("Storm");
             int stores = storm == null ? 0 : storm.ammo.get();
@@ -163,6 +163,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         }
         BoneState glass = model.getBone("move_fb_glass");
         if(state!=null && state.detail==2)return;
+        if(plane.isWreck() && plane.getSympatheticDetonated())return;
         if(state==null || state.detail==0)crew.draw((FlightPlane)plane,stack,buffers,light,model);
         Cockpit.render((FlightPlane)plane, model, stack, buffers);
         if (glass == null) return;

@@ -1,4 +1,8 @@
 {
+  "key.flightblocks.cobra": "Кобра",
+  "key.flightblocks.kulbit": "Кульбит (360°)",
+  "flightblocks.trick.wait": "До следующего манёвра %s с",
+  "flightblocks.trick.blocked": "Убери шасси, выровняй самолёт, проверь двигатели и крылья · %s–302 км/ч",
   "flightblocks.cabin.brightness": "Яркость подсветки   %s",
   "flightblocks.power.normal": "ТЯГА %s%%",
   "flightblocks.power.boost": "ФОРСАЖ %s%%",

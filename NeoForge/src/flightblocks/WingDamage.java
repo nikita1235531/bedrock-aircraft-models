@@ -1,0 +1,64 @@
+package flightblocks;
+
+/** Six independent bytes of accumulated damage. The first three belong to the left wing. */
+enum WingDamage {
+    MIG(1.7,3.2,4.72,5.80,2.52),
+    FLANKER(2.1,3.9,5.875,7.42,2.8),
+    FENCER(2.56,4.55,6.80,8.96,2.89);
+
+    final double root,mid,cut,span,height;
+    WingDamage(double root,double mid,double cut,double span,double height){
+        this.root=root;this.mid=mid;this.cut=cut;this.span=span;this.height=height;
+    }
+
+    // Work in vehicle coordinates. Undo the same sweep shear as AirframePose.
+    int zone(double x,double y,double z,float sweep,float fold){
+        double r=Math.abs(x),chord=-z;
+        if(this==FENCER && r>=root){
+            double angle=.49*sweep;
+            double offset=(r-root)/(Math.cos(angle)-.46*Math.sin(angle));
+            r=root+offset;
+            chord-=offset*(Math.sin(angle)+.46*(Math.cos(angle)-1));
+        }
+        if(this==FLANKER && fold>0){
+            double a=fold*Math.PI/2,dx=r-cut,dy=y-height;
+            double outward=dx*Math.cos(a)+dy*Math.sin(a);
+            if(outward>0 && Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<.55){
+                r=cut+outward;y=height;
+            }
+        }
+        if(r<root || r>span+.20 || Math.abs(y-height)>.64)return -1;
+        double front=switch(this){
+            case MIG -> .95*r-3.32;
+            case FLANKER -> r<3.6?-1.35:.86*r-3.8;
+            case FENCER -> .46*r+.15;
+        };
+        double rear=this==FENCER?3.56+.29*r:this==MIG?3.81:4.54;
+        if(chord<front-.38 || chord>rear+.28)return -1;
+        return (x>0?0:3)+(r>=cut?2:r>=mid?1:0);
+    }
+
+    static int lost(long damage,int zone){return (int)(damage >>> (zone*8))&255;}
+    static long hit(long damage,int zone,int amount){
+        if(zone<0 || zone>=6)return damage;
+        int shift=8*zone;
+        return (damage & ~(255L<<shift)) | ((long)Math.clamp(lost(damage,zone)+amount,0,100)<<shift);
+    }
+    static long repair(long damage,int amount){
+        for(int i=0;i<6;i++)damage=hit(damage,i,-amount);
+        return damage;
+    }
+    static int worst(long damage,int side){
+        int i=side*3;
+        return Math.max(lost(damage,i),Math.max(lost(damage,i+1),lost(damage,i+2)));
+    }
+    static boolean broken(long damage,int side){return lost(damage,side*3+2)>=100;}
+    static int stage(int loss){return loss>=50?2:loss>0?1:0;}
+    static float control(long damage,int side){
+        return 1f-lost(damage,side*3+2)*.01f;
+    }
+    static float pull(long damage){
+        // SBW positive roll banks right. Symmetric damage cancels.
+        return (worst(damage,1)-worst(damage,0))*.0015f;
+    }
+}

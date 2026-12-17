@@ -250,6 +250,7 @@ public final class Cockpit {
         gui.fill(x,y,x+width+40,y+42,0xd019202a);
         DamageState.diagram((u,v,w,h,c)->gui.fill(x+width+u,y+5+v,x+width+u+w,y+5+v+h,c),
                 hull,CrashEffects.faults(plane));
+        WingPose.indicator((u,v,w,h,c)->gui.fill(x+width+u,y+5+v,x+width+u+w,y+5+v+h,c),plane.wings());
         gui.drawString(font, net.minecraft.network.chat.Component.translatable("flightblocks.damage.hull",
             Math.round(hull*100)), x+5, y+4, accent);
         gui.fill(x+5,y+15,x+width-5,y+18,0xff343b48);
