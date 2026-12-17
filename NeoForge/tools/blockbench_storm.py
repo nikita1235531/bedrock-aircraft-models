@@ -7,7 +7,10 @@ import uuid
 root = Path(__file__).resolve().parents[2]
 assets = root/'NeoForge/resources/assets/flightblocks'
 data = json.loads((assets/'models/bedrock/projectile/storm_shadow.geo.json').read_text())
-bones = data['minecraft:geometry'][0]['bones']
+geometry = data['minecraft:geometry'][0]
+bones = geometry['bones']
+width = geometry['description']['texture_width']
+height = geometry['description']['texture_height']
 texture = (root/'storm_shadow.png').read_bytes()
 assert texture == (assets/'textures/bedrock/projectile/storm_shadow.png').read_bytes()
 
@@ -61,7 +64,7 @@ for bone in bones:
             uv = {}
             for key, (_,_,j) in zip(keys, poly):
                 u,v = mesh['uvs'][j]
-                uv[key] = [u*256, (1-v)*256]
+                uv[key] = [u*width, (1-v)*height]
             faces[f'f{i:03x}'] = dict(vertices=keys, uv=uv, texture=0)
         elements.append(dict(name=name+'_skin', type='mesh', origin=[0,0,0], rotation=[0,0,0],
                              vertices=vertices, faces=faces, uuid=uid(name+'_skin'), visibility=True, export=True))
@@ -77,9 +80,9 @@ for bone in bones:
         animators[group['uuid']] = dict(name=name, type='bone', keyframes=keys)
 project = dict(meta=dict(format_version='4.10', model_format='free', box_uv=False),
                name='Storm Shadow', model_identifier='storm_shadow', visible_box=[6,3,0],
-               resolution=dict(width=256, height=256), elements=elements, outliner=outliner,
+               resolution=dict(width=width, height=height), elements=elements, outliner=outliner,
                textures=[dict(name='storm_shadow.png', id='0', uuid=uid('texture'),
-                              width=256, height=256, uv_width=256, uv_height=256,
+                              width=width, height=height, uv_width=width, uv_height=height,
                               visible=True, internal=True, mode='bitmap',
                               source='data:image/png;base64,'+base64.b64encode(texture).decode())],
                animations=[dict(name='animation.storm_shadow.deploy', uuid=uid('deploy'),

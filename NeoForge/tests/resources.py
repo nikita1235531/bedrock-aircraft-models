@@ -9,7 +9,8 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   icon=Image.open(io.BytesIO(z.read(a+'textures/'+path+'.png')))
   assert icon.size==(64,64) and icon.getbbox()
   for lang in ('ru_ru','en_us'):assert read(a+'lang/'+lang+'.json')['item.flightblocks.'+item]
- stages=read(a+'models/bedrock/projectile/storm_shadow.geo.json')['minecraft:geometry'][0]['bones']
+ storm=read(a+'models/bedrock/projectile/storm_shadow.geo.json')['minecraft:geometry'][0]
+ stages=storm['bones']
  for n,count in [('mig_29',27),('su_33',29),('su_24m',27)]:
   d=read('data/flightblocks/sbw/vehicles/'+n+'.json')
   assert len(d['OBB'])==count and all(min(b['Size'])>0 for b in d['OBB'])
@@ -60,22 +61,21 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   assert seq.size==(1536,552) and seq.crop((0,0,384,138)).tobytes()!=seq.crop((1152,414,1536,552)).tobytes()
   cubes=[c for b in stages for c in b.get('cubes',[])]
   meshes={b['name']:b['poly_mesh'] for b in stages if 'poly_mesh' in b}
-  assert set(meshes)=={'prow','tail','aft','lower_fairing','move_panel_1','move_panel_-1','move_tail_upper','move_tail_lower'}
-  groups={b['name']:b for b in stages}
-  for i,cube in enumerate(groups['band']['cubes'][:12]):
-   assert all(face['uv']==[160+i//6,168] for face in cube['uv'].values())
+  assert set(meshes)=={'shell','band','caps','wings','prow','tail','aft','lower_fairing',
+                       'move_panel_1','move_panel_-1','move_tail_upper','move_tail_lower'}
   skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/projectile/storm_shadow.png')))
-  # Match the lower paint to a plain fuselage swatch on both aircraft skins.
-  assert skin.getpixel((104,217))[:3]==skin.getpixel((94,0))[:3]
+  assert skin.size==(128,128)
+  assert skin.size==(storm['description']['texture_width'],storm['description']['texture_height'])
+  band_colors={skin.getpixel((int(u*skin.width),int((1-v)*skin.height)))[:3] for u,v in meshes['band']['uvs']}
+  assert {(229,188,85),(36,41,49)} <= band_colors
+  assert skin.getpixel((1,101))[:3]==(128,141,147)
   for variant,scale in [('su_24m',1),('su_24m_ua',2)]:
    atlas=Image.open(io.BytesIO(z.read(a+'textures/bedrock/vehicle/'+variant+'.png')))
    tile=atlas.crop((0,640*scale,256*scale,896*scale)).convert('RGB')
    assert tile.tobytes()==skin.convert('RGB').resize(tile.size,Image.Resampling.NEAREST).tobytes()
-  for x in range(14):
-   for y in range(38):
-    if x in (0,13) or y in (0,37):
-     assert skin.getpixel((144+x,168+y))[:3]==(88,101,110)
   for part,mesh in meshes.items():
+   uv=np.asarray(mesh['uvs'])
+   assert ((0<=uv)&(uv<=1)).all(),part
    xyz=np.asarray(mesh['positions'])
    faces=np.asarray(mesh['polys'])[:,:,0]
    assert np.allclose(np.linalg.norm(mesh['normals'],axis=1),1,atol=1e-5)

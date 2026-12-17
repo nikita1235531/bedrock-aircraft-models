@@ -1,14 +1,12 @@
 # Самолёты для Blockbench и Minecraft Bedrock
 
-[Тестовый мод для Minecraft Java 1.21.1](NeoForge/README.md) · [JAR](NeoForge/FlightBlocks-0.3.0.jar) · [JAR с AMW](NeoForge/FlightBlocks-0.4.63-AMW.jar)
+[Тестовый мод для Minecraft Java 1.21.1](NeoForge/README.md) · [JAR](NeoForge/FlightBlocks-0.3.0.jar) · [JAR с AMW](NeoForge/FlightBlocks-0.4.64-AMW.jar)
 
-### Storm Shadow · Flight Blocks 0.3.2
+### Storm Shadow · Flight Blocks 0.4.64
 
-[Скачать для Blockbench](storm_shadow.bbmodel) · [Видео MP4](NeoForge/Su-24M-Storm-Shadow.mp4) · [Сборка с AMW](NeoForge/FlightBlocks-0.3.2-AMW.jar)
+[Проект Blockbench](storm_shadow.bbmodel) · [Текстура 128×128](storm_shadow.png) · [Геометрия Bedrock](storm_shadow.geo.json)
 
-[Су-24М крупным планом](NeoForge/Su-24M-032.png) · В игровой модели убраны тёмные блоки под крыльями. На карте J появилось анимированное превью Storm Shadow.
-
-![Сглаженные крылья в сложенном и раскрытом состоянии](storm_shadow_preview.png)
+![Storm Shadow с раскрытыми и сложенными крыльями](storm_shadow_preview.png)
 
 ## Flight Blocks · Блочные модели
 
@@ -65,7 +63,7 @@
 | [su_24m_bedrock.bbmodel](su_24m_bedrock.bbmodel) | Кубическая версия для Blockbench с текстурой внутри. Для экспорта выбери формат Bedrock Geometry. |
 | [su_24m.bbmodel](su_24m.bbmodel) | Полигональный проект для Blockbench. Текстуры обшивки, приборов, кресел и стекла встроены. На изображении выше показана эта версия. |
 | [su_24m.geo.json](su_24m.geo.json) и [su_24m.png](su_24m.png) | Геометрия Bedrock 1.12.0 из 576 кубов, идентификатор `geometry.su_24m`. Текстура 1024×1024. |
-| [storm_shadow.geo.json](storm_shadow.geo.json) и [storm_shadow.png](storm_shadow.png) | Декоративная модель Bedrock, идентификатор `geometry.storm_shadow`. Текстура 256×256. |
+| [storm_shadow.geo.json](storm_shadow.geo.json) и [storm_shadow.png](storm_shadow.png) | Декоративная модель Bedrock, идентификатор `geometry.storm_shadow`. Текстура 128×128. |
 
 Открой выбранный файл модели в Blockbench. При открытии файла `.geo.json` импортируй одноимённый PNG во вкладку текстур. Проекты сохраняются независимо. После правок кубической версии повторно экспортируй геометрию в `su_24m.geo.json` и сохрани изменённую текстуру в `su_24m.png`.
 
