@@ -34,7 +34,7 @@ final class ViewRig {
         hint();
     }
     private float yaw,pitch,playerYaw,playerPitch;
-    private int tick=-1;
+    private long tick=-1;
     private float frame=-1;
     void reset(Entity entity){
         boolean resume=eye!=null && focus!=null && FlightMap.active();
@@ -74,8 +74,9 @@ final class ViewRig {
     }
     double fov(){return lens;}
     void update(Entity e,float partial){
-        if(tick==e.tickCount && frame==partial)return;
-        tick=e.tickCount;frame=partial;
+        long nowTick=e.level().getGameTime();
+        if(tick==nowTick && frame==partial)return;
+        tick=nowTick;frame=partial;
         long now=System.nanoTime();
         double dt=last==0?1:Math.clamp((now-last)*1e-9,0,.2);
         if (mode == Mode.CINEMA && last!=0) playhead += dt;

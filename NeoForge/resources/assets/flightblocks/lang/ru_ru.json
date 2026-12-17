@@ -1,4 +1,6 @@
 {
+  "flightblocks.map.wait_height": "Метка X Z  %s  ·  определяем Y…",
+  "flightblocks.map.no_height": "Не удалось определить высоту. Введи X Y Z через C.",
   "key.flightblocks.reversal": "Боковой разворот с переворотом",
   "key.flightblocks.cobra": "Кобра",
   "key.flightblocks.kulbit": "Кульбит (360°)",

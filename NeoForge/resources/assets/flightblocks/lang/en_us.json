@@ -1,4 +1,6 @@
 {
+  "flightblocks.map.wait_height": "Pin X Z  %s  ·  fetching Y…",
+  "flightblocks.map.no_height": "Height unavailable. Enter X Y Z using C.",
   "key.flightblocks.reversal": "Rolling reversal",
   "key.flightblocks.cobra": "Cobra",
   "key.flightblocks.kulbit": "Kulbit (360°)",

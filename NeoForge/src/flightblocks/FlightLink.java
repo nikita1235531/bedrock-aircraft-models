@@ -1,9 +1,9 @@
 package flightblocks;
 
 import java.util.*;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.codec.*;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
@@ -22,8 +22,10 @@ public final class FlightLink {
     private static final Map<ServerPlayer,Feed> feeds=new WeakHashMap<>();
     static final class Feed {
         final UUID target;
+        final int id;
+        int missed;
         final Set<ChunkPos> sent=new HashSet<>();
-        Feed(UUID target){this.target=target;}
+        Feed(Entity entity){target=entity.getUUID();id=entity.getId();}
     }
     public record Cycle(int id) implements CustomPacketPayload {
         static final Type<Cycle> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","cycle"));
@@ -36,6 +38,18 @@ public final class FlightLink {
     public record Select(int id) implements CustomPacketPayload {
         static final Type<Select> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","select"));
         public Type<Select> type(){return TYPE;}
+    }
+    public record Transfer(int plane,int original,int replacement) implements CustomPacketPayload {
+        static final Type<Transfer> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","transfer"));
+        public Type<Transfer> type(){return TYPE;}
+    }
+    public record ViewSample(int id,Vec3 pos,float yaw,float pitch,int age) implements CustomPacketPayload {
+        static final Type<ViewSample> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","view_sample"));
+        public Type<ViewSample> type(){return TYPE;}
+        static final StreamCodec<net.minecraft.network.FriendlyByteBuf,ViewSample> CODEC=StreamCodec.of((buf,s)->{
+            buf.writeVarInt(s.id);buf.writeVec3(s.pos);
+            buf.writeFloat(s.yaw);buf.writeFloat(s.pitch);buf.writeVarInt(s.age);
+        },buf->new ViewSample(buf.readVarInt(),buf.readVec3(),buf.readFloat(),buf.readFloat(),buf.readVarInt()));
     }
     public record Tile(ClientboundLevelChunkWithLightPacket data) implements CustomPacketPayload {
         static final Type<Tile> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","tile"));
@@ -57,12 +71,26 @@ public final class FlightLink {
         static final Type<Rack> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","rack"));
         public Type<Rack> type(){return TYPE;}
     }
-    public record Nav(int id,int x,int z,boolean clear) implements CustomPacketPayload {
+    public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
+        static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
+        public Type<Surface> type(){return TYPE;}
+    }
+    public record Height(int plane,int serial,int x,int y,int z) implements CustomPacketPayload {
+        static final Type<Height> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","height"));
+        public Type<Height> type(){return TYPE;}
+    }
+    public record Nav(int id,int x,int y,int z,boolean clear) implements CustomPacketPayload {
         static final Type<Nav> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","waypoint"));
         public Type<Nav> type(){return TYPE;}
     }
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("6");
+        var r=event.registrar("7");
+        r.playToServer(Surface.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Surface::plane,
+            ByteBufCodecs.VAR_INT,Surface::serial,ByteBufCodecs.VAR_INT,Surface::x,ByteBufCodecs.VAR_INT,Surface::z,
+            Surface::new),(msg,ctx)->MapSurface.request((ServerPlayer)ctx.player(),msg));
+        r.playToClient(Height.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Height::plane,
+            ByteBufCodecs.VAR_INT,Height::serial,ByteBufCodecs.VAR_INT,Height::x,ByteBufCodecs.VAR_INT,Height::y,
+            ByteBufCodecs.VAR_INT,Height::z,Height::new),(msg,ctx)->FlightMap.height(msg));
         r.playToServer(Trick.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Trick::id,
             ByteBufCodecs.VAR_INT,Trick::kind,Trick::new),(msg,ctx)->{
             if(ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof FlightPlane plane
@@ -79,13 +107,13 @@ public final class FlightLink {
             }
         });
         r.playToServer(Nav.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Nav::id,
-            ByteBufCodecs.VAR_INT,Nav::x,ByteBufCodecs.VAR_INT,Nav::z,ByteBufCodecs.BOOL,Nav::clear,Nav::new),(msg,ctx)->{
+            ByteBufCodecs.VAR_INT,Nav::x,ByteBufCodecs.VAR_INT,Nav::y,ByteBufCodecs.VAR_INT,Nav::z,ByteBufCodecs.BOOL,Nav::clear,Nav::new),(msg,ctx)->{
             var player=ctx.player();
             if(player.getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id()
                     && plane.navigator(player) && !plane.isWreck()){
-                var pos=new net.minecraft.core.BlockPos(msg.x(),0,msg.z());
+                var pos=new net.minecraft.core.BlockPos(msg.x(),msg.y(),msg.z());
                 if(msg.clear())plane.waypoint(null);
-                else if(plane.level().getWorldBorder().isWithinBounds(pos))plane.waypoint(pos);
+                else if(!plane.level().isOutsideBuildHeight(pos) && plane.level().getWorldBorder().isWithinBounds(pos))plane.waypoint(pos);
             }
         });
         r.playToClient(Alert.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Alert::id,
@@ -111,14 +139,22 @@ public final class FlightLink {
                 plane.selectContact(msg.id() < 0 ? null : MapContact.resolve(player.serverLevel(), msg.id()));
             }
         });
+        r.playToClient(Transfer.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Transfer::plane,
+            ByteBufCodecs.VAR_INT,Transfer::original,ByteBufCodecs.VAR_INT,Transfer::replacement,
+            Transfer::new),(msg,ctx)->FlightMap.transfer(msg));
+        r.playToClient(ViewSample.TYPE,ViewSample.CODEC,(msg,ctx)->FlightMap.sampleCamera(msg));
         r.playToServer(Select.TYPE,ByteBufCodecs.VAR_INT.map(Select::new,Select::id),(msg,ctx)->{
             ServerPlayer p=(ServerPlayer)ctx.player();
             if(msg.id()<0){feeds.remove(p);return;}
-            Entity e=p.level().getEntity(msg.id());
+            if(!(p.getVehicle() instanceof FlightPlane plane) || plane.isWreck())return;
+            Entity e=MapContact.resolve(p.serverLevel(),msg.id());
+            if(e==null)for(var candidate:ru.player.cruisemissiles.entity.MissileChunkKeeper.activeMissiles()){
+                if(candidate.getId()==msg.id() && candidate.level()==p.level()){e=candidate;break;}
+            }
             if(e!=null && own(p,e)){
                 var old=feeds.get(p);
-                if(old==null || !old.target.equals(e.getUUID()))feeds.put(p,new Feed(e.getUUID()));
-            }
+                if(old==null || !old.target.equals(e.getUUID()))feeds.put(p,new Feed(e));
+            }else feeds.remove(p);
         });
         r.playToClient(Tile.TYPE,ClientboundLevelChunkWithLightPacket.STREAM_CODEC.map(Tile::new,Tile::data),
             (msg,ctx)->RemoteView.receive(msg.data()));
@@ -145,16 +181,29 @@ public final class FlightLink {
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event){
         if(!(event.getEntity() instanceof ServerPlayer p))return;
+        MapSurface.tick(p);
         Feed feed=feeds.get(p);
         if(feed==null)return;
         ServerLevel world=p.serverLevel();
-        Entity e=world.getEntity(feed.target);
-        if(e==null || !own(p,e)){feeds.remove(p);return;}
+        Entity e=MapContact.resolve(world,feed.target);
+        if(e==null && ++feed.missed<=8)return;
+        if(e==null || !own(p,e) || !e.isAlive() || p.getVehicle() instanceof FlightPlane plane && plane.isWreck()){
+            feeds.remove(p);
+            PacketDistributor.sendToPlayer(p,new ViewSample(feed.id,Vec3.ZERO,0,0,-1));
+            return;
+        }
+        feed.missed=0;
+        String marker=StormEntity.marker(e);
+        if(marker!=null || e instanceof StormEntity){
+            long now=world.getGameTime();
+            int age=(int)(now-SceneTime.start(marker,now,now-e.tickCount));
+            PacketDistributor.sendToPlayer(p,new ViewSample(feed.id,e.position(),e.getYRot(),e.getXRot(),age));
+        }
         ChunkPos center=e.chunkPosition();
         var cache=world.getChunkSource();
         cache.addRegionTicket(CAMERA,center,2,p.getId());
         feed.sent.removeIf(c->c.getChessboardDistance(center)>3);
-        if(p.chunkPosition().getChessboardDistance(center)<4){feed.sent.clear();return;}
+        if(p.chunkPosition().getChessboardDistance(center)<2){feed.sent.clear();return;}
         int count=0;
         for(int r=0;r<=2;r++)for(int x=-r;x<=r;x++)for(int z=-r;z<=r;z++){
             if(Math.max(Math.abs(x),Math.abs(z))!=r)continue;

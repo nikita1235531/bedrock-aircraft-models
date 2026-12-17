@@ -42,16 +42,84 @@ public final class FlightMap extends Screen {
         begin(mc,plane,shown,true);
     }
 
+    private static final ViewStream stream=new ViewStream();
+    private static boolean waitingRelease;
+    // Render-only stand-in for a distant AMW object. Never add it to the client level.
+    private static StormEntity image;
+
     private static void begin(Minecraft mc,FlightPlane plane,Entity entity,boolean release){
+        subscribe(mc,plane,entity.getId(),entity,release);
+    }
+    private static void subscribe(Minecraft mc,FlightPlane plane,int id,Entity local,boolean release){
+        if(!active())previous=mc.options.getCameraType();
         armed=null;
-        follow=entity;
+        stream.start(id,local==null || storm(local),plane.level().getGameTime());
+        image=null;
         source=plane;
-        rig.follow(entity);
-        if(release)rig.departure(plane,entity);
-        previous=mc.options.getCameraType();
-        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(entity.getId()));
+        follow=null;
+        waitingRelease=release;
         ready=false;
         waiting=0;
+        if(local!=null)attach(local);
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(id));
+    }
+    private static void attach(Entity entity){
+        follow=entity;
+        rig.follow(entity);
+        if(waitingRelease)rig.departure(source,entity);
+        waitingRelease=false;
+    }
+    static void transfer(FlightLink.Transfer msg){
+        var mc=Minecraft.getInstance();
+        if(mc.player==null || !(mc.player.getVehicle() instanceof FlightPlane plane)
+                || plane.getId()!=msg.plane() || plane.isWreck())return;
+        if(active() ? !stream.matches(msg.original()) : armed!=plane || mc.screen!=null)return;
+        subscribe(mc,plane,msg.replacement(),mc.level.getEntity(msg.replacement()),true);
+    }
+    static void sampleCamera(FlightLink.ViewSample sample){
+        var mc=Minecraft.getInstance();
+        if(mc.level==null || !stream.receive(sample.id(),mc.level.getGameTime()) || source.level()!=mc.level)return;
+        if(sample.age()<0){stop(mc);return;}
+        Entity local=mc.level.getEntity(sample.id());
+        if(image==null && local!=null && !local.isRemoved() && source.distanceToSqr(local)<96*96
+                && local.position().distanceToSqr(sample.pos())<16*16){
+            if(follow==null)attach(local);
+            else follow=local;
+            return;
+        }
+        boolean first=image==null;
+        if(first)image=new StormEntity(FlightBlocks.STORM.get(),mc.level);
+        image.setOldPosAndRot();
+        image.setDeltaMovement(first?Vec3.ZERO:sample.pos().subtract(image.position()));
+        image.setPos(sample.pos());
+        image.setYRot(sample.yaw());
+        image.setXRot(sample.pitch());
+        image.tickCount=sample.age();
+        if(first || image.getDeltaMovement().lengthSqr()>32*32)image.setOldPosAndRot();
+        if(follow==null)attach(image);
+        else follow=image;
+    }
+
+    static boolean replaced(Entity e){return ready && image!=null && follow==image && e!=image && stream.matches(e.getId());}
+    static boolean surrogate(Entity e){return e==image && image!=null;}
+
+    @SubscribeEvent public static void drawRemote(net.neoforged.neoforge.client.event.RenderLevelStageEvent event){
+        if(!ready || image==null || follow!=image ||
+            event.getStage()!=net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES)return;
+        var mc=Minecraft.getInstance();
+        if(mc.level!=image.level())return;
+        float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        var offset=new Vec3(image.xOld,image.yOld,image.zOld).lerp(image.position(),partial)
+            .subtract(event.getCamera().getPosition());
+        var stack=event.getPoseStack();
+        stack.pushPose();
+        try{
+            stack.translate(offset.x,offset.y,offset.z);
+            var buffers=mc.renderBuffers().bufferSource();
+            mc.getEntityRenderDispatcher().getRenderer(image).render(image,image.getYRot(),partial,stack,buffers,
+                net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,image.blockPosition()));
+            buffers.endBatch();
+        }finally{stack.popPose();}
     }
     private static Entity selectedContact;
     private static int selectedContactId = -1;
@@ -129,10 +197,16 @@ public final class FlightMap extends Screen {
     private static void updateView(Minecraft mc){
         // Keep the subscription alive while rendering the original view.
         boolean wasReady=ready;
-        if(loaded(follow.position())){
+        if(follow!=null && !follow.isRemoved() && loaded(follow.position())){
             rig.update(follow,0f);
             ready=loaded(rig.eye);
         }else ready=false;
+        // Don't jump back to the cockpit at every chunk boundary.
+        if(!ready && follow!=null && !follow.isRemoved() && stream.bridgeGap(wasReady,waiting)){
+            waiting++;
+            ready=true;
+            return;
+        }
         if(ready){
             waiting=0;
             if(!wasReady){
@@ -275,9 +349,11 @@ public final class FlightMap extends Screen {
     private static java.util.UUID markedPlane;
     private double downX,downY;
     private static MapPin pin;
+    private static int pinSerial;
+    private static boolean heightFailed,navPin;
     static BlockPos route(FlightPlane plane){
         if(plane.waypoint()!=null)return plane.waypoint();
-        return pin!=null && plane.getUUID().equals(markedPlane)?new BlockPos(pin.x(),0,pin.z()):null;
+        return pin!=null && plane.getUUID().equals(markedPlane)?new BlockPos(pin.x(),pin.y()==null?0:pin.y(),pin.z()):null;
     }
     private MapPin mapPin(double x,double y){
         return new MapPin(MapPixels.world(x-left,size,centerX,radius),
@@ -285,23 +361,12 @@ public final class FlightMap extends Screen {
     }
     private static void forget(){
         if(marked!=null && marked.equals(ClientEventHandler.missileLockingPos))ClientEventHandler.missileLockingPos=null;
-        marked=null;markedPlane=null;pin=null;
+        marked=null;markedPlane=null;pin=null;pinSerial++;heightFailed=false;navPin=false;
     }
     private static BlockPos surfacePoint(net.minecraft.client.multiplayer.ClientLevel level, MapPin point) {
         if (level == null) return null;
-        int surface;
-        if (level.hasChunkAt(new BlockPos(point.x(), 0, point.z()))) {
-            surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, point.x(), point.z());
-        } else {
-            surface = ru.player.cruisemissiles.client.gui.TabletTerrainMap.querySurfaceY(
-                level, point.x(), point.z());
-            // AMW's cached motion-blocking heights are clamped to zero below Y=0.
-            if (surface <= 0) {
-                surface = ru.player.cruisemissiles.client.gui.TabletTerrainMap.queryCartographicY(
-                    level, point.x(), point.z());
-            }
-        }
-        if (surface == Integer.MIN_VALUE) return null;
+        if(!level.hasChunkAt(new BlockPos(point.x(),0,point.z())))return null;
+        int surface=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,point.x(),point.z());
         int y = surface - 1;
         if (y < level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) return null;
         return new BlockPos(point.x(), y, point.z());
@@ -317,19 +382,43 @@ public final class FlightMap extends Screen {
     static void savePin(FlightPlane plane, MapPin location, BlockPos block) {
         forget();
         var crew=Minecraft.getInstance().player;
-        if(crew!=null && plane.navigator(crew)){
+        if(crew==null || crew.getVehicle()!=plane)return;
+        navPin=plane.navigator(crew);
+        if(block==null){
+            pin=location;
+            markedPlane=plane.getUUID();
+            if(!navPin && plane.stormSelected(crew))ClientEventHandler.missileLockingPos=null;
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                new FlightLink.Nav(plane.getId(),location.x(),location.z(),false));
-            return;
-        }
-        pin=block == null ? location : new MapPin(block.getX(),block.getY(),block.getZ());
-        markedPlane=plane.getUUID();
-        if (block != null) {
+                new FlightLink.Surface(plane.getId(),pinSerial,pin.x(),pin.z()));
+        }else if(navPin){
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new FlightLink.Nav(plane.getId(),block.getX(),block.getY(),block.getZ(),false));
+        }else{
+            pin=new MapPin(block.getX(),block.getY(),block.getZ());
+            markedPlane=plane.getUUID();
             marked=block;
             ClientEventHandler.missileLockingPos=block;
-            var pilot=Minecraft.getInstance().player;
-            if (pilot!=null && plane.stormSelected(pilot)) clearOldSelection();
+            if(plane.stormSelected(crew))clearOldSelection();
         }
+    }
+
+    static void height(FlightLink.Height response){
+        var player=Minecraft.getInstance().player;
+        if(player==null || !(player.getVehicle() instanceof FlightPlane plane) || plane.getId()!=response.plane()
+                || !plane.getUUID().equals(markedPlane) || pin==null || navPin!=plane.navigator(player)
+                || !pin.matches(pinSerial,response.serial(),response.x(),response.z()))return;
+        if(plane.level().isOutsideBuildHeight(response.y())){
+            heightFailed=true;
+            player.displayClientMessage(Component.translatable("flightblocks.map.no_height"),true);
+            return;
+        }
+        var block=new BlockPos(pin.x(),response.y(),pin.z());
+        savePin(plane,pin,block);
+        player.displayClientMessage(Component.translatable("flightblocks.map.pin_coordinates",block.toShortString()),true);
+    }
+
+    static MapPin currentPin(FlightPlane plane){
+        return plane.getUUID().equals(markedPlane)?pin:null;
     }
 
     private static void clearOldSelection() {
@@ -412,7 +501,7 @@ public final class FlightMap extends Screen {
         if(!hasCameraFocus(e))return Vec3.ZERO;
         return rig.focus.subtract(new Vec3(e.xOld,e.yOld,e.zOld).lerp(e.position(),partial));
     }
-    static boolean active(){return follow!=null;}
+    static boolean active(){return stream.active();}
     static boolean tracking(FlightPlane p) {
         return ready && source==p && follow!=null && !follow.isRemoved() && p.level()==follow.level();
     }
@@ -448,7 +537,7 @@ public final class FlightMap extends Screen {
         if(mc.getConnection()!=null)net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Select(-1));
         RemoteView.clear();
         if(previous!=null)mc.options.setCameraType(previous);
-        ready=false;waiting=0;follow=null;source=null;previous=null;
+        ready=false;waiting=0;follow=null;source=null;previous=null;stream.clear();image=null;waitingRelease=false;
     }
 
     private static void trick(KeyMapping key,Maneuver.Kind kind,FlightPlane plane,Minecraft mc){
@@ -483,18 +572,20 @@ public final class FlightMap extends Screen {
         while(FOLD.consumeClick())if(p!=null && mc.screen==null && p.getType()==FlightBlocks.FLANKER.get())
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
         if(pin!=null && (p==null || !p.getUUID().equals(markedPlane)))forget();
+        if (pin != null && p!=null && navPin!=p.navigator(mc.player))forget();
         if (pin != null && pin.y() == null && p != null) {
             BlockPos resolved = surfacePoint(mc.level, pin);
             if (resolved != null) savePin(p, pin, resolved);
         }
         if (pin != null && pin.y() != null && p != null && p.stormSelected(mc.player)
-                && ClientEventHandler.missileLockingPos == null) {
+                && !java.util.Objects.equals(marked,ClientEventHandler.missileLockingPos)) {
             marked = new BlockPos(pin.x(), pin.y(), pin.z());
             ClientEventHandler.missileLockingPos = marked;
         }
         if (marked!=null && p!=null && p.stormSelected(mc.player)) clearOldSelection();
         if(active()){
-            if(p==null || source!=p || follow.isRemoved() || follow.level()!=mc.level)stop(mc);
+            if(p==null || source!=p || p.isWreck() || p.level()!=mc.level
+                    || stream.lost(follow==null || follow.isRemoved(),p.level().getGameTime()))stop(mc);
             else updateView(mc);
         }
         if(ready && mc.options.getCameraType()!=CameraType.THIRD_PERSON_BACK){
@@ -508,7 +599,7 @@ public final class FlightMap extends Screen {
         if(mc.screen instanceof FlightMap map && map.plane!=p)map.onClose();
         while(KEY.consumeClick()){
             if(p==null || mc.screen!=null)continue;
-            if(follow!=null)stop(mc);
+            if(active())stop(mc);
             else {
                 var screen=new FlightMap(p);
                 mc.setScreen(Screen.hasShiftDown()?new TabletView(screen,p):screen);
@@ -851,7 +942,7 @@ public final class FlightMap extends Screen {
         if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
         if(key==GLFW.GLFW_KEY_DELETE){
             if(plane.navigator(minecraft.player))
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Nav(plane.getId(),0,0,true));
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Nav(plane.getId(),0,0,0,true));
             friendly=null;unselect();forget();return true;
         }
         if(key==GLFW.GLFW_KEY_R){followSelectedContact=false;dragX=dragZ=0;goal=128;return true;}
@@ -881,6 +972,11 @@ public final class FlightMap extends Screen {
         if(inPanel(x,y) && row>=0 && (enemyTab || first+row>=contacts.size())){
             if(first+row<count()){
                 var dot=enemyTab?enemies.get(first+row):remoteOwn.get(first+row-contacts.size());
+                if(!enemyTab && dot.kind()==-3 && (button==0 || button==1)){
+                    subscribe(minecraft,plane,dot.id(),minecraft.level.getEntity(dot.id()),false);
+                    onClose();
+                    return true;
+                }
                 friendly=null;
                 String type = FlightScale.label(dot.kind());
                 previewType = "amw_missile".equals(type) ? null : type;
@@ -1034,7 +1130,7 @@ public final class FlightMap extends Screen {
         }
         var status=hover==null?Component.translatable("flightblocks.map.count",ownCount(),Math.round(radius)):hover.getName();
 
-        if(pin!=null && hover==null)status=Component.translatable(pin.y()==null ? "flightblocks.map.pin_xz" : "flightblocks.map.pin_coordinates",pin.coordinates());
+        if(pin!=null && hover==null)status=Component.translatable(pin.y()==null ? (heightFailed?"flightblocks.map.pin_xz":"flightblocks.map.wait_height") : "flightblocks.map.pin_coordinates",pin.coordinates());
         Entity under=inside(x,y)?iconAt(x,y):null;
         if(under!=null)status=Component.translatable(under==selectedContact?"flightblocks.map.clear_contact":"flightblocks.map.select_contact",under.getName());
         Entity info=storm(hover) && !enemyTab ? hover : (hover==null && under==null ? friendly : null);
@@ -1051,6 +1147,13 @@ public final class FlightMap extends Screen {
             MapPin point = mapPin(x, y);
             BlockPos surface = surfacePoint(minecraft.level, point);
             String elevation = surface == null ? "—" : Integer.toString(surface.getY());
+            if(surface==null){
+                int cached=ru.player.cruisemissiles.client.gui.TabletTerrainMap.querySurfaceY(minecraft.level,point.x(),point.z());
+                if(cached<=0)cached=ru.player.cruisemissiles.client.gui.TabletTerrainMap.queryCartographicY(minecraft.level,point.x(),point.z());
+                if(cached!=Integer.MIN_VALUE && !minecraft.level.isOutsideBuildHeight(cached-1))
+                    elevation="~"+(cached-1);
+                if(pin!=null && pin.y()!=null && point.x()==pin.x() && point.z()==pin.z())elevation=pin.y().toString();
+            }
             footer = Component.translatable("flightblocks.map.cursor_coordinates",
                 point.x(), elevation, point.z());
         }

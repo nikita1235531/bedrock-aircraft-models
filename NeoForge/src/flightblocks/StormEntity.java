@@ -92,6 +92,9 @@ public final class StormEntity extends com.atsuishio.superbwarfare.entity.projec
             try{
                 initialize.invoke(nativeEntity,List.of(BlockPos.containing(destination)),preset,getLookAngle(),carrier.getDeltaMovement(),12);
                 ready=true;
+                for(Entity crew:carrier.getPassengers())if(crew instanceof net.minecraft.server.level.ServerPlayer player)
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                        new FlightLink.Transfer(carrier.getId(),getId(),nativeEntity.getId()));
                 return true;
             }finally{
                 if(!ready)nativeEntity.discard();

@@ -23,6 +23,7 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
 
     // The map and world sample the same pose, even if a camera switches mid-shot.
     static float presentation(Entity e,float partial){
+        if(FlightMap.surrogate(e))return e.tickCount+partial;
         long now=e.level().getGameTime();
         String marker=StormEntity.marker(e);
         int frame=e instanceof StormEntity storm ? storm.frame()
@@ -50,7 +51,7 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
 
     @Override public ResourceLocation getTextureLocation(StormEntity e){return SKIN;}
     @Override public void render(StormEntity e,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light){
-        draw(e,presentation(e,partial),partial,stack,buffers,light);
+        if(!FlightMap.replaced(e))draw(e,presentation(e,partial),partial,stack,buffers,light);
     }
     static final ResourceLocation MODEL=ResourceLocation.fromNamespaceAndPath("flightblocks","models/bedrock/projectile/storm_shadow.geo.json");
     // Entity type is available in the spawn packet. The name and animation
@@ -61,6 +62,7 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
     }
     public static boolean drawNative(Entity e,float partial,PoseStack stack,MultiBufferSource buffers,int light){
         if (!usesSkin(e)) return false;
+        if(FlightMap.replaced(e))return true;
         return draw(e,presentation(e,partial),partial,stack,buffers,light);
     }
     private static final java.util.WeakHashMap<Entity,VisualTimeline> poses=new java.util.WeakHashMap<>();
