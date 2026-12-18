@@ -27,7 +27,7 @@ final class Maneuver {
     private double pitchRate,rollRate,yawRate;
     double elevation,bank,yaw;
     int ticks;
-    private int settling;
+    private static final double TURN_ANGLE = 132;
     boolean recovering,done;
 
     Maneuver(Aerobatics type,Kind kind,double yaw,double elevation,double bank){
@@ -69,11 +69,21 @@ final class Maneuver {
         }else if(kind==Kind.KULBIT){
             targetPitch=360;
         }else{
-            // Oblique half-loop. Half roll brings the wings upright on the opposite heading.
-            double blend=Math.clamp((elevation-25)/110,0,1);
-            targetBank=side*(48+132*blend);
-            targetYaw=heading-side*48*blend;
-            targetPitch=180;
+            // Roll out before reaching the exit heading so angular inertia can decay.
+            double remaining = TURN_ANGLE - side * (yaw - heading);
+            double turn = Math.clamp(remaining / 20, 0, 1);
+            targetBank = side * 60 * turn;
+            targetPitch = Math.clamp(1 - 20 * v.y, -6, 16) * turn;
+            double bankGain = Math.clamp(side * bank / 50, 0, 1);
+            double turnRate = Math.toDegrees(gravity * Math.tan(Math.toRadians(60)) / Math.max(speed, 1));
+            double lead = Math.min(remaining, turnRate * bankGain / .32);
+            targetYaw = yaw + side * lead;
+            if (remaining < 1 || ticks >= 90) {
+                recovering = true;
+                targetBank = 0;
+                targetPitch = 0;
+                targetYaw = heading + side * TURN_ANGLE;
+            }
         }
         double maxPitch=8.5*controls.pitch*Math.min(1,.55+.55*authority);
         pitchRate=rate(pitchRate,targetPitch-elevation,maxPitch,pitchTorque);
@@ -81,24 +91,22 @@ final class Maneuver {
         yawRate=rate(yawRate,targetYaw-yaw,4*controls.yaw,.9*controls.yaw*authority*tail);
         Vec3 result=FlightForces.step(controls,v,yaw+yawRate*.5,elevation+pitchRate*.5,
                 bank+rollRate*.5,throttle,surface,gravity);
+        if (kind == Kind.REVERSAL) {
+            double lateralLoad = Math.sin(Math.toRadians(bank + rollRate * .5));
+            double inducedDrag = .022 * lateralLoad * lateralLoad * controls.resistance;
+            result = result.scale(1 / (1 + inducedDrag * speed));
+        }
         elevation+=pitchRate;
         bank+=rollRate;
         yaw+=yawRate;
-        if(kind!=Kind.COBRA && Math.abs(elevation-targetPitch)<2)recovering=true;
+        if(kind==Kind.KULBIT && Math.abs(elevation-targetPitch)<2)recovering=true;
         boolean aligned=Math.abs(targetPitch-elevation)<.7 && Math.abs(pitchRate)<.4
                 && Math.abs(targetBank-bank)<1 && Math.abs(targetYaw-yaw)<1;
-        if(kind==Kind.REVERSAL && aligned){
-            // Do not hold the controls indefinitely if there is too little thrust to arrest the skid.
-            aligned=++settling>=24 || (result.dot(FlightForces.nose(heading,0))<-.05
-                    && result.dot(FlightForces.nose(heading+side*132,0))>.5);
-        }
         done=(recovering && aligned) || ticks>=110;
         return result;
     }
 
-    // Equivalent upright Euler representation for the hand-off to SBW.
-    boolean invertedAxes(){return kind==Kind.REVERSAL && elevation>150;}
-    double gameYaw(){return invertedAxes()?yaw+side*180:yaw;}
-    double gamePitch(){return invertedAxes()?elevation-180:-elevation;}
-    double gameRoll(){return invertedAxes()?bank-side*180:bank;}
+    double gameYaw(){return yaw;}
+    double gamePitch(){return -elevation;}
+    double gameRoll(){return bank;}
 }

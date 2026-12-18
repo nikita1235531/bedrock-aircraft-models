@@ -18,6 +18,13 @@ public class AerobaticsCheck {
         while(!m.done){
             v=m.advance(v,power,1,1,.06);
             pos=pos.add(v);
+            if(kind==Maneuver.Kind.REVERSAL){
+                assert Math.abs(m.gameRoll()) < 65 && Math.abs(m.gamePitch()) < 25;
+                if(m.done){
+                    assert Math.abs(m.gameRoll())<1 : type+" "+speed+" "+power+" "+m.gameRoll();
+                    assert Math.abs(Math.abs(m.gameYaw())-132)<1 : type+" "+speed+" "+power+" "+m.gameYaw();
+                }
+            }
             assert Double.isFinite(v.length()) && m.ticks<=110;
             var nose=FlightForces.nose(m.gameYaw(),-m.gamePitch());
             assert nose.distanceTo(FlightForces.nose(m.yaw,m.elevation))<1e-8;
@@ -50,7 +57,7 @@ public class AerobaticsCheck {
                     case COBRA -> {assert normal.peak>90 && normal.peak<130 && Math.abs(normal.pitch)<1;}
                     case KULBIT -> {assert Math.abs(normal.pitch-360)<1;}
                     case REVERSAL -> {
-                        assert Math.abs(normal.pitch-180)<1;
+                        assert Math.abs(normal.pitch)<1;
                         assert normal.position.x< -5 && normal.velocity.z<0;
                         Run right=fly(type,kind,2.2,1,12),left=fly(type,kind,2.2,1,-12);
                         assert right.position.x<0 && Math.abs(right.position.x+left.position.x)<1e-7;
