@@ -85,7 +85,9 @@ public final class Atmosphere {
 
     private void step(FlightPlane p) {
         // Remote clients may only have synchronised throttle, without the local start flag.
-        lights.tick(p.isVehicle(),p.getEnergy()>0 && (p.getEngineStart() || p.getPower()>=.0004f));
+        boolean running = p.getEnergy() > 0 && (p.getEngineStart() || p.getPower() >= .0004f);
+        lights.tick(p.isVehicle(), running);
+        lights.tickHeat(p.getPower(), running, p.getMainEngineDamaged(), p.getSubEngineDamaged());
         var mc = Minecraft.getInstance();
         updateFlyby(p,mc);
         var motion = p.getDeltaMovement();

@@ -139,33 +139,45 @@ final class FlightRenderer extends BasicVehicleRenderer {
                                  float yaw, float partial, MultiBufferSource buffers, int light) {
         super.renderCustomPart(plane, model, stack, yaw, partial, buffers, light);
         FlightMotion state = states.get(plane);
-        if (state != null && !plane.isWreck() && (state.detail==0 || state.flame>.005f)) {
-            FlightPlane p=(FlightPlane)plane;
-            EngineLights lights=Atmosphere.lights(p);
-            float pulse=EngineLights.flash(plane.tickCount+partial)*FlightMotion.ease(lights.electrical(partial)/6);
-            if(state.detail==0)AircraftLights.beacon(p,stack,buffers,pulse);
-            for (String name : new String[]{"move_fb_jet_l","move_fb_jet_r"}) {
-                BoneState jet = model.getBone(name);
-                if (jet == null || (name.endsWith("_l")?plane.getMainEngineDamaged():plane.getSubEngineDamaged())) continue;
+        if (state != null && !plane.isWreck()) {
+            FlightPlane p = (FlightPlane) plane;
+            EngineLights lights = Atmosphere.lights(p);
+            float time = plane.tickCount + partial;
+            float pulse = EngineLights.flash(time) * FlightMotion.ease(lights.electrical(partial) / 6);
+            if (state.detail == 0) AircraftLights.beacon(p, stack, buffers, pulse);
+            var pose = stack.last().pose();
+            var camera = new org.joml.Matrix4f(pose).invert()
+                    .transformPosition(0, 0, 0, new org.joml.Vector3f());
+            for (int side = 0; side < 2; side++) {
+                boolean right = side == 1;
+                BoneState jet = model.getBone(right ? "move_fb_jet_r" : "move_fb_jet_l");
+                if (jet == null) continue;
+                boolean damaged = right ? plane.getSubEngineDamaged() : plane.getMainEngineDamaged();
+                float flame = damaged ? 0f : state.flame;
+                float ignition = damaged ? 0f : lights.ignition(right, partial);
+                float heat = lights.heat(right, partial);
+                float glow = Math.max(heat, .54f * AircraftLights.radiance(ignition, 0f, 0f));
                 var pivot = jet.definition();
-                if(state.flame>.005f){
-                    var out=buffers.getBuffer(RenderType.lightning());
-                    var pose=stack.last().pose();
-                    var camera=new org.joml.Matrix4f(pose).invert().transformPosition(0,0,0,new org.joml.Vector3f());
-                    float dx=camera.x-pivot.pivotX(),dy=camera.y-pivot.pivotY();
-                    float axial=.17f*(camera.z-pivot.pivotZ());
-                    float distance=Math.max(.35f,(float)Math.sqrt(dx*dx+dy*dy+axial*axial));
-                    Afterburner.draw(state.flame,plane.tickCount+partial+pivot.pivotX(),state.detail,dx/distance,dy/distance,
-                        (x,y,z,r,g,b,a)->out.addVertex(pose,pivot.pivotX()+x*state.aperture(),pivot.pivotY()+y*state.aperture(),pivot.pivotZ()+z)
-                            .setColor(r,g,b,a));
+                float x = pivot.pivotX(), y = pivot.pivotY(), z = pivot.pivotZ();
+                float dx = camera.x - x, dy = camera.y - y, dz = camera.z - z;
+                float distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                float jetTime = time + x;
+                float aperture = state.aperture();
+                if (flame > .005f) {
+                    var out = buffers.getBuffer(RenderType.lightning());
+                    float lateral = Math.max(.35f, (float) Math.sqrt(dx * dx + dy * dy + .029f * dz * dz));
+                    Afterburner.draw(flame, jetTime, state.detail, dx / lateral, dy / lateral,
+                            (px, py, pz, r, g, b, a) -> out.addVertex(pose, x + px * aperture,
+                                    y + py * aperture, z + pz).setColor(r, g, b, a));
                 }
-                if(state.detail!=0)continue;
-                float glow=lights.ignition(name.endsWith("_r"),partial);
-                float power=HazeWave.jetStrength(plane.getPower(),state.flame,glow);
-                AircraftLights.nozzle(stack,buffers,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.02f,
-                        AircraftLights.radiance(glow,plane.getPower(),state.flame),plane.tickCount+partial);
-                HeatHaze.addPlume(stack,pivot.pivotX(),pivot.pivotY(),pivot.pivotZ()+.18f,
-                    2.1f+power*3.4f,.48f+.23f*power,power,plane.tickCount+partial+pivot.pivotX()*17);
+                AircraftLights.nozzle(stack, buffers, x, y, z + .025f, glow, flame, aperture,
+                        dz / Math.max(.001f, distance), jetTime, state.detail);
+                if (state.detail == 0) {
+                    float power = damaged ? 0f : HazeWave.jetStrength(plane.getPower(), flame, ignition);
+                    float haze = Math.max(power, heat * .25f);
+                    HeatHaze.addPlume(stack, x, y, z + .18f,
+                            2.1f + power * 3.4f, .48f + .23f * power, haze, time + x * 17);
+                }
             }
         }
         BoneState glass = model.getBone("move_fb_glass");

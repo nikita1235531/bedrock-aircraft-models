@@ -35,7 +35,9 @@ final class Afterburner {
         for(int j=0;j<=32;j+=step){
             float t=j/32f;
             float wave=sin(43*t-time*1.31f);
-            float cell=.5f+.5f*sin(26*t+phase-1.3f);
+            float cell = .5f + .5f * sin(35 * t + phase - 1.3f);
+            float diamond = cell * cell;
+            float cool = FlightMotion.ease(t * 2.9f);
             float fade=(1-t)*(1-t);
             float jitter=t*t*width*.17f;
             float x=jitter*sin(27*t-time*1.15f),y=jitter*sin(34*t-time*.83f);
@@ -45,15 +47,17 @@ final class Afterburner {
             int red,green,blue;
             if(layer==0){
                 radius=width*(.14f+.43f*cell)*(1-.42f*t);
-                alpha=(24+122*cell*cell+50*warm)*fade;
-                red=255;green=204;blue=(int)(222-96*warm);
+                alpha = (20 + 160 * diamond + 54 * warm) * fade;
+                red = (int) (255 - 54 * cool);
+                green = (int) (229 - 48 * cool);
+                blue = (int) (159 + 96 * cool);
             }else if(layer==1){
                 radius=width*(.83f+.1f*(1-cell)+.06f*t*wave)*(1-.25f*t);
-                alpha=(116+13*wave)*(1-t)*(1-.45f*t);
-                red=(int)(104+125*warm);green=(int)(142+4*warm);blue=(int)(255-176*warm);
+                alpha = (67 + 31 * diamond + 9 * wave) * (1 - t) * (1 - .45f * t);
+                red = (int) (108 + 143 * warm); green = (int) (127 + 27 * warm); blue = (int) (255 - 199 * warm);
             }else{
                 radius=width*(1+.31f*t+.07f*t*wave);
-                alpha=(49+6*wave)*fade;
+                alpha = (32 + 6 * wave) * fade;
                 red=(int)(140+98*warm);green=90;blue=(int)(255-180*warm);
             }
             alpha*=flame;

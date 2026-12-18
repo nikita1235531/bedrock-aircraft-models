@@ -15,9 +15,9 @@ import org.joml.Matrix4f;
 
 /** Client-only additive lighting. No temporary blocks or light-engine updates. */
 final class AircraftLights {
-    // Hot core and soft falloff using the endpoints of AMW's FireGlow palette.
-    private static final float[] RADIUS={0,.12f,.23f,.30f,.36f,.42f,.54f,.72f,.96f};
-    private static final int[] ALPHA={255,244,207,166,110,66,34,12,0};
+    private static final float[] RADIUS = {0, .13f, .22f, .255f, .285f, .32f, .37f, .48f, .64f};
+    private static final float[] DEPTH = {0, 0, .01f, .045f, .08f, .082f, .065f, .05f, .05f};
+    private static final float[] GLOW = {.62f, .52f, .19f, .32f, .92f, .49f, .15f, .045f, 0};
     private static final int SEGMENTS=32;
     private static final float[] COS=new float[SEGMENTS], SIN=new float[SEGMENTS];
     static {
@@ -57,31 +57,39 @@ final class AircraftLights {
         return Math.clamp(hot+(1-hot)*flame,0f,1f);
     }
 
-    static void nozzle(PoseStack stack,MultiBufferSource buffers,float x,float y,float z,float glow,float time) {
-        if(glow<=.005f)return;
-        var out=buffers.getBuffer(RenderType.lightning());
-        float intensity=glow*(.97f+.03f*(float)Math.sin(time*1.77+x));
-        var pose=stack.last().pose();
-        for(int j=0;j<RADIUS.length-1;j++){
-            for(int i=0;i<SEGMENTS;i++){
-                int next=(i+1)%SEGMENTS;
-                rim(out,pose,x,y,z,i,j,intensity);
-                rim(out,pose,x,y,z,i,j+1,intensity);
-                rim(out,pose,x,y,z,next,j+1,intensity);
-                rim(out,pose,x,y,z,next,j,intensity);
+    static void nozzle(PoseStack stack, MultiBufferSource buffers, float x, float y, float z,
+                       float heat, float flame, float aperture, float rearView, float time, int detail) {
+        float visible = FlightMotion.ease(rearView * 2.8f);
+        if (heat * visible <= .005f) return;
+        var out = buffers.getBuffer(RenderType.lightning());
+        var pose = stack.last().pose();
+        float intensity = visible * heat * (.67f + .33f * heat);
+        int step = 1 << detail;
+        boolean showSeams = detail < 2;
+        for (int band = 0; band < RADIUS.length - 1; band++) {
+            for (int sector = 0; sector < SEGMENTS; sector += step) {
+                int next = (sector + step) % SEGMENTS;
+                rim(out, pose, x, y, z, sector, band, aperture, heat, flame, intensity, time, showSeams);
+                rim(out, pose, x, y, z, sector, band + 1, aperture, heat, flame, intensity, time, showSeams);
+                rim(out, pose, x, y, z, next, band + 1, aperture, heat, flame, intensity, time, showSeams);
+                rim(out, pose, x, y, z, next, band, aperture, heat, flame, intensity, time, showSeams);
             }
         }
     }
 
-    private static void rim(VertexConsumer out,Matrix4f pose,float x,float y,float z,
-                            int sector,int band,float intensity) {
-        float r=RADIUS[band];
-        float age=FlightMotion.ease(r/.72f);
-        // Keep the core inside the lip and let the halo widen as the engine brightens.
-        float radius=r+Math.max(0,r-.36f)*.48f*(intensity-1);
-        out.addVertex(pose,x+COS[sector]*radius,y+SIN[sector]*radius,z)
-                .setColor(Math.round(255-71*age),Math.round(117-91*age),Math.round(14-11*age),
-                          Math.round(ALPHA[band]*intensity));
+    private static void rim(VertexConsumer out, Matrix4f pose, float x, float y, float z,
+                            int sector, int band, float aperture, float heat, float flame,
+                            float intensity, float time, boolean showSeams) {
+        float radius = RADIUS[band] * aperture;
+        boolean lip = band >= 3 && band <= 6;
+        float seams = showSeams && lip && sector % 4 == 0 ? .55f : 1f;
+        float flicker = .95f + .05f * (float) Math.sin(time * 1.77 + sector * .6);
+        float whiteHot = FlightMotion.ease((heat - .45f) / .55f);
+        int green = Math.round(32 + 108 * heat + (lip ? 63 : 104) * whiteHot);
+        int blue = Math.round(7 + 37 * whiteHot + (lip ? 12 : 123) * flame);
+        int alpha = Math.round(255 * GLOW[band] * intensity * seams * flicker);
+        out.addVertex(pose, x + COS[sector] * radius, y + SIN[sector] * radius, z + DEPTH[band])
+                .setColor(255, green, blue, alpha);
     }
 
     static double falloff(double forward,double lateral) {
