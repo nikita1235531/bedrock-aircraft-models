@@ -142,6 +142,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
         if (state != null && !plane.isWreck()) {
             FlightPlane p = (FlightPlane) plane;
             EngineLights lights = Atmosphere.lights(p);
+            var plume = p.isMig() ? Afterburner.Plume.MIG
+                    : p.isSu24() ? Afterburner.Plume.FENCER : Afterburner.Plume.FLANKER;
             float time = plane.tickCount + partial;
             float pulse = EngineLights.flash(time) * FlightMotion.ease(lights.electrical(partial) / 6);
             if (state.detail == 0) AircraftLights.beacon(p, stack, buffers, pulse);
@@ -166,17 +168,18 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 if (flame > .005f) {
                     var out = buffers.getBuffer(RenderType.lightning());
                     float lateral = Math.max(.35f, (float) Math.sqrt(dx * dx + dy * dy + .029f * dz * dz));
-                    Afterburner.draw(flame, jetTime, state.detail, dx / lateral, dy / lateral,
+                    Afterburner.draw(plume, flame, jetTime, state.detail, dx / lateral, dy / lateral,
                             (px, py, pz, r, g, b, a) -> out.addVertex(pose, x + px * aperture,
                                     y + py * aperture, z + pz).setColor(r, g, b, a));
                 }
                 AircraftLights.nozzle(stack, buffers, x, y, z + .025f, glow, flame, aperture,
                         dz / Math.max(.001f, distance), jetTime, state.detail);
-                if (state.detail == 0) {
+                if (state.detail < 2) {
                     float power = damaged ? 0f : HazeWave.jetStrength(plane.getPower(), flame, ignition);
-                    float haze = Math.max(power, heat * .25f);
+                    float haze = Math.min(1f, .86f * power + .43f * heat);
                     HeatHaze.addPlume(stack, x, y, z + .18f,
-                            2.1f + power * 3.4f, .48f + .23f * power, haze, time + x * 17);
+                            1.6f + power * plume.length, plume.width * (.42f + .32f * power),
+                            haze, time * plume.rate + x * 17);
                 }
             }
         }

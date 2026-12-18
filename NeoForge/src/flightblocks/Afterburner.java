@@ -2,6 +2,22 @@ package flightblocks;
 
 /** Local-space translucent flame shells. The origin is the model's exhaust pivot. */
 final class Afterburner {
+    enum Plume {
+        MIG(3.85f, 1f, 35f, 1f, 0),
+        FLANKER(4.55f, 1.09f, 29f, .86f, 28),
+        FENCER(3.18f, .93f, 39f, 1.14f, -23);
+
+        final float length, width, spacing, rate;
+        final int blueShift;
+        Plume(float length, float width, float spacing, float rate, int blueShift) {
+            this.length = length;
+            this.width = width;
+            this.spacing = spacing;
+            this.rate = rate;
+            this.blueShift = blueShift;
+        }
+    }
+
     interface Vertex {
         void emit(float x,float y,float z,int red,int green,int blue,int alpha);
     }
@@ -15,19 +31,24 @@ final class Afterburner {
     }
 
     static void draw(float flame,float time,int detail,float viewX,float viewY,Vertex out) {
+        draw(Plume.MIG, flame, time, detail, viewX, viewY, out);
+    }
+
+    static void draw(Plume plume, float flame, float time, int detail, float viewX, float viewY, Vertex out) {
         if(flame<=.005f)return;
-        float length=3.85f*flame*(1+.012f*sin(time*.78f)+.009f*sin(time*1.83f));
-        float width=.23f+.105f*flame;
+        time *= plume.rate;
+        float length=plume.length*flame*(1+.012f*sin(time*.78f)+.009f*sin(time*1.83f));
+        float width=(.23f+.105f*flame)*plume.width;
         int step=1<<detail;
         // The bright cells stay near the nozzle while small ripples travel downstream.
         for(int layer=0;layer<(detail==0?3:2);layer++){
-            shell(out,time,flame,length,width,step,layer,viewX,viewY);
+            shell(plume,out,time,flame,length,width,step,layer,viewX,viewY);
         }
     }
 
     private static float sin(float x){return (float)Math.sin(x);}
 
-    private static void shell(Vertex out,float time,float flame,float length,float width,int step,
+    private static void shell(Plume plume,Vertex out,float time,float flame,float length,float width,int step,
                               int layer,float viewX,float viewY) {
         float oldRadius=0,oldZ=0,oldX=0,oldY=0,oldAlpha=0;
         int oldRed=0,oldGreen=0,oldBlue=0;
@@ -35,7 +56,7 @@ final class Afterburner {
         for(int j=0;j<=32;j+=step){
             float t=j/32f;
             float wave=sin(43*t-time*1.31f);
-            float cell = .5f + .5f * sin(35 * t + phase - 1.3f);
+            float cell = .5f + .5f * sin(plume.spacing * t + phase - 1.3f);
             float diamond = cell * cell;
             float cool = FlightMotion.ease(t * 2.9f);
             float fade=(1-t)*(1-t);
@@ -60,6 +81,8 @@ final class Afterburner {
                 alpha = (32 + 6 * wave) * fade;
                 red=(int)(140+98*warm);green=90;blue=(int)(255-180*warm);
             }
+            blue = Math.clamp(blue + plume.blueShift, 0, 255);
+            red = Math.clamp(red - plume.blueShift / 2, 0, 255);
             alpha*=flame;
             if(j>0){
                 for(int i=0;i<SIDES;i+=step){

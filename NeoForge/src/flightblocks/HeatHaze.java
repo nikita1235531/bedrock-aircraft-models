@@ -135,7 +135,9 @@ public final class HeatHaze {
             float z=a.z+(b.z-a.z)*u;
             float sx,sy;
             if (wake.plume) {
-                float scale=HazeWave.fade(u,v)*wake.power*Math.min(6f,r*height*.11f);
+                float scale = HazeWave.fade(u,v) * wake.power * Math.min(8f, r * height * .14f);
+                float drift = .11f * wake.power * HazeWave.wave(u, v, wake.time);
+                v += drift;
                 sx=scale*HazeWave.ripple(u,v,wake.time,0);
                 sy=scale*HazeWave.ripple(u,v,wake.time,73);
             } else {

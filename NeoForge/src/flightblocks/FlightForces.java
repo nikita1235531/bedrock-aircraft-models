@@ -19,12 +19,18 @@ final class FlightForces {
 
     static Vec3 step(Aerobatics type,Vec3 v,double yaw,double elevation,double bank,
                      double throttle,double surface,double gravity){
+        return step(Maneuver.Controls.defaults(type), v, yaw, elevation, bank, throttle, surface, gravity);
+    }
+
+    static Vec3 step(Maneuver.Controls controls, Vec3 v, double yaw, double elevation, double bank,
+                     double throttle, double surface, double gravity) {
         double b=Math.toRadians(bank);
         var forward=nose(yaw,elevation);
         var up=nose(yaw,elevation+90).scale(Math.cos(b)).add(nose(yaw+90,0).scale(Math.sin(b)));
         var span=up.cross(forward);
         double power=Math.clamp(throttle,0,3);
-        double thrust=type.thrust*(.033*Math.min(power,1)+.012*Math.max(0,power-1));
+        // Match SBW Aircraft thrust per tick. The caller integrates gravity only once.
+        double thrust = .047 * power * controls.speedRate();
         var external=forward.scale(thrust).add(0,-gravity,0);
         // Split the force update around the turn. Lift rotates velocity without doing work.
         for(int i=0;i<4;i++){
@@ -32,9 +38,9 @@ final class FlightForces {
             double along=v.dot(forward),normal=v.dot(up),lateral=v.dot(span);
             double alpha=Math.atan2(-normal,along);
             double speed=Math.hypot(along,normal);
-            double cl=liftCurve(alpha)*type.lift*surface;
+            double cl=liftCurve(alpha)*controls.lift()*surface;
             double sin=Math.sin(alpha);
-            double cd=type.drag*(.0055+.048*sin*sin+1.6*cl*cl+.006*(1-surface));
+            double cd=(controls.resistance()/.75)*(.0055+.048*sin*sin+1.6*cl*cl+.006*(1-surface));
             double turn=Math.clamp(cl*speed,-.22/Math.max(speed,.01),.22/Math.max(speed,.01))*.25;
             double speedAfter=speed/(1+.25*cd*speed);
             double sideAfter=lateral/(1+.25*.055*Math.abs(lateral));

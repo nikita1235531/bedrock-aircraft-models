@@ -5,7 +5,12 @@ import net.minecraft.world.phys.Vec3;
 public class AerobaticsCheck {
     private record Run(Vec3 position,Vec3 velocity,double pitch,double peak,int duration){}
     private static Run fly(Aerobatics type,Maneuver.Kind kind,double speed,double power,double bank){
-        var m=new Maneuver(type,kind,0,0,bank);
+        var controls = switch(type) {
+            case MIG -> new Maneuver.Controls(1.12, 1.20, 1.10, 1.02, 1.075532, .65);
+            case FLANKER -> new Maneuver.Controls(1.06, 1.04, 1.02, 1.09, .908027, .75);
+            case FENCER -> new Maneuver.Controls(.88, .81, .86, .97, .799737, .94);
+        };
+        var m=new Maneuver(type,kind,0,0,bank,controls);
         var v=new Vec3(0,0,speed);
         var pos=Vec3.ZERO;
         double peak=0;

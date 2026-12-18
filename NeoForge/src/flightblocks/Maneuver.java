@@ -14,6 +14,13 @@ final class Maneuver {
         }
     }
 
+    record Controls(double pitch, double roll, double yaw, double lift, double speedRate, double resistance) {
+        static Controls defaults(Aerobatics type) {
+            return new Controls(type.pitch, type.roll, type.yaw, type.lift, type.thrust, type.drag * .75);
+        }
+    }
+
+    private final Controls controls;
     private final Aerobatics type;
     private final Kind kind;
     private final double heading,side;
@@ -24,6 +31,11 @@ final class Maneuver {
     boolean recovering,done;
 
     Maneuver(Aerobatics type,Kind kind,double yaw,double elevation,double bank){
+        this(type, kind, yaw, elevation, bank, Controls.defaults(type));
+    }
+
+    Maneuver(Aerobatics type, Kind kind, double yaw, double elevation, double bank, Controls controls) {
+        this.controls = controls;
         this.type=type;
         this.kind=kind;
         heading=this.yaw=yaw;
@@ -44,9 +56,12 @@ final class Maneuver {
         double speed=v.length();
         double flow=Math.clamp(speed*speed*.27,0,1.15);
         double jet=Math.clamp(throttle,0,1.5);
-        double authority=.72*flow+.58*jet;
-        double pitchTorque=1.6*type.pitch*tail*authority;
-        double rollTorque=2.3*type.roll*surface*authority;
+        // Control surfaces lose effectiveness as flow separates. Retain angular inertia.
+        double alignment = v.normalize().dot(FlightForces.nose(yaw, elevation));
+        double attached = Math.clamp(alignment, 0, 1);
+        double authority = .72 * flow * (.55 + .45 * attached) + .58 * jet;
+        double pitchTorque=1.6*controls.pitch*tail*authority;
+        double rollTorque=2.3*controls.roll*surface*authority;
         double targetBank=0,targetYaw=heading,targetPitch;
         if(kind==Kind.COBRA){
             if(elevation>=type.peak-2 || (pitchRate>0 && elevation>80 && speed<.65))recovering=true;
@@ -60,11 +75,11 @@ final class Maneuver {
             targetYaw=heading-side*48*blend;
             targetPitch=180;
         }
-        double maxPitch=8.5*type.pitch*Math.min(1,.55+.55*authority);
+        double maxPitch=8.5*controls.pitch*Math.min(1,.55+.55*authority);
         pitchRate=rate(pitchRate,targetPitch-elevation,maxPitch,pitchTorque);
-        rollRate=rate(rollRate,targetBank-bank,11*type.roll,rollTorque);
-        yawRate=rate(yawRate,targetYaw-yaw,4*type.yaw,.9*type.yaw*authority);
-        Vec3 result=FlightForces.step(type,v,yaw+yawRate*.5,elevation+pitchRate*.5,
+        rollRate=rate(rollRate,targetBank-bank,11*controls.roll,rollTorque);
+        yawRate=rate(yawRate,targetYaw-yaw,4*controls.yaw,.9*controls.yaw*authority*tail);
+        Vec3 result=FlightForces.step(controls,v,yaw+yawRate*.5,elevation+pitchRate*.5,
                 bank+rollRate*.5,throttle,surface,gravity);
         elevation+=pitchRate;
         bank+=rollRate;

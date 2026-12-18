@@ -4,10 +4,13 @@ package flightblocks;
 final class FlightLoads {
     float g=1,stall,spin,drag;
     void reset(){g=1;stall=spin=drag=0;}
+    void measure(double acceleration, double gravity) {
+        float measured = (float) (acceleration / Math.max(.01, gravity));
+        g += .22f * (Math.clamp(measured, -8, 15) - g);
+    }
     void update(double speed,double alignment,double normalAcceleration,double gravity,
                 float bank,float imbalance,double minimum){
-        float measured=(float)(1+normalAcceleration/Math.max(.01,gravity));
-        g+=.22f*(Math.clamp(measured,-8,15)-g);
+        measure(normalAcceleration + gravity, gravity);
         double slow=(minimum-speed)/minimum;
         double incidence=(.90-alignment)*3;
         float severity=(float)Math.clamp(Math.max(slow,incidence),0,1);

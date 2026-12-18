@@ -66,9 +66,14 @@ final class FlightPlane extends A10Entity {
             return;
         }
         trickPilot=player.getId();
-        maneuver=new Maneuver(profile(),kind,getYRot(),-getXRot(),getRoll());
+        var controls = getEngineInfo() instanceof EngineInfo.Aircraft engine
+                ? new Maneuver.Controls(engine.getPitchSpeed(), engine.getRollSpeed(), engine.getYawSpeed(),
+                        engine.getLiftSpeed(), engine.getSpeedRate(), engine.getResistance())
+                : Maneuver.Controls.defaults(profile());
+        maneuver = new Maneuver(profile(), kind, getYRot(), -getXRot(), getRoll(), controls);
         entityData.set(ATTITUDE,new Vector3f(getYRot(),getXRot(),getRoll()));
         entityData.set(VELOCITY,getDeltaMovement().toVector3f());
+        loads.reset();
         entityData.set(TRICK,true);
         player.displayClientMessage(Component.translatable("key.flightblocks."+kind.key),true);
     }
@@ -110,6 +115,9 @@ final class FlightPlane extends A10Entity {
         // SBW subtracts gravity after travel(). It is already integrated in FlightForces.
         if(!level().isClientSide || isControlledByLocalInstance()){
             var v=entityData.get(VELOCITY);
+            Vec3 velocity = new Vec3(v.x, v.y, v.z);
+            Vec3 acceleration = velocity.subtract(incoming).add(0, gravity, 0);
+            loads.measure(acceleration.dot(getUpVec(1)), gravity);
             setDeltaMovement(v.x,v.y+gravity,v.z);
         }
     }
@@ -277,10 +285,10 @@ final class FlightPlane extends A10Entity {
         if(!level().isClientSide && maneuver!=null && maneuver.done)stopTrick();
         if(entityData.get(TRICK)){
             Vec3 incoming=getDeltaMovement();
-            handling.reset();loads.reset();
+            handling.reset();
             steering=true;
             try {super.travel();} finally {steering=false;}
-            flyTrick(incoming,before);
+            flyTrick(incoming, getPower());
         }else travelWithHandling();
         if (manual && pilot==getFirstPassenger() && getEnergy()>0 && !isWreck()
                 && !getMainEngineDamaged() && !getSubEngineDamaged()
