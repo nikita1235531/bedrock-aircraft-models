@@ -1,6 +1,12 @@
-# Flight Blocks 0.5.15 · тестовая сборка с AMW
+# Flight Blocks 0.5.16 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.15-AMW.jar](FlightBlocks-0.5.15-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.16-AMW.jar](FlightBlocks-0.5.16-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Обновлённая окраска Су-34 · 0.5.16
+
+[Стандартный Су-34](Su-34.png) · [Модель из AshVehicle](Su-34-Ash.png) · [Ресурспак для Flight Blocks](FlightBlocks-Ash-Su34.zip)
+
+На обоих бортах теперь читается номер 05. У звёзд на килях ровная светлая окантовка. Переработаны границы цветов на носу и хвосте, стыки панелей, лючки и маркировка у кабины. Форма обеих моделей и анимации сохранены. Для варианта AshVehicle замени предыдущий ZIP в папке `resourcepacks`.
 
 ### Стабилизаторы Су-33 и Су-34 · 0.5.15
 

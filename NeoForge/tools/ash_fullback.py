@@ -6,6 +6,7 @@ import zipfile
 import numpy as np
 from PIL import Image
 from tail_clearance import fit
+from fullback_paint import paint
 
 root=Path(__file__).resolve().parents[1]
 src=root/'resources/assets/flightblocks'
@@ -22,10 +23,6 @@ bones={b['name']:b for b in geo['bones']}
 geo['description']['texture_width']=2048
 atlas=Image.new('RGBA',(2048,1024))
 atlas.paste(Image.open(src/'textures/bedrock/vehicle/su_34.png'))
-atlas.paste(Image.open(work/'su-34.png'),(1024,0))
-# This panel is viewed from the opposite side of the airframe.
-atlas.paste(atlas.crop((610,0,633,24)).transpose(Image.Transpose.FLIP_LEFT_RIGHT),(610,0))
-atlas.save(dest/'su_34.png')
 sill=bones['pilot_shell_body']['poly_mesh']
 for name,b in bones.items():
     if name.startswith(('pilot_wing_', 'pilot_fin_', 'pilot_intake_', 'pilot_fairing_', 'move_fb_tail_',
@@ -162,6 +159,8 @@ for side,sign in [('l',1),('r',-1)]:
                 v[2]+=[9,14,14][index]
                 v[1]=46.98 if v[1]>45 else 43.85
 fit(bones)
+paint(model,atlas)
+atlas.save(dest/"su_34.png")
 (dest/'su_34.geo.json').write_text(json.dumps(model,separators=(',',':')))
 
 # The JSON and PNG in the pack are editable directly. No donor Java code is loaded.

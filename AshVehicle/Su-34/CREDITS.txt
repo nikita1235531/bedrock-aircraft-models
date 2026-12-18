@@ -1,4 +1,4 @@
-Su-34 for Flight Blocks 0.5.15
+Su-34 for Flight Blocks 0.5.16
 Original Su-34 geometry by Arusan, AshVehicle 1.20.1-4.6-8.9, GPL-3.0.
 Modified for Flight Blocks on 2026-09-10. Changes include rescaling, wing
 segmentation, a different cockpit, controls, gear, engine assemblies, UVs

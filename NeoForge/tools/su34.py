@@ -4,6 +4,7 @@ import numpy as np
 from copy import deepcopy
 from PIL import Image, ImageDraw
 from tail_clearance import fit
+from fullback_paint import paint as paint_exterior
 from loadouts import a, put
 from expand_fleet import data, save
 from su30_livery import RAMPS, project
@@ -230,20 +231,10 @@ def skin(model):
         d=r-RAMPS[g-r,b-g]
         if (g-r,b-g)==(42,20):tone=(71,159,192)
         px[x,y]=tuple(max(0,min(255,c+d)) for c in (tone or upper_body))+(alpha,)
-    # Opposite side panels have both texture axes reversed.
-    digits=['1110111','1010100','1010100','1010111','1010001','1010001','1110111']
-    draw=ImageDraw.Draw(atlas)
-    for side in (-1,1):
-        for ink,pad in [('#e6dfda',1),('#af2e3e',0)]:
-            for j,row in enumerate(digits):
-                for i,bit in enumerate(row):
-                    if bit=='1':
-                        x=(620 if side==1 else 396)+side*(i-3)*3
-                        y=11-side*(j-3)*3
-                        draw.rectangle((x-pad,y-pad,x+2+pad,y+2+pad),fill=ink)
     for origin,base in [(232,upper_body),(624,(69,157,188))]:
         assert not atlas.crop((origin,516,origin+384,636)).getchannel('A').getbbox()
         atlas.paste(panel_skin(base),(origin,516))
+    paint_exterior(model,atlas)
     atlas.save(folder/'su_34.png')
 
 
@@ -255,8 +246,8 @@ if __name__=='__main__':
     cockpit(model)
     dimensions(model)
     fit({b["name"]: b for b in model["minecraft:geometry"][0]["bones"]})
-    put(geo/'su_34.geo.json',model)
     skin(model)
+    put(geo/'su_34.geo.json',model)
     plane=json.loads((data/'su_33.json').read_text().replace('su_33.png','su_34.png'))
     # SBW game settings, between the Su-24M and the Su-33.
     plane['EngineInfo'].update(SpeedRate=.855, Increment=.96, Decrement=1.02,
