@@ -20,7 +20,8 @@ public final class FlightBlocks {
     static final Supplier<EntityType<A10Entity>> MIG = plane("mig_29");
     static final Supplier<EntityType<A10Entity>> MIG_UA = plane("mig_29_ua");
     static final Supplier<EntityType<A10Entity>> FENCER_UA = plane("su_24m_ua");
-    static final Supplier<EntityType<A10Entity>> FLANKER = plane("su_33"), FLANKER_30 = plane("su_30");
+    static final Supplier<EntityType<A10Entity>> FLANKER = plane("su_33"), FLANKER_30 = plane("su_30"),
+        FULLBACK = plane("su_34");
     static final Supplier<EntityType<A10Entity>> FENCER = plane("su_24m");
     static final Supplier<EntityType<StoreRelease>> RELEASE_27=release("r27"), RELEASE_73=release("r73"),
         RELEASE_60=release("r60"), RELEASE_77=release("r77");

@@ -172,5 +172,7 @@
   "flightblocks.hangar.stores": "STORES",
   "flightblocks.hangar.ready": "Kit added to inventory",
   "flightblocks.hangar.full": "Free up inventory slots",
-  "flightblocks.hangar.missing": "Model unavailable"
+  "flightblocks.hangar.missing": "Model unavailable",
+  "entity.flightblocks.su_34": "Su-34",
+  "item.flightblocks.su_34": "Su-34"
 }

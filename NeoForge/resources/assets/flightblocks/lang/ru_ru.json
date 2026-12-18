@@ -172,5 +172,7 @@
   "flightblocks.hangar.stores": "ПОДВЕСКИ",
   "flightblocks.hangar.ready": "Комплект в инвентаре",
   "flightblocks.hangar.full": "Освободи место в инвентаре",
-  "flightblocks.hangar.missing": "Модель недоступна"
+  "flightblocks.hangar.missing": "Модель недоступна",
+  "entity.flightblocks.su_34": "Су-34",
+  "item.flightblocks.su_34": "Су-34"
 }

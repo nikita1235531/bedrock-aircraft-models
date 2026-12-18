@@ -26,6 +26,7 @@ final class Hangar {
         var mig=ITEMS.register("mig_29",()->new Aircraft(FlightBlocks.MIG));
         var migUa=ITEMS.register("mig_29_ua",()->new Aircraft(FlightBlocks.MIG_UA));
         var su24Ua=ITEMS.register("su_24m_ua",()->new Aircraft(FlightBlocks.FENCER_UA));
+        var su34=ITEMS.register("su_34",()->new Aircraft(FlightBlocks.FULLBACK));
         var su30=ITEMS.register("su_30",()->new Aircraft(FlightBlocks.FLANKER_30));
         var r60=ITEMS.register("r60",()->new Item(new Item.Properties()));
         var r77=ITEMS.register("r77",()->new Item(new Item.Properties()));
@@ -38,7 +39,7 @@ final class Hangar {
             .title(Component.translatable("itemGroup.flightblocks"))
             .icon(()->new ItemStack(su33.get()))
             .displayItems((ctx,out)->{
-                out.accept(mig.get());out.accept(migUa.get());out.accept(su33.get());out.accept(su30.get());
+                out.accept(mig.get());out.accept(migUa.get());out.accept(su33.get());out.accept(su30.get());out.accept(su34.get());
                 out.accept(su24.get());out.accept(su24Ua.get());
                 out.accept(r27.get());out.accept(r73.get());out.accept(storm.get());out.accept(r60.get());out.accept(r77.get());
             }).build());

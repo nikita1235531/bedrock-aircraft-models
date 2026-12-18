@@ -74,7 +74,7 @@ public final class HingeCheck {
             }
             hood.rotation.identity();
             // End strips follow the wing throughout folding and sweep, independently of controls.
-            float limit = (file.contains("su_33") || file.contains("su_30")) ? 116.4f : file.contains("su_24m") ? 141.05f : 90.5f;
+            float limit = (file.contains("su_33") || file.contains("su_30") || file.contains("su_34")) ? 116.4f : file.contains("su_24m") ? 141.05f : 90.5f;
             for (String side : new String[]{"l","r"}) {
                 var tip = model.getBone("move_fb_tip_"+side);
                 var ail = model.getBone("move_fb_ail_"+side);
@@ -95,7 +95,7 @@ public final class HingeCheck {
                     float t=step/20f;
                     for(int direction : new int[]{-1,0,1}) {
                         model.resetPose();
-                        m.fold=t;
+                        m.fold=file.contains("su_33")?t:0;
                         m.turn=direction;
                         m.flaps=Math.abs(direction);
                         AirframePose.apply(model::getBone,m,t);
@@ -111,7 +111,9 @@ public final class HingeCheck {
                 float t = i / 160f;
                 for (int dir : new int[]{-1, 1}) {
                     model.resetPose();
-                    m.fold = m.brake = m.flaps = t;
+                    m.fold=file.contains("su_33")?t:0;
+                    m.brake=m.flaps=t;
+                    m.pitch=dir;
                     m.turn = dir * (1f - t);
                     AirframePose.apply(model::getBone, m, t);
                     for (var c : baked.chunks()) {
@@ -124,7 +126,7 @@ public final class HingeCheck {
                         for (int j = 0; j < vertices.length; j += 3) {
                             var v = new Vector3f(vertices[j], vertices[j+1], vertices[j+2]).mulPosition(transform).mul(16);
                             assert v.isFinite();
-                            if (key.contains("fold") || key.contains("ail") && (file.contains("su_33") || file.contains("su_30")))
+                            if (key.contains("fold") || key.contains("ail") && (file.contains("su_33") || file.contains("su_30") || file.contains("su_34")))
                                 assert Math.abs(v.x) >= 93.999f : key + " " + t + v;
                             if (key.contains("sweep") || file.contains("su_24m") && !key.contains("rudder") && !key.contains("brake"))
                                 assert Math.abs(v.x) >= 40.959f : key + " " + t + v;

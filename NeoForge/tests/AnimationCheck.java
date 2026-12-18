@@ -36,6 +36,20 @@ public final class AnimationCheck {
         m.update(0,false,false,0,0,0);
         m.update(1,false,false,0,1,1.5f);
         assert m.throttle>0 && m.throttle<1.5 && m.aperture()>1 && m.aperture()<1.09;
+        // Reverse the folding command before reaching either end stop.
+        FlightMotion fold=new FlightMotion();
+        for(int tick=0;tick<=210;tick++){
+            boolean close=tick>=1 && tick<=20 || tick>=31 && tick<=80 || tick>=131 && tick<=170;
+            float before=fold.fold;
+            fold.animate(tick,true,close,0,0,0);
+            assert Math.abs(fold.fold-before)<=1f/38+.00001f;
+            assert close?fold.fold>=before:fold.fold<=before;
+            if(tick==80 || tick==170)assert fold.fold==1;
+            if(tick==130 || tick==210)assert fold.fold==0;
+            float value=fold.fold;
+            fold.animate(tick,true,close,0,0,0);
+            assert fold.fold==value;
+        }
         System.out.println("Cockpit and airframe animation OK");
     }
 }

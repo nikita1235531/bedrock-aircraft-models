@@ -1,6 +1,14 @@
-# Flight Blocks 0.5.11 · тестовая сборка с AMW
+# Flight Blocks 0.5.12 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.11-AMW.jar](FlightBlocks-0.5.11-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.12-AMW.jar](FlightBlocks-0.5.12-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Су-34 и анимация крыльев · 0.5.12
+
+[Су-34, борт 05](Su-34.png) · [Складывание и раскрытие крыла Су-33](Su-33-fold.gif)
+
+Су-34 добавлен в ангар как игровая вариация Су-33. Кабина расширена для двух мест рядом, у самолёта собственная тёмно-синяя окраска с голубым днищем. Звук, профиль полёта и набор подвесок общие с Су-33. Для генерации модели после `tools/expand_fleet.py` запусти `tools/su34.py`.
+
+Клавиша **K** складывает консоли только у Су-33 на стоянке. На Су-24М стреловидность меняется автоматически. Крепления на МиГ-29 и семействе Су теперь следуют за изгибом крыла. Изменены зазоры между закрылками, элеронами и подвесками, ход стабилизаторов и створок шасси.
 
 ### Кабина Су-30СМ · 0.5.11
 
@@ -20,7 +28,7 @@ Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиен
 
 | Самолёт | Подвески в игре |
 | --- | --- |
-| Су-30СМ и Су-33 | 2 × Р-27, 2 × Р-73, 2 × Р-77 |
+| Су-30СМ, Су-33 и Су-34 | 2 × Р-27, 2 × Р-73, 2 × Р-77 |
 | МиГ-29, обе окраски | 4 × Р-27, 2 × Р-60 |
 | Су-24М, обе окраски | 2 × Storm Shadow, 2 × Р-27, 2 × Р-60 |
 

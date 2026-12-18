@@ -20,7 +20,7 @@ final class CrewView {
     }
     void draw(FlightPlane plane,PoseStack pose,MultiBufferSource buffers,int light,com.atsuishio.superbwarfare.client.model.entity.VehicleModelInstance model){
         var mc=Minecraft.getInstance();
-        boolean dual=plane.isSu24();
+        boolean dual=plane.isSu24() || plane.isSu34();
         boolean flank=plane.flanker();
         for(var rider:plane.getPassengers()){
             if(!(rider instanceof AbstractClientPlayer player) || player.isInvisible() || player.isSpectator())continue;
@@ -35,7 +35,7 @@ final class CrewView {
             pose.pushPose();
             try {
                 if(plane.isSu30() && seat==1)pose.translate(0,.125,1.875);
-                pose.translate(seatX,dual?3.37:flank?3.70:3.36,dual?-5.54:flank?-4.935:-4.418);
+                pose.translate(seatX,flank?3.70:dual?3.37:3.36,flank?-4.935:dual?-5.54:-4.418);
                 pose.scale(.57f,-.57f,.57f);
                 int lit=light & ~240 | Math.max(light & 240, 112);
                 for(String part:PARTS){

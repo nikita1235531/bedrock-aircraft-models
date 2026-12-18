@@ -120,7 +120,7 @@ public final class Cockpit {
         model.getBone("move_fb_ready").illuminated = bus>=24;
         model.getBone("move_fb_gear").illuminated = powered && motion.gear < 0.05f;
         model.getBone("move_fb_warn").illuminated = AlertDisplay.lamp(plane) || powered && plane.getMaxEnergy() > 0 && (double)plane.getEnergy() < (double)plane.getMaxEnergy() * 0.15;
-        for (String seat : plane.isSu24() ? PAIR : SINGLE) {
+        for (String seat : plane.isSu24() || plane.isSu34() ? PAIR : SINGLE) {
             model.getBone("move_fb_stick_" + seat).rotation.rotateX(GripPose.pitch(motion.stickX)).rotateZ(GripPose.turn(motion.stickZ));
             model.getBone("move_fb_power_" + seat).rotation.rotateX(GripPose.throttle(motion.throttle));
             for (int side = -1; side <= 1; side += 2) {

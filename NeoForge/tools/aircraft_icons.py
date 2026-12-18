@@ -104,11 +104,11 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--enable-unsafe-swiftshader'])
     page = browser.new_page()
     page.set_content('<script>'+three+'</script>')
-    for key in (sys.argv[1:] or ('mig_29','su_24m','su_33','su_30')):
+    for key in (sys.argv[1:] or ('mig_29','su_24m','su_33','su_30','su_34')):
         parts = json.loads(Path(key+'.geo.json.baked').read_text())
         folder = textures/'bedrock/vehicle'
         data = 'data:image/png;base64,'+base64.b64encode((folder/(key+'.png')).read_bytes()).decode()
-        for ua in ([False] if key in ('su_33','su_30') else [False,True]):
+        for ua in ([False] if key in ('su_33','su_30','su_34') else [False,True]):
             filename=key+('_ua' if ua else '')+'.png'
             result=page.evaluate(render,[parts,data,key,ua])
             for role,directory in [('item',textures/'item'),('container',textures/'vehicle_icon/container'),

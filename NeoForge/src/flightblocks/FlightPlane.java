@@ -221,7 +221,8 @@ final class FlightPlane extends A10Entity {
     }
     boolean isSu24(){return getType()==FlightBlocks.FENCER.get() || getType()==FlightBlocks.FENCER_UA.get();}
     boolean isSu30(){return getType()==FlightBlocks.FLANKER_30.get();}
-    boolean flanker(){return isSu30() || getType()==FlightBlocks.FLANKER.get();}
+    boolean isSu34(){return getType()==FlightBlocks.FULLBACK.get();}
+    boolean flanker(){return isSu34() || isSu30() || getType()==FlightBlocks.FLANKER.get();}
     java.util.List<String> stores(){return Hangar.stores(isMig()?"mig_29":isSu24()?"su_24m":"su_33");}
     boolean isMig(){return getType()==FlightBlocks.MIG.get() || getType()==FlightBlocks.MIG_UA.get();}
     boolean stormSelected(Player player){return isSu24() && "Storm".equals(getGunName(getSeatIndex(player)));}

@@ -1,0 +1,759 @@
+{
+  "MaxHealth": 350,
+  "MaxEnergy": 10000000,
+  "OBB": [
+    {
+      "Position": [
+        0,
+        2.89,
+        0
+      ],
+      "Size": [
+        0.98,
+        0.67,
+        4.1
+      ]
+    },
+    {
+      "Position": [
+        0,
+        2.91,
+        5.75
+      ],
+      "Size": [
+        0.79,
+        0.69,
+        2.26
+      ]
+    },
+    {
+      "Position": [
+        0,
+        3.76,
+        5.37
+      ],
+      "Size": [
+        0.59,
+        0.44,
+        1.64
+      ]
+    },
+    {
+      "Position": [
+        0,
+        2.92,
+        8.69
+      ],
+      "Size": [
+        0.49,
+        0.44,
+        0.89
+      ]
+    },
+    {
+      "Position": [
+        0,
+        2.86,
+        10.15
+      ],
+      "Size": [
+        0.24,
+        0.25,
+        0.64
+      ]
+    },
+    {
+      "Position": [
+        0,
+        2.72,
+        -6.55
+      ],
+      "Size": [
+        0.59,
+        0.38,
+        3.87
+      ]
+    },
+    {
+      "Position": [
+        -1.32,
+        2.31,
+        0.24
+      ],
+      "Size": [
+        0.74,
+        0.74,
+        2.57
+      ]
+    },
+    {
+      "Position": [
+        1.32,
+        2.31,
+        0.24
+      ],
+      "Size": [
+        0.74,
+        0.74,
+        2.57
+      ]
+    },
+    {
+      "Position": [
+        -1.34,
+        2.33,
+        -5.78
+      ],
+      "Size": [
+        0.74,
+        0.74,
+        3.53
+      ],
+      "Part": "MainEngine"
+    },
+    {
+      "Position": [
+        1.34,
+        2.33,
+        -5.78
+      ],
+      "Size": [
+        0.74,
+        0.74,
+        3.53
+      ],
+      "Part": "SubEngine"
+    },
+    {
+      "Position": [
+        -1.87,
+        4,
+        -6.12
+      ],
+      "Size": [
+        0.21,
+        1.12,
+        2.03
+      ]
+    },
+    {
+      "Position": [
+        1.87,
+        4,
+        -6.12
+      ],
+      "Size": [
+        0.21,
+        1.12,
+        2.03
+      ]
+    },
+    {
+      "Position": [
+        -1.91,
+        5.78,
+        -7.42
+      ],
+      "Size": [
+        0.15,
+        0.73,
+        1.08
+      ]
+    },
+    {
+      "Position": [
+        1.91,
+        5.78,
+        -7.42
+      ],
+      "Size": [
+        0.15,
+        0.73,
+        1.08
+      ]
+    },
+    {
+      "Position": [
+        -3,
+        2.74,
+        -7.95
+      ],
+      "Size": [
+        1.21,
+        0.15,
+        1.21
+      ]
+    },
+    {
+      "Position": [
+        3,
+        2.74,
+        -7.95
+      ],
+      "Size": [
+        1.21,
+        0.15,
+        1.21
+      ]
+    },
+    {
+      "Position": [
+        -2.01,
+        2.99,
+        2.52
+      ],
+      "Size": [
+        1.09,
+        0.12,
+        0.56
+      ]
+    },
+    {
+      "Position": [
+        2.01,
+        2.99,
+        2.52
+      ],
+      "Size": [
+        1.09,
+        0.12,
+        0.56
+      ]
+    },
+    {
+      "Position": [
+        -2.57,
+        2.9,
+        -1.27
+      ],
+      "Size": [
+        1.03,
+        0.19,
+        2.53
+      ]
+    },
+    {
+      "Position": [
+        2.57,
+        2.9,
+        -1.27
+      ],
+      "Size": [
+        1.03,
+        0.19,
+        2.53
+      ]
+    },
+    {
+      "Position": [
+        -4.12,
+        2.86,
+        -2.29
+      ],
+      "Size": [
+        0.7,
+        0.15,
+        1.68
+      ]
+    },
+    {
+      "Position": [
+        4.12,
+        2.86,
+        -2.29
+      ],
+      "Size": [
+        0.7,
+        0.15,
+        1.68
+      ]
+    },
+    {
+      "Position": [
+        -5.45,
+        2.81,
+        -2.77
+      ],
+      "Size": [
+        0.67,
+        0.15,
+        1.22
+      ]
+    },
+    {
+      "Position": [
+        5.45,
+        2.81,
+        -2.77
+      ],
+      "Size": [
+        0.67,
+        0.15,
+        1.22
+      ]
+    },
+    {
+      "Position": [
+        -6.76,
+        2.72,
+        -3.39
+      ],
+      "Size": [
+        0.66,
+        0.15,
+        1.13
+      ]
+    },
+    {
+      "Position": [
+        6.76,
+        2.72,
+        -3.39
+      ],
+      "Size": [
+        0.66,
+        0.15,
+        1.13
+      ]
+    },
+    {
+      "Position": [
+        -1.68,
+        1.16,
+        -1.52
+      ],
+      "Size": [
+        0.42,
+        1.16,
+        0.64
+      ]
+    },
+    {
+      "Position": [
+        1.68,
+        1.16,
+        -1.52
+      ],
+      "Size": [
+        0.42,
+        1.16,
+        0.64
+      ]
+    },
+    {
+      "Position": [
+        0,
+        1.16,
+        5.01
+      ],
+      "Size": [
+        0.23,
+        1.16,
+        0.59
+      ]
+    }
+  ],
+  "MouseSensitivity": 0.25,
+  "PassengerRenderScale": 0.57,
+  "Seats": [
+    {
+      "IsEnclosed": true,
+      "Transform": "Vehicle",
+      "Position": [
+        -0.338,
+        2.70988,
+        4.4
+      ],
+      "CanRotateHead": false,
+      "Sensitivity": [
+        0,
+        0,
+        0
+      ],
+      "Pose": "Pilot",
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "Position": [
+          -0.338,
+          3.91,
+          4.935
+        ],
+        "UseFixedCameraPos": true,
+        "UseAircraftCamera": true,
+        "AircraftCameraPos": [
+          0,
+          5.9,
+          -21
+        ]
+      },
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          1.2,
+          0.375,
+          2.85
+        ],
+        "CanEject": true,
+        "EjectPosition": [
+          -0.338,
+          3.15,
+          2.775
+        ],
+        "EjectDirection": "Up",
+        "EjectForce": 4
+      },
+      "HasThermalImaging": true,
+      "Weapons": [
+        "r27",
+        "r73",
+        "r77"
+      ]
+    },
+    {
+      "IsEnclosed": true,
+      "Transform": "Vehicle",
+      "Position": [
+        0.338,
+        2.70988,
+        4.4
+      ],
+      "CanRotateHead": false,
+      "Sensitivity": [
+        0,
+        0,
+        0
+      ],
+      "Pose": "Pilot",
+      "CameraPos": {
+        "Transform": "Vehicle",
+        "Position": [
+          0.338,
+          3.91,
+          4.935
+        ],
+        "UseFixedCameraPos": true,
+        "UseAircraftCamera": true,
+        "AircraftCameraPos": [
+          0,
+          5.9,
+          -21
+        ]
+      },
+      "DismountInfo": {
+        "Transform": "Vehicle",
+        "Position": [
+          1.2,
+          0.375,
+          2.85
+        ],
+        "CanEject": true,
+        "EjectPosition": [
+          0.338,
+          3.15,
+          2.775
+        ],
+        "EjectDirection": "Up",
+        "EjectForce": 4
+      },
+      "HasThermalImaging": true,
+      "Weapons": []
+    }
+  ],
+  "HudType": "@Aircraft",
+  "Weapons": {
+    "r27": {
+      "Icon": "flightblocks:textures/overlay/r27.png",
+      "DefaultZoom": 1.25,
+      "UseNacelleCamera": true,
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 2,
+      "EmptyReloadTime": 200,
+      "Projectile": "flightblocks:r27",
+      "Name": "weapon.flightblocks.r27",
+      "Damage": 1100,
+      "ExplosionDamage": 180,
+      "ExplosionRadius": 12,
+      "AddShooterDeltaMovement": true,
+      "Velocity": 1.05,
+      "ProjectileLife": 3600,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "MaxGuidedRange": 4000,
+        "SeekRange": 1024,
+        "SeekAngle": 20,
+        "SeekTime": 10,
+        "OnlyLockEntity": true
+      },
+      "AmmoType": [
+        {
+          "Ammo": "flightblocks:r27",
+          "ShouldUnload": false
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0,
+          1.1475,
+          0
+        ],
+        "Positions": [
+          [
+            3.3,
+            2.0906249999999997,
+            -1.63
+          ],
+          [
+            -3.3,
+            2.0906249999999997,
+            -1.63
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "ViewPosition": [
+          0,
+          0.88,
+          0.047
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:bomb_reload",
+        "VehicleReloadSoundTime": 11,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "Crosshair": "@AirCraftMissile",
+      "CrosshairZooming": "@AirCraftNacelle",
+      "CrosshairColor": "0x66FF00",
+      "SoundRadius": 8
+    },
+    "r73": {
+      "Icon": "flightblocks:textures/overlay/r73.png",
+      "DefaultZoom": 1.25,
+      "UseNacelleCamera": true,
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 2,
+      "EmptyReloadTime": 200,
+      "Projectile": "flightblocks:r73",
+      "Name": "weapon.flightblocks.r73",
+      "Damage": 1100,
+      "ExplosionDamage": 180,
+      "ExplosionRadius": 12,
+      "AddShooterDeltaMovement": true,
+      "Velocity": 1.05,
+      "ProjectileLife": 3600,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "MaxGuidedRange": 8000,
+        "SeekRange": 1024,
+        "SeekAngle": 20,
+        "SeekTime": 10,
+        "OnlyLockEntity": true
+      },
+      "AmmoType": [
+        {
+          "Ammo": "flightblocks:r73",
+          "ShouldUnload": false
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0,
+          1.1475,
+          0
+        ],
+        "Positions": [
+          [
+            5.34,
+            2.1806249999999996,
+            -2.45
+          ],
+          [
+            -5.34,
+            2.1806249999999996,
+            -2.45
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "ViewPosition": [
+          0,
+          0.88,
+          0.047
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:bomb_reload",
+        "VehicleReloadSoundTime": 11,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "Crosshair": "@AirCraftMissile",
+      "CrosshairZooming": "@AirCraftNacelle",
+      "CrosshairColor": "0x66FF00",
+      "SoundRadius": 8
+    },
+    "r77": {
+      "Icon": "flightblocks:textures/overlay/r77.png",
+      "DefaultZoom": 1.25,
+      "UseNacelleCamera": true,
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 2,
+      "EmptyReloadTime": 200,
+      "Projectile": "flightblocks:r77",
+      "Name": "weapon.flightblocks.r77",
+      "Damage": 1100,
+      "ExplosionDamage": 180,
+      "ExplosionRadius": 12,
+      "AddShooterDeltaMovement": true,
+      "Velocity": 1.05,
+      "ProjectileLife": 3600,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "MaxGuidedRange": 8000,
+        "SeekRange": 1024,
+        "SeekAngle": 20,
+        "SeekTime": 10,
+        "OnlyLockEntity": true
+      },
+      "AmmoType": [
+        {
+          "Ammo": "flightblocks:r77",
+          "ShouldUnload": false
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0,
+          1.1475,
+          0
+        ],
+        "Positions": [
+          [
+            4.3125,
+            2.125,
+            -2.0
+          ],
+          [
+            -4.3125,
+            2.125,
+            -2.0
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "ViewPosition": [
+          0,
+          0.88,
+          0.047
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:bomb_reload",
+        "VehicleReloadSoundTime": 11,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "Crosshair": "@AirCraftMissile",
+      "CrosshairZooming": "@AirCraftNacelle",
+      "CrosshairColor": "0x66FF00",
+      "SoundRadius": 8
+    }
+  },
+  "UpStep": 1.1,
+  "Mass": 20,
+  "AllowFreeCam": true,
+  "HasDecoy": true,
+  "SmokeDecoy": false,
+  "SendHitParticles": false,
+  "DamageModifiers": [
+    "All - 7",
+    "minecraft:lava + 8",
+    "minecraft:arrow * 0.2",
+    "minecraft:trident * 0.4",
+    "minecraft:mob_attack * 0.4",
+    "minecraft:mob_attack_no_aggro * 0.4",
+    "minecraft:mob_projectile * 0.4",
+    "minecraft:player_attack * 0.4",
+    "minecraft:lava * 2.5",
+    "@minecraft:tnt * 6",
+    "@minecraft:tnt_minecart * 6",
+    "minecraft:explosion * 4",
+    "minecraft:player_explosion * 4",
+    "superbwarfare:projectile_hit * 0.8",
+    "superbwarfare:grapeshot_hit * 0.75",
+    "#superbwarfare:projectile * 0.16",
+    "superbwarfare:vehicle_strike * 7",
+    "superbwarfare:laser * 0.4",
+    "@superbwarfare:cannon_shell * 2",
+    "@superbwarfare:small_cannon_shell * 0.5",
+    "@superbwarfare:gun_grenade * 2.2",
+    "@superbwarfare:rgo_grenade * 6",
+    "@superbwarfare:hand_grenade * 5",
+    "@superbwarfare:mortar_shell * 3",
+    "@superbwarfare:c4 * 2.5",
+    "@#superbwarfare:at_rocket * 3",
+    "@#superbwarfare:aerial_bomb * 2",
+    "All * 0.65"
+  ],
+  "RotateOffsetHeight": 1.78,
+  "DestroyInfo": {
+    "ExplosionDamage": 800,
+    "ExplosionRadius": 16,
+    "CrashPassengers": true
+  },
+  "VehicleIcon": "flightblocks:textures/vehicle_icon/su_34.png",
+  "ContainerIcon": "flightblocks:textures/vehicle_icon/container/su_34.png",
+  "VehicleContainerType": "Small",
+  "Type": "Airplane",
+  "EngineType": "Aircraft",
+  "EngineInfo": {
+    "EnergyCostRate": 256,
+    "Increment": 1.04,
+    "Decrement": 1.05,
+    "PitchSpeed": 1.06,
+    "YawSpeed": 1.02,
+    "RollSpeed": 1.04,
+    "LiftSpeed": 1.09,
+    "SpeedRate": 0.908027,
+    "GearRotateAngle": 85,
+    "EngineStartSound": "flightblocks:su_33_start",
+    "EngineSoundVolume": 0.8,
+    "Resistance": 0.75
+  },
+  "TerrainCompat": [
+    [
+      -0.182,
+      0,
+      3.47
+    ],
+    [
+      -1.935,
+      0,
+      -0.555
+    ],
+    [
+      1.935,
+      0,
+      -0.555
+    ]
+  ],
+  "EngineSound": "flightblocks:su_33_engine",
+  "ThirdPersonCameraPos": [
+    0,
+    5.9,
+    21
+  ]
+}

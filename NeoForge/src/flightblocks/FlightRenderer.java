@@ -19,7 +19,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
             "flightblocks", "textures/bedrock/canopy.png");
     private final WeakHashMap<VehicleEntity,FlightMotion> states = new WeakHashMap<>();
 
-    private static final String[] INTERIOR={"move_fb_dashboard","pilot_panel","pilot_side_consoles","pilot_decor_left","pilot_decor_right",
+    private static final String[] INTERIOR={"move_fb_dashboard","pilot_panel","pilot_side_consoles",
         "seat_center","seat_left","seat_right","console_center","console_left","console_right","instrument_deck",
         "move_fb_dials","move_fb_panel_trim","move_fb_switches","move_fb_ready","move_fb_gear","move_fb_warn",
         "move_fb_stick_center","move_fb_stick_left","move_fb_stick_right","move_fb_power_center","move_fb_power_left","move_fb_power_right",
@@ -114,7 +114,6 @@ final class FlightRenderer extends BasicVehicleRenderer {
             BoneState tail=model.getBone("move_fb_tail_"+suffix);
             if(tail!=null){
                 tail.visible=!aircraft.tailGone() && !plane.isWreck() && plane.getHealth()>0;
-                tail.rotation.rotateX(-.24f*m.pitch+side*.06f*m.turn);
             }
             BoneState jet = model.getBone("move_fb_jet_"+suffix);
             // Keep the pivot, hide the old opaque stepped mesh.

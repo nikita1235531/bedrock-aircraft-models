@@ -17,7 +17,8 @@ final class AirframePose {
             float angle = .72f * FlightMotion.ease(m.brake);
             brake.rotation.rotateX(-angle);
             // Keep the bottom rear edge inside the 25-pixel opening as it lifts.
-            brake.zScale = Math.min(1f, (25f - 5.2f * (float)Math.sin(angle)) / (25f * (float)Math.cos(angle)));
+            brake.z += .035f;
+            brake.zScale = Math.min(.997f, (24.93f - 5.2f * (float)Math.sin(angle)) / (25f * (float)Math.cos(angle)));
         }
         float open=m.doorOpen();
         boolean fencer=bone.apply("move_fb_span_l")!=null;
@@ -35,7 +36,19 @@ final class AirframePose {
                 door.visible=open>0 && m.detail<2;
                 float slope=leg==0 ? (fencer?.043f:flanker?.038f:.046f)
                                    : (fencer?-.078f:flanker?-.012f:.008f);
-                door.rotation.rotateX(slope).rotateZ(-side*1.32f*open);
+                // Keep the leaves outside the wheel track during retraction.
+                boolean outside=leg!=0 && side==-leg;
+                float reach=leg==0?0:outside?(flanker?2.45f:2.1f):1.6f;
+                door.x-=side*reach*open;
+                door.rotation.rotateX(slope).rotateZ(-side*(outside?2.12f:1.32f)*open);
+            }
+            BoneState tail=bone.apply("move_fb_tail_"+suffix);
+            if(tail!=null){
+                float angle=-.24f*m.pitch+side*.06f*m.turn;
+                if(!fencer)angle*=.52f;
+                tail.rotation.rotateX(angle);
+                // Keep the inboard edge below the fin as the stabilator tilts.
+                if(!fencer)tail.y-=(flanker?19f:16f)*Math.abs((float)Math.sin(angle));
             }
             BoneState span = bone.apply("move_fb_span_" + suffix);
             if (span != null) sweepWing(bone, suffix, side, span, sweep);
@@ -44,10 +57,18 @@ final class AirframePose {
             if (fold != null) {
                 // Centre the controls first, including on a mid-fold reversal.
                 controls -= FlightMotion.ease(m.fold * 10f);
+                fold.x-=side*.035f;
                 fold.rotation.rotateZ(-side * (float)(Math.PI / 2) * FlightMotion.ease((m.fold - .1f) / .9f));
             }
             BoneState flap = bone.apply("move_fb_flap_" + suffix);
-            if (flap != null) flap.rotation.rotateX(.38f * FlightMotion.ease(m.flaps) * controls);
+            if (flap != null) {
+                // Leave a narrow seam between independently rotating panels.
+                flap.xScale=.997f;
+                flap.x-=side*.045f;
+                flap.z+=.065f;
+                float limit=flanker?.195f:fencer?.19f:.38f;
+                flap.rotation.rotateX(limit * FlightMotion.ease(m.flaps) * controls);
+            }
             BoneState ail = bone.apply("move_fb_ail_" + suffix);
             if (ail != null) {
                 float angle = side * .26f * m.turn * controls * WingDamage.control(damage, side==1 ? 0 : 1);

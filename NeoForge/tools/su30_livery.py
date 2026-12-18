@@ -20,7 +20,7 @@ def pattern(x,y,z):
         field+=.65*math.cos(.16*y+.04*z)
     return 0 if field<-.72 else 1 if field<.54 else 2
 
-def project(mesh,paint):
+def project(mesh,paint,pattern=pattern):
     for face in mesh['polys']:
         for k in range(1,len(face)-1):
             tri=[face[0],face[k],face[k+1]]

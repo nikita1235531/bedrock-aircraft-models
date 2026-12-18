@@ -110,7 +110,7 @@ final class StationScreen extends Screen {
         };
         g.fill(left,top,left+300,top+180,0xfa081722);
         g.fill(left,top,left+300,top+2,accent);
-        g.drawString(font,(plane.isSu30()?"Su-30SM":seat.type)+"  /  "+tr(seat==Stations.NAV?"nav":"pilot").getString(),left+9,top+11,accent,false);
+        g.drawString(font,(plane.isSu34()?"Su-34":plane.isSu30()?"Su-30SM":seat.type)+"  /  "+tr(seat==Stations.NAV?"nav":"pilot").getString(),left+9,top+11,accent,false);
         g.drawString(font,tr(stores?"racks":"panels"),left+199,top+11,0xffcfdee9,false);
         if(stores){
             if(!card.render(g,left+8,top+28,184,102,(plane.tickCount+partial)%120,item(selected)))

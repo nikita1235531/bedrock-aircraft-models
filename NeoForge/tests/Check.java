@@ -30,7 +30,7 @@ public class Check {
         assert instance.getBone("move_"+key)!=null:key;
       }
       if (!file.contains("projectile")) {
-        var seats = file.contains("su_24m") ? new String[]{"right","left"} : new String[]{"center"};
+        var seats = file.contains("su_24m") || file.contains("su_34") ? new String[]{"right","left"} : new String[]{"center"};
         for (String part : new String[]{"displays","ready","gear","warn"})
           assert instance.getBone("move_fb_"+part)!=null : part;
         for (int i=0;i<seats.length;i++) for(boolean stick:new boolean[]{true,false}){

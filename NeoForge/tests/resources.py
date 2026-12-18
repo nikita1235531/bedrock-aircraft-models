@@ -4,18 +4,18 @@ from PIL import Image
 with zipfile.ZipFile(sys.argv[1]) as z:
  def read(p):return json.loads(z.read(p))
  a='assets/flightblocks/'
- for item in ('mig_29','su_33','su_24m','storm_shadow','r27','r73','su_30','r60','r77'):
+ for item in ('mig_29','su_33','su_24m','storm_shadow','r27','r73','su_30','su_34','r60','r77'):
   path=read(a+'models/item/'+item+'.json')['textures']['layer0'].split(':')[1]
   icon=Image.open(io.BytesIO(z.read(a+'textures/'+path+'.png')))
   assert icon.size==(64,64) and icon.getbbox()
   for lang in ('ru_ru','en_us'):assert read(a+'lang/'+lang+'.json')['item.flightblocks.'+item]
  storm=read(a+'models/bedrock/projectile/storm_shadow.geo.json')['minecraft:geometry'][0]
  stages=storm['bones']
- for n,count in [('mig_29',27),('su_33',29),('su_30',29),('su_24m',27)]:
+ for n,count in [('mig_29',27),('su_33',29),('su_30',29),('su_34',29),('su_24m',27)]:
   d=read('data/flightblocks/sbw/vehicles/'+n+'.json')
   assert len(d['OBB'])==count and all(min(b['Size'])>0 for b in d['OBB'])
   seats=d['Seats'] if isinstance(d['Seats'],list) else [d['Seats']]
-  slots={'mig_29':['r27','r60'],'su_33':['r27','r73','r77'],'su_30':['r27','r73','r77'],'su_24m':['Storm','r27','r60']}[n]
+  slots={'mig_29':['r27','r60'],'su_33':['r27','r73','r77'],'su_34':['r27','r73','r77'],'su_30':['r27','r73','r77'],'su_24m':['Storm','r27','r60']}[n]
   assert d['VehicleIcon']=='flightblocks:textures/vehicle_icon/'+n+'.png'
   kill=Image.open(io.BytesIO(z.read(a+'textures/vehicle_icon/'+n+'.png')))
   assert kill.size==(256,64) and kill.getbbox()
@@ -34,6 +34,15 @@ with zipfile.ZipFile(sys.argv[1]) as z:
    bones=read(a+'models/bedrock/vehicle/'+n+'.geo.json')['minecraft:geometry'][0]['bones']
    rack=[b for b in bones if b['name'].startswith('move_fb_rack_')]
    assert len(rack)==6
+   by_name={b['name']:b for b in bones}
+   for side,suffix in [('left','l'),('right','r')]:
+    parent='move_fb_flex_'+suffix
+    assert by_name['pilot_decor_'+side]['parent']==parent
+    assert by_name['move_fb_extra_pylon_'+suffix]['parent']==parent
+    assert all(b['parent']==parent for b in rack if (b['pivot'][0]>0)==(side=='left'))
+   if n=='su_34':
+    assert len(seats)==2 and seats[0]['Position'][0]<0<seats[1]['Position'][0]
+    assert seats[0]['Position'][2]==seats[1]['Position'][2]
    for idx,key in enumerate(slots):
     w=d['Weapons'][key]
     assert w['Magazine']==len(w['ShootPos']['Positions'])==(4 if n=='mig_29' and idx==0 else 2)
@@ -114,7 +123,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  # Check every variant directly from the distributable archive.
  lang=[read(a+'lang/'+locale+'.json') for locale in ('en_us','ru_ru')]
  assert lang[0].keys()==lang[1].keys()
- for key in ('mig_29','mig_29_ua','su_24m','su_24m_ua','su_33','su_30'):
+ for key in ('mig_29','mig_29_ua','su_24m','su_24m_ua','su_33','su_30','su_34'):
   variant=key.removesuffix('_ua')
   data=read('data/flightblocks/sbw/vehicles/'+key+'.json')
   assert data['Weapons']==read('data/flightblocks/sbw/vehicles/'+variant+'.json')['Weapons']
@@ -138,7 +147,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert skin.getpixel((x*2,y*2))[:3]==(236,193,51)
     assert skin.getpixel((x*2+11,y*2))[:3]==(35,93,176)
  assert not any('ArcadeIntercept' in name for name in z.namelist())
- print('All 6 airframes, icons, liveries and language keys OK')
+ print('All 7 airframes, icons, liveries and language keys OK')
  # Release builds must load the same nested dependency they were compiled against.
  nested=read("META-INF/jarjar/metadata.json")["jars"]
  assert any(lib["path"].endswith("AcceleratedMcWarfare-1.0.5.jar") and z.getinfo(lib["path"]).file_size>0 for lib in nested)
@@ -147,7 +156,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
                                 for name,mesh in meshes.items()])
   assert np.allclose(np.asarray(store["poly_mesh"]["positions"])-store["pivot"],expected_pose,rtol=0,atol=1e-5)
  banks=set()
- for name in ('mig_29','su_33','su_30','su_24m'):
+ for name in ('mig_29','su_33','su_30','su_34','su_24m'):
   bones={b['name']:b for b in read(a+'models/bedrock/vehicle/'+name+'.geo.json')['minecraft:geometry'][0]['bones']}
   screens=bones['move_fb_displays']['cubes']
   assert len(screens)==(10 if name=='su_30' else 6)
@@ -161,11 +170,11 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert a1['uv']==a2['uv']
   controls=bones['move_fb_switches']['cubes']
   banks.add(len(controls))
-  for variant in ([name] if name in ('su_33','su_30') else [name,name+'_ua']):
+  for variant in ([name] if name in ('su_33','su_30','su_34') else [name,name+'_ua']):
    skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/vehicle/'+variant+'.png'))).convert("RGBA")
    scale=skin.width//1024
    for c in controls:
     x,y=c["uv"]["south"]["uv"]
     assert skin.crop((x*scale,y*scale,(x+2)*scale,(y+2)*scale)).getextrema()[3]==(255,255)
  assert len(banks)==3
- print('AMW descriptor, folded tail, three cockpit banks and opaque controls on all six skins OK')
+ print('AMW descriptor, folded tail, three cockpit banks and opaque controls on all seven skins OK')

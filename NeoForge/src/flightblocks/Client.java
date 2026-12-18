@@ -32,6 +32,7 @@ public final class Client {
         event.registerEntityRenderer(FlightBlocks.FENCER_UA.get(), FlightRenderer::new);
         event.registerEntityRenderer(FlightBlocks.MIG.get(), FlightRenderer::new);
         event.registerEntityRenderer(FlightBlocks.FLANKER.get(), FlightRenderer::new);
+        event.registerEntityRenderer(FlightBlocks.FULLBACK.get(), FlightRenderer::new);
         event.registerEntityRenderer(FlightBlocks.FLANKER_30.get(), FlightRenderer::new);
         event.registerEntityRenderer(FlightBlocks.RELEASE_60.get(),ctx->new StoreRenderer<>(ctx,"r60"));
         event.registerEntityRenderer(FlightBlocks.RELEASE_77.get(),ctx->new StoreRenderer<>(ctx,"r77"));

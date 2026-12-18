@@ -35,7 +35,7 @@ def tandem():
    bone['pivot'][1]+=2
   if name=='pilot_spine':
    for v in bone['poly_mesh']['positions']:
-    t=max(0,min(1,(48.5-v[2])/108.5))
+    t=max(0,min(1,(2.4-v[2])/62.4))
     v[2]+=spacing*t
     v[1]+=2*t*max(0,min(1,(v[1]-54.2)/11))
   if name=='pilot_rear_wall':
@@ -105,12 +105,23 @@ def install(name,key,mesh,tex,mount):
    cubes=next(b['cubes'] for b in bones if b['name']=='move_fb_outer_'+suffix)
   else:
    decor='pilot_decor_'+('left' if side==1 else 'right')
-   cubes=next(b['cubes'] for b in bones if b['name']==decor)[4:8]
+   holder=next(b for b in bones if b['name']==decor)
+   # Keep both original rails in the same flex frame as their stores.
+   holder['parent']=parent
+   cubes=holder['cubes'][4:8]
   rail=deepcopy(cubes)
   delta=[a-b for a,b in zip([x,y+(2.52 if key=='r77' else 2.2),z],rail[1]['pivot'])]
   for c in rail:
    for prop in ('origin','pivot'):
     c[prop]=[round(v+d,6) for v,d in zip(c[prop],delta)]
+  # Extend just the hanger up to the underside. Do not shift the missile.
+  rail[0]['size'][1]=dict(mig_29=39.8,su_30=43.9,su_33=43.9,su_24m=45.2)[name]-rail[0]['origin'][1]
+  if name=='su_24m':
+   # Stop the outer hanger ahead of the flap hinge, including at full sweep.
+   cubes[0]['size'][2]=7.5
+   cubes[0]['pivot'][2]=cubes[0]['origin'][2]+3.75
+   rail[0]['size'][2]=13.6032
+   rail[0]['origin'][2]=z-6.8016
   bones.append(dict(name='move_fb_extra_pylon_'+suffix,parent=parent,pivot=[x,y,z],cubes=rail))
   moved=dict(mesh,uvs=uv,positions=[[round(X+x,5),round(Y+y,5),round(Z+z,5)] for X,Y,Z in mesh['positions']])
   bones.append(dict(name=prefix+str(j),parent=parent,pivot=[x,y,z],poly_mesh=moved))

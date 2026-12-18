@@ -11,7 +11,7 @@ import java.util.ArrayList;
 
 /** Local showroom. Creative inventory changes use vanilla's server-checked slot protocol. */
 final class HangarScreen extends Screen {
-    private static final String[] FLEET={"su_30","su_33","mig_29","mig_29_ua","su_24m","su_24m_ua"};
+    private static final String[] FLEET={"su_34","su_30","su_33","mig_29","mig_29_ua","su_24m","su_24m_ua"};
     private final ModelCard card=new ModelCard();
     private String plane=FLEET[0], preview=plane;
     private int rail;
