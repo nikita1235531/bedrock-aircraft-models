@@ -166,7 +166,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
    assert abs(max(y)/16-6.09)<.01
    skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/vehicle/su_34.png')))
    for side in ('l','r'):
-    for part in ('pilot_wing_', 'move_fb_tail_'):
+    for part in ('pilot_wing_', 'move_fb_tail_', 'move_fb_fold_', 'move_fb_tip_', 'move_fb_ail_', 'move_fb_flap_'):
      mesh=bones[part+side]['poly_mesh']
      for face in mesh['polys']:
       p,q,r=[mesh['positions'][i] for i,_,_ in face[:3]]
@@ -174,7 +174,12 @@ with zipfile.ZipFile(sys.argv[1]) as z:
       expected=(30,39,62) if up>0 else (69,157,188)
       for _,_,k in face:
        u,v=mesh['uvs'][k]
-       assert skin.getpixel((int(u*1024),int((1-v)*1024)))[:3]==expected, part+side
+       pixel=skin.getpixel((int(u*1024),int((1-v)*1024)))
+       delta=[pixel[j]-expected[j] for j in range(3)]
+       assert pixel[3]==255 and max(delta)==min(delta) and abs(delta[0])<=18, part+side
+   for x,base in [(232,(30,39,62)),(624,(69,157,188))]:
+    colors=skin.crop((x,516,x+384,636)).getcolors()
+    assert len(colors)>15 and max(colors)[1][:3]==base
   screens=bones['move_fb_displays']['cubes']
   assert len(screens)==(10 if name=='su_30' else 6)
   if name=='su_30':

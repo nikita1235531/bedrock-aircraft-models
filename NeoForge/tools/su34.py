@@ -132,14 +132,77 @@ def dimensions(model):
             if v[1]>70:
                 v[1]=70+(v[1]-70)*(6.09*16+.08448-70)/(top-70)
         if name.startswith(('pilot_wing_', 'move_fb_fold_', 'move_fb_tip_', 'move_fb_ail_', 'move_fb_flap_', 'move_fb_tail_')):
+            # The inherited canard cap shares a fan centre with the main wing.
+            # Give it its own centre inside the canard to keep the gap clear.
+            if name.startswith('pilot_wing_'):
+                cap=[]
+                for face in m['polys']:
+                    points=[m['positions'][i] for i,_,_ in face]
+                    if (all(abs(abs(v[0])-40)<.01 for v in points)
+                            and min(v[2] for v in points)<-38 and max(v[2] for v in points)>-26):
+                        cap.append(face)
+                rim={tuple(m['positions'][i]) for f in cap for i,_,_ in f if m['positions'][i][2]<-38}
+                centre=len(m['positions'])
+                m['positions'].append(np.mean(sorted(rim),axis=0).tolist())
+                for face in cap:
+                    for item in face:
+                        if m['positions'][item[0]][2]>-26:
+                            item[0]=centre
             # Split the UVs at the leading edge so the underside cannot inherit the upper paint.
             for poly in m['polys']:
                 a,b1,c=[np.array(m['positions'][i]) for i,_,_ in poly[:3]]
                 n=np.cross(c-a,b1-a)
-                u=280 if n[1]>0 else 320
-                for item,(du,dv) in zip(poly,[(-4,-4),(4,-4),(4,4),(-4,4)]):
+                origin=232 if n[1]>0 else 624
+                for item in poly:
+                    x,_,z=m['positions'][item[0]]
                     item[2]=len(m['uvs'])
-                    m['uvs'].append([(u+du)/1024,1-(580+dv)/1024])
+                    m['uvs'].append([(origin+wing_u(z))/1024,1-(516+abs(x))/1024])
+
+
+def wing_u(z):
+    return 8+1.65*(z+74)
+
+
+def panel_skin(base):
+    # Shared plan projection keeps panel seams continuous across moving parts.
+    scale=4
+    tile=Image.new('RGB',(384*scale,120*scale),base)
+    ink=ImageDraw.Draw(tile)
+    def shade(delta):
+        return tuple(v+delta for v in base)
+    def pt(x,z):
+        return round(scale*wing_u(z)),round(scale*x)
+    def seam(x,z,x1,z1,depth=12):
+        a,b=pt(x,z),pt(x1,z1)
+        dx,dy=(3,0) if abs(x1-x)>abs(z1-z) else (0,3)
+        ink.line([(u+dx,v+dy) for u,v in (a,b)],shade(7),3)
+        ink.line([a,b],shade(-depth),3)
+    def hatch(x,z):
+        u,v=pt(x,z)
+        for radius,d in [(10,-13),(7,5),(3,-9)]:
+            ink.ellipse((u-radius,v-radius,u+radius,v+radius),fill=shade(d))
+    # Leading edge strips, spar lines, and the hinged trailing surfaces.
+    for x0,x1,front,rear,stations in [
+        (31,118,lambda x:.75*x-44,lambda x:49+max(0,x-94)*.26,[40,55,74,94,108,116]),
+        (19,70,lambda x:.714*x+75,lambda x:.17*x+128,[32,49,64])]:
+        for i,(l,r) in enumerate(zip([x0]+stations,stations+[x1])):
+            ink.polygon([pt(l,front(l)),pt(r,front(r)),pt(r,rear(r)),pt(l,rear(l))],
+                        fill=shade([0,2,-1,1][i%4]))
+            for f in (front,rear):
+                seam(l,f(l),r,f(r))
+            seam(l,front(l)+3,r,front(r)+3,8)
+            seam(l,(front(l)+rear(l))*.5,r,(front(r)+rear(r))*.5,7)
+            if l!=x0:
+                seam(l,front(l),l,72 if x1==118 else rear(l)+10,9)
+            for x in range(l+2,r,3):
+                u,v=pt(x,rear(x)-1.6)
+                ink.rectangle((u,v,u+3,v+3),shade(13))
+    seam(40,59,116,69,8)
+    seam(15,-66,50,-44,8)
+    seam(32,-55,32,-32,8)
+    for x,z in [(46,27),(60,35),(80,40),(101,46),(39,116),(55,124)]:
+        hatch(x,z)
+    return tile.resize((384,120),Image.Resampling.LANCZOS)
 
 
 def skin(model):
@@ -177,8 +240,9 @@ def skin(model):
                         x=(620 if side==1 else 396)+side*(i-3)*3
                         y=11-side*(j-3)*3
                         draw.rectangle((x-pad,y-pad,x+2+pad,y+2+pad),fill=ink)
-    draw.rectangle((270,570,290,590),fill=upper_body)
-    draw.rectangle((310,570,330,590),fill='#459dbc')
+    for origin,base in [(232,upper_body),(624,(69,157,188))]:
+        assert not atlas.crop((origin,516,origin+384,636)).getchannel('A').getbbox()
+        atlas.paste(panel_skin(base),(origin,516))
     atlas.save(folder/'su_34.png')
 
 
