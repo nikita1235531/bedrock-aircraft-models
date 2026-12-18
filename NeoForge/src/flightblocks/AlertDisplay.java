@@ -16,7 +16,7 @@ final class AlertDisplay {
     private static int spoken, cooldown;
 
     private static boolean flanker(FlightPlane p){
-        return p.getType()==FlightBlocks.FLANKER.get();
+        return p.flanker();
     }
     private static String clip(int mode){
         return mode==2?"su_33_incoming":"su_33_lock";

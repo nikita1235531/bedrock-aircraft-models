@@ -46,7 +46,6 @@ final class StoreRelease extends MissileProjectile {
         if(isRemoved())return;
         Entity owner=getOwner();
         FlightPlane carrier = carrier();
-        boolean r27 = getType() == FlightBlocks.RELEASE_27.get();
         int previewFrame = Preview.frame(frames + 1);
         if(previewFrame <= PREVIEW_TICKS){
             frames++;
@@ -61,7 +60,12 @@ final class StoreRelease extends MissileProjectile {
         AmwInterceptor flight = null;
         boolean added = false;
         try {
-            var type = r27 ? FlightBlocks.R27 : FlightBlocks.R73;
+            var type = switch(FlightBlocks.kind(this)){
+                case 1 -> FlightBlocks.R27;
+                case 5 -> FlightBlocks.R77;
+                case 6 -> FlightBlocks.R60;
+                default -> FlightBlocks.R73;
+            };
             flight = type.get().create(world);
             if (flight == null) return;
             if(carrier!=null)flight.carrier(carrier);

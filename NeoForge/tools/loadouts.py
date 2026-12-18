@@ -9,8 +9,15 @@ def put(path,obj):
  path.parent.mkdir(parents=True,exist_ok=True)
  path.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':')))
 def make(name):
- big=name=='r27'
+ big=name in ('r27','r77')
  palette=[(155,169,172),(139,154,158),(110,126,133),(70,81,89),(46,51,60),(208,220,218),(185,201,202),(161,70,65),(200,215,216),(94,111,118),(29,30,36),(119,134,145)]
+ if name=='r77':
+  palette[:5]=[(219,224,222),(185,193,194),(140,146,153),(83,88,98),(233,236,230)]
+  palette[6]=(231,233,226)
+  palette[7]=(190,112,37)
+ if name=='r60':
+  palette[:4]=[(215,218,206),(180,191,180),(131,149,146),(86,95,84)]
+  palette[10]=(43,59,57)
  tex=Image.new('RGBA',(128,128))
  for y in range(128):
   for x in range(128):
@@ -52,6 +59,12 @@ def make(name):
   sections=[(0,.39),(.013,.48),(.038,.52),(.046,.63),(.079,.70),(.13,.82),(.168,.91),(.18,.95),(.19,.95),(.21,.88),(.24,.88),(.34,.88),(.485,.88),(.55,.89),(.60,.99),(.63,1.04),(.70,1.04),(.83,1.04),(.917,1.04),(.93,1.07),(.947,1.07),(.96,.96),(.99,.94),(1,.89),(1,.72),(.982,.68),(.977,.02)]
  else:
   sections=[(0,.57),(.012,.68),(.044,.69),(.057,.82),(.064,1.01),(.09,1.01),(.10,.945),(.143,.945),(.153,1.06),(.17,1.06),(.19,1.0),(.295,1.0),(.33,.96),(.345,.99),(.42,.99),(.47,.99),(.63,.99),(.67,.92),(.805,.92),(.87,.86),(.891,.86),(.9,.91),(.923,.91),(.935,.78),(.978,.78),(1,.72),(1,.56),(.98,.54),(.966,.02)]
+ if name=='r77':
+  L,R=51,1.58
+  sections=[(0,.08),(.043,.46),(.10,.79),(.17,.98),(.19,1),(.72,1),(.9,1),(.98,.95),(1,.92),(1,.71),(.978,.67),(.976,.02)]
+ if name=='r60':
+  L,R=34,1.19
+  sections=[(0,.31),(.016,.54),(.046,.64),(.11,.87),(.17,1),(.41,1),(.425,.96),(.9,.96),(.94,1),(1,.9),(1,.7),(.979,.65),(.978,.02)]
  def ring(t,r):
   h=.58 if big else .68
   shape=[(1,-h),(1,h),(h,1),(-h,1),(-1,h),(-1,-h),(-h,-1),(h,-1)]
@@ -86,6 +99,19 @@ def make(name):
   face(layers[-1],6);face(layers[0][::-1],2)
  for k in range(4):
   angle=math.pi*(.5*k)
+  if name=='r77':
+   blade(angle,[(1.36,.32,.82),(2.86,.50,.798)],[0])
+   # Dark lattice on four tail frames. Leave actual holes between the bars.
+   for r in (1.42,2.52,3.62,4.72):
+    blade(angle,[(r,.88,.973),(r+.17,.88,.973)],[3])
+   for z in (.88,.909,.938,.966):
+    blade(angle,[(1.4,z,z+.007),(4.89,z,z+.007)],[3])
+   continue
+  if name=='r60':
+   blade(angle,[(1,.16,.22),(1.83,.21,.218)],[2])
+   blade(angle,[(1,.235,.355),(3.43,.30,.336)],[0])
+   blade(angle,[(1,.60,.96),(3.73,.78,.946),(4.18,.81,.94)],[0,2])
+   continue
   if big:
    blade(angle,[(1.6,.33,.61),(2.4,.345,.605),(5.5,.429,.579),(6,.44,.574)],[2,0,6])
    blade(angle,[(1.6,.755,.961),(4.5,.845,.954),(5,.86,.953)],[1,6])
@@ -107,7 +133,7 @@ def make(name):
   part=md.Manifold(md.Mesh(np.array(verts,np.float32),np.array(tri,np.uint32)).merge())
   assert part.status()==md.Error.NoError and part.volume()>0
   solid=part if solid is None else solid+part
- assert solid.status()==md.Error.NoError and len(solid.decompose())==1 and solid.genus()==0
+ assert solid.status()==md.Error.NoError and len(solid.decompose())==1 and (name=="r77" or solid.genus()==0)
  merged=solid.to_mesh()
  points=merged.vert_properties[:,:3].tolist()
  uv=merged.vert_properties[:,3:].tolist()
@@ -119,39 +145,40 @@ def make(name):
  put(a/f'models/bedrock/projectile/{name}.geo.json',{'format_version':'1.12.0','minecraft:geometry':[dict(description=desc,bones=[dict(name='body',pivot=[0,0,0],poly_mesh=mesh)])]})
  put(a/f'models/item/{name}.json',{'parent':'minecraft:item/generated','textures':{'layer0':'flightblocks:item/'+name}})
  return mesh,tex
-models={k:make(k) for k in ['r27','r73']}
-for p in (a/'lang').glob('*.json'):
- d=json.loads(p.read_text())
- for k in models:
-  for t in ['item','entity','weapon']:d[t+'.flightblocks.'+k]=('Р-' if p.stem=='ru_ru' else 'R-')+k[1:]
- p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
-for n in ('mig_29','su_33'):
- path=root/f'data/flightblocks/sbw/vehicles/{n}.json'
- geo=a/f'models/bedrock/vehicle/{n}.geo.json'
- g=json.loads(geo.read_text());d=json.loads(path.read_text())
- template=next(v for k,v in d['Weapons'].items() if k in ['Missile','r27'])
- bones=g['minecraft:geometry'][0]['bones']
- bones[:]=[b for b in bones if not b['name'].startswith(('move_fb_round_','dummy_0_1_','move_fb_rack_'))]
- by={b['name']:b for b in bones}
- for side in ['left','right']:by['pilot_decor_'+side]['cubes']=by['pilot_decor_'+side]['cubes'][:8]
- texture=a/f'textures/bedrock/vehicle/{n}.png'
- atlas=Image.open(texture).convert('RGBA')
- slots={'r27':[1,5]} if n=='mig_29' else {'r27':[1],'r73':[5]}
- d['Weapons']={};d['Seats']['Weapons']=list(slots)
- for slot,(key,mounts) in enumerate(slots.items()):
-  w=copy.deepcopy(template);w.pop('ProjectileDummyInfo',None)
-  w.update(Projectile='flightblocks:'+key,Name='weapon.flightblocks.'+key,Icon='flightblocks:textures/overlay/'+key+'.png',Magazine=2*len(mounts))
-  for ammo in w['AmmoType']:ammo['Ammo']='flightblocks:'+key
-  pos=w['ShootPos']['Positions']=[]
-  mesh,skin=models[key];row=640+128*slot
-  atlas.paste(skin,(0,row))
-  uv=[[u/8,1-(row+(1-v)*128)/1024] for u,v in mesh['uvs']]
-  for mount in mounts:
-   for side in ['left','right']:
-    holder=by['pilot_decor_'+side];x,y,z=holder['cubes'][mount]['pivot'];y-=3.35
-    pos.append([x/16,y/16,-z/16])
-    moved=dict(mesh,uvs=uv,positions=[[round(X+x,5),round(Y+y,5),round(Z+z,5)] for X,Y,Z in mesh['positions']])
-    bones.append(dict(name=f'move_fb_rack_{slot}_{len(pos)}',parent=holder['parent'],pivot=[x,y,z],poly_mesh=moved))
-  d['Weapons'][key]=w
- atlas.save(texture)
- put(geo,g);path.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+if __name__=='__main__':
+ models={k:make(k) for k in ['r27','r73']}
+ for p in (a/'lang').glob('*.json'):
+  d=json.loads(p.read_text())
+  for k in models:
+   for t in ['item','entity','weapon']:d[t+'.flightblocks.'+k]=('Р-' if p.stem=='ru_ru' else 'R-')+k[1:]
+  p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+ for n in ('mig_29','su_33'):
+  path=root/f'data/flightblocks/sbw/vehicles/{n}.json'
+  geo=a/f'models/bedrock/vehicle/{n}.geo.json'
+  g=json.loads(geo.read_text());d=json.loads(path.read_text())
+  template=next(v for k,v in d['Weapons'].items() if k in ['Missile','r27'])
+  bones=g['minecraft:geometry'][0]['bones']
+  bones[:]=[b for b in bones if not b['name'].startswith(('move_fb_round_','dummy_0_1_','move_fb_rack_'))]
+  by={b['name']:b for b in bones}
+  for side in ['left','right']:by['pilot_decor_'+side]['cubes']=by['pilot_decor_'+side]['cubes'][:8]
+  texture=a/f'textures/bedrock/vehicle/{n}.png'
+  atlas=Image.open(texture).convert('RGBA')
+  slots={'r27':[1,5]} if n=='mig_29' else {'r27':[1],'r73':[5]}
+  d['Weapons']={};d['Seats']['Weapons']=list(slots)
+  for slot,(key,mounts) in enumerate(slots.items()):
+   w=copy.deepcopy(template);w.pop('ProjectileDummyInfo',None)
+   w.update(Projectile='flightblocks:'+key,Name='weapon.flightblocks.'+key,Icon='flightblocks:textures/overlay/'+key+'.png',Magazine=2*len(mounts))
+   for ammo in w['AmmoType']:ammo['Ammo']='flightblocks:'+key
+   pos=w['ShootPos']['Positions']=[]
+   mesh,skin=models[key];row=640+128*slot
+   atlas.paste(skin,(0,row))
+   uv=[[u/8,1-(row+(1-v)*128)/1024] for u,v in mesh['uvs']]
+   for mount in mounts:
+    for side in ['left','right']:
+     holder=by['pilot_decor_'+side];x,y,z=holder['cubes'][mount]['pivot'];y-=3.35
+     pos.append([x/16,y/16,-z/16])
+     moved=dict(mesh,uvs=uv,positions=[[round(X+x,5),round(Y+y,5),round(Z+z,5)] for X,Y,Z in mesh['positions']])
+     bones.append(dict(name=f'move_fb_rack_{slot}_{len(pos)}',parent=holder['parent'],pivot=[x,y,z],poly_mesh=moved))
+   d['Weapons'][key]=w
+  atlas.save(texture)
+  put(geo,g);path.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')

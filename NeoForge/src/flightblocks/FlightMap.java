@@ -26,6 +26,7 @@ public final class FlightMap extends Screen {
     static final KeyMapping COBRA = new KeyMapping("key.flightblocks.cobra", GLFW.GLFW_KEY_COMMA, "key.categories.flightblocks");
     static final KeyMapping KULBIT = new KeyMapping("key.flightblocks.kulbit", GLFW.GLFW_KEY_PERIOD, "key.categories.flightblocks");
     static final KeyMapping REVERSAL = new KeyMapping("key.flightblocks.reversal", GLFW.GLFW_KEY_SEMICOLON, "key.categories.flightblocks");
+    static final KeyMapping HANGAR = new KeyMapping("key.flightblocks.hangar", GLFW.GLFW_KEY_H, "key.categories.flightblocks");
     static final KeyMapping FOLD = new KeyMapping("key.flightblocks.fold", GLFW.GLFW_KEY_K, "key.categories.flightblocks");
     static final KeyMapping KEY = new KeyMapping("key.flightblocks.map", GLFW.GLFW_KEY_J, "key.categories.flightblocks");
     static final KeyMapping RELEASE = new KeyMapping("key.flightblocks.release",GLFW.GLFW_KEY_BACKSLASH,"key.categories.flightblocks");
@@ -92,6 +93,8 @@ public final class FlightMap extends Screen {
         }
         boolean first=image==null;
         if(first)image=switch(sample.kind()){
+            case 5 -> FlightBlocks.R77.get().create(mc.level);
+            case 6 -> FlightBlocks.R60.get().create(mc.level);
             case 1 -> FlightBlocks.R27.get().create(mc.level);
             case 2 -> FlightBlocks.R73.get().create(mc.level);
             default -> new StormEntity(FlightBlocks.STORM.get(),mc.level);
@@ -252,7 +255,7 @@ public final class FlightMap extends Screen {
         if(friendly!=null)return "storm_shadow";
         if(previewType!=null)return previewType;
         String id=plane.getGunName(0);
-        if("r73".equals(id) || "r27".equals(id))return id;
+        if(id!=null && plane.stores().contains(id))return id;
         return plane.isSu24()?"storm_shadow":"r27";
     }
     private int filter;
@@ -596,6 +599,7 @@ public final class FlightMap extends Screen {
         trick(COBRA,Maneuver.Kind.COBRA,p,mc);
         trick(KULBIT,Maneuver.Kind.KULBIT,p,mc);
         trick(REVERSAL,Maneuver.Kind.REVERSAL,p,mc);
+        while(HANGAR.consumeClick())if(mc.player!=null && mc.screen==null && !active())mc.setScreen(new HangarScreen());
         while(FOLD.consumeClick())if(p!=null && mc.screen==null && p.getType()==FlightBlocks.FLANKER.get())
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
         if(pin!=null && (p==null || !p.getUUID().equals(markedPlane)))forget();
@@ -684,7 +688,7 @@ public final class FlightMap extends Screen {
         for(Entity e:hostile){
             String type=contactType(e);
             if(type==null || !e.isAlive())continue;
-            int kind=switch(type){case "r27"->1;case "r73"->2;case "amw_missile"->4;default->3;};
+            int kind=switch(type){case "r77"->5;case "r60"->6;case "r27"->1;case "r73"->2;case "amw_missile"->4;default->3;};
             var dot=new Scope.Dot(e.getId(),kind,(int)Math.round(e.getX()),(int)Math.round(e.getZ()));
             if(distance(dot)<=FlightScale.STORES)localForeign.add(dot);
         }
@@ -819,8 +823,7 @@ public final class FlightMap extends Screen {
     }
     private static String contactType(Entity entity) {
         if (storm(entity)) return "storm_shadow";
-        if (entity != null && entity.getType() == FlightBlocks.R27.get()) return "r27";
-        if (entity != null && entity.getType() == FlightBlocks.R73.get()) return "r73";
+        if(entity instanceof AmwInterceptor || entity instanceof StoreRelease)return FlightScale.label(FlightBlocks.kind(entity));
         if (entity instanceof ru.player.cruisemissiles.entity.MissileEntity) return "amw_missile";
         return null;
     }
@@ -885,7 +888,7 @@ public final class FlightMap extends Screen {
         g.fill(panel+4,top+4,panel+6,top+12,accent);
         String name=Component.translatable("entity.flightblocks."+id).getString();
         g.drawString(font,font.plainSubstrByWidth(name,panelWidth-34),panel+10,top+4,0xffedf5ff);
-        if(!plane.isMig())g.drawString(font,"< >",panel+panelWidth-20,top+4,0xff85e4df);
+        g.drawString(font,"< >",panel+panelWidth-20,top+4,0xff85e4df);
         if(storm(shown)) {
             String label=font.plainSubstrByWidth(friendlyLabel(shown).getString(),panelWidth-18);
             int y=top+layout.card()-13;
@@ -1017,8 +1020,9 @@ public final class FlightMap extends Screen {
             return true;
         }
         if (cardAt(x,y)) {
-            if(button==0 && y<top+14 && !plane.isMig()){
-                previewType="r27".equals(selectedType())?(plane.isSu24()?"storm_shadow":"r73"):"r27";
+            if(button==0 && y<top+14){
+                var types=plane.stores();
+                previewType=types.get((types.indexOf(selectedType())+1)%types.size());
                 friendly=null;
                 preview.reset();
                 return true;

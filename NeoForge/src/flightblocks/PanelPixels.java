@@ -313,14 +313,14 @@ final class PanelPixels {
                 }
                 case 6 -> {
                     String first=seat==Stations.MIG || seat==Stations.FLANKER?"R-27":"STORM";
-                    for(int j=0;j<2;j++){
-                        int y=7+28*j, count=j==0?data.first():data.second();
+                    for(int j=0;j<3;j++){
+                        int y=4+19*j, count=j==0?data.first():j==1?data.second():data.third();
                         if(count<0)continue;
                         int tint=j==data.active()?color:ICE;
-                        text(x+4,y,j==0?first:seat==Stations.FLANKER?"R-73":"R-27",2,tint);
+                        text(x+4,y,j==0?first:j==2?(seat==Stations.FLANKER?"R-77":"R-60"):seat==Stations.MIG?"R-60":seat==Stations.FLANKER?"R-73":"R-27",2,tint);
                         text(x+49,y,""+Math.min(count,9),2,count==0?AMBER:tint);
-                        for(int k=0;k<(seat==Stations.MIG?4:2);k++)
-                            rect(x+5+13*k,y+13,11,4,k<count?tint:GRID);
+                        for(int k=0;k<(seat==Stations.MIG && j==0?4:2);k++)
+                            rect(x+5+13*k,y+15,11,2,k<count?tint:GRID);
                     }
                 }
                 case 7 -> {

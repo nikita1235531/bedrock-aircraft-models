@@ -220,6 +220,9 @@ final class FlightPlane extends A10Entity {
         builder.define(WAYPOINT,java.util.Optional.empty());
     }
     boolean isSu24(){return getType()==FlightBlocks.FENCER.get() || getType()==FlightBlocks.FENCER_UA.get();}
+    boolean isSu30(){return getType()==FlightBlocks.FLANKER_30.get();}
+    boolean flanker(){return isSu30() || getType()==FlightBlocks.FLANKER.get();}
+    java.util.List<String> stores(){return Hangar.stores(isMig()?"mig_29":isSu24()?"su_24m":"su_33");}
     boolean isMig(){return getType()==FlightBlocks.MIG.get() || getType()==FlightBlocks.MIG_UA.get();}
     boolean stormSelected(Player player){return isSu24() && "Storm".equals(getGunName(getSeatIndex(player)));}
     private net.minecraft.world.entity.Entity mapContact;
@@ -409,7 +412,7 @@ final class FlightPlane extends A10Entity {
         var boxes=getObb();
         int n=boxes.size();
         boolean folding=isSu24();
-        if(hitMotion!=null && n==(getType()==FlightBlocks.FLANKER.get()?29:27)){
+        if(hitMotion!=null && n==(flanker()?29:27)){
             if(rest==null){
                 rest=new Vec3[n];
                 for(int i=0;i<n;i++)rest[i]=boxes.get(i).getPosition();

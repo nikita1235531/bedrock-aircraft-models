@@ -38,10 +38,12 @@ final class ModelCard {
 
     boolean render(GuiGraphics g,int x,int y,int w,int h,float age,String id) {
         boolean storm = id.equals("storm_shadow");
+        boolean aircraft=id.startsWith("su_") || id.startsWith("mig_");
+        String folder=aircraft?"vehicle/":"projectile/";
         var geometry = storm ? StormRenderer.MODEL : net.minecraft.resources.ResourceLocation
-            .fromNamespaceAndPath("flightblocks","models/bedrock/projectile/"+id+".geo.json");
+            .fromNamespaceAndPath("flightblocks","models/bedrock/"+folder+id.replace("_ua","")+".geo.json");
         var skin = storm ? StormRenderer.SKIN : net.minecraft.resources.ResourceLocation
-            .fromNamespaceAndPath("flightblocks","textures/bedrock/projectile/"+id+".png");
+            .fromNamespaceAndPath("flightblocks","textures/bedrock/"+folder+id+".png");
         var baked=StoreRenderer.localModel(geometry);
         if(baked==null)return false;
         long now=System.nanoTime();
@@ -51,9 +53,19 @@ final class ModelCard {
         if (storm) StormRenderer.poseModel(model::getBone, age);
         float scale=tilt==90 ? Math.min(w/5.95f,h/4.55f)
             : Math.min(w/5.95f,h/(1.1f+5.25f*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
-        g.fillGradient(x,y,x+w,y+h,0xff19374a,0xff0a1926);
-        for(int px=x+8;px<x+w;px+=12)g.fill(px,y,px+1,y+h,0x1634aac4);
-        for(int py=y+6;py<y+h;py+=12)g.fill(x,py,x+w,py+1,0x1634aac4);
+        if(aircraft){
+            AirframePose.apply(model::getBone,new FlightMotion(),0);
+            for(String part:new String[]{"move_fb_displays","move_fb_glass","move_fb_jet_l","move_fb_jet_r"}){
+                var bone=model.getBone(part);
+                if(bone!=null)bone.visible=false;
+            }
+            scale=Math.min(w/27f,h/(10+19*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
+            bay(g,x,y,w,h);
+        }else{
+            g.fillGradient(x,y,x+w,y+h,0xff19374a,0xff0a1926);
+            for(int px=x+8;px<x+w;px+=12)g.fill(px,y,px+1,y+h,0x1634aac4);
+            for(int py=y+6;py<y+h;py+=12)g.fill(x,py,x+w,py+1,0x1634aac4);
+        }
         g.flush();
         g.enableScissor(x,y,x+w,y+h);
         var pose=g.pose();
@@ -63,6 +75,7 @@ final class ModelCard {
             pose.scale(scale,-scale,scale);
             pose.mulPose(Axis.XP.rotationDegrees(tilt));
             pose.mulPose(Axis.YP.rotationDegrees(turn));
+            if(aircraft)pose.translate(0,-2.5,0);
             if (storm) pose.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
             RenderSystem.enableDepthTest();
             var buffers=net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
@@ -75,5 +88,26 @@ final class ModelCard {
             RenderSystem.enableDepthTest();
         }
         return true;
+    }
+
+    private static void bay(GuiGraphics g,int x,int y,int w,int h){
+        int floor=y+h*2/3;
+        g.fillGradient(x,y,x+w,floor,0xff15222d,0xff526575);
+        int step=Math.max(16,w/10);
+        for(int i=x;i+step<=x+w;i+=step){
+            g.fill(i,y,i+2,floor,0xff1a2a36);
+            g.fillGradient(i+3,y+h/8,i+step-1,y+h/4,0xffb3dae7,0xff628191);
+            g.fill(i,y+h/5,i+step,y+h/5+1,0xff35495a);
+            g.fill(i+3,floor-3,i+step-1,floor-2,0xffffbf63);
+        }
+        g.fillGradient(x,floor,x+w,y+h,0xff40515d,0xff172732);
+        for(int n=1;n<6;n++){
+            int py=floor+(y+h-floor)*n*n/36;
+            g.fill(x,py,x+w,py+1,0x40101b24);
+        }
+        for(int n=0;n<8;n++){
+            int half=w*(36-2*n)/100,cy=y+h*3/4;
+            g.fill(x+w/2-half,cy-1-n,x+w/2+half,cy+1+n,0x14040910);
+        }
     }
 }

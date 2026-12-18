@@ -72,14 +72,14 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
             }else if(e instanceof StoreRelease release){
                 FlightPlane carrier = release.carrier();
                 if (carrier == null) continue;
-                kind = e.getType() == FlightBlocks.RELEASE_27.get() ? 1 : 2;
+                kind = FlightBlocks.kind(e);
                 if (carrier == plane) kind = -kind;
                 else {
                     Entity pilot = carrier.getFirstPassenger();
                     if (pilot == null || pilot == player || player.isAlliedTo(pilot)) continue;
                 }
             }else if(e instanceof AmwInterceptor flight){
-                kind=e.getType()==FlightBlocks.R27.get()?1:2;
+                kind=FlightBlocks.kind(e);
                 if(flight.belongsTo(plane))kind=-kind;
                 else if(!flight.foreignTo(plane))continue;
             }else{

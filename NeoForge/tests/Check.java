@@ -75,6 +75,13 @@ public class Check {
         int slots=file.contains("mig_29")?1:2;
         for(int k=0;k<slots;k++)for(int j=1;j<=4/slots;j++)assert instance.getBone("move_fb_rack_"+k+"_"+j)!=null;
       }
+      if(!file.contains("projectile")){
+        int extra=file.contains("mig_29")?1:2;
+        for(int i=1;i<=2;i++){
+          assert instance.getBone("move_fb_rack_"+extra+"_"+i)!=null;
+          assert instance.getBone("move_fb_extra_pylon_"+(i==1?"l":"r"))!=null;
+        }
+      }
       if(Boolean.getBoolean("export"))Files.writeString(Path.of(Path.of(file).getFileName()+".baked"),gson.toJson(parts));
       System.out.println("Baked "+file);
     }

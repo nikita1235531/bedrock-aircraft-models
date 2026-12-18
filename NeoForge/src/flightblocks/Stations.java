@@ -19,7 +19,7 @@ enum Stations {
     void reset(){System.arraycopy(defaults,0,pages,0,4);}
     int page(int i){return pages[i];}
     void cycle(int i,int dir){pages[i]=Math.floorMod(pages[i]+dir,PAGES);}
-    record Data(int damage,int faults,int heading,int course,int distance,int first,int second,int active){}
+    record Data(int damage,int faults,int heading,int course,int distance,int first,int second,int third,int active){}
     static int heading(double degrees){return Math.floorMod((int)Math.round(degrees),360);}
     static int bearing(double dx,double dz){return heading(Math.toDegrees(Math.atan2(dx,-dz)));}
 }

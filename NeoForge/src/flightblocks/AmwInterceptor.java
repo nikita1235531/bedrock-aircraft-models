@@ -37,7 +37,7 @@ final class AmwInterceptor extends Buk9M317MissileEntity {
         super.drivenFlightTick(level);
         if(isRemoved())return;
         travelled+=before.distanceTo(position());
-        if(travelled>=FlightScale.limit(getType()==FlightBlocks.R27.get()))discard();
+        if(travelled>=FlightScale.limit(getType()==FlightBlocks.R27.get() || getType()==FlightBlocks.R60.get()))discard();
     }
     boolean belongsTo(FlightPlane plane) { return plane.getUUID().equals(entityData.get(CARRIER).orElse(null)); }
 

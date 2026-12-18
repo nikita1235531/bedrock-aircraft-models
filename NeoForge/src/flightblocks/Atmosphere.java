@@ -92,7 +92,7 @@ public final class Atmosphere {
         }
         var manager=mc.getSoundManager();
         if(flyby==null || flyby.isStopped() || (p.tickCount%20==0 && !manager.isActive(flyby))){
-            String id=p.isMig()?"mig_29":p.getType()==FlightBlocks.FLANKER.get()?"su_33":"su_24m";
+            String id=p.isMig()?"mig_29":p.flanker()?"su_33":"su_24m";
             flyby=new FlybySound(id);
             flyby.follow(pos,mix);
             manager.play(flyby);

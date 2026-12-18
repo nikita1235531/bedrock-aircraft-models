@@ -20,10 +20,21 @@ public final class FlightBlocks {
     static final Supplier<EntityType<A10Entity>> MIG = plane("mig_29");
     static final Supplier<EntityType<A10Entity>> MIG_UA = plane("mig_29_ua");
     static final Supplier<EntityType<A10Entity>> FENCER_UA = plane("su_24m_ua");
-    static final Supplier<EntityType<A10Entity>> FLANKER = plane("su_33");
+    static final Supplier<EntityType<A10Entity>> FLANKER = plane("su_33"), FLANKER_30 = plane("su_30");
     static final Supplier<EntityType<A10Entity>> FENCER = plane("su_24m");
-    static final Supplier<EntityType<StoreRelease>> RELEASE_27=release("r27"), RELEASE_73=release("r73");
-    static final Supplier<EntityType<AmwInterceptor>> R27=flight("r27_amw"), R73=flight("r73_amw");
+    static final Supplier<EntityType<StoreRelease>> RELEASE_27=release("r27"), RELEASE_73=release("r73"),
+        RELEASE_60=release("r60"), RELEASE_77=release("r77");
+    static final Supplier<EntityType<AmwInterceptor>> R27=flight("r27_amw"), R73=flight("r73_amw"),
+        R60=flight("r60_amw"), R77=flight("r77_amw");
+
+    static int kind(net.minecraft.world.entity.Entity e){
+        var t=e.getType();
+        if(t==R27.get() || t==RELEASE_27.get())return 1;
+        if(t==R73.get() || t==RELEASE_73.get())return 2;
+        if(t==R77.get() || t==RELEASE_77.get())return 5;
+        if(t==R60.get() || t==RELEASE_60.get())return 6;
+        return 3;
+    }
 
     private static Supplier<EntityType<StoreRelease>> release(String id) {
         return TYPES.register(id, () -> EntityType.Builder.<StoreRelease>of(StoreRelease::new, MobCategory.MISC)

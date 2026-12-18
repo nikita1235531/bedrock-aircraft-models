@@ -103,7 +103,7 @@ public final class FlightLink {
             var player=ctx.player();
             if(player.getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id()
                     && plane.getSeatIndex(player)==0 && !plane.isWreck()
-                    && msg.slot()>=0 && msg.slot()<(plane.isMig()?1:2)){
+                    && msg.slot()>=0 && msg.slot()<plane.stores().size()){
                 plane.changeWeapon(0,msg.slot(),false);
             }
         });
@@ -126,7 +126,7 @@ public final class FlightLink {
             if(player.getVehicle() instanceof FlightPlane plane && plane.getId()==msg.id() && plane.isSu24()
                     && plane.getSeatIndex(player)==0 && !plane.isWreck()){
                 plane.changeWeapon(0,1,true);
-                String key=plane.stormSelected(player)?"storm_shadow":"r27";
+                String key=plane.stores().get(plane.getWeaponIndex(0));
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("weapon.flightblocks."+key),true);
             }
         });
@@ -215,7 +215,7 @@ public final class FlightLink {
         if(marker!=null || e instanceof StormEntity || e instanceof AmwInterceptor){
             long now=world.getGameTime();
             int age=(int)(now-SceneTime.start(marker,now,now-e.tickCount));
-            int kind=e.getType()==FlightBlocks.R27.get()?1:e.getType()==FlightBlocks.R73.get()?2:3;
+            int kind=FlightBlocks.kind(e);
             double distance=e instanceof AmwInterceptor a?a.travelled():
                     trips.computeIfAbsent(e,key->new Trip(key.position())).distance;
             PacketDistributor.sendToPlayer(p,new ViewSample(feed.id,e.position(),e.getYRot(),e.getXRot(),age,

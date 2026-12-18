@@ -1,6 +1,24 @@
-# Flight Blocks 0.5.8 · тестовая сборка с AMW
+# Flight Blocks 0.5.9 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.8-AMW.jar](FlightBlocks-0.5.8-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.9-AMW.jar](FlightBlocks-0.5.9-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Ангар и подвески · 0.5.9
+
+[Су-30СМ с подвесками, два ракурса](Su-30SM.png)
+
+**H** открывает ангар. Выбери самолёт слева или подвеску внизу. Удерживай ЛКМ для поворота, крути колесо для масштаба. Щелчок ЛКМ останавливает вращение, ПКМ сбрасывает вид. Чтобы вернуться к самолёту, снова нажми его название. Клавишу можно поменять в настройках управления.
+
+В творческом режиме «Взять комплект» кладёт самолёт и по одному боекомплекту каждого совместимого типа в свободные ячейки. В выживании доступен осмотр. Выбор в ангаре меняет просмотр модели. Для смены активной подвески в самолёте используй **]**.
+
+| Самолёт | Подвески в игре |
+| --- | --- |
+| Су-30СМ и Су-33 | 2 × Р-27, 2 × Р-73, 2 × Р-77 |
+| МиГ-29, обе окраски | 4 × Р-27, 2 × Р-60 |
+| Су-24М, обе окраски | 2 × Storm Shadow, 2 × Р-27, 2 × Р-60 |
+
+Су-30СМ создан на базе Су-33 из проекта. У него удлинённый фонарь, второе место за пилотом, собственная окраска и нескладное крыло. Приборы, звук и лётный профиль общие с Су-33. Вооружением управляет пилот. Р-60 и Р-77 используют существующие игровые профили Flight Blocks. Наборы подвесок условные.
+
+Ориентиры для внешнего вида — [Су-30](https://en.wikipedia.org/wiki/Sukhoi_Su-30), [Р-77](https://en.wikipedia.org/wiki/R-77), [Р-60](https://en.wikipedia.org/wiki/R-60_%28missile%29), [Р-73](https://en.wikipedia.org/wiki/R-73_%28missile%29), [Р-27](https://en.wikipedia.org/wiki/R-27_%28air-to-air_missile%29) и [Storm Shadow](https://en.wikipedia.org/wiki/Storm_Shadow). В JAR входят игровые модели и текстуры проекта. Для повторной генерации новых ресурсов запусти `python tools/expand_fleet.py` с Pillow, NumPy и manifold3d.
 
 ### Изменения 0.5.8
 

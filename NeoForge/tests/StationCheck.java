@@ -36,7 +36,7 @@ public class StationCheck {
         panel.contact(170,524,24,1024,0);
         panel.contact(-412,-328,24,1024,1);
         panel.instruments(style,172,1400,.78,.85,true,false);
-        panel.station(s,new Stations.Data(damage,0,124,85,1250,2,s==Stations.MIG?-1:2,0),night);
+        panel.station(s,new Stations.Data(damage,0,124,85,1250,2,2,s==Stations.MIG?-1:2,0),night);
         return panel;
     }
 

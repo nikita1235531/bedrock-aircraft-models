@@ -18,7 +18,7 @@ final class StoreRenderer<T extends net.minecraft.world.entity.Entity> extends E
     static void invalidate(){fallback.clear();}
     StoreRenderer(EntityRendererProvider.Context ctx,String id){
         super(ctx);
-        rear=("r27".equals(id)?27f:21.5f)/16;
+        rear=(switch(id){case "r27"->27f;case "r77"->25.5f;case "r60"->17f;default->21.5f;})/16;
         texture=ResourceLocation.fromNamespaceAndPath("flightblocks","textures/bedrock/projectile/"+id+".png");
         geometry=ResourceLocation.fromNamespaceAndPath("flightblocks","models/bedrock/projectile/"+id+".geo.json");
     }

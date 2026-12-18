@@ -18,12 +18,11 @@ final class StationScreen extends Screen {
         super(Component.translatable("key.flightblocks.console"));
         this.plane=plane;
         this.stores=stores;
-        selected=Math.clamp(plane.getWeaponIndex(0),0,plane.isMig()?0:1);
+        selected=Math.clamp(plane.getWeaponIndex(0),0,plane.stores().size()-1);
     }
     private static Component tr(String key){return Component.translatable("flightblocks.station."+key);}
     private String item(int slot){
-        if(plane.isSu24())return slot==0?"storm_shadow":"r27";
-        return slot==0?"r27":"r73";
+        return plane.stores().get(slot);
     }
     private void button(String key,int x,int w,Runnable run){
         addRenderableWidget(Button.builder(tr(key),b->run.run()).bounds(left+x,top+152,w,20).build());
@@ -71,8 +70,8 @@ final class StationScreen extends Screen {
             return true;
         }
         if(stores){
-            for(int i=0;i<(plane.isMig()?1:2);i++){
-                if(x>=left+198 && x<left+292 && y>=top+28+i*51 && y<top+75+i*51){
+            for(int i=0;i<plane.stores().size();i++){
+                if(x>=left+198 && x<left+292 && y>=top+28+i*39 && y<top+64+i*39){
                     selected=i;
                     updateState();
                     return true;
@@ -111,19 +110,19 @@ final class StationScreen extends Screen {
         };
         g.fill(left,top,left+300,top+180,0xfa081722);
         g.fill(left,top,left+300,top+2,accent);
-        g.drawString(font,seat.type+"  /  "+tr(seat==Stations.NAV?"nav":"pilot").getString(),left+9,top+11,accent,false);
+        g.drawString(font,(plane.isSu30()?"Su-30SM":seat.type)+"  /  "+tr(seat==Stations.NAV?"nav":"pilot").getString(),left+9,top+11,accent,false);
         g.drawString(font,tr(stores?"racks":"panels"),left+199,top+11,0xffcfdee9,false);
         if(stores){
             if(!card.render(g,left+8,top+28,184,102,(plane.tickCount+partial)%120,item(selected)))
                 g.drawCenteredString(font,Component.translatable("weapon.flightblocks."+item(selected)),left+100,top+70,accent);
-            for(int i=0;i<(plane.isMig()?1:2);i++){
-                int x=left+198,y=top+28+i*51;
-                g.fill(x,y,x+94,y+47,i==selected?0xff22404f:0xff112833);
-                if(i==selected)g.renderOutline(x,y,94,47,accent);
+            for(int i=0;i<plane.stores().size();i++){
+                int x=left+198,y=top+28+i*39;
+                g.fill(x,y,x+94,y+36,i==selected?0xff22404f:0xff112833);
+                if(i==selected)g.renderOutline(x,y,94,36,accent);
                 g.drawString(font,Component.translatable("weapon.flightblocks."+item(i)),x+6,y+7,0xffffffff,false);
                 int count=Cockpit.ammo(plane,i);
-                g.drawString(font,"× "+count,x+6,y+25,count==0?0xffffa759:accent,false);
-                if(plane.getWeaponIndex(0)==i)g.drawString(font,tr("active"),x+36,y+25,accent,false);
+                g.drawString(font,"× "+count,x+6,y+21,count==0?0xffffa759:accent,false);
+                if(plane.getWeaponIndex(0)==i)g.drawString(font,tr("active"),x+36,y+21,accent,false);
             }
         }else{
             for(int i=0;i<4;i++){

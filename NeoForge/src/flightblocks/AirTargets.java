@@ -18,7 +18,7 @@ public final class AirTargets {
     public static boolean restricted(Player player) {
         if (!(player.getVehicle() instanceof FlightPlane plane)) return false;
         String weapon = plane.getGunName(plane.getSeatIndex(player));
-        return "r27".equals(weapon) || "r73".equals(weapon);
+        return "r60".equals(weapon) || "r77".equals(weapon) || "r27".equals(weapon) || "r73".equals(weapon);
     }
 
     public static boolean eligible(Player player, Entity entity) {
@@ -32,8 +32,8 @@ public final class AirTargets {
     public static ShootParameters prepareLaunch(ShootParameters shot) {
         if (shot.shooter == null || !(shot.shooter.getRootVehicle() instanceof FlightPlane plane)) return shot;
         String name = shot.data.get(GunProp.NAME);
-        boolean r27 = "weapon.flightblocks.r27".equals(name);
-        if (!r27 && !"weapon.flightblocks.r73".equals(name)) return shot;
+        boolean shortRange = "weapon.flightblocks.r27".equals(name) || "weapon.flightblocks.r60".equals(name);
+        if (!shortRange && !"weapon.flightblocks.r77".equals(name) && !"weapon.flightblocks.r73".equals(name)) return shot;
 
         Entity target = plane.mapContact();
         if (target == null && shot.targetEntityUUID != null) {
@@ -46,7 +46,7 @@ public final class AirTargets {
             }
             return null;
         }
-        int range = FlightScale.limit(r27);
+        int range = FlightScale.limit(shortRange);
         double distanceSquared = shot.shootPosition.distanceToSqr(target.position());
         if (distanceSquared > (double) range * range) {
             if (shot.shooter instanceof ServerPlayer player) {

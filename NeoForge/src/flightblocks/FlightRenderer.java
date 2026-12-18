@@ -72,28 +72,16 @@ final class FlightRenderer extends BasicVehicleRenderer {
         BoneState lens=model.getBone("move_fb_lenses");
         if(lens!=null)lens.illuminated=AircraftLights.brightness((FlightPlane)plane,m,partial)>.15f;
         AirframePose.apply(model::getBone, m, ((FlightPlane)plane).sweep(partial),((FlightPlane)plane).wings());
-        if(((FlightPlane)plane).isSu24()){
-            var storm = plane.getGunData("Storm");
-            int stores = storm == null ? 0 : storm.ammo.get();
-            for (int slot=1;slot<=2;slot++) {
-                BoneState store = model.getBone("move_fb_store_"+slot);
-                if (store!=null) store.visible = !plane.isWreck() && m.detail<2 && slot<=stores;
-            }
-            var r27 = plane.getGunData("r27");
-            int remaining = r27 == null ? 0 : r27.ammo.get();
-            for (int slot = 1; slot <= 2; slot++) {
-                BoneState rack = model.getBone("move_fb_rack_1_" + slot);
-                if (rack != null) rack.visible = !plane.isWreck() && m.detail<2 && slot <= remaining;
-            }
-        } else {
-            int slots=((FlightPlane)plane).isMig()?1:2;
-            for(int i=0;i<slots;i++){
-                var data=plane.getGunData(0,i);
-                int left=data==null?0:data.ammo.get();
-                for(int j=1;j<=4/slots;j++){
-                    var part=model.getBone("move_fb_rack_"+i+"_"+j);
-                    if(part!=null)part.visible=!plane.isWreck() && m.detail<2 && j<=left;
-                }
+        var stores=((FlightPlane)plane).stores();
+        for(int i=0;i<stores.size();i++){
+            String id=stores.get(i);
+            boolean storm=id.equals("storm_shadow");
+            var gun=plane.getGunData(storm?"Storm":id);
+            int remaining=gun==null?0:gun.ammo.get();
+            int slots=i==0 && ((FlightPlane)plane).isMig()?4:2;
+            for(int j=1;j<=slots;j++){
+                var rack=model.getBone(storm?"move_fb_store_"+j:"move_fb_rack_"+i+"_"+j);
+                if(rack!=null)rack.visible=!plane.isWreck() && m.detail<2 && j<=remaining;
             }
         }
         BoneState hood = model.getBone("move_fb_canopy");

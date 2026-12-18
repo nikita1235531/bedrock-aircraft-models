@@ -45,10 +45,10 @@ public final class VoiceOverlay {
             manager.stop(sound);
         }
         source=p; line=warning; since=p.tickCount;
-        String id=p.isMig()?"mig_29":p.getType()==FlightBlocks.FLANKER.get()?"su_33":"su_24m";
+        String id=p.isMig()?"mig_29":p.flanker()?"su_33":"su_24m";
         key=id+"_"+warning.name().toLowerCase(Locale.ROOT);
         sound=SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",key)),1f,1f);
-        if(p.getType()!=FlightBlocks.FLANKER.get())manager.play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",id+"_chime")),1f,.45f));
+        if(!p.flanker())manager.play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",id+"_chime")),1f,.45f));
         manager.play(sound);
         return true;
     }

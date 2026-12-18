@@ -404,7 +404,8 @@
     "HasThermalImaging": true,
     "Weapons": [
       "r27",
-      "r73"
+      "r73",
+      "r77"
     ]
   },
   "HudType": "@Aircraft",
@@ -526,6 +527,76 @@
             -5.34,
             2.1806249999999996,
             -2.45
+          ]
+        ],
+        "BoundUpWithAmmoAmount": true,
+        "ViewPosition": [
+          0,
+          0.88,
+          0.047
+        ]
+      },
+      "SoundInfo": {
+        "Fire1P": "superbwarfare:bomb_release",
+        "Fire3P": "superbwarfare:bomb_release",
+        "VehicleReload3p": "superbwarfare:bomb_reload",
+        "VehicleReloadSoundTime": 11,
+        "Change": "superbwarfare:into_missile",
+        "Locking": "superbwarfare:missile_locking",
+        "Locked": "superbwarfare:missile_locked"
+      },
+      "Crosshair": "@AirCraftMissile",
+      "CrosshairZooming": "@AirCraftNacelle",
+      "CrosshairColor": "0x66FF00",
+      "SoundRadius": 8
+    },
+    "r77": {
+      "Icon": "flightblocks:textures/overlay/r77.png",
+      "DefaultZoom": 1.25,
+      "UseNacelleCamera": true,
+      "DefaultFireMode": "Semi",
+      "AvailableFireModes": "Semi",
+      "Magazine": 2,
+      "EmptyReloadTime": 200,
+      "Projectile": "flightblocks:r77",
+      "Name": "weapon.flightblocks.r77",
+      "Damage": 1100,
+      "ExplosionDamage": 180,
+      "ExplosionRadius": 12,
+      "AddShooterDeltaMovement": true,
+      "Velocity": 1.05,
+      "ProjectileLife": 3600,
+      "SeekWeaponInfo": {
+        "SeekDirection": "ClientCamera",
+        "MaxGuidedRange": 8000,
+        "SeekRange": 1024,
+        "SeekAngle": 20,
+        "SeekTime": 10,
+        "OnlyLockEntity": true
+      },
+      "AmmoType": [
+        {
+          "Ammo": "flightblocks:r77",
+          "ShouldUnload": false
+        }
+      ],
+      "ShootPos": {
+        "Transform": "Vehicle",
+        "ShootPositionForHud": [
+          0,
+          1.1475,
+          0
+        ],
+        "Positions": [
+          [
+            4.3125,
+            2.125,
+            -2.0
+          ],
+          [
+            -4.3125,
+            2.125,
+            -2.0
           ]
         ],
         "BoundUpWithAmmoAmount": true,

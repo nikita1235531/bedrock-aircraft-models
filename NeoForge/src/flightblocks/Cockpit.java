@@ -30,7 +30,6 @@ public final class Cockpit {
     }
 
     static int ammo(FlightPlane plane,int slot){
-        if(slot==1 && plane.isMig())return -1;
         var gun=plane.getGunData(0,slot);
         return gun==null?0:gun.ammo.get();
     }
@@ -201,7 +200,7 @@ public final class Cockpit {
         double dx=wp==null?0:wp.getX()+.5-plane.getX(), dz=wp==null?0:wp.getZ()+.5-plane.getZ();
         canvas.station(lastSeat,new Stations.Data(plane.damage(),CrashEffects.faults(plane),
             Stations.heading(yaw+180),Stations.bearing(dx,dz),wp==null?-1:(int)Math.round(Math.hypot(dx,dz)),
-            ammo(plane,0),ammo(plane,1),plane.getWeaponIndex(0)),night);
+            ammo(plane,0),ammo(plane,1),plane.isMig()?-1:ammo(plane,2),plane.getWeaponIndex(0)),night);
         Atmosphere.lights(plane).boot(canvas.pixels);
         var pixels = texture.getPixels();
         boolean changed=false;

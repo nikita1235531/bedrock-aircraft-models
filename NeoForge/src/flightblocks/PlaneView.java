@@ -27,7 +27,7 @@ final class PlaneView {
     private Vec3 mounted(FlightPlane plane, float partial) {
         var matrix = plane.getVehicleTransform(partial);
         boolean mig = plane.isMig();
-        boolean flank = plane.getType() == FlightBlocks.FLANKER.get();
+        boolean flank = plane.flanker();
         double aft = mig ? 7.7 : flank ? 9.2 : 10.3;
         double span = mig ? 5.79 : flank ? 7.41 : 8.95;
         double back = mig ? 3.6 : flank ? 4.3 : 5.95;
@@ -108,7 +108,7 @@ final class PlaneView {
         if (shot != 0 && Minecraft.getInstance().options.getCameraType() == CameraType.THIRD_PERSON_BACK)
             return mounted(plane,partial);
 
-        double base = plane.isMig() ? 17 : plane.getType() == FlightBlocks.FLANKER.get() ? 21 : 23;
+        double base = plane.isMig() ? 17 : plane.flanker() ? 21 : 23;
         double distance = Math.clamp(base + ClientMouseHandler.custom3pDistanceLerp, base * .7, 55.0);
         Vec3 pivot = plane.getPosition(partial).add(0, plane.getRotateOffsetHeight(), 0);
         Vec3 eye = pivot.subtract(Vec3.directionFromRotation(angles.y, angles.x).scale(distance));
