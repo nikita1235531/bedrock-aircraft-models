@@ -1,6 +1,7 @@
 """Bake Flight Blocks game materials and render the Check.java meshes with Three.js.
 Run in the directory containing the exported .geo.json.baked files.
 """
+import sys
 import base64
 import json
 from pathlib import Path
@@ -55,7 +56,7 @@ render = r"""async ([parts,source,kind,ua])=>{
  const glass=new T.MeshStandardMaterial({map:texture,side:T.DoubleSide,transparent:true,opacity:.76});
  const meshes=[];
  for(const [name,v,q] of parts){
-   if(/jet_|gear_|wheel_|lenses|rack_|store_|displays/.test(name))continue;
+   if(/jet_|gear_|wheel_|scar|breakcap|lenses|rack_|store_|displays/.test(name))continue;
    for(const d of [v,q]){
      if(!d.positions.length)continue;
      const g=new T.BufferGeometry();
@@ -103,11 +104,11 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--enable-unsafe-swiftshader'])
     page = browser.new_page()
     page.set_content('<script>'+three+'</script>')
-    for key in ('mig_29','su_24m','su_33'):
+    for key in (sys.argv[1:] or ('mig_29','su_24m','su_33','su_30')):
         parts = json.loads(Path(key+'.geo.json.baked').read_text())
         folder = textures/'bedrock/vehicle'
         data = 'data:image/png;base64,'+base64.b64encode((folder/(key+'.png')).read_bytes()).decode()
-        for ua in ([False] if key=='su_33' else [False,True]):
+        for ua in ([False] if key in ('su_33','su_30') else [False,True]):
             filename=key+('_ua' if ua else '')+'.png'
             result=page.evaluate(render,[parts,data,key,ua])
             for role,directory in [('item',textures/'item'),('container',textures/'vehicle_icon/container'),

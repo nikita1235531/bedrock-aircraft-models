@@ -11,16 +11,6 @@ def save(p,obj):p.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
 def tandem():
  for folder,suffix in [('models/item','.json'),('animations/bedrock/vehicle','.animation.json'),('sbw/vehicles','.json')]:
   (a/folder/('su_30'+suffix)).write_text((a/folder/('su_33'+suffix)).read_text().replace('su_33','su_30'))
- for folder in ('item','vehicle_icon','vehicle_icon/container','bedrock/vehicle'):
-  path=a/'textures'/folder
-  skin=Image.open(path/'su_33.png').convert('RGBA')
-  # Blue-grey camouflage, retaining the shared cockpit and stores atlas.
-  for y in range(min(512,skin.height)):
-   for x in range(skin.width):
-    r,g,b,alpha=skin.getpixel((x,y))
-    if b>r+24 and g>r+12 and b>80:
-     skin.putpixel((x,y),(min(222,int(r*.9+39)),int(g*.91+22),int(b*.9+10),alpha))
-  skin.save(path/'su_30.png')
  geo=a/'models/bedrock/vehicle/su_30.geo.json'
  model=json.loads((geo.parent/'su_33.geo.json').read_text().replace('su_33','su_30'))
  bones=model['minecraft:geometry'][0]['bones']
@@ -41,6 +31,8 @@ def tandem():
       cube[k][1]+=2
    bones.append(rear)
  put(geo,model)
+ from su30_livery import generate
+ generate(a)
  d=json.loads((data/'su_33.json').read_text().replace('su_33.png','su_30.png'))
  pilot=d['Seats']
  rear=deepcopy(pilot)

@@ -1,6 +1,10 @@
-# Flight Blocks 0.5.9 · тестовая сборка с AMW
+# Flight Blocks 0.5.10 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.9-AMW.jar](FlightBlocks-0.5.9-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.10-AMW.jar](FlightBlocks-0.5.10-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Су-30СМ · 0.5.10
+
+У Су-30СМ отдельный сине-серый камуфляж со светлым днищем. Значки предмета, контейнера и карты показывают новую окраску. После генерации моделей запусти `python tools/aircraft_icons.py su_30` из каталога с файлом `su_30.geo.json.baked` (укажи путь к скрипту).
 
 ### Ангар и подвески · 0.5.9
 
