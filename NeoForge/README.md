@@ -1,6 +1,18 @@
-# Flight Blocks 0.5.13 · тестовая сборка с AMW
+# Flight Blocks 0.5.14 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.13-AMW.jar](FlightBlocks-0.5.13-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.14-AMW.jar](FlightBlocks-0.5.14-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Сопла и Су-34 из AshVehicle · 0.5.14
+
+На МиГ-29, Су-24М, Су-30СМ, Су-33 и Су-34 внутри обоих сопел появились утопленные металлические вставки с рисунком лопаток. Вставки двигаются вместе со створками. [Вид сзади в порядке Су-34, Су-33, Су-30СМ, Су-24М, МиГ-29](Engine-cores.png).
+
+Для [нового внешнего вида Су-34](Su-34-Ash.png) помести [FlightBlocks-Ash-Su34.zip](FlightBlocks-Ash-Su34.zip) в папку `resourcepacks` и включи его в игре выше остальных наборов для Су-34. Сам AshVehicle устанавливать не нужно. Каждый игрок включает набор у себя. Без него останется стандартная модель Flight Blocks.
+
+Набор заменяет геометрию, текстуру и иконки существующего Су-34. Сохранены две позиции экипажа, дисплеи, фонарь, шасси, эффекты двигателей, управление поверхностями, подвески и повреждения крыльев. Полётный профиль и набор вооружения определяет Flight Blocks. Складывание крыла по K по-прежнему доступно только Су-33.
+
+Внешняя геометрия адаптирована из AshVehicle 1.20.1-4.6-8.9, автор Arusan. [Условия GPL-3.0](../AshVehicle/Su-34/COPYING) и [описание изменений](../AshVehicle/Su-34/CREDITS.txt) включены в ZIP. Файлы JSON и PNG внутри можно редактировать.
+
+При повторной генерации после создания всех самолётов выполни `python tools/nozzle_core.py`, затем `python tools/blockbench_su34.py`. Для сборки набора экспортируй исходную геометрию AshVehicle через `flightblocks.Check` с параметром `-DgeometryOnly=true`. Передай полученный файл и каталог вывода в `python tools/ash_fullback.py su-34.geo.json.baked build/ash`. Иконки из подкаталогов `textures/item`, `textures/vehicle_icon` и `textures/vehicle_icon/container` включаются при наличии.
 
 ### Су-34 · 0.5.13
 

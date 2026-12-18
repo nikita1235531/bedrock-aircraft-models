@@ -24,6 +24,14 @@ public class Check {
     for(String file:args) {
       var pojo=gson.fromJson(Files.readString(Path.of(file)),BedrockModelPOJO.class);
       var model=BakedBedrockModel.bake(pojo,BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*","^dummy_.*")));
+      if (Boolean.getBoolean("geometryOnly")) {
+        var geometry = new java.util.ArrayList<Object>();
+        for (var c : model.chunks()) {
+          geometry.add(java.util.List.of("root", c.vertices(), c.quads()));
+        }
+        Files.writeString(Path.of(Path.of(file).getFileName()+".baked"), gson.toJson(geometry));
+        continue;
+      }
       var instance=model.createInstance();
       if(!file.contains("projectile"))for(String key:new String[]{"gear_-1","gear_0","gear_1","fb_canopy","fb_glass","fb_jet_l","fb_jet_r","fb_sweep_l","fb_sweep_r"}) {
         if(key.contains("sweep") && !file.contains("su_24m"))continue;

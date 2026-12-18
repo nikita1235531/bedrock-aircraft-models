@@ -1,0 +1,8 @@
+Su-34 for Flight Blocks 0.5.14
+Original Su-34 geometry by Arusan, AshVehicle 1.20.1-4.6-8.9, GPL-3.0.
+Modified for Flight Blocks on 2026-09-10. Changes include rescaling, wing
+segmentation, a different cockpit, controls, gear, engine assemblies, UVs
+and new paint. This resource pack is distributed under GPL-3.0, without
+warranty. See COPYING. Editable model and texture are inside the ZIP.
+Build scripts and integration notes:
+https://github.com/nikita1235531/bedrock-aircraft-models/tree/main/NeoForge
