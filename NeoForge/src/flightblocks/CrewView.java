@@ -34,7 +34,7 @@ final class CrewView {
             var out=buffers.getBuffer(RenderType.entityCutoutNoCull(skin.texture()));
             pose.pushPose();
             try {
-                if(plane.isSu30() && seat==1)pose.translate(0,.125,1.125);
+                if(plane.isSu30() && seat==1)pose.translate(0,.125,1.875);
                 pose.translate(seatX,dual?3.37:flank?3.70:3.36,dual?-5.54:flank?-4.935:-4.418);
                 pose.scale(.57f,-.57f,.57f);
                 int lit=light & ~240 | Math.max(light & 240, 112);

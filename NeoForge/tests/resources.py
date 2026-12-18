@@ -149,7 +149,16 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  banks=set()
  for name in ('mig_29','su_33','su_30','su_24m'):
   bones={b['name']:b for b in read(a+'models/bedrock/vehicle/'+name+'.geo.json')['minecraft:geometry'][0]['bones']}
-  assert len(bones['move_fb_displays']['cubes'])==6
+  screens=bones['move_fb_displays']['cubes']
+  assert len(screens)==(10 if name=='su_30' else 6)
+  if name=='su_30':
+   eye=read('data/flightblocks/sbw/vehicles/su_30.json')['Seats'][1]['CameraPos']['Position']
+   eye_z=-16*eye[2]
+   assert max(c['origin'][2]+c['size'][2] for c in screens[6:])+6<eye_z
+   assert eye_z+6<min(c['origin'][2] for c in bones['pilot_rear_wall']['cubes'])
+   assert eye_z+6<min(v[2] for v in bones['pilot_spine']['poly_mesh']['positions'])
+   for a1,a2 in zip(screens[:4],screens[6:]):
+    assert a1['uv']==a2['uv']
   controls=bones['move_fb_switches']['cubes']
   banks.add(len(controls))
   for variant in ([name] if name in ('su_33','su_30') else [name,name+'_ua']):

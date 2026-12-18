@@ -415,7 +415,7 @@
       "Position": [
         0,
         2.83488,
-        3.2750000000000004
+        2.5250000000000004
       ],
       "CanRotateHead": false,
       "Sensitivity": [
@@ -429,7 +429,7 @@
         "Position": [
           0,
           4.035,
-          3.8099999999999996
+          3.0599999999999996
         ],
         "UseFixedCameraPos": true,
         "UseAircraftCamera": true,
@@ -450,7 +450,7 @@
         "EjectPosition": [
           0,
           3.275,
-          1.65
+          0.8999999999999999
         ],
         "EjectDirection": "Up",
         "EjectForce": 4

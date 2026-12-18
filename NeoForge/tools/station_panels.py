@@ -51,8 +51,8 @@ def rebuild(name, accent):
         # In display-local coordinates, clear the original bezel and leave the LCD uncovered.
         if name == "mig_29":
             block(-.04, 1.014, .01, 1.08, .069, .24, 0)
-            for u in (-.04, .976):
-                block(u, .79, .04, .064, .22, .155, 1)
+            for u in (-.078, 1.014):
+                block(u, .79, .04, .064, .22, .074, 1)
             block(.06, -.22, .06, .88, .18, .11, 0)
             for i in range(3):
                 u=.18+i*.28

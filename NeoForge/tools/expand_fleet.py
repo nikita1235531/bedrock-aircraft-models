@@ -14,22 +14,48 @@ def tandem():
  geo=a/'models/bedrock/vehicle/su_30.geo.json'
  model=json.loads((geo.parent/'su_33.geo.json').read_text().replace('su_33','su_30'))
  bones=model['minecraft:geometry'][0]['bones']
+ # Keep the second eye behind the front seat and ahead of the spine.
+ spacing=30
+ def translate(cubes,dy,dz):
+  for cube in cubes:
+   for k in ('origin','pivot'):
+    if k in cube:
+     cube[k][2]+=dz
+     cube[k][1]+=dy
  for bone in bones[:]:
+  name=bone['name']
   if bone.get('parent')=='move_fb_canopy':
    for v in bone['poly_mesh']['positions']:
     t=max(0,min(1,(v[2]+86)/26))
-    v[2]+=18*t
-    v[1]+=2*t
-  if bone['name']=='move_fb_canopy':bone['pivot'][2]+=18
-  if bone['name'] in ('pilot_seat','seat_center'):
+    v[2]+=spacing*t
+    # Raise the crown without lifting the sill off the fuselage.
+    v[1]+=2*t*max(0,min(1,(v[1]-54.2)/11))
+  if name=='move_fb_canopy':
+   bone['pivot'][2]+=spacing
+   bone['pivot'][1]+=2
+  if name=='pilot_spine':
+   for v in bone['poly_mesh']['positions']:
+    t=max(0,min(1,(48.5-v[2])/108.5))
+    v[2]+=spacing*t
+    v[1]+=2*t*max(0,min(1,(v[1]-54.2)/11))
+  if name=='pilot_rear_wall':
+   translate(bone['cubes'],2,spacing)
+  if name in ('pilot_seat','seat_center'):
    rear=deepcopy(bone)
    rear['name']+='_rear'
-   for cube in rear['cubes']:
-    for k in ('origin','pivot'):
-     if k in cube:
-      cube[k][2]+=18
-      cube[k][1]+=2
+   translate(rear['cubes'],2,spacing)
    bones.append(rear)
+  if name=='pilot_seat':
+   panel=deepcopy(bone['cubes'][4])
+   panel.update(origin=[-7.5,57.5,-58.72],size=[15,4.6,.72],pivot=[0,59.8,-58.36])
+   bone['cubes'].append(panel)
+  if name=='move_fb_displays':
+   # Reuse the four live pages, on the back of the pilot's seat.
+   for x,screen in zip((5.4,1.8,-1.8,-5.4),bone['cubes'][:4]):
+    rear=deepcopy(screen)
+    rear.update(origin=[x-1.6,58.2,-57.98],size=[3.2,3.2,.022],
+                pivot=[x,59.8,-57.969],rotation=[0,0,0])
+    bone['cubes'].append(rear)
  put(geo,model)
  from su30_livery import generate
  generate(a)
@@ -38,7 +64,7 @@ def tandem():
  rear=deepcopy(pilot)
  rear['Weapons']=[]
  for pos in (rear['Position'],rear['CameraPos']['Position'],rear['DismountInfo']['EjectPosition']):
-  pos[2]-=18/16
+  pos[2]-=spacing/16
   pos[1]+=2/16
  d['Seats']=[pilot,rear]
  save(data/'su_30.json',d)

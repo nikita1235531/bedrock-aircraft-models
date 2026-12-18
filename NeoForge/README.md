@@ -1,6 +1,10 @@
-# Flight Blocks 0.5.10 · тестовая сборка с AMW
+# Flight Blocks 0.5.11 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.10-AMW.jar](FlightBlocks-0.5.10-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.11-AMW.jar](FlightBlocks-0.5.11-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Кабина Су-30СМ · 0.5.11
+
+На МиГ-29 скобы перенесены за края экранов. Заднее место Су-30СМ и камера сдвинуты назад. Четыре дисплея перед вторым членом экипажа повторяют страницы пилотской панели. [Предпросмотр ангара](Hangar.png) построен по модели и разметке экрана. В игре оформление кнопок и освещение могут отличаться.
 
 ### Су-30СМ · 0.5.10
 
