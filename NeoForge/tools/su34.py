@@ -132,7 +132,7 @@ def dimensions(model):
             if v[1]>70:
                 v[1]=70+(v[1]-70)*(6.09*16+.08448-70)/(top-70)
         if name.startswith(('pilot_wing_', 'move_fb_fold_', 'move_fb_tip_', 'move_fb_ail_', 'move_fb_flap_', 'move_fb_tail_')):
-            # Split the UVs at the leading edge so the underside cannot inherit black paint.
+            # Split the UVs at the leading edge so the underside cannot inherit the upper paint.
             for poly in m['polys']:
                 a,b1,c=[np.array(m['positions'][i]) for i,_,_ in poly[:3]]
                 n=np.cross(c-a,b1-a)
@@ -152,11 +152,12 @@ def skin(model):
             r,g,b,alpha=px[x,y]
             if alpha and (g-r,b-g) in RAMPS:
                 paint[x,y]=None
+    upper_body=(30,39,62)
     def colour(x,y,z):
         if y>97:return (182,192,206)
         if y<42 or (abs(x)>37 and y<43.5):return (69,157,191)
         if z>45 and y<44:return (62,142,181)
-        return (30,39,62) if y<60 else (38,47,70)
+        return upper_body if y<60 else (38,47,70)
     for bone in model['minecraft:geometry'][0]['bones']:
         if 'poly_mesh' in bone and 'scar' not in bone['name']:
             project(bone['poly_mesh'],paint,colour)
@@ -164,7 +165,7 @@ def skin(model):
         r,g,b,alpha=px[x,y]
         d=r-RAMPS[g-r,b-g]
         if (g-r,b-g)==(42,20):tone=(71,159,192)
-        px[x,y]=tuple(max(0,min(255,c+d)) for c in (tone or (30,39,62)))+(alpha,)
+        px[x,y]=tuple(max(0,min(255,c+d)) for c in (tone or upper_body))+(alpha,)
     # Opposite side panels have both texture axes reversed.
     digits=['1110111','1010100','1010100','1010111','1010001','1010001','1110111']
     draw=ImageDraw.Draw(atlas)
@@ -176,7 +177,7 @@ def skin(model):
                         x=(620 if side==1 else 396)+side*(i-3)*3
                         y=11-side*(j-3)*3
                         draw.rectangle((x-pad,y-pad,x+2+pad,y+2+pad),fill=ink)
-    draw.rectangle((270,570,290,590),fill='#101318')
+    draw.rectangle((270,570,290,590),fill=upper_body)
     draw.rectangle((310,570,330,590),fill='#459dbc')
     atlas.save(folder/'su_34.png')
 

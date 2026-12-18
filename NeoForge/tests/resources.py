@@ -171,7 +171,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
      for face in mesh['polys']:
       p,q,r=[mesh['positions'][i] for i,_,_ in face[:3]]
       up=(r[2]-p[2])*(q[0]-p[0])-(r[0]-p[0])*(q[2]-p[2])
-      expected=(16,19,24) if up>0 else (69,157,188)
+      expected=(30,39,62) if up>0 else (69,157,188)
       for _,_,k in face:
        u,v=mesh['uvs'][k]
        assert skin.getpixel((int(u*1024),int((1-v)*1024)))[:3]==expected, part+side
