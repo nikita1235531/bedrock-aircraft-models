@@ -176,5 +176,11 @@
     "sounds": [
       "flightblocks:su_24m_flyby"
     ]
+  },
+  "sonic_boom": {
+    "sounds": ["flightblocks:sonic_boom"]
+  },
+  "airflow": {
+    "sounds": ["flightblocks:airflow"]
   }
 }

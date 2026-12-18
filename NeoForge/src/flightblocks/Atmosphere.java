@@ -32,6 +32,36 @@ public final class Atmosphere {
 
     private final FlybyMix mix=new FlybyMix();
     private FlybySound flyby;
+    private AirflowSound airflow;
+    private final SonicPass sonic = new SonicPass();
+
+    private void updateAirSound(FlightPlane plane, Minecraft mc, Vec3 pos, double distance,
+                                double closing, boolean crew) {
+        var manager = mc.getSoundManager();
+        boolean airborne = !plane.onGround() && !plane.isInWater();
+        double speed = plane.getDeltaMovement().length();
+        if (crew && airborne && speed > .65 && mc.options.getCameraType().isFirstPerson()
+                && !FlightMap.active() && distance < 15) {
+            if (airflow == null || airflow.isStopped() ||
+                    (plane.tickCount % 20 == 0 && !manager.isActive(airflow))) {
+                airflow = new AirflowSound();
+                manager.play(airflow);
+            }
+            airflow.update(speed);
+        }
+        if (!sonic.update(speed, distance, closing, crew, airborne)) return;
+        float volume = crew ? .22f : (float)(.92 * Math.pow(1 - distance / 192, 1.4));
+        if (volume < .01f) return;
+        float pitch = plane.isMig() ? 1.08f : plane.isSu24() ? .89f : .98f;
+        var sound = new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("flightblocks", "sonic_boom"),
+                net.minecraft.sounds.SoundSource.NEUTRAL, volume, pitch, plane.getRandom(), false, 0,
+                net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
+                crew ? 0 : pos.x, crew ? 0 : pos.y, crew ? 0 : pos.z, crew);
+        int delay = crew ? 0 : SonicPass.delay(distance);
+        if (delay == 0) manager.play(sound);
+        else manager.playDelayed(sound, delay);
+    }
     private Vec3 lastPosition, lastListener;
 
     private void updateFlyby(FlightPlane p,Minecraft mc){
@@ -43,14 +73,17 @@ public final class Atmosphere {
         Vec3 delta=listener.subtract(pos);
         double distance=delta.length();
         boolean own=mc.player==null || mc.player.getRootVehicle()==p;
-        if(own || velocity.lengthSqr()>1024 || listenerVelocity.lengthSqr()>1024){
+        double closing = velocity.subtract(listenerVelocity).dot(delta) / Math.max(1, distance);
+        boolean jump = velocity.lengthSqr() > 1024 || listenerVelocity.lengthSqr() > 1024;
+        if (jump || mc.player == null) sonic.update(0, 0, 0, false, false);
+        else updateAirSound(p, mc, pos, distance, closing, own);
+        if(own || jump){
             if(flyby!=null)mc.getSoundManager().stop(flyby);
             flyby=null;
             mix.volume=0;
             mix.pitch=1;
             return;
         }
-        double closing=velocity.subtract(listenerVelocity).dot(delta)/Math.max(1,distance);
         mix.update(distance,velocity.length(),closing,!p.onGround() && !p.isInWater());
         if(mix.volume<.004f){
             if(flyby!=null)mc.getSoundManager().stop(flyby);

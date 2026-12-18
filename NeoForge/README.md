@@ -1,6 +1,14 @@
-# Flight Blocks 0.5.7 · тестовая сборка с AMW
+# Flight Blocks 0.5.8 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.7-AMW.jar](FlightBlocks-0.5.7-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.8-AMW.jar](FlightBlocks-0.5.8-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Изменения 0.5.8
+
+Установи один JAR Flight Blocks на клиент и сервер. Убери отдельную копию Doppler из папки mods, если она там есть.
+
+- Встроен [Doppler 1.2.4](https://modrinth.com/mod/doppler/version/Tu53JUjo) от imAETHER (MIT). Эффект действует на движущиеся источники звука игры. Клиентскую точку входа ограничивает `tools/ClientDoppler.java`. Оригинал лицензии находится в `LICENSE.txt` внутри вложенного JAR.
+- На МиГ-29, Су-33 и Су-24М слышен звуковой удар при пересечении игрового порога 252 км/ч. Для наблюдателя предусмотрены задержка и затухание по расстоянию, для экипажа — приглушённый звук. В кабине от первого лица шум воздуха усиливается со скоростью.
+- Звуковой удар и шум воздуха созданы для Flight Blocks. Внешний SoundBarrier не требуется.
 
 ### Изменения 0.5.7
 

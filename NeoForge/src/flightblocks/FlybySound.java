@@ -18,7 +18,8 @@ final class FlybySound extends AbstractTickableSoundInstance {
     }
     void follow(Vec3 pos,FlybyMix mix){
         x=pos.x; y=pos.y; z=pos.z;
-        pitch=mix.pitch;
+        // Doppler adjusts moving sources in OpenAL. Apply the local fallback only without it.
+        pitch = net.neoforged.fml.ModList.get().isLoaded("doppler") ? 1f : mix.pitch;
         volume=mix.volume;
         stale=0;
     }

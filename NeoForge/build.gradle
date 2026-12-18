@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.5.7'
+version = '0.5.8'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.219' }
 sourceSets.main.java.srcDirs = ['src']
@@ -56,10 +56,10 @@ dependencies {
 
 processResources { from("LICENSE") { into "META-INF" } }
 
-// Ship the same AMW library and its descriptor used by the compile classpath.
+// Ship the same AMW library used by the compile classpath. resources includes the combined JarJar descriptor.
 tasks.named('jar') {
     from(zipTree('FlightBlocks-0.3.0-AMW.jar')) {
-        include 'META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar', 'META-INF/jarjar/metadata.json'
+        include 'META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar'
     }
     archiveFileName = "FlightBlocks-${project.version}-AMW.jar"
 }

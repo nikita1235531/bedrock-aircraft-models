@@ -1,0 +1,28 @@
+{
+  "jars": [
+    {
+      "identifier": {
+        "group": "ru.player",
+        "artifact": "cruisemissiles"
+      },
+      "version": {
+        "range": "[1.0.5]",
+        "artifactVersion": "1.0.5"
+      },
+      "path": "META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar",
+      "isObfuscated": false
+    },
+    {
+      "identifier": {
+        "group": "im.aether",
+        "artifact": "doppler"
+      },
+      "version": {
+        "range": "[1.2.4,2)",
+        "artifactVersion": "1.2.4"
+      },
+      "path": "META-INF/jarjar/doppler-1.2.4.jar",
+      "isObfuscated": false
+    }
+  ]
+}
