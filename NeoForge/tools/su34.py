@@ -131,7 +131,7 @@ def dimensions(model):
                 v[0]=np.sign(v[0])*(116.4+(abs(v[0])-116.4)*(117.565-116.4)/(tip-116.4))
             if v[1]>70:
                 v[1]=70+(v[1]-70)*(6.09*16+.08448-70)/(top-70)
-        if name.startswith(('pilot_wing_', 'move_fb_fold_', 'move_fb_tip_', 'move_fb_ail_', 'move_fb_flap_')):
+        if name.startswith(('pilot_wing_', 'move_fb_fold_', 'move_fb_tip_', 'move_fb_ail_', 'move_fb_flap_', 'move_fb_tail_')):
             # Split the UVs at the leading edge so the underside cannot inherit black paint.
             for poly in m['polys']:
                 a,b1,c=[np.array(m['positions'][i]) for i,_,_ in poly[:3]]
