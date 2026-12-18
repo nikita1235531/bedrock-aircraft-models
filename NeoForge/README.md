@@ -1,6 +1,12 @@
-# Flight Blocks 0.5.14 · тестовая сборка с AMW
+# Flight Blocks 0.5.15 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.14-AMW.jar](FlightBlocks-0.5.14-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.15-AMW.jar](FlightBlocks-0.5.15-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Стабилизаторы Су-33 и Су-34 · 0.5.15
+
+[Вид снизу и сзади](Tail-clearance.png). Внутренние края стабилизаторов теперь огибают сопла при отклонении рулей и на форсаже. Для модели AshVehicle обнови также [ресурспак Су-34](FlightBlocks-Ash-Su34.zip). Старый ZIP перекрывает исправленную геометрию из JAR.
+
+После генерации базовых моделей запускай `python tools/tail_clearance.py` перед сборкой JAR. Для Су-34 и его ресурспака эта операция встроена в генераторы.
 
 ### Сопла и Су-34 из AshVehicle · 0.5.14
 

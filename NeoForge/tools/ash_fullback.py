@@ -5,6 +5,7 @@ import sys
 import zipfile
 import numpy as np
 from PIL import Image
+from tail_clearance import fit
 
 root=Path(__file__).resolve().parents[1]
 src=root/'resources/assets/flightblocks'
@@ -105,6 +106,8 @@ for face in sill['polys']:
 # Face spans in the original baked model. Reuse the native moving landing gear,
 # cockpit, canopy, pylons and engine petals instead of copying fixed substitutes.
 for i,(p,t) in enumerate(zip(points,uvs)):
+    # The donor's fixed stabilator fairings extend through the moving engine petals.
+    if i//6 in (199,200,205,206,207,209,210,214):continue
     if 138<=i<870 or 2022<=i<2268 or 2508<=i<2754 or 4062<=i<4900:continue
     x,y,z=p.T
     side='l' if x.mean()>0 else 'r'
@@ -158,6 +161,7 @@ for side,sign in [('l',1),('r',-1)]:
             for v in scar['positions']:
                 v[2]+=[9,14,14][index]
                 v[1]=46.98 if v[1]>45 else 43.85
+fit(bones)
 (dest/'su_34.geo.json').write_text(json.dumps(model,separators=(',',':')))
 
 # The JSON and PNG in the pack are editable directly. No donor Java code is loaded.

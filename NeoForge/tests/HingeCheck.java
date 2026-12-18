@@ -139,6 +139,39 @@ public final class HingeCheck {
                     }
                 }
             }
+            // A separating plane covers triangle interiors as well as vertices.
+            // Test the whole stabilator travel against the fully open nozzle.
+            if (file.contains("su_33") || file.contains("su_34")) {
+                for (String side : new String[]{"l","r"}) {
+                    int tail = model.getBone("move_fb_tail_"+side).index();
+                    int rim = model.getBone("move_fb_nozzle_"+side).index();
+                    float sign = side.equals("l") ? -1 : 1;
+                    float maxRim = -Float.MAX_VALUE, minTail = Float.MAX_VALUE;
+                    for (int step=0; step<=80; step++) {
+                        model.resetPose();
+                        m.pitch = step/40f-1;
+                        m.turn = sign*m.pitch;
+                        m.flame = 1;
+                        AirframePose.apply(model::getBone,m,0);
+                        for (var c : baked.chunks()) {
+                            int index=c.attachBoneIndex();
+                            if (index!=tail && index!=rim) continue;
+                            var tr=model.getGlobalTransform(index);
+                            for (float[] xyz : new float[][]{c.vertices().positions(),c.quads().positions()}) {
+                                for (int k=0;k<xyz.length;k+=3) {
+                                    var v=new Vector3f(xyz[k],xyz[k+1],xyz[k+2]).mulPosition(tr);
+                                    float offset=16*(sign*v.x-.195f*v.z);
+                                    if (index==rim) maxRim=Math.max(maxRim,offset);
+                                    else minTail=Math.min(minTail,offset);
+                                }
+                            }
+                        }
+                    }
+                    float gap=minTail-maxRim;
+                    assert Float.isFinite(gap) && gap>.5f : side+" tail clearance "+gap;
+                    System.out.println(file+" "+side+" tail clearance "+gap+" px");
+                }
+            }
             System.out.println("Hinge planes OK: " + file);
         }
     }

@@ -3,6 +3,7 @@ import json
 import numpy as np
 from copy import deepcopy
 from PIL import Image, ImageDraw
+from tail_clearance import fit
 from loadouts import a, put
 from expand_fleet import data, save
 from su30_livery import RAMPS, project
@@ -253,6 +254,7 @@ if __name__=='__main__':
     model=source(geo,'.geo.json')
     cockpit(model)
     dimensions(model)
+    fit({b["name"]: b for b in model["minecraft:geometry"][0]["bones"]})
     put(geo/'su_34.geo.json',model)
     skin(model)
     plane=json.loads((data/'su_33.json').read_text().replace('su_33.png','su_34.png'))
