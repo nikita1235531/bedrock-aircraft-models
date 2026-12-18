@@ -721,17 +721,17 @@
   "EngineType": "Aircraft",
   "EngineInfo": {
     "EnergyCostRate": 256,
-    "Increment": 1.04,
-    "Decrement": 1.05,
-    "PitchSpeed": 1.06,
-    "YawSpeed": 1.02,
-    "RollSpeed": 1.04,
-    "LiftSpeed": 1.09,
-    "SpeedRate": 0.908027,
+    "Increment": 0.96,
+    "Decrement": 1.02,
+    "PitchSpeed": 0.96,
+    "YawSpeed": 0.92,
+    "RollSpeed": 0.91,
+    "LiftSpeed": 1.03,
+    "SpeedRate": 0.855,
     "GearRotateAngle": 85,
     "EngineStartSound": "flightblocks:su_33_start",
     "EngineSoundVolume": 0.8,
-    "Resistance": 0.75
+    "Resistance": 0.84
   },
   "TerrainCompat": [
     [

@@ -1,5 +1,6 @@
 """Generate the side-by-side game variant and its two-tone No. 05 skin after expand_fleet."""
 import json
+import numpy as np
 from copy import deepcopy
 from PIL import Image, ImageDraw
 from loadouts import a, put
@@ -35,9 +36,6 @@ def cockpit(model):
                 z=v[2]
                 blend=max(0,min(1,(z+162)/50,(-12-z)/48))
                 v[0]*=1+.64*blend
-                if z<-111.36:
-                    # Flatten the radome towards the nose, preserving the join.
-                    v[1]=43+(v[1]-43)*(1-.32*min(1,(-111.36-z)/48))
         elif name in ('pilot_rear_wall','pilot_collar','pilot_side_consoles','pilot_panel',
                       'instrument_deck','move_fb_panel_trim','move_fb_displays','move_fb_switches',
                       'move_fb_dials','move_fb_ready','move_fb_gear','move_fb_warn'):
@@ -64,6 +62,86 @@ def cockpit(model):
                 bones.append(copy)
 
 
+def reshape(mesh):
+    # Rebuild the forward and aft sections. Keep the cockpit ring and engine joins.
+    positions,uvs,normals,polys=[],[],[],[]
+    def face(points,uv):
+        n=np.cross(points[2]-points[0],points[1]-points[0])
+        n/=max(np.linalg.norm(n),1e-10)
+        ids=[]
+        for v,t in zip(points,uv):
+            i=len(positions)
+            ids.append([i,i,i])
+            positions.append(v.round(6).tolist())
+            uvs.append(t.tolist())
+            normals.append(n.round(6).tolist())
+        polys.append(ids)
+    for poly in mesh['polys']:
+        pts=np.array([mesh['positions'][i] for i,_,_ in poly])
+        tex=np.array([mesh['uvs'][k] for _,_,k in poly])
+        z=pts[:,2]
+        if z.max()<-161:continue
+        if z.max()<-159 and z.min()<-161:continue
+        if z.min()<-159 and z.max()<-159 and z.min()>-160.6:continue
+        for v in pts:
+            if v[2]<-159:
+                v[:]=[v[0]*2.05,38.5+(v[1]-40.4)*1.48,-175]
+            elif v[2]<-140:
+                v[:]=[v[0]*1.37,40.5+(v[1]-42)*.88,-150]
+            elif v[2]<-120:
+                v[:]=[v[0]*1.22,42.5+(v[1]-42.4)*.97,-130]
+            elif v[2]>160:
+                v[:]=[v[0]*1.17,42+(v[1]-41)*1.06,198.44]
+        # Additional stations round the bill in plan view and lengthen the tail fairing.
+        if z.min()<-159 and z.max()>-159:
+            stations=[(0,1,1,0),(.08,2.4,1.8,.05),(.26,2,1.42,.12),
+                      (.6,1.4,1.2,.22),(1,1,1,0)]
+        elif z.min()>130 and z.min()<140 and z.max()>160:
+            stations=[(0,1,1,0),(.38,.84,1,.6),(.88,1.35,1.21,.2),(1,1,1,0)]
+        else:
+            face(pts,tex)
+            continue
+        def ring(t,w,h,lift):
+            q=pts[[0,3]]*(1-t)+pts[[1,2]]*t
+            cy=38.5+2*t if q[0,2]<0 else 41.2+.8*t
+            q[:,0]*=w
+            q[:,1]=cy+(q[:,1]-cy)*h+lift
+            return q,tex[[0,3]]*(1-t)+tex[[1,2]]*t
+        last,prev=ring(*stations[0])
+        for station in stations[1:]:
+            cur,uv=ring(*station)
+            face([last[0],cur[0],cur[1],last[1]],[prev[0],uv[0],uv[1],prev[1]])
+            last,prev=cur,uv
+    mesh.update(positions=positions,normals=normals,uvs=uvs,polys=polys)
+
+
+def dimensions(model):
+    bones=model['minecraft:geometry'][0]['bones']
+    by={b['name']:b for b in bones}
+    reshape(by['pilot_shell_body']['poly_mesh'])
+    # 16 model pixels per block. Include the neutral pose hinge clearance.
+    tip=max(v[0] for v in by['move_fb_tip_l']['poly_mesh']['positions'])
+    top=max(v[1] for v in by['pilot_fin_l']['poly_mesh']['positions'])
+    for b in bones:
+        m=b.get('poly_mesh')
+        if not m:continue
+        name=b['name']
+        for v in m['positions']:
+            if abs(v[0])>116.4:
+                v[0]=np.sign(v[0])*(116.4+(abs(v[0])-116.4)*(117.565-116.4)/(tip-116.4))
+            if v[1]>70:
+                v[1]=70+(v[1]-70)*(6.09*16+.08448-70)/(top-70)
+        if name.startswith(('pilot_wing_', 'move_fb_fold_', 'move_fb_tip_', 'move_fb_ail_', 'move_fb_flap_')):
+            # Split the UVs at the leading edge so the underside cannot inherit black paint.
+            for poly in m['polys']:
+                a,b1,c=[np.array(m['positions'][i]) for i,_,_ in poly[:3]]
+                n=np.cross(c-a,b1-a)
+                u=280 if n[1]>0 else 320
+                for item,(du,dv) in zip(poly,[(-4,-4),(4,-4),(4,4),(-4,4)]):
+                    item[2]=len(m['uvs'])
+                    m['uvs'].append([(u+du)/1024,1-(580+dv)/1024])
+
+
 def skin(model):
     folder=a/'textures/bedrock/vehicle'
     atlas=Image.open(folder/'su_33.png').convert('RGBA')
@@ -76,8 +154,9 @@ def skin(model):
                 paint[x,y]=None
     def colour(x,y,z):
         if y>97:return (182,192,206)
-        if y<41 or (abs(x)>37 and y<43.5):return (66,157,191)
-        return (36,48,72) if y<60 else (43,55,78)
+        if y<42 or (abs(x)>37 and y<43.5):return (69,157,191)
+        if z>45 and y<44:return (62,142,181)
+        return (30,39,62) if y<60 else (38,47,70)
     for bone in model['minecraft:geometry'][0]['bones']:
         if 'poly_mesh' in bone and 'scar' not in bone['name']:
             project(bone['poly_mesh'],paint,colour)
@@ -85,7 +164,7 @@ def skin(model):
         r,g,b,alpha=px[x,y]
         d=r-RAMPS[g-r,b-g]
         if (g-r,b-g)==(42,20):tone=(71,159,192)
-        px[x,y]=tuple(max(0,min(255,c+d)) for c in (tone or (36,48,72)))+(alpha,)
+        px[x,y]=tuple(max(0,min(255,c+d)) for c in (tone or (30,39,62)))+(alpha,)
     # Opposite side panels have both texture axes reversed.
     digits=['1110111','1010100','1010100','1010111','1010001','1010001','1110111']
     draw=ImageDraw.Draw(atlas)
@@ -94,9 +173,11 @@ def skin(model):
             for j,row in enumerate(digits):
                 for i,bit in enumerate(row):
                     if bit=='1':
-                        x=(620 if side==1 else 396)+side*(i-3)*2
-                        y=11-side*(j-3)*2
-                        draw.rectangle((x-pad,y-pad,x+1+pad,y+1+pad),fill=ink)
+                        x=(620 if side==1 else 396)+side*(i-3)*3
+                        y=11-side*(j-3)*3
+                        draw.rectangle((x-pad,y-pad,x+2+pad,y+2+pad),fill=ink)
+    draw.rectangle((270,570,290,590),fill='#101318')
+    draw.rectangle((310,570,330,590),fill='#459dbc')
     atlas.save(folder/'su_34.png')
 
 
@@ -106,9 +187,13 @@ if __name__=='__main__':
     geo=a/'models/bedrock/vehicle'
     model=source(geo,'.geo.json')
     cockpit(model)
+    dimensions(model)
     put(geo/'su_34.geo.json',model)
     skin(model)
     plane=json.loads((data/'su_33.json').read_text().replace('su_33.png','su_34.png'))
+    # SBW game settings, between the Su-24M and the Su-33.
+    plane['EngineInfo'].update(SpeedRate=.855, Increment=.96, Decrement=1.02,
+        PitchSpeed=.96, RollSpeed=.91, YawSpeed=.92, LiftSpeed=1.03, Resistance=.84)
     pilot=plane['Seats']
     crew=deepcopy(pilot)
     crew['Weapons']=[]

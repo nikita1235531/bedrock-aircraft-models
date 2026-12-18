@@ -158,6 +158,18 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  banks=set()
  for name in ('mig_29','su_33','su_30','su_34','su_24m'):
   bones={b['name']:b for b in read(a+'models/bedrock/vehicle/'+name+'.geo.json')['minecraft:geometry'][0]['bones']}
+  if name=='su_34':
+   points=[v for b in bones.values() for v in b.get('poly_mesh',{}).get('positions',[])]
+   x,y,z_axis=zip(*points)
+   assert abs((max(x)-min(x))/16-14.70)<.01
+   assert abs((max(z_axis)-min(z_axis))/16-23.34)<.01
+   assert abs(max(y)/16-6.09)<.01
+   skin=Image.open(io.BytesIO(z.read(a+'textures/bedrock/vehicle/su_34.png')))
+   for side in ('l','r'):
+    mesh=bones['pilot_wing_'+side]['poly_mesh']
+    colors={skin.getpixel((int(u*1024),int((1-v)*1024)))[:3]
+            for face in mesh['polys'] for _,_,k in face for u,v in [mesh['uvs'][k]]}
+    assert colors=={(16,19,24),(69,157,188)}
   screens=bones['move_fb_displays']['cubes']
   assert len(screens)==(10 if name=='su_30' else 6)
   if name=='su_30':

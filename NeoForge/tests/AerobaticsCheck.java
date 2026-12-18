@@ -9,6 +9,7 @@ public class AerobaticsCheck {
             case MIG -> new Maneuver.Controls(1.12, 1.20, 1.10, 1.02, 1.075532, .65);
             case FLANKER -> new Maneuver.Controls(1.06, 1.04, 1.02, 1.09, .908027, .75);
             case FENCER -> new Maneuver.Controls(.88, .81, .86, .97, .799737, .94);
+            case FULLBACK -> new Maneuver.Controls(.96, .91, .92, 1.03, .855, .84);
         };
         var m=new Maneuver(type,kind,0,0,bank,controls);
         var v=new Vec3(0,0,speed);
@@ -35,7 +36,7 @@ public class AerobaticsCheck {
         return new Run(pos,v,m.elevation,peak,m.ticks);
     }
     public static void main(String[] args) {
-        float[] roll=new float[3],pitch=new float[3],drag=new float[3];
+        float[] roll=new float[Aerobatics.values().length],pitch=new float[Aerobatics.values().length],drag=new float[Aerobatics.values().length];
         for(var type:Aerobatics.values()){
             var handling=new FlightHandling();
             for(int i=0;i<24;i++)handling.update(1,1,2,70,0,type);
@@ -83,6 +84,10 @@ public class AerobaticsCheck {
         assert roll[0]>roll[1] && roll[1]>roll[2];
         assert pitch[1]>pitch[0] && pitch[0]>pitch[2];
         assert drag[2]>drag[1] && drag[1]>drag[0];
+        int su34=Aerobatics.FULLBACK.ordinal();
+        assert roll[2]<roll[su34] && roll[su34]<roll[1];
+        assert pitch[2]<pitch[su34] && pitch[su34]<pitch[1];
+        assert drag[2]>drag[su34] && drag[su34]>drag[1];
         assert AircraftBlast.power(Float.NaN)==0 && AircraftBlast.power(-1)==0;
         assert AircraftBlast.power(16)==8 && AircraftBlast.power(20)==8;
         System.out.println("Handling, kinetic energy, stall, gravity and three manoeuvres OK");

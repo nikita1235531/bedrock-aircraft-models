@@ -42,7 +42,8 @@ final class FlightPlane extends A10Entity {
     private Maneuver maneuver;
     private long nextTrick;
     private int trickPilot,nextTrickNotice;
-    private Aerobatics profile(){return isMig()?Aerobatics.MIG:isSu24()?Aerobatics.FENCER:Aerobatics.FLANKER;}
+    private Aerobatics profile(){return isMig()?Aerobatics.MIG:isSu24()?Aerobatics.FENCER:
+        isSu34()?Aerobatics.FULLBACK:Aerobatics.FLANKER;}
     final FlightLoads loads=new FlightLoads();
     boolean tailGone(){return AirframeHealth.health(damage(),AirframeHealth.TAIL)==0;}
     private boolean readyForTrick(){
@@ -331,7 +332,7 @@ final class FlightPlane extends A10Entity {
             float wing=(WingDamage.missing(wings(),1)?1:0)-(WingDamage.missing(wings(),0)?1:0);
             float engine=((getSubEngineDamaged()?1:0)-(getMainEngineDamaged()?1:0))*Math.clamp(getPower(),0f,1f);
             double gravity=computed().getGravity();
-            double minSpeed=(isSu24()?.58:isMig()?.42:.48)*(getSynchedGearRot()<.5f?.65:1);
+            double minSpeed=(isSu24()?.58:isSu34()?.54:isMig()?.42:.48)*(getSynchedGearRot()<.5f?.65:1);
             // Include horizontal acceleration in banked turns. One G at level cruise.
             Vec3 acceleration=v.subtract(incoming).add(0,gravity,0);
             Vec3 normal=acceleration.subtract(v.normalize().scale(acceleration.dot(v.normalize())));
