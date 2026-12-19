@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 
-def side_pixel(mesh, sign, y, z):
+def surface(mesh, sign, y, z):
     # Intersect a side-view ray with the outermost painted triangle.
     points = np.asarray(mesh['positions'])
     uv = np.asarray(mesh['uvs'])
@@ -28,6 +28,11 @@ def side_pixel(mesh, sign, y, z):
                 hits.append((sign*(weights @ tri[:,0]), weights @ coords[[0,j,j+1]]))
     depth, (u,v) = max(hits,key=lambda hit:hit[0])
     assert depth>0 and 0<=u<1 and 0<v<=1
+    return depth, u, v
+
+
+def side_pixel(mesh, sign, y, z):
+    _, u, v = surface(mesh, sign, y, z)
     return image.getpixel((int(u*image.width), int((1-v)*image.height)))
 
 
@@ -46,6 +51,12 @@ for path in sys.argv[1:]:
         bones={b['name']:b for b in geo['bones']}
         body=bones['pilot_shell_body']['poly_mesh']
         for sign,side in ((1,'l'),(-1,'r')):
+            if image.width==2048:
+                # The Ash body must flare out to the wing roots, including at
+                # the join behind the glazing. Check both cheeks independently.
+                for y in (42,49):
+                    widths=[surface(body,sign,y,z)[0] for z in (-111,-90,-75,-61,-59,-55,-50)]
+                    assert min(np.diff(widths))>=-.01, (path,side,y,widths)
             # At mid-height, the 0 is hollow and the 5 has a horizontal stroke.
             assert not red(side_pixel(body,sign,45.8,-91+sign*3.94))
             assert red(side_pixel(body,sign,45.8,-91-sign*3.94))
