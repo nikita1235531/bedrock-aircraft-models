@@ -49,14 +49,17 @@ class HudSilhouettes {
         render("r60","R-60",33,profile(43,26,47,24.5,65,23,72,21,81,12,86,12,88,22,121,22,143,12,163,11,166,22,170,23));
         render("r77","R-77",33,profile(43,27,51,24,66,22,91,22,110,16,146,16,149,22,155,22,155,11,168,11,168,22,172,23));
         var s=new Path2D.Double();
-        s.moveTo(32,28);
-        s.curveTo(37,23,52,19,69,18);
-        s.lineTo(91,18);s.lineTo(100,15);s.lineTo(121,15);s.lineTo(123,18);
-        s.lineTo(154,18);s.lineTo(165,10);s.lineTo(170,10);s.lineTo(169,19);
-        s.lineTo(179,22);s.lineTo(179,30);s.lineTo(169,32);
-        s.lineTo(171,39);s.lineTo(166,39);s.lineTo(155,34);
-        s.lineTo(140,36);s.lineTo(124,42);s.lineTo(99,42);s.lineTo(95,36);
-        s.lineTo(63,36);s.quadTo(44,35,32,31);s.closePath();
+        // Trace the original 0.5.19 side profile at its HUD size.
+        s.moveTo(30.5,26);
+        s.quadTo(40,17,56,15.5);
+        s.lineTo(88,15.5);s.lineTo(92,12.5);s.lineTo(113,12.5);
+        s.lineTo(115,14.5);s.lineTo(168,15.5);
+        s.lineTo(170.5,8.5);s.lineTo(173.5,8.5);s.lineTo(172.5,17.5);
+        s.lineTo(179,17.5);s.lineTo(183.5,20);s.lineTo(183.5,27.5);
+        s.lineTo(173,30);s.lineTo(173.5,38.5);s.lineTo(170.5,38.5);
+        s.lineTo(168,31);s.quadTo(152,39.5,143,42.5);
+        s.lineTo(105.5,42.5);s.lineTo(104,35.5);s.lineTo(53,35.5);
+        s.quadTo(40,33.5,30.5,28);s.closePath();
         render("storm_shadow","STORM SHADOW",108,s);
     }
 }

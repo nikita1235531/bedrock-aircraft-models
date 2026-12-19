@@ -1,6 +1,10 @@
-# Flight Blocks 0.5.20 · тестовая сборка с AMW
+# Flight Blocks 0.5.21 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.20-AMW.jar](FlightBlocks-0.5.20-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.21-AMW.jar](FlightBlocks-0.5.21-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Storm Shadow в 0.5.21
+
+В HUD вернулся профиль Storm Shadow из 0.5.19 со сглаживанием и подписью из 0.5.20.
 
 ### Иконки HUD в 0.5.20
 
