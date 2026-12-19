@@ -1,6 +1,10 @@
-# Flight Blocks 0.5.23 · тестовая сборка с AMW
+# Flight Blocks 0.5.24 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.23-AMW.jar](FlightBlocks-0.5.23-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.24-AMW.jar](FlightBlocks-0.5.24-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Фонари в 0.5.24
+
+У Су-30СМ и Су-33 лобовое стекло остаётся на корпусе. На стоянке без экипажа задняя часть поднимается на 34° и 48° соответственно. При посадке в кабину фонарь плавно закрывается.
 
 ### Су-30СМ и Су-33 в 0.5.23
 

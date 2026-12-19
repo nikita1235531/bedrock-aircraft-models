@@ -19,7 +19,11 @@ with zipfile.ZipFile(sys.argv[1]) as jar:
                 for a,b in zip(pts,pts[1:]+pts[:1]):
                     c[tuple(sorted((a,b)))]+=1
             return c
-        rim={e for e,v in edges('move_fb_glass').items() if v==1}
+        assert bones['move_fb_windscreen']['parent']==jet
+        moving=edges('move_fb_glass')
+        fixed=edges('move_fb_windscreen')
+        assert len(moving.keys() & fixed.keys())==32
+        rim={e for e,v in (moving+fixed).items() if v==1}
         assert len(rim)==102 and rim<=edges('pilot_canopy_seat').keys()
         for i in (-1,0,1):
             for part in ('move_fb_wheel_', 'move_gear_', 'move_fb_hatch_'):

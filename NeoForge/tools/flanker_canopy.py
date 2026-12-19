@@ -131,3 +131,59 @@ def seal(geo, jet):
         for k in range(4):strip(u[k],v[k],v[k+1],u[k+1],0 if k<2 else 1)
         strip(u[-1],v[-1],b,a,1)
     assert sum(c==1 for c in counts.values())==102
+
+
+def hinged_hood(geo,jet):
+    """Keep the windshield fixed. Split on a complete transverse vertex ring."""
+    bones={b['name']:b for b in geo['bones']}
+    glass=bones['move_fb_glass']['poly_mesh']
+    rings=sorted(set(p[2] for p in glass['positions']))
+    seam=next(z for z in rings if z>-92.84)
+    rear=max((p for p in glass['positions'] if p[2]==rings[-1]),key=lambda v:v[1])
+    bones['move_fb_canopy']['pivot']=[0,rear[1],rear[2]]
+    arch=[p for p in glass['positions'] if p[2]==seam]
+    assert len(arch)==33
+
+    def section(m,faces):
+        out=dict(polys=[],normalized_uvs=True)
+        for column,attr in enumerate(('positions','normals','uvs')):
+            used=sorted({v[column] for f in faces for v in f})
+            idx={v:i for i,v in enumerate(used)}
+            out[attr]=[m[attr][v] for v in used]
+            if not column:out['polys']=[[[0,0,0] for v in f] for f in faces]
+            for f,g in zip(faces,out['polys']):
+                for v,w in zip(f,g):w[column]=idx[v[column]]
+        return out
+
+    for moving,fixed in [('move_fb_glass','move_fb_windscreen'),
+                         ('pilot_glass','pilot_windshield_rail'),
+                         ('pilot_glass_frame','pilot_windshield_frame')]:
+        m=bones[moving]['poly_mesh']
+        front,back=[],[]
+        for f in m['polys']:
+            zz=[m['positions'][v[0]][2] for v in f]
+            if moving=='move_fb_glass':assert not min(zz)<seam<max(zz)
+            (front if sum(zz)/len(zz)<seam else back).append(f)
+        assert front and back
+        bones[moving]['poly_mesh']=section(m,back)
+        geo['bones'].append(dict(name=fixed,parent=jet,pivot=[0,0,0],poly_mesh=section(m,front)))
+
+    # Rounded front bow rides with the raised hood, independently of the windshield.
+    frame=bones['pilot_glass_frame']['poly_mesh']
+    base=len(frame['positions'])
+    for i,(x,y,z) in enumerate(arch):
+        a,b=arch[max(0,i-1)],arch[min(i+1,32)]
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        length=math.hypot(dx,dy)
+        for j in range(8):
+            angle=math.pi*j/4
+            nx,ny,nz=dy/length*math.cos(angle),-dx/length*math.cos(angle),math.sin(angle)
+            frame['positions'].append([x+.29*nx,y+.29*ny,z+.29*nz])
+            frame['normals'].append([nx,ny,nz])
+            frame['uvs'].append(frame['uvs'][0])
+    for i in range(32):
+        for j in range(8):
+            a=base+8*i+j
+            b=base+8*i+(j+1)%8
+            for tri in ((a,b,a+8),(b,b+8,a+8)):
+                frame['polys'].append([[k,k,k] for k in tri])

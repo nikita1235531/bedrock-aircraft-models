@@ -48,6 +48,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
         // Keep glass out of the depth buffer until all opaque mesh and cockpit parts are drawn.
         BoneState glass = model.getBone("move_fb_glass");
         if (glass != null) glass.visible = false;
+        BoneState screenGlass = model.getBone("move_fb_windscreen");
+        if (screenGlass != null) screenGlass.visible = false;
         FlightMotion m = states.computeIfAbsent(plane, key -> new FlightMotion());
         float speed = (float)plane.getDeltaMovement().length();
         double time = plane.tickCount + (double)partial;
@@ -90,7 +92,8 @@ final class FlightRenderer extends BasicVehicleRenderer {
             }
         }
         BoneState hood = model.getBone("move_fb_canopy");
-        if (hood != null) hood.rotation.rotateX(.79f*FlightMotion.ease(m.canopy));
+        if (hood != null) hood.rotation.rotateX(screenGlass == null
+                ? .79f*FlightMotion.ease(m.canopy) : m.hoodAngle(((FlightPlane)plane).isSu30()));
         for (int i=-1; i<=1; i++) {
             BoneState leg = model.getBone("move_gear_"+i);
             if (leg == null) continue;
@@ -205,8 +208,13 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 && mc.player.getVehicle() == plane;
         // A single curved sheet is visible from both sides.
         float opacity = inside ? .16f : .32f;
+        BoneState windscreen = model.getBone("move_fb_windscreen");
         glass.visible = true;
+        if (windscreen != null) windscreen.visible = true;
         try {
+            if (windscreen != null) model.renderSingleBonePass(stack, windscreen.index(),
+                buffers.getBuffer(CanopyLayer.GLASS.apply(CANOPY)),
+                light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity, false, false);
             model.renderSingleBonePass(stack, model.getIndex("move_fb_glass"),
                 buffers.getBuffer(CanopyLayer.GLASS.apply(CANOPY)),
                 light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity, false, false);
@@ -214,6 +222,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
                 RainGlass.draw(plane,model,stack,buffers,partial,light);
         } finally {
             glass.visible = false;
+            if (windscreen != null) windscreen.visible = false;
         }
     }
 }

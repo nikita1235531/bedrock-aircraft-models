@@ -55,7 +55,7 @@ final class ModelCard {
             : Math.min(w/5.95f,h/(1.1f+5.25f*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
         if(aircraft){
             AirframePose.apply(model::getBone,new FlightMotion(),0);
-            for(String part:new String[]{"move_fb_displays","move_fb_glass","move_fb_jet_l","move_fb_jet_r"}){
+            for(String part:new String[]{"move_fb_displays","move_fb_glass","move_fb_windscreen","move_fb_jet_l","move_fb_jet_r"}){
                 var bone=model.getBone(part);
                 if(bone!=null)bone.visible=false;
             }

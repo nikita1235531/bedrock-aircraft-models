@@ -44,6 +44,10 @@ final class RainGlass {
             drops.upload();
             frame=step;
         }
+        var windscreen=model.getBone("move_fb_windscreen");
+        if(windscreen!=null)model.renderSingleBonePass(pose,windscreen.index(),
+            buffers.getBuffer(CanopyLayer.GLASS.apply(id)),light,OverlayTexture.NO_OVERLAY,
+            1f,1f,1f,.88f*rain,false,false);
         model.renderSingleBonePass(pose,model.getIndex("move_fb_glass"),
             buffers.getBuffer(CanopyLayer.GLASS.apply(id)),light,OverlayTexture.NO_OVERLAY,
             1f,1f,1f,.88f*rain,false,false);

@@ -11,6 +11,10 @@ final class FlightMotion {
     float legTravel(){return ease((gear-.2f)/.6f);}
     float canopy, gear, sweep, flame;
 
+    float hoodAngle(boolean tandem) {
+        return (float)Math.toRadians(tandem ? 34 : 48)*ease(canopy);
+    }
+
     float fold,turn,pitch,flaps,brake,compression;
     double wheel;
     private double rollSpeed;

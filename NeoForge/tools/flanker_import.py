@@ -228,8 +228,9 @@ def fit(jet):
         f=(v[2]-5)/25
         v[1]+=(height[0]-60.9)*(1-f)+(height[1]-58.5)*f
     sys.path.insert(0,str(Path(__file__).parent))
-    from flanker_canopy import seal
+    from flanker_canopy import seal, hinged_hood
     seal(geo,jet)
+    hinged_hood(geo,jet)
     result=work/'fitted'
     result.mkdir(exist_ok=True)
     (result/gp.name).write_text(json.dumps(model,separators=(',',':')))

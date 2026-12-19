@@ -33,6 +33,30 @@ public class Check {
         continue;
       }
       var instance=model.createInstance();
+      var wind=instance.getBone("move_fb_windscreen");
+      if(wind!=null){
+        var hood=instance.getBone("move_fb_canopy");
+        var glass=instance.getBone("move_fb_glass");
+        var h=hood.definition();
+        var axis=new org.joml.Vector3f(h.pivotX(),h.pivotY(),h.pivotZ());
+        var rest=new org.joml.Matrix4f(instance.getGlobalTransform(wind.index()));
+        var motion=new FlightMotion();
+        float last=-1;
+        for(int i=0;i<=48;i++){
+          motion.canopy=1-Math.abs(24-i)/24f;
+          hood.rotation.identity().rotateX(motion.hoodAngle(file.contains("su_30")));
+          var transform=instance.getGlobalTransform(glass.index());
+          assert rest.equals(instance.getGlobalTransform(wind.index()),.00001f);
+          assert new org.joml.Vector3f(axis).mulPosition(transform).distance(axis)<.00001f;
+          var rim=new org.joml.Vector3f(0,55/16f,-92.07625f/16).mulPosition(transform);
+          assert i<=24 ? rim.y>last : rim.y<last;
+          if(i==48)assert Math.abs(rim.y-55/16f)<.00001f;
+          last=rim.y;
+        }
+        hood.rotation.identity();
+        System.out.println("Fixed windshield and hinge OK "+file);
+      }
+
       if(!file.contains("projectile"))for(String key:new String[]{"gear_-1","gear_0","gear_1","fb_canopy","fb_glass","fb_jet_l","fb_jet_r","fb_sweep_l","fb_sweep_r"}) {
         if(key.contains("sweep") && !file.contains("su_24m"))continue;
         assert instance.getBone("move_"+key)!=null:key;
