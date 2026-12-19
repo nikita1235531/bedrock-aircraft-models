@@ -100,8 +100,19 @@ final class FlightRenderer extends BasicVehicleRenderer {
             if(wheel!=null){
                 wheel.visible=leg.visible;
                 if(i==0)wheel.rotation.rotateY(-m.steer*(1-t));
-                wheel.rotation.rotateX(m.wheelAngle(i==0,((FlightPlane)plane).isSu24()));
-                wheel.y-=.68f*(1-m.compression)*(1-t);
+                float spin=m.wheelAngle(i==0,((FlightPlane)plane).isSu24());
+                wheel.rotation.rotateX(spin);
+                BoneState suspension=wheel;
+                if(i!=0){
+                    var bogie=model.getBone("move_fb_bogie_"+i);
+                    var aft=model.getBone("move_fb_aft_wheel_"+i);
+                    if(bogie!=null && aft!=null){
+                        suspension=bogie;
+                        bogie.visible=aft.visible=leg.visible;
+                        aft.rotation.rotateX(spin);
+                    }
+                }
+                suspension.y-=.68f*(1-m.compression)*(1-t);
             }
             if(i==0 && lens!=null)lens.visible=leg.visible;
             leg.rotation.rotateX(-1.55f*t);

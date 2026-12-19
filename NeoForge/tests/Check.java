@@ -65,6 +65,34 @@ public class Check {
           for (String part : new String[]{"stick_"+seat,"power_"+seat,"pedal_"+seat+"-1","pedal_"+seat+"1"})
             assert instance.getBone("move_fb_"+part)!=null : part;
       }
+        if(file.contains("su_34") && instance.getBone("move_fb_bogie_1")!=null){
+          for(int side:new int[]{-1,1}){
+            var leg=instance.getBone("move_gear_"+side);
+            var beam=instance.getBone("move_fb_bogie_"+side);
+            var front=instance.getBone("move_fb_wheel_"+side);
+            var rear=instance.getBone("move_fb_aft_wheel_"+side);
+            assert front!=null && rear!=null && beam!=null;
+            for(int frame=0;frame<=60;frame++){
+              float t=frame/60f;
+              leg.rotation.identity().rotateX(-1.55f*t);
+              leg.y=5.6f*t;
+              beam.y=-.68f*(1-t);
+              for(var tyre:new com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState[]{front,rear}){
+                var p=tyre.definition();
+                var center=new org.joml.Vector3f(p.pivotX(),p.pivotY(),p.pivotZ());
+                var expected=new org.joml.Vector3f(center).mulPosition(instance.getGlobalTransform(beam.index()));
+                tyre.rotation.identity().rotateX(frame*.4f);
+                var actual=center.mulPosition(instance.getGlobalTransform(tyre.index()));
+                assert expected.distance(actual)<.0001f : "wheel moved off axle: "+actual+" vs "+expected;
+              }
+            }
+            leg.rotation.identity();
+            front.rotation.identity();
+            rear.rotation.identity();
+            leg.y=beam.y=0;
+          }
+          System.out.println("Tandem gear OK");
+        }
       int count=0;
       var parts=new java.util.ArrayList<Object>();
       for(var c:model.chunks()){

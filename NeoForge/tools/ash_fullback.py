@@ -8,6 +8,7 @@ from PIL import Image
 from tail_clearance import fit
 from fullback_paint import paint
 from ash_cockpit import fit_cockpit
+from tandem_gear import tandem_gear
 
 root=Path(__file__).resolve().parents[1]
 src=root/'resources/assets/flightblocks'
@@ -165,12 +166,13 @@ for side,sign in [('l',1),('r',-1)]:
 fit(bones)
 paint(model,atlas)
 fit_cockpit(bones,atlas)
+tandem_gear(geo)
 atlas.save(dest/"su_34.png")
 (dest/'su_34.geo.json').write_text(json.dumps(model,separators=(',',':')))
 
 # The JSON and PNG in the pack are editable directly. No donor Java code is loaded.
 with zipfile.ZipFile(root/'FlightBlocks-Ash-Su34.zip','w',zipfile.ZIP_DEFLATED) as pack:
-    pack.writestr('pack.mcmeta',json.dumps({'pack':{'pack_format':34,'description':'Flight Blocks 0.5.17 • AshVehicle Su-34 | Minecraft 1.21.1'}},ensure_ascii=False))
+    pack.writestr('pack.mcmeta',json.dumps({'pack':{'pack_format':34,'description':'Flight Blocks 0.5.22 • AshVehicle Su-34 | Minecraft 1.21.1'}},ensure_ascii=False))
     pack.write(dest/'su_34.geo.json','assets/flightblocks/models/bedrock/vehicle/su_34.geo.json')
     pack.write(dest/'su_34.png','assets/flightblocks/textures/bedrock/vehicle/su_34.png')
     for folder in ('item','vehicle_icon','vehicle_icon/container'):
