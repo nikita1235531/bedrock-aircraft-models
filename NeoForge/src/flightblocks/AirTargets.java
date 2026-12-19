@@ -18,6 +18,10 @@ public final class AirTargets {
     public static boolean restricted(Player player) {
         if (!(player.getVehicle() instanceof FlightPlane plane)) return false;
         String weapon = plane.getGunName(plane.getSeatIndex(player));
+        return requiresLock(weapon);
+    }
+
+    static boolean requiresLock(String weapon){
         return "r60".equals(weapon) || "r77".equals(weapon) || "r27".equals(weapon) || "r73".equals(weapon);
     }
 

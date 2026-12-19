@@ -79,6 +79,6 @@ final class FlightMotion {
         canopy = approach(canopy, parked && !wreck ? 1f : 0f, dt/24f);
         float target = ease((speed-.65f)/1.8f)*ease(gear);
         sweep = approach(sweep, target, dt/50f);
-        flame = wreck ? 0f : approach(flame, ease((power-1f)/.42f), dt/6f);
+        flame = wreck ? 0f : approach(flame, ease(Throttle.burner(power)), dt/6f);
     }
 }

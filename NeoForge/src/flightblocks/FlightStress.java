@@ -13,7 +13,7 @@ final class FlightStress {
             strain=0;
         }
         float load=airborne && id!=-1 ? Math.abs(g) : 1;
-        float burn=Math.clamp((power-1)/2,0,1);
+        float burn=Throttle.burner(power);
         heat=Math.clamp(heat+(airborne ? .065f*Math.max(0,load-3)+.19f*burn-.09f : -.4f),0,100);
         hot=heat>=95 || (hot && heat>65);
         if(unconscious>0) {

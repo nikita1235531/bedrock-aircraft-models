@@ -14,7 +14,11 @@ abstract class TrackingMixin {
     @Shadow @Final ServerEntity serverEntity;
     @Inject(method="updatePlayer",at=@At("HEAD"),cancellable=true)
     private void flightblocks$track(ServerPlayer player,CallbackInfo ci){
-        if(flightblocks.FlightLink.own(player,entity) && entity.broadcastToPlayer(player)){
+        // The aircraft can enter a chunk still pending in PlayerChunkSender.
+        // Keep only its actual crew paired across that boundary.
+        boolean aboard=entity instanceof flightblocks.SpeedProfile && player.getVehicle()==entity
+                && player.level()==entity.level() && !entity.isRemoved();
+        if((aboard || flightblocks.FlightLink.own(player,entity)) && entity.broadcastToPlayer(player)){
             if(seenBy.add(player.connection))serverEntity.addPairing(player);
             ci.cancel();
         }

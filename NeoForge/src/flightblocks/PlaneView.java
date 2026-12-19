@@ -95,9 +95,9 @@ final class PlaneView {
         yaw+=(float)lean;
         double pitch = plane.getPitch(partial);
         pitch = firstPerson ? pitch + look.pitch
-            : 12 + look.pitch + (front ? -1 : 1) * Math.clamp(pitch, -55.0, 55.0);
+            : 12 * Math.cos(Math.toRadians(pitch)) + look.pitch + (front ? -1 : 1) * pitch;
         if (!firstPerson && plane.onGround()) pitch = Math.max(4, pitch);
-        return new Vec2(yaw, (float)Math.clamp(pitch, -88.0, 88.0));
+        return new Vec2(yaw, (float)Math.clamp(pitch, -90.0, 90.0));
     }
 
     Vec3 orbit(FlightPlane plane, float partial, Player player) {

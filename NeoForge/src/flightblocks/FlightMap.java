@@ -23,9 +23,6 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid="flightblocks", value=Dist.CLIENT)
 public final class FlightMap extends Screen {
-    static final KeyMapping COBRA = new KeyMapping("key.flightblocks.cobra", GLFW.GLFW_KEY_COMMA, "key.categories.flightblocks");
-    static final KeyMapping KULBIT = new KeyMapping("key.flightblocks.kulbit", GLFW.GLFW_KEY_PERIOD, "key.categories.flightblocks");
-    static final KeyMapping REVERSAL = new KeyMapping("key.flightblocks.reversal", GLFW.GLFW_KEY_SEMICOLON, "key.categories.flightblocks");
     static final KeyMapping HANGAR = new KeyMapping("key.flightblocks.hangar", GLFW.GLFW_KEY_H, "key.categories.flightblocks");
     static final KeyMapping FOLD = new KeyMapping("key.flightblocks.fold", GLFW.GLFW_KEY_K, "key.categories.flightblocks");
     static final KeyMapping KEY = new KeyMapping("key.flightblocks.map", GLFW.GLFW_KEY_J, "key.categories.flightblocks");
@@ -157,7 +154,7 @@ public final class FlightMap extends Screen {
         }
         Entity loaded = plane.level().getEntity(selectedContactId);
         boolean available = loaded != null ? MapContact.enemy(plane, loaded)
-            : Cockpit.dots(plane).stream().anyMatch(dot -> dot.id() == selectedContactId && dot.kind() > 0);
+            : Cockpit.dots(plane).stream().anyMatch(dot -> dot.id() == selectedContactId && dot.selectable());
         if (!available) {
             unselect();
             return;
@@ -319,10 +316,11 @@ public final class FlightMap extends Screen {
                 }
             }
             if(dot.kind()==0) {
+                int tint=dot.selectable()?0xffff8461:0xff87d9ef;
                 g.fill(x-4,y-4,x+5,y+5,0x99121b29);
-                g.fill(x-1,y-4,x+2,y+5,0xffffda76);
-                g.fill(x-4,y-1,x+5,y+1,0xffffda76);
-                g.fill(x-2,y+3,x+3,y+4,0xffffda76);
+                g.fill(x-1,y-4,x+2,y+5,tint);
+                g.fill(x-4,y-1,x+5,y+1,tint);
+                g.fill(x-2,y+3,x+3,y+4,tint);
             } else if(dot.kind()<0){
                 g.fill(x-4,y-4,x+5,y+5,0xff101724);
                 g.renderOutline(x-4,y-4,9,9,contactColor(FlightScale.label(dot.kind())));
@@ -473,8 +471,10 @@ public final class FlightMap extends Screen {
     }
 
     private boolean followingContact() {
-        return followSelectedContact && selectedPlane == plane && selectedContactId >= 0
-            && Presentation.show(filter, 1);
+        if(!followSelectedContact || selectedPlane!=plane || selectedContactId<0)return false;
+        for(var dot:remoteIcons)if(dot.id()==selectedContactId)return dot.selectable();
+        return selectedContact!=null && Presentation.show(filter,
+                selectedContact instanceof com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity ? 0 : 1);
     }
 
     private void updateFollow(Vec3 planePosition, float partial) {
@@ -488,7 +488,7 @@ public final class FlightMap extends Screen {
         }
         // Server-only contacts share interpolation with their rendered markers.
         for (Scope.Dot dot : Cockpit.dots(plane)) {
-            if (dot.id() == selectedContactId && dot.kind() > 0) {
+            if (dot.id() == selectedContactId && dot.selectable()) {
                 var track = sampleTrack(dot);
                 dragX = track.x - planePosition.x;
                 dragZ = track.z - planePosition.z;
@@ -571,11 +571,6 @@ public final class FlightMap extends Screen {
         ready=false;waiting=0;follow=null;source=null;previous=null;stream.clear();image=null;waitingRelease=false;
     }
 
-    private static void trick(KeyMapping key,Maneuver.Kind kind,FlightPlane plane,Minecraft mc){
-        while(key.consumeClick())if(plane!=null && mc.screen==null && !active())
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Trick(plane.getId(),kind.ordinal()));
-    }
-
     @SubscribeEvent public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc=Minecraft.getInstance();
         FlightPlane p=mc.player!=null && mc.player.getVehicle() instanceof FlightPlane v ? v:null;
@@ -597,9 +592,6 @@ public final class FlightMap extends Screen {
         while (PlaneView.SHOT.consumeClick()) {
             if (p != null && mc.screen == null && !active()) p.view().cycle();
         }
-        trick(COBRA,Maneuver.Kind.COBRA,p,mc);
-        trick(KULBIT,Maneuver.Kind.KULBIT,p,mc);
-        trick(REVERSAL,Maneuver.Kind.REVERSAL,p,mc);
         while(HANGAR.consumeClick())if(mc.player!=null && mc.screen==null && !active())mc.setScreen(new HangarScreen());
         while(FOLD.consumeClick())if(p!=null && mc.screen==null && p.getType()==FlightBlocks.FLANKER.get())
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Fold(p.getId()));
@@ -669,6 +661,8 @@ public final class FlightMap extends Screen {
 
         for(Entity e:level.entitiesForRendering()){
             if(e.isRemoved())continue;
+            // Aircraft use the shared scope snapshot, including beyond render distance.
+            if(e instanceof com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity)continue;
             if(MapContact.enemy(plane,e)){hostile.add(e);continue;}
             String marker=StormEntity.marker(e);
             if(marker!=null && marker.startsWith("flightblocks/"+plane.getUUID()+"/")){contacts.add(e);continue;}
@@ -1097,6 +1091,22 @@ public final class FlightMap extends Screen {
             }
         }
         if((button==0 || button==1) && inside(x,y) && plane.getFirstPassenger()==minecraft.player){
+            int aircraft=-1;
+            double best=81;
+            for(var dot:remoteIcons){
+                if(dot.kind()!=0 || !dot.selectable())continue;
+                var track=sampleTrack(dot);
+                double dx=track.x-centerX,dz=track.z-centerZ;
+                double scale=MapPanel.edgeScale(dx,dz,radius);
+                int px=Math.clamp(left+project(dx*scale),left+4,left+size-5);
+                int py=Math.clamp(top+project(dz*scale),top+4,top+size-5);
+                double dist=(x-px)*(x-px)+(y-py)*(y-py);
+                if(dist<best){best=dist;aircraft=dot.id();}
+            }
+            if(aircraft>=0){
+                toggleContact(aircraft);
+                return true;
+            }
             Entity hit=iconAt(x,y);
             if(hit!=null){
                 toggleContact(hit.getId());

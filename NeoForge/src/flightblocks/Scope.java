@@ -22,6 +22,8 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
             this(id, kind, x, z, NO_HUD_HEIGHT);
         }
 
+        boolean selectable(){return kind>0 || kind==0 && hasHudHeight();}
+
         boolean hasHudHeight() {
             return hudY != NO_HUD_HEIGHT;
         }
@@ -36,7 +38,7 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
             if(sources==null){
                 sources=new LinkedHashSet<>();
                 for(Entity e:level.getAllEntities())
-                    if(e instanceof FlightPlane || e instanceof StormEntity || e instanceof StoreRelease || e instanceof AmwInterceptor || e instanceof ru.player.cruisemissiles.entity.MissileEntity)
+                    if(e instanceof com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity && AirTargets.eligible(e) || e instanceof StormEntity || e instanceof StoreRelease || e instanceof AmwInterceptor || e instanceof ru.player.cruisemissiles.entity.MissileEntity)
                         sources.add(e);
                 sources.addAll(MissileChunkKeeper.activeMissiles());
                 sources.addAll(SamMissileChunkKeeper.activeMissiles());
@@ -51,10 +53,11 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
         fields.add(plane.getId());
         for(Entity e:sources){
             if(e==plane || e.level()!=level || !e.isAlive() || e.isRemoved() || e.isInvisibleTo(player))continue;
-            if(!FlightScale.visible(e instanceof FlightPlane?0:1,e.getX()-plane.getX(),e.getZ()-plane.getZ()))continue;
+            boolean aircraft=e instanceof com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
+            if(!FlightScale.visible(aircraft?0:1,e.getX()-plane.getX(),e.getZ()-plane.getZ()))continue;
             int kind;
-            if(e instanceof FlightPlane other){
-                if(other.isWreck())continue;
+            if(aircraft){
+                if(!AirTargets.eligible(e))continue;
                 kind=0;
             }else if(e instanceof StormEntity storm){
                 // The standalone Flight Blocks entity has no AMW custom-name marker.
@@ -90,7 +93,7 @@ record Scope(List<Integer> data) implements CustomPacketPayload {
             }
             fields.add(e.getId()); fields.add(kind);
             fields.add((int)Math.round(e.getX())); fields.add((int)Math.round(e.getZ()));
-            boolean showOnHud = kind != 0 && !(e instanceof StoreRelease)
+            boolean showOnHud = (kind != 0 || MapContact.enemy(plane,e)) && !(e instanceof StoreRelease)
                 && FlightScale.hudRange(plane.distanceToSqr(e));
             fields.add(showOnHud ? (int) Math.round(e.getBoundingBox().getCenter().y) : NO_HUD_HEIGHT);
             if (fields.size() >= MAX_FIELDS) break;

@@ -11,7 +11,7 @@ public class Check {
     a.update(0,true,false,0,0,0);
     assert a.canopy==1 && a.flame==0 && a.gear==0 && a.sweep==0;
     for(int t=1;t<=90;t++){
-      a.update(t,false,false,Math.min(1,t/20f),3,1.6f);
+      a.update(t,false,false,Math.min(1,t/20f),3,Throttle.MAX);
       if(t==12)assert Math.abs(a.canopy-.5f)<.001 && a.gear>.5f && a.gear<1;
     }
     assert a.flame==1 && a.canopy==0 && a.sweep==1 && a.gear==1;

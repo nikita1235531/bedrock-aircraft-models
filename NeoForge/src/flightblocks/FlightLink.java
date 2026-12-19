@@ -56,10 +56,6 @@ public final class FlightLink {
         static final Type<Tile> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","tile"));
         public Type<Tile> type(){return TYPE;}
     }
-    public record Trick(int id,int kind) implements CustomPacketPayload {
-        static final Type<Trick> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","trick"));
-        public Type<Trick> type(){return TYPE;}
-    }
     public record Fold(int id) implements CustomPacketPayload {
         static final Type<Fold> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","fold"));
         public Type<Fold> type(){return TYPE;}
@@ -85,19 +81,13 @@ public final class FlightLink {
         public Type<Nav> type(){return TYPE;}
     }
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("8");
+        var r=event.registrar("9");
         r.playToServer(Surface.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Surface::plane,
             ByteBufCodecs.VAR_INT,Surface::serial,ByteBufCodecs.VAR_INT,Surface::x,ByteBufCodecs.VAR_INT,Surface::z,
             Surface::new),(msg,ctx)->MapSurface.request((ServerPlayer)ctx.player(),msg));
         r.playToClient(Height.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Height::plane,
             ByteBufCodecs.VAR_INT,Height::serial,ByteBufCodecs.VAR_INT,Height::x,ByteBufCodecs.VAR_INT,Height::y,
             ByteBufCodecs.VAR_INT,Height::z,Height::new),(msg,ctx)->FlightMap.height(msg));
-        r.playToServer(Trick.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Trick::id,
-            ByteBufCodecs.VAR_INT,Trick::kind,Trick::new),(msg,ctx)->{
-            if(ctx.player() instanceof ServerPlayer player && player.getVehicle() instanceof FlightPlane plane
-                    && plane.getId()==msg.id() && msg.kind()>=0 && msg.kind()<Maneuver.Kind.values().length)
-                plane.startTrick(player,Maneuver.Kind.values()[msg.kind()]);
-        });
         r.playToServer(Rack.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Rack::id,
             ByteBufCodecs.VAR_INT,Rack::slot,Rack::new),(msg,ctx)->{
             var player=ctx.player();

@@ -7,7 +7,7 @@ import ru.player.cruisemissiles.compat.ExternalTargets;
 import ru.player.cruisemissiles.entity.MissileChunkKeeper;
 import ru.player.cruisemissiles.entity.MissileEntity;
 
-/** Missile targets shared by the cockpit, map and release. */
+/** Air contacts shared by the cockpit, map and release. */
 final class MapContact {
     static boolean foreign(String marker, UUID plane, UUID pilot) {
         if(marker==null)return false;
@@ -23,6 +23,15 @@ final class MapContact {
     }
 
     static boolean enemy(FlightPlane plane, Entity contact) {
+        if(contact instanceof com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity aircraft){
+            var pilot=plane.getFirstPassenger();
+            if(pilot==null || contact==plane || contact.level()!=plane.level() || !AirTargets.eligible(contact)
+                    || aircraft.onGround() || aircraft.isPassengerOfSameVehicle(plane)
+                    || pilot.isAlliedTo(aircraft) || plane.isAlliedTo(aircraft)
+                    || pilot instanceof net.minecraft.world.entity.player.Player p && aircraft.isInvisibleTo(p))return false;
+            for(var rider:aircraft.getPassengers())if(rider==pilot || pilot.isAlliedTo(rider))return false;
+            return FlightScale.visible(0,contact.getX()-plane.getX(),contact.getZ()-plane.getZ());
+        }
         if (contact instanceof AmwInterceptor flight) {
             return plane.level() == flight.level() && flight.foreignTo(plane);
         }

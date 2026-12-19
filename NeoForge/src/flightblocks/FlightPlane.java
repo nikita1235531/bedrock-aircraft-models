@@ -30,8 +30,12 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     private final Throttle throttleControl = new Throttle();
 
     @Override public double flightblocks$cruiseKmh() {
-        return getEngineInfo() instanceof EngineInfo.Aircraft engine
-            ? SpeedProfile.cruise(engine.getSpeedRate()) : 700;
+        // The speed add-on multiplies this by 1 + .25*(power-1) above 100%.
+        return maxKmh()/1.025;
+    }
+
+    int maxKmh(){
+        return SpeedProfile.maximum(isMig(),isSu24(),isSu30(),isSu34());
     }
 
     FlightPlane(EntityType<A10Entity> type, Level level) {
@@ -48,17 +52,12 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
         net.minecraft.network.syncher.SynchedEntityData.defineId(FlightPlane.class,net.minecraft.network.syncher.EntityDataSerializers.LONG);
     long wings(){return entityData.get(WINGS);}
     WingDamage wingLayout(){return isMig()?WingDamage.MIG:isSu24()?WingDamage.FENCER:WingDamage.FLANKER;}
-    // Send the integrated state. A late observer cannot reconstruct the flight from time alone.
-    private static final EntityDataAccessor<Boolean> TRICK=SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Vector3f> ATTITUDE=SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.VECTOR3);
-    private static final EntityDataAccessor<Vector3f> VELOCITY=SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.VECTOR3);
-    private Maneuver maneuver;
-    private long nextTrick;
-    private int trickPilot,nextTrickNotice;
     private Aerobatics profile(){return isMig()?Aerobatics.MIG:isSu24()?Aerobatics.FENCER:
         isSu34()?Aerobatics.FULLBACK:Aerobatics.FLANKER;}
     private static final EntityDataAccessor<Integer> STRESS =
         SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> FAST_MOTION =
+        SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.VECTOR3);
     private final FlightStress stress=new FlightStress();
     int hullHeat(){return entityData.get(STRESS)&255;}
     int strain(){return (entityData.get(STRESS)>>8)&255;}
@@ -67,82 +66,6 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
 
     final FlightLoads loads=new FlightLoads();
     boolean tailGone(){return AirframeHealth.health(damage(),AirframeHealth.TAIL)==0;}
-    private boolean readyForTrick(){
-        return !blackout() && !onGround() && !isInFluidType() && !isWreck() && !getLoiterActive()
-            && !folded() && getSynchedGearRot()>.95f && getPower()>0 && getEnergy()>0
-            && !getMainEngineDamaged() && !getSubEngineDamaged() && getHealth()>.3f*getMaxHealth()
-            && !tailGone() && !WingDamage.jammed(wings(),0) && !WingDamage.jammed(wings(),1)
-            && !WingDamage.broken(wings(),0) && !WingDamage.broken(wings(),1);
-    }
-    void startTrick(ServerPlayer player,Maneuver.Kind kind){
-        long now=level().getGameTime();
-        if(player!=getFirstPassenger() || getSeatIndex(player)!=0 || entityData.get(TRICK))return;
-        double speed=getDeltaMovement().length();
-        if(now<nextTrick || !readyForTrick() || !kind.accepts(speed,getRoll(),getXRot())){
-            if(tickCount>=nextTrickNotice){
-                nextTrickNotice=tickCount+10;
-                player.displayClientMessage(now<nextTrick
-                    ?Component.translatable("flightblocks.trick.wait",(nextTrick-now+19)/20)
-                    :Component.translatable("flightblocks.trick.blocked",(int)Math.ceil(kind.minimum*72)),true);
-            }
-            return;
-        }
-        trickPilot=player.getId();
-        var controls = getEngineInfo() instanceof EngineInfo.Aircraft engine
-                ? new Maneuver.Controls(engine.getPitchSpeed(), engine.getRollSpeed(), engine.getYawSpeed(),
-                        engine.getLiftSpeed(), engine.getSpeedRate(), engine.getResistance())
-                : Maneuver.Controls.defaults(profile());
-        maneuver = new Maneuver(profile(), kind, getYRot(), -getXRot(), getRoll(), controls);
-        entityData.set(ATTITUDE,new Vector3f(getYRot(),getXRot(),getRoll()));
-        entityData.set(VELOCITY,getDeltaMovement().toVector3f());
-        loads.reset();
-        entityData.set(TRICK,true);
-        player.displayClientMessage(Component.translatable("key.flightblocks."+kind.key),true);
-    }
-
-    private void stopTrick(){
-        maneuver=null;
-        nextTrick=level().getGameTime()+60;
-        entityData.set(TRICK,false);
-    }
-
-    private void flyTrick(Vec3 incoming,float throttle){
-        double gravity=computed().getGravity();
-        if(!level().isClientSide){
-            var pilot=getFirstPassenger();
-            if(maneuver==null || !readyForTrick() || pilot==null || pilot.getId()!=trickPilot || getSeatIndex(pilot)!=0){
-                stopTrick();
-                return;
-            }
-            double surface=AirframeHealth.authority(damage(),1);
-            double tail=.55+.0045*AirframeHealth.health(damage(),AirframeHealth.TAIL);
-            Vec3 v=maneuver.advance(incoming,throttle,surface,tail,gravity);
-            entityData.set(ATTITUDE,new Vector3f((float)maneuver.gameYaw(),(float)maneuver.gamePitch(),(float)maneuver.gameRoll()));
-            entityData.set(VELOCITY,v.toVector3f());
-        }
-        var angles=entityData.get(ATTITUDE);
-        float pitch=net.minecraft.util.Mth.wrapDegrees(angles.y);
-        // Keep the previous pose in the same Euler chart through the half roll.
-        if(Math.abs(net.minecraft.util.Mth.wrapDegrees(yRotO-angles.x))>120){
-            xRotO=-180-xRotO;
-            yRotO+=180;
-            setPrevRoll(getPrevRoll()+180);
-        }
-        xRotO=pitch+net.minecraft.util.Mth.wrapDegrees(xRotO-pitch);
-        yRotO=angles.x+net.minecraft.util.Mth.wrapDegrees(yRotO-angles.x);
-        setPrevRoll(angles.z+net.minecraft.util.Mth.wrapDegrees(getPrevRoll()-angles.z));
-        setXRot(pitch);
-        setYRot(angles.x);
-        setRoll(angles.z);
-        // SBW subtracts gravity after travel(). It is already integrated in FlightForces.
-        if(!level().isClientSide || isControlledByLocalInstance()){
-            var v=entityData.get(VELOCITY);
-            Vec3 velocity = new Vec3(v.x, v.y, v.z);
-            Vec3 acceleration = velocity.subtract(incoming).add(0, gravity, 0);
-            loads.measure(acceleration.dot(getUpVec(1)), gravity);
-            setDeltaMovement(v.x,v.y+gravity,v.z);
-        }
-    }
     private float lastHull=-1;
     private double repairCredit;
     int damage(){return entityData.get(DAMAGE);}
@@ -234,12 +157,10 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);
         builder.define(STRESS,0);
+        builder.define(FAST_MOTION,new Vector3f());
         builder.define(FOLD,false);
         builder.define(DAMAGE,0);
         builder.define(WINGS,0L);
-        builder.define(TRICK,false);
-        builder.define(ATTITUDE,new Vector3f());
-        builder.define(VELOCITY,new Vector3f());
         builder.define(WAYPOINT,java.util.Optional.empty());
     }
     boolean isSu24(){return getType()==FlightBlocks.FENCER.get() || getType()==FlightBlocks.FENCER_UA.get();}
@@ -281,6 +202,7 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
             && getSynchedGearRot()<.05f && getDeltaMovement().horizontalDistance()<.04;
     }
     void toggleFold(){if(canFold())entityData.set(FOLD,!folded());}
+    private final ManualFlight axes=new ManualFlight();
     private final FlightHandling handling=new FlightHandling();
     private boolean steering;
     private int lastPilot=-1;
@@ -294,7 +216,7 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
 
     @Override public void setPower(float power){
         // SBW normally applies reverse thrust on the ground while S is held.
-        super.setPower(Math.max(0, power));
+        super.setPower(Throttle.limit(power));
     }
 
     @Override public void travel(){
@@ -309,14 +231,12 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
                 && !isWreck() && !getLoiterActive() && !isInFluidType()
                 && getHealth()>.1f*getMaxHealth() && !downInputDown()
                 && !getMainEngineDamaged() && !getSubEngineDamaged() && getEnergy()>cost;
-        if(!level().isClientSide && maneuver!=null && maneuver.done)stopTrick();
-        if(entityData.get(TRICK)){
-            Vec3 incoming=getDeltaMovement();
-            handling.reset();
-            steering=true;
-            try {super.travel();} finally {steering=false;}
-            flyTrick(incoming, getPower());
-        }else travelWithHandling();
+        travelWithHandling();
+        if(!onGround() && !isWreck()){
+            Vec3 velocity=getDeltaMovement();
+            double limit=maxKmh()/72.;
+            if(velocity.lengthSqr()>limit*limit)setDeltaMovement(velocity.normalize().scale(limit));
+        }
         if (manual && pilot==getFirstPassenger() && getEnergy()>0 && !isWreck()
                 && !getMainEngineDamaged() && !getSubEngineDamaged()
                 && (before>0 || forwardInputDown() || backInputDown())) {
@@ -334,12 +254,12 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     private void travelWithHandling(){
         if(!(getFirstPassenger() instanceof Player pilot) || onGround() || isWreck()
                 || isInFluidType() || getLoiterActive() || getHealth()<=.1f*getMaxHealth()){
-            handling.reset();
+            axes.reset();handling.reset();
             loads.reset();lastPilot=-1;
             super.travel();
             return;
         }
-        if(lastPilot!=pilot.getId()){handling.reset();loads.reset();}
+        if(lastPilot!=pilot.getId()){axes.reset();handling.reset();loads.reset();}
         lastPilot=pilot.getId();
         float bias=WingDamage.pull(wings())*Math.clamp((float)getDeltaMovement().length(),0f,1f);
         Vec3 incoming=getDeltaMovement();
@@ -349,6 +269,10 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
         handling.update(AirframeHealth.authority(damage(),super.getMouseMoveSpeedX())*rollControl*flow+bias,
                 super.getMouseMoveSpeedY()*pitchControl*flow,
                 (float)getDeltaMovement().length(),getRoll(),getXRot(),profile());
+        float yaw0=getYRot(),pitch0=getXRot(),roll0=getRoll();
+        float keys=((rightInputDown()?1:0)-(leftInputDown()?1:0))*rollControl*flow;
+        axes.step(yaw0,pitch0,roll0,handling.x,handling.y,keys,handling.turn*pitchControl,
+                incoming.length(),computed().getGravity(),profile());
         steering=true;
         try {
             super.travel();
@@ -356,7 +280,19 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
             steering=false;
         }
         if(!onGround() && !isWreck()){
-            Vec3 v=getDeltaMovement();
+            // Change Euler chart at the pole without interpolating through a half-turn.
+            if(Math.abs(axes.yaw-yaw0)>120){
+                xRotO=-180-xRotO;
+                yRotO+=180;
+                setPrevRoll(getPrevRoll()+180);
+            }
+            xRotO=axes.pitch+net.minecraft.util.Mth.wrapDegrees(xRotO-axes.pitch);
+            yRotO=axes.yaw+net.minecraft.util.Mth.wrapDegrees(yRotO-axes.yaw);
+            setPrevRoll(axes.roll+net.minecraft.util.Mth.wrapDegrees(getPrevRoll()-axes.roll));
+            setYRot(axes.yaw);
+            setXRot(axes.pitch);
+            setRoll(axes.roll);
+            Vec3 v=axes.follow(getDeltaMovement(),flow*pitchControl);
             float wing=(WingDamage.missing(wings(),1)?1:0)-(WingDamage.missing(wings(),0)?1:0);
             float engine=((getSubEngineDamaged()?1:0)-(getMainEngineDamaged()?1:0))*Math.clamp(getPower(),0f,1f);
             double gravity=computed().getGravity();
@@ -368,7 +304,7 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
             loads.update(v.length(),v.normalize().dot(getLookAngle()),load-gravity,gravity,
                     getRoll(),wing+engine*.3f,minSpeed);
             float pressure=Math.clamp((float)v.length(),0,1);
-            setYRot(getYRot()+handling.turn*pitchControl+.45f*engine+2.4f*loads.spin);
+            setYRot(getYRot()+.45f*engine+2.4f*loads.spin);
             setRoll(getRoll()+wing*pressure*2.7f+loads.spin*3);
             float drop=loads.stall+(tailGone()?.45f:0);
             setXRot(Math.clamp(getXRot()+drop*1.2f,-90f,90f));
@@ -377,9 +313,30 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
         }
     }
 
+    // Vanilla motion packets saturate each component at +/-3.9 blocks per tick.
+    // The server sends the unclipped vector through entity data only at high speed.
+    @Override public void lerpMotion(double x,double y,double z){
+        if(AircraftMotion.saturated(x,y,z) && entityData.get(FAST_MOTION).lengthSquared()>0)return;
+        super.lerpMotion(x,y,z);
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key){
+        super.onSyncedDataUpdated(key);
+        if(FAST_MOTION.equals(key) && level().isClientSide){
+            Vector3f v=entityData.get(FAST_MOTION);
+            if(v.lengthSquared()>0)super.lerpMotion(v.x,v.y,v.z);
+        }
+    }
+
     @Override public void tick(){
         super.tick();
         if(!level().isClientSide){
+            Vec3 motion=getDeltaMovement();
+            if(AircraftMotion.saturated(motion.x,motion.y,motion.z)){
+                entityData.set(FAST_MOTION,motion.toVector3f());
+            }else if(entityData.get(FAST_MOTION).lengthSquared()>0){
+                entityData.set(FAST_MOTION,new Vector3f());
+            }
             var pilot=getFirstPassenger();
             int id=pilot instanceof Player && getSeatIndex(pilot)==0?pilot.getId():-1;
             entityData.set(STRESS,stress.tick(id,!onGround() && !isWreck() && !isInFluidType(),loads.g,getPower()));
@@ -394,7 +351,17 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     private static final int STORM_MIN_CLEARANCE = 80;
     private int nextAltitudeNotice;
 
-    private boolean blocked(LivingEntity shooter, String weapon, Vec3 target) {
+    private boolean blocked(LivingEntity shooter, String weapon, UUID lock, Vec3 target) {
+        if(level() instanceof net.minecraft.server.level.ServerLevel server && AirTargets.requiresLock(weapon)){
+            var contact=mapContact();
+            if(contact==null && lock!=null)contact=MapContact.resolve(server,lock);
+            if(!AirTargets.canGuide(this,shooter,contact)){
+                if(shooter instanceof ServerPlayer player)
+                    reportLaunchIssue(player,Component.translatable("flightblocks.air.no_lock",
+                        Component.translatable("weapon.flightblocks."+weapon)));
+                return true;
+            }
+        }
         if (level().isClientSide || !isSu24() || !"Storm".equals(weapon)) {
             return false;
         }
@@ -420,18 +387,18 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, String weapon, Vec3 target) {
-        if (!blocked(shooter, weapon, target))
+        if (!blocked(shooter, weapon, null, target))
             super.vehicleShoot(shooter, weapon, target);
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, String weapon, UUID lock, Vec3 target) {
-        if (!blocked(shooter, weapon, target))
+        if (!blocked(shooter, weapon, lock, target))
             super.vehicleShoot(shooter, weapon, "Storm".equals(weapon) ? null : lock, target);
     }
 
     @Override public void vehicleShoot(LivingEntity shooter, UUID lock, Vec3 target) {
         String weapon=getGunName(getSeatIndex(shooter));
-        if (!blocked(shooter, weapon, target))
+        if (!blocked(shooter, weapon, lock, target))
             super.vehicleShoot(shooter, "Storm".equals(weapon) ? null : lock, target);
     }
 

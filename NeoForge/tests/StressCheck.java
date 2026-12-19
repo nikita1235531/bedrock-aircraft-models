@@ -6,9 +6,9 @@ public final class StressCheck {
         int flags=0;
         for(int i=0;i<2000;i++)flags=state.tick(1,true,1,1);
         assert flags==0;
-        for(int i=0;i<750;i++)flags=state.tick(1,true,1,3);
+        for(int i=0;i<750;i++)flags=state.tick(1,true,1,Throttle.MAX);
         assert (flags&255)>=70 && (flags>>8)==0;
-        for(int i=0;i<250;i++)flags=state.tick(1,true,1,3);
+        for(int i=0;i<250;i++)flags=state.tick(1,true,1,Throttle.MAX);
         assert (flags&65536)!=0 && (flags&131072)==0;
         for(int i=0;i<450;i++)flags=state.tick(1,true,1,1);
         assert (flags&65536)==0;

@@ -21,9 +21,6 @@ public final class Client {
         event.register(Cockpit.CONTROLS);
         event.register(FlightMap.FOLD);
         event.register(FlightMap.HANGAR);
-        event.register(FlightMap.COBRA);
-        event.register(FlightMap.KULBIT);
-        event.register(FlightMap.REVERSAL);
     }
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {

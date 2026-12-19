@@ -45,7 +45,7 @@ public final class AirMarkerHud {
         }
         Vec3 origin = plane.getPosition(partial);
         for (Scope.Dot dot : Cockpit.dots(plane)) {
-            if (!dot.hasHudHeight() || nativeIds.contains(dot.id())) continue;
+            if (dot.kind()==0 || !dot.hasHudHeight() || nativeIds.contains(dot.id())) continue;
             Entity entity = plane.level().getEntity(dot.id());
             if (entity != null && (!missile(entity) || !AirTargets.eligible(entity)
                     || entity.isInvisibleTo(player))) continue;

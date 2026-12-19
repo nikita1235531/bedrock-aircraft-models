@@ -145,7 +145,7 @@ final class PanelPixels {
         this.text(68, 45, "" + Math.clamp((long)altitude, -999, 99999), 2, ICE);
         this.text(132, 5, power>1 ? (russian?"ФОРСАЖ":"WEP") : (russian ? "ТЯГА" : "POWER"), 1, power>1?AMBER:MINT);
         this.text(132, 13, "" + Math.round(power * 100.0), 2, ICE);
-        this.bar(132, 25, AMBER, Math.min(1.0, power));
+        this.bar(132, 25, AMBER, Math.min(1.0, power/Throttle.MAX));
         this.text(132, 36, (russian ? "ЭНЕРГИЯ" : "ENERGY"), 1, MINT);
         this.text(132, 44, (String)(energy < 0.0 ? "--" : "" + Math.round(energy * 100.0)), 2, ICE);
         this.bar(132, 56, energy < 0.18 ? AMBER : MINT, energy);
@@ -243,7 +243,7 @@ final class PanelPixels {
         if(analog){
             gauge(96,russian?"УЗ":"KT",speed,(Double.isNaN(indicatedSpeed)?speed:indicatedSpeed)/250.,accent);
             gauge(160,power>1?(russian?"ФОРСАЖ":"WEP"):(russian?"ТЯГА":"POWER"),
-                    (int)Math.round(power*100),(Double.isNaN(indicatedSpeed)?power:indicatedPower)/3.,power>1?AMBER:accent);
+                    (int)Math.round(power*100),(Double.isNaN(indicatedSpeed)?power:indicatedPower)/Throttle.MAX,power>1?AMBER:accent);
             rect(194,34,61,29,DARK);
             text(196,36,russian?"ВЫСОТА М":"ALT M",1,accent);
             text(196,45,Integer.toString(Math.clamp(altitude,-999,99999)),2,ICE);

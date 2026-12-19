@@ -27,7 +27,7 @@ final class EngineLights {
 
     void tickHeat(float power, boolean running, boolean leftDamaged, boolean rightDamaged) {
         float throttle = FlightMotion.ease(power);
-        float burner = FlightMotion.ease((power - 1f) / .42f);
+        float burner = FlightMotion.ease(Throttle.burner(power));
         float target = running ? .09f + .38f * throttle + .53f * burner : 0f;
         previousLeftHeat = leftHeat;
         previousRightHeat = rightHeat;

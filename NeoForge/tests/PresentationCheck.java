@@ -5,7 +5,7 @@ public final class PresentationCheck {
         var control=new Throttle();
         for(int i=0;i<5;i++)assert control.update(1,true,false,false,1)==1;
         assert control.update(1,true,false,false,1)>1;
-        float boosted=3;
+        float boosted=Throttle.MAX;
         for(int i=0;i<8;i++)boosted=control.update(boosted,false,false,false,1);
         assert boosted==1;
         assert control.update(1,true,false,true,1)>1;
@@ -19,7 +19,14 @@ public final class PresentationCheck {
         assert Throttle.step(.56f,false,false,false)==.56f;
         assert Throttle.step(.56f,true,true,false)==.56f;
         for(int i=0;i<60;i++)power=Throttle.step(power,true,false,true);
-        assert Throttle.percent(power)==300 && power==3;
+        assert Throttle.percent(power)==110 && power==Throttle.MAX;
+        assert Throttle.burner(power)==1 && Throttle.burner(1)==0;
+        assert Throttle.limit(3)==Throttle.MAX && Throttle.limit(-1)==0;
+        for(int i=0;i<500;i++){
+            power=control.update(power,true,false,i%2==0,2);
+            assert power<=Throttle.MAX;
+        }
+        assert power==Throttle.MAX;
         assert Throttle.step(1.02f,false,true,false)==1;
         for(int i=0;i<110;i++)power=Throttle.step(power,false,true,false);
         assert power==0 && Throttle.percent(power)==0;
