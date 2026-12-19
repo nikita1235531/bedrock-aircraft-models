@@ -16,14 +16,14 @@ final class ManualFlight {
     void step(float yaw0,float pitch0,float roll0,float x,float y,float keys,
               float turn,double speed,double gravity,Aerobatics type){
         double flow=Math.clamp((speed-.25)/1.1,0.,1.);
-        double authority=.24+.76*flow;
-        double maxPitch=Math.min(4.4*type.pitch,
-                Math.toDegrees(6.6*Math.max(.015,gravity)/Math.max(speed,.5)));
+        double authority=.55+.45*flow;
+        double maxPitch=Math.min(5.1*type.pitch,
+                Math.toDegrees(5.8*Math.max(.015,gravity)/Math.max(speed,.5)));
         double bankInput=Math.clamp(x*.25+keys,-1.,1.);
         double elevator=Math.clamp(y*.28,-1.,1.);
         double targetRoll=bankInput*7.8*type.roll*authority;
-        rollRate+=(targetRoll-rollRate)*(.26*type.response);
-        pitchRate+=(elevator*maxPitch*authority-pitchRate)*(.32*type.response);
+        rollRate+=(targetRoll-rollRate)*(.19*type.response);
+        pitchRate+=(elevator*maxPitch*authority-pitchRate)*(.22*type.response);
         if(Math.abs(rollRate)<.001)rollRate=0;
         if(Math.abs(pitchRate)<.001)pitchRate=0;
         // A bank turns the flight path. A held elevator continues through vertical.
@@ -40,14 +40,23 @@ final class ManualFlight {
         roll=(float)Math.toDegrees(Math.atan2(-lateral,vertical));
     }
 
-    Vec3 follow(Vec3 velocity,float control){
-        double speed=velocity.length();
-        if(speed<.35 || control<=0)return velocity;
-        Vec3 direction=velocity.scale(1/speed);
-        Vec3 desired=new Vec3(nose.x,nose.y,nose.z);
-        // Keep the engine's speed and leave stalled or backwards flight to SBW.
-        double coupling=Math.clamp((speed-.35)*.6,0.,.42)*control
-                *Math.clamp((direction.dot(desired)-.35)*2,0.,1.);
-        return direction.lerp(desired,coupling).normalize().scale(speed);
+    /** One 20 Hz arcade step. Nose and velocity can diverge during a stall. */
+    Vec3 advance(Vec3 incoming,float power,boolean brake,double gravity,double minimum,
+                 float control,Aerobatics type){
+        double speed=incoming.length();
+        Vec3 forward=new Vec3(nose.x,nose.y,nose.z);
+        Vec3 path=speed<1e-6?forward:incoming.scale(1/speed);
+        double alignment=Math.clamp(path.dot(forward),-1.,1.);
+        double flow=Math.clamp((speed-minimum*.55)/(minimum*1.35),0.,1.);
+        double attached=flow*Math.clamp((alignment-.15)/.75,0.,1.);
+        double response=attached*(.105+.065*control)*type.lift;
+        Vec3 steered=path.lerp(forward,response).normalize();
+        double drag=.0025+.00145*speed+.013*(1-alignment)*type.drag+(brake?.014:0);
+        double drive=.074*Throttle.limit(power)*type.thrust+.021*Throttle.burner(power);
+        // Only counter gravity perpendicular to travel. Climbing costs speed.
+        double bank=Math.sin(Math.toRadians(roll));
+        double support=attached*(1-.65*bank*bank);
+        Vec3 lift=new Vec3(0,1,0).subtract(steered.scale(steered.y)).scale(gravity*support);
+        return steered.scale(speed*(1-drag)).add(forward.scale(drive)).add(lift).add(0,-gravity,0);
     }
 }

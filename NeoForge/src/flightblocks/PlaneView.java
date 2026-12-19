@@ -54,6 +54,7 @@ final class PlaneView {
     }
 
     private double lean;
+    private final ChaseView.Lag lag=new ChaseView.Lag();
     private long leanTime;
     private final LookMotion look = new LookMotion();
 
@@ -65,6 +66,7 @@ final class PlaneView {
     Vec2 angles(FlightPlane plane,float partial,Player player,boolean firstPerson){
         if(firstPerson){
             transition.reset();
+            lag.reset();
             sampledTick=-1;
             return rawAngles(plane,partial,player,true);
         }
@@ -110,6 +112,10 @@ final class PlaneView {
         sampledMode=next;sampledTick=plane.tickCount;sampledPartial=partial;
         Vec3 pivot=plane.getPosition(partial).add(0,plane.getRotateOffsetHeight(),0);
         Vec2 angles=rawAngles(plane,partial,player,false);
+        double time=(plane.tickCount+(double)partial)/20.;
+        if(next==0 && !plane.onGround() && !ClientEventHandler.isFreeCam(player))
+            angles=lag.sample(time,angles);
+        else lag.reset();
         Vec3 desired=rawOrbit(plane,partial,angles);
         transition.sample(next,(plane.tickCount+(double)partial)/20.,desired.subtract(pivot),angles);
         Vec3 eye=pivot.add(transition.offset());

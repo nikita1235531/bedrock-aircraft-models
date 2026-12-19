@@ -265,7 +265,7 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
         Vec3 incoming=getDeltaMovement();
         float rollControl=(WingDamage.control(wings(),0)+WingDamage.control(wings(),1))*.5f;
         float pitchControl=Math.min(1,AirframeHealth.health(damage(),AirframeHealth.TAIL)/45f);
-        float flow=blackout()?0:1-.65f*loads.stall;
+        float flow=blackout()?0:1-.28f*loads.stall;
         handling.update(AirframeHealth.authority(damage(),super.getMouseMoveSpeedX())*rollControl*flow+bias,
                 super.getMouseMoveSpeedY()*pitchControl*flow,
                 (float)getDeltaMovement().length(),getRoll(),getXRot(),profile());
@@ -273,6 +273,8 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
         float keys=((rightInputDown()?1:0)-(leftInputDown()?1:0))*rollControl*flow;
         axes.step(yaw0,pitch0,roll0,handling.x,handling.y,keys,handling.turn*pitchControl,
                 incoming.length(),computed().getGravity(),profile());
+        float commanded=getPower();
+        boolean braking=downInputDown() || (backInputDown() && commanded<=.02f);
         steering=true;
         try {
             super.travel();
@@ -292,11 +294,15 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
             setYRot(axes.yaw);
             setXRot(axes.pitch);
             setRoll(axes.roll);
-            Vec3 v=axes.follow(getDeltaMovement(),flow*pitchControl);
+
             float wing=(WingDamage.missing(wings(),1)?1:0)-(WingDamage.missing(wings(),0)?1:0);
             float engine=((getSubEngineDamaged()?1:0)-(getMainEngineDamaged()?1:0))*Math.clamp(getPower(),0f,1f);
             double gravity=computed().getGravity();
             double minSpeed=(isSu24()?.58:isSu34()?.54:isMig()?.42:.48)*(getSynchedGearRot()<.5f?.65:1);
+            float power=getEnergy()>0 && !braking ? commanded : 0;
+            if(getMainEngineDamaged())power*=.5f;
+            if(getSubEngineDamaged())power*=.5f;
+            Vec3 v=axes.advance(incoming,power,braking,gravity,minSpeed,flow*pitchControl,profile());
             // Include horizontal acceleration in banked turns. One G at level cruise.
             Vec3 acceleration=v.subtract(incoming).add(0,gravity,0);
             Vec3 normal=acceleration.subtract(v.normalize().scale(acceleration.dot(v.normalize())));
@@ -309,7 +315,10 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
             float drop=loads.stall+(tailGone()?.45f:0);
             setXRot(Math.clamp(getXRot()+drop*1.2f,-90f,90f));
             double loss=loads.drag+.01*Math.abs(wing);
-            setDeltaMovement(v.scale(handling.retention*(1-loss)).add(0,-gravity*(drop+.5*Math.abs(wing)),0));
+            Vec3 next=SpeedProfile.limit(v.scale(handling.retention*(1-loss))
+                    .add(0,-gravity*.5*(Math.abs(wing)+(tailGone()?1:0)),0));
+            // SBW subtracts gravity just before movement. It is already integrated above.
+            super.setDeltaMovement(next.add(0,gravity,0));
         }
     }
 

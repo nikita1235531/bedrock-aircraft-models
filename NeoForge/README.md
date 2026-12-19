@@ -1,8 +1,12 @@
-# Flight Blocks 0.5.29 · тестовая сборка с AMW
+# Flight Blocks 0.5.30 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.29-AMW.jar](FlightBlocks-0.5.29-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.30-AMW.jar](FlightBlocks-0.5.30-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
 
-### Полёт на высокой скорости в 0.5.29
+### Инерция в полёте
+
+При резком изменении тангажа траектория меняется плавно. При нулевой тяге удерживай S для торможения. Внешняя камера следует за самолётом с задержкой, свободный обзор остаётся прямым.
+
+### Полёт на высокой скорости в 0.5.30
 
 Поставь одну версию на клиент и сервер. Экипаж продолжает получать данные самолёта, пока новый чанк ожидает отправки. Для скорости за пределами обычного пакета Minecraft сервер передаёт полный вектор движения. Максимальная тяга всех самолётов ограничена 110%, диапазон форсажа начинается после 100%.
 

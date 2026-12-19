@@ -5,6 +5,24 @@ import net.minecraft.world.phys.Vec2;
 
 /** Interpolate the boom in polar coordinates so opposite views never cross the model. */
 final class ChaseView {
+    static final class Lag {
+        private double time=Double.NaN,yaw,pitch;
+        void reset(){time=Double.NaN;}
+        Vec2 sample(double now,Vec2 target){
+            double dt=now-time;
+            time=now;
+            if(!Double.isFinite(dt) || dt<0 || dt>.5){
+                yaw=target.x;
+                pitch=target.y;
+            }else{
+                double turn=Math.IEEEremainder(target.x-yaw,360.);
+                yaw+=Math.clamp(turn*Presentation.blend(dt,5.5),-220*dt,220*dt);
+                pitch+=(target.y-pitch)*Presentation.blend(dt,4.2);
+            }
+            return new Vec2((float)yaw,(float)pitch);
+        }
+    }
+
     static Vec3 trailing(Vec3 front,double tilt) {
         double elevation=.225-tilt;
         return front.scale(-10*Math.cos(elevation)).add(0,10*Math.sin(elevation),0);
