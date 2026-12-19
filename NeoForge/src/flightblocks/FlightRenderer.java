@@ -81,6 +81,11 @@ final class FlightRenderer extends BasicVehicleRenderer {
             int slots=i==0 && ((FlightPlane)plane).isMig()?4:2;
             for(int j=1;j<=slots;j++){
                 var rack=model.getBone(storm?"move_fb_store_"+j:"move_fb_rack_"+i+"_"+j);
+                if (storm && rack != null) {
+                    var pivot = rack.definition();
+                    var center = new org.joml.Vector3f(pivot.pivotX(), pivot.pivotY(), pivot.pivotZ());
+                    StorePose.remember((FlightPlane) plane, j, center.mulPosition(model.getGlobalTransform(rack.index())));
+                }
                 if(rack!=null)rack.visible=!plane.isWreck() && m.detail<2 && j<=remaining;
             }
         }

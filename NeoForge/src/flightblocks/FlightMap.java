@@ -112,6 +112,7 @@ public final class FlightMap extends Screen {
     }
 
     static boolean replaced(Entity e){return ready && image!=null && follow==image && e!=image && stream.matches(e.getId());}
+    static FlightPlane cameraSource() { return source; }
     static boolean surrogate(Entity e){return e==image && image!=null;}
 
     @SubscribeEvent public static void drawRemote(net.neoforged.neoforge.client.event.RenderLevelStageEvent event){

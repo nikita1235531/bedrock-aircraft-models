@@ -102,7 +102,7 @@ final class ViewRig {
             playerYaw=player.getYRot();playerPitch=player.getXRot();
             desired=Vec3.directionFromRotation(pitch,yaw).scale(-distance);
         }else{
-            Vec3 facing = attached ? e.getViewVector(partial) : filter.direction;
+            Vec3 facing = attached ? StorePose.facing(e, partial, StormRenderer.presentation(e, partial)) : filter.direction;
             Vec3 v=facing.multiply(1,0,1);
             if (v.lengthSqr() < .001) v = e.getDeltaMovement().multiply(1,0,1);
             Vec3 front = v.lengthSqr() < .001 ? Vec3.directionFromRotation(0,e.getYRot()) : v.normalize();

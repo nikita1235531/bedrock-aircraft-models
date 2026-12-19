@@ -23,7 +23,7 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
 
     // The map and world sample the same pose, even if a camera switches mid-shot.
     static float presentation(Entity e,float partial){
-        if(FlightMap.surrogate(e))return e.tickCount+partial;
+
         long now=e.level().getGameTime();
         String marker=StormEntity.marker(e);
         int frame=e instanceof StormEntity storm ? storm.frame()
@@ -33,6 +33,7 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         float age=frame<0 ? elapsed :
             frame<StormMotion.END_FRAME ? frame+partial :
             Math.max(StormMotion.END_FRAME,elapsed);
+        if (FlightMap.surrogate(e)) age = e.tickCount + partial;
         return poses.computeIfAbsent(e,key->new VisualTimeline()).sample(now+(double)partial,age);
     }
 
@@ -42,11 +43,13 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
 
     static Vec3 visualPosition(Entity entity, float partial) {
         Vec3 measured = interpolatedPosition(entity, partial);
-        if (!(entity instanceof AmwAnimation animation) || !Float.isFinite(animation.flightblocks$releaseHeight())) {
-            return measured;
+        if (!(entity instanceof StormEntity) && !usesSkin(entity)) return measured;
+        float age = presentation(entity, partial);
+        if (entity instanceof AmwAnimation animation && Float.isFinite(animation.flightblocks$releaseHeight())) {
+            double height = StormMotion.displayHeight(age, animation.flightblocks$releaseHeight(), measured.y);
+            measured = new Vec3(measured.x, height, measured.z);
         }
-        double height = StormMotion.displayHeight(presentation(entity, partial), animation.flightblocks$releaseHeight(), measured.y);
-        return new Vec3(measured.x, height, measured.z);
+        return StorePose.position(entity, partial, age, measured);
     }
 
     @Override public ResourceLocation getTextureLocation(StormEntity e){return SKIN;}
@@ -86,15 +89,16 @@ public final class StormRenderer extends EntityRenderer<StormEntity> {
         if(baked==null)return false;
         var model=baked.createInstance();
         poseModel(model::getBone, age);
-        var look=entity.getViewVector(partial);
+
         stack.pushPose();
         Vec3 delta = FlightMap.hasCameraFocus(entity)
             ? FlightMap.shift(entity, partial)
             : visualPosition(entity, partial).subtract(interpolatedPosition(entity, partial));
         stack.translate(delta.x,delta.y+entity.getBbHeight()/2,delta.z);
+        var look = StorePose.facing(entity, partial, age);
         stack.mulPose(Axis.YP.rotationDegrees((float)VehicleVecUtils.getYRotFromVector(look)));
         stack.mulPose(Axis.XP.rotationDegrees(180-(float)VehicleVecUtils.getXRotFromVector(look)));
-        stack.mulPose(Axis.ZP.rotationDegrees(180));
+        stack.mulPose(Axis.ZP.rotationDegrees(180 + StorePose.roll(entity, age)));
         stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
         model.renderToBuffer(stack,buffers,RenderType.entityCutout(SKIN),BedrockModelRenderTypes.polyMeshCutout(SKIN),light,OverlayTexture.NO_OVERLAY);
         float exhaust = VisualTimeline.light(age);
