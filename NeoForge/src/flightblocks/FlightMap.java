@@ -963,7 +963,45 @@ public final class FlightMap extends Screen {
         }
         goal=next;return true;
     }
+    private boolean launchHeld;
+    private boolean readyToFire() {
+        var player = minecraft.player;
+        if (player == null || player.getVehicle() != plane || plane.isRemoved()
+                || plane.getFirstPassenger() != player) return false;
+        if (plane.stormSelected(player))
+            return !navPin && plane.getUUID().equals(markedPlane) && pin != null && pin.y() != null;
+        return AirTargets.restricted(player) && selectedPlane == plane && selectedContactId >= 0;
+    }
+
+    private void fireSelected() {
+        syncSelection(plane, minecraft);
+        if (!readyToFire()) return;
+        // Remote contacts may only exist on the server. Keep the map selection in sync.
+        org.joml.Vector3f point = null;
+        if (plane.stormSelected(minecraft.player)) {
+            point = new org.joml.Vector3f(pin.x(), pin.y(), pin.z());
+        } else {
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new FlightLink.Contact(selectedContactId));
+        }
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+            new com.atsuishio.superbwarfare.network.message.send.VehicleFireMessage(null, point, null, null));
+    }
+
+    private boolean overLaunch(double x, double y) {
+        return x >= width-102 && x < width-4 && y >= height-17 && y < height-2;
+    }
+
+    @Override public boolean keyReleased(int key,int scan,int mods) {
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) launchHeld = false;
+        return super.keyReleased(key,scan,mods);
+    }
+
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            if (!launchHeld) fireSelected();
+            launchHeld = true;
+            return true;
+        }
         if(key==GLFW.GLFW_KEY_F){cycleFilter();return true;}
         if(key==GLFW.GLFW_KEY_C){
             minecraft.setScreen(new MapCoordinates(this,pin==null?"":pin.coordinates()));
@@ -991,6 +1029,10 @@ public final class FlightMap extends Screen {
         sample();
     }
     @Override public boolean mouseClicked(double x,double y,int button){
+        if (button == 0 && overLaunch(x,y) && readyToFire()) {
+            fireSelected();
+            return true;
+        }
         if(button==0 && y>=4 && y<20 && x>=left && x<left+size){cycleFilter();return true;}
         if(button==0 && inPanel(x,y) && y>=tabTop() && y<top+layout.start()){
             enemyTab=x>=panel+panelWidth/2;
@@ -1189,7 +1231,14 @@ public final class FlightMap extends Screen {
             footer = Component.translatable("flightblocks.map.cursor_coordinates",
                 point.x(), elevation, point.z());
         }
-        g.drawCenteredString(font, font.plainSubstrByWidth(footer.getString(), width-8),
-            width/2, height-13, 0xffffffff);
+        int footerWidth = width;
+        if (readyToFire()) {
+            footerWidth -= 106;
+            g.fill(width-102,height-17,width-4,height-2,overLaunch(x,y)?0xff256875:0xff163947);
+            g.renderOutline(width-102,height-17,98,15,0xff64e5cd);
+            g.drawCenteredString(font,Component.translatable("flightblocks.map.launch"),width-53,height-13,0xffffffff);
+        }
+        g.drawCenteredString(font, font.plainSubstrByWidth(footer.getString(), footerWidth-8),
+            footerWidth/2, height-13, 0xffffffff);
     }
 }

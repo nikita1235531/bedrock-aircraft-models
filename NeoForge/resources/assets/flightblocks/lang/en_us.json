@@ -38,6 +38,7 @@
   "flightblocks.map.title": "Flight map",
   "flightblocks.map.count": "Airborne: %s  •  Range: %s",
   "flightblocks.map.cursor_coordinates": "X %s   Y %s   Z %s",
+  "flightblocks.map.launch": "FIRE [Enter]",
   "flightblocks.map.hint": "LMB — pin · C — coordinates · Del — clear · RMB — view",
   "flightblocks.map.list": "Missiles (%s)",
   "flightblocks.map.empty": "None in flight",

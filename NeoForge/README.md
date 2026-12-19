@@ -1,6 +1,12 @@
-# Flight Blocks 0.5.18 · тестовая сборка с AMW
+# Flight Blocks 0.5.19 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.18-AMW.jar](FlightBlocks-0.5.18-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.19-AMW.jar](FlightBlocks-0.5.19-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### HUD и карта J в 0.5.19
+
+Су-34 использует модель AshVehicle из комплекта FlightBlocks-Ash-Su34.zip по умолчанию. Старый внешний пак можно отключить. В HUD у Р-60, Р-77 и Storm Shadow белые силуэты с подписями.
+
+В кресле пилота выбери вооружение до открытия карты J. Отметь воздушный контакт для Р-60, Р-73, Р-27 или Р-77 либо точку с высотой для Storm Shadow. Нажми «ПУСК» внизу справа или Enter. Действуют обычные ограничения сервера.
 
 ### Анимация в 0.5.18
 

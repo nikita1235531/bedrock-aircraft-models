@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.5.18'
+version = '0.5.19'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.219' }
 sourceSets.main.java.srcDirs = ['src']
@@ -62,4 +62,16 @@ tasks.named('jar') {
         include 'META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar'
     }
     archiveFileName = "FlightBlocks-${project.version}-AMW.jar"
+}
+
+// Keep the original airframe available to the Su-34 conversion tools.
+def fullbackAssets = ['assets/flightblocks/models/bedrock/vehicle/su_34.geo.json',
+                      'assets/flightblocks/textures/bedrock/vehicle/su_34.png']
+sourceSets.main.resources.exclude(fullbackAssets)
+processResources {
+    from(zipTree('FlightBlocks-Ash-Su34.zip')) { include fullbackAssets }
+    from(zipTree('FlightBlocks-Ash-Su34.zip')) {
+        include 'COPYING', 'CREDITS.txt'
+        into 'META-INF/su34'
+    }
 }
