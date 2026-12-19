@@ -20,7 +20,12 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-final class FlightPlane extends A10Entity {
+final class FlightPlane extends A10Entity implements SpeedProfile {
+    @Override public double flightblocks$cruiseKmh() {
+        return getEngineInfo() instanceof EngineInfo.Aircraft engine
+            ? SpeedProfile.cruise(engine.getSpeedRate()) : 700;
+    }
+
     FlightPlane(EntityType<A10Entity> type, Level level) {
         super(type, level);
     }

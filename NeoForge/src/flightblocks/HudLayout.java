@@ -25,7 +25,7 @@ public final class HudLayout {
             if(plane.getSeatIndex(mc.player)==0)boxes.add(9,24,94,19);
             if(AlertDisplay.active(plane) && mc.options.getCameraType().isFirstPerson())boxes.add(w/2-69,23,138,19);
             if(Cockpit.strip && mc.options.getCameraType().isFirstPerson())
-                boxes.add(w/2-92,4,184,17);
+                boxes.add(w/2-(w>=340?150:92),4,w>=340?300:184,17);
             if(plane.getHealth()<plane.getMaxHealth() || plane.getMainEngineDamaged() || plane.getSubEngineDamaged()
                     || plane.getLeftWheelDamaged() || plane.getRightWheelDamaged())boxes.add(9,51,153,44);
             if(WingMonitor.visible(plane)){

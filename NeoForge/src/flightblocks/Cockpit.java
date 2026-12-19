@@ -290,13 +290,35 @@ public final class Cockpit {
                 case FLANKER -> (int)Math.round(20*plane.getDeltaMovement().y);
                 case FENCER -> Math.round(plane.sweep(1)*100);
             };
-            var line=net.minecraft.network.chat.Component.translatable("flightblocks.cabin."+
-                style.name().toLowerCase(java.util.Locale.ROOT),heading,value);
-            int mid=gui.guiWidth()/2, half=mc.font.width(line)/2+6;
-            int color=0xffffffff;
-            gui.fill(mid-half,5,mid+half,20,0xb807131d);
-            gui.fill(mid-half,19,mid+half,20,color);
-            gui.drawCenteredString(mc.font,line,mid,9,color);
+            int mid=gui.guiWidth()/2;
+            boolean ru="ru_ru".equals(mc.getLanguageManager().getSelected());
+            int speed=FlightScale.kmh(plane.getAbsoluteSpeed());
+            String course=(heading<10?"00":heading<100?"0":"")+heading+"°";
+            String detail=switch(style){
+                case MIG -> (ru?"КРЕН ":"BANK ")+value+"°";
+                case FENCER -> (ru?"КРЫЛО ":"SWP ")+value+"%";
+                case FLANKER -> (value>0?"+":"")+value+(ru?" м/с":" m/s");
+            };
+            String left=speed+(ru?" км/ч":" km/h");
+            String right=Math.round(plane.getY())+(ru?" м":" m");
+            boolean wide=gui.guiWidth()>=340 && mc.font.width(detail)<=60;
+            int edge=wide?150:91;
+            gui.fill(mid-edge,4,mid+edge,21,0xd8091721);
+            gui.fill(mid-26,4,mid+26,21,0xff15343f);
+            gui.fill(mid-edge,20,mid+edge,21,0xff426377);
+            gui.fill(mid-26,20,mid+26,21,0xff65e5da);
+            gui.drawCenteredString(mc.font,course,mid,9,0xff89fff1);
+            gui.drawCenteredString(mc.font,left,mid-58,9,0xfff0f8ff);
+            gui.drawCenteredString(mc.font,right,mid+56,9,0xfff0f8ff);
+            if(wide){
+                gui.fill(mid+84,7,mid+85,18,0xff426377);
+                gui.drawCenteredString(mc.font,detail,mid+117,9,0xffb5ccdc);
+                gui.fill(mid-86,7,mid-85,18,0xff426377);
+                int fuel=plane.getMaxEnergy()>0?(int)Math.round(100.0*plane.getEnergy()/plane.getMaxEnergy()):-1;
+                String level=fuel<0?"—":Math.clamp(fuel,0,100)+"%";
+                gui.drawCenteredString(mc.font,(ru?"ТОП ":"FUEL ")+level,mid-118,9,
+                    fuel>=0 && fuel<=15?0xffffb552:0xffb5ccdc);
+            }
         }
         if (!expanded && plane.getSeatIndex(mc.player)==0) {
             int pct=Throttle.percent(plane.getPower());
@@ -307,8 +329,15 @@ public final class Cockpit {
             int right=16+Math.max(66,mc.font.width(text));
             gui.fill(9,24,right+3,43,0xc407131d);
             gui.drawString(mc.font,text,13,27,color,false);
-            gui.fill(13,38,right,40,0xff41525e);
-            gui.fill(13,38,13+Math.round((right-13)*Math.min(100,pct)/100f),40,color);
+            int segments=12;
+            float filled=boost ? 10+(pct-100)/100f : pct/10f;
+            for(int i=0;i<segments;i++){
+                int x=13+(right-13)*i/segments;
+                int end=12+(right-13)*(i+1)/segments;
+                gui.fill(x,38,end,41,i<10?0xff304853:0xff66452d);
+                int active=Math.round((end-x)*Math.clamp(filled-i,0f,1f));
+                if(active>0)gui.fill(x,38,x+active,41,i<10?0xff78e8d4:0xffffb552);
+            }
         }
         drawHullStatus(gui,plane);
         AlertDisplay.draw(gui,plane);

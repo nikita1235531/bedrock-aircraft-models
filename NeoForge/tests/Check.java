@@ -93,6 +93,48 @@ public class Check {
           }
           System.out.println("Tandem gear OK");
         }
+        if(instance.getBone("move_fb_hatch_0")!=null){
+          var motion=new FlightMotion();
+          boolean tandem=file.contains("su_30");
+          for(int side=-1;side<=1;side++){
+            var leg=instance.getBone("move_gear_"+side);
+            var wheel=instance.getBone("move_fb_wheel_"+side);
+            var door=instance.getBone("move_fb_hatch_"+side);
+            assert leg!=null && wheel!=null && door!=null;
+            for(int step=0;step<=200;step++){
+              motion.gear=1-Math.abs(100-step)/100f;
+              motion.wheel=step;
+              leg.rotation.identity();
+              wheel.rotation.identity();
+              door.rotation.identity();
+              FlankerGear.apply(leg,wheel,door,side,tandem,motion);
+              assert leg.visible==wheel.visible;
+              if(motion.gear<.7f)assert leg.visible && door.rotation.angle()<.001f;
+              if(motion.gear>.7f)assert !leg.visible;
+              var p=wheel.definition();
+              var center=new org.joml.Vector3f(p.pivotX(),p.pivotY(),p.pivotZ());
+              var axle=new org.joml.Vector3f(center).mulPosition(instance.getGlobalTransform(leg.index()));
+              assert center.mulPosition(instance.getGlobalTransform(wheel.index())).distance(axle)<.0001f;
+              if(step==100){
+                assert Math.abs(Math.toDegrees(door.rotation.angle())-(side==0?102.5:117.5))<.01;
+                if(side==0)assert tandem?leg.rotation.x>0:leg.rotation.x<0;
+              }
+            }
+            wheel.rotation.identity();
+          }
+          if(!tandem){
+            motion.fold=1;
+            AirframePose.apply(instance::getBone,motion,0);
+            for(String suffix:new String[]{"l","r"}){
+              var fold=instance.getBone("move_fb_fold_"+suffix);
+              assert Math.abs(fold.rotation.angle()-Math.PI/2)<.01;
+              var tip=instance.getBone("move_fb_tip_"+suffix);
+              assert instance.getGlobalTransform(tip.index()).equals(instance.getGlobalTransform(fold.index()),.001f);
+              fold.rotation.identity();
+            }
+          }
+          System.out.println("Original gear OK "+file);
+        }
       int count=0;
       var parts=new java.util.ArrayList<Object>();
       for(var c:model.chunks()){

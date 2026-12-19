@@ -7,8 +7,8 @@ from math import cos, sin, pi
 import numpy as np
 from PIL import Image, ImageDraw
 
-NAVY = (30,39,62)
-BELLY = (69,157,188)
+NAVY = (42,60,83)
+BELLY = (91,157,182)
 WHITE = (218,226,234)
 CRIMSON = (199,38,53)
 S = 4
@@ -56,10 +56,26 @@ def numbers(c, centre, h, direction):
             c.line([(centre[0]+x*h*direction,centre[1]+y*h) for x,y in path],color,stroke*h)
 
 
+def hatch(c, z, y, w, h, base):
+    # Recessed service cover, clipped corners, fasteners and latch.
+    pts=[(z+1,y),(z+w-1,y),(z+w,y+1),(z+w,y+h-1),
+         (z+w-1,y+h),(z+1,y+h),(z,y+h-1),(z,y+1),(z+1,y)]
+    c.fill(pts,tint(base,5))
+    c.seam(pts,base)
+    for a in (z+1.25,z+w-1.25):
+        for b in (y+1.25,y+h-1.25):
+            c.disc(a,b,.30,tint(base,-21))
+    c.line([(z+w*.38,y+1.25),(z+w*.62,y+1.25)],tint(base,-23),.65)
+
+
 def hull():
     c=Chart((4,192,1016,144),lambda z,y:((z+178)*2.65,(72-y)*2.65),NAVY)
     c.scale=2.65
     c.fill([(-178,72),(206,72),(206,50),(-178,50)],tint(NAVY,4))
+    for i,(l,r) in enumerate(zip((-128,-106,-66,-53,-28,1,39,72,100,115,137),
+                                 (-106,-66,-53,-28,1,39,72,100,115,137,156))):
+        c.fill([(l,40),(l,50),(l+2,53),(r+2,53),(r,50),(r,40)],tint(NAVY,[3,0,-3,5][i%4]))
+    c.line([(-122,51),(112,51),(138,46)],tint(NAVY,16),.5)
     boundary=[(-178,36),(-128,36.8),(-107,40.5),(-60,40),(20,41.5),(78,41.5),(124,35),(140,34),(161,30),(206,25)]
     c.fill(boundary+[(206,16),(-178,16)],BELLY)
     c.line(boundary,tint(BELLY,10),.55)
@@ -80,6 +96,11 @@ def hull():
         c.disc(z,48,2,tint(NAVY,-13))
         c.disc(z,48,1.52,tint(NAVY,8))
         c.disc(z,48,.65,NAVY)
+    for z in (-50,-23,18,59,80,118):
+        hatch(c,z,44,10,5.6,NAVY)
+    for z in (-41,32,89):
+        for i in range(5):
+            c.line([(z+i*1.35,47),(z+i*1.35+.8,44)],(18,30,44),.65)
     for z in (-112,-57,29,106):
         c.line([(z,46),(z+3,46)],(157,171,183),.5)
         c.line([(z,45),(z+1.6,45)],(103,121,139),.33)
@@ -105,6 +126,10 @@ def fin(ash):
     c=Chart((700,340,320,138),lambda z,y:((z-35)*2.05,(100-y)*2.05),NAVY)
     c.scale=2.05
     leading = 91 if ash else 101
+    c.fill([(leading-22,53),(leading-8,90),(111,90),(111,53)],tint(NAVY,5))
+    c.line([(leading-22,53),(leading-8,90)],tint(NAVY,28),1)
+    for y in range(58,90,3):
+        c.disc(leading-21+(y-53)*.38,y,.26,tint(NAVY,40))
     for z in (leading-25,leading-13,leading):
         c.seam([(z,47),(z+10,92)])
     for y in (54,61,72,88):
@@ -138,6 +163,11 @@ def deck(bottom):
         c.seam([(-62 if x<16 else -17,x),(116,x),(125,x-2)],base)
         for z in range(7,115,4):
             c.disc(z,x+.95,.22,tint(base,16))
+    for z in (-46,-20,12,52,84):
+        hatch(c,z,4,14,7,base)
+    for z in (-17,19,55,91):
+        c.line([(z,24),(z+22,24)],tint(base,19),.6)
+        c.line([(z,25),(z+22,25)],tint(base,-18),.45)
     for z,x in [(15,6),(44,9),(89,5),(100,24)]:
         c.disc(z,x,2.4,tint(base,-14))
         c.disc(z,x,1.9,tint(base,10))
@@ -163,7 +193,16 @@ def ash_wing(bottom):
         (lambda x:1.04*x+45,lambda x:.31*x+133,[25,39,55,68,82])]:
         for i,(l,r) in enumerate(zip(stations,stations[1:])):
             outline=[(front(l),l),(front(r),r),(rear(r),r),(rear(l),l)]
-            c.fill(outline,tint(base,[0,3,-1,2,0,1][i]))
+            c.fill(outline,tint(base,[1,7,-2,5,0,6][i]))
+            c.fill([(front(l),l),(front(r),r),(front(r)+2.4,r),(front(l)+2.4,l)],tint(base,27))
+            c.fill([(rear(l)-5,l),(rear(r)-5,r),(rear(r),r),(rear(l),l)],tint(base,-8))
+            c.line([(rear(l)-5,l),(rear(r)-5,r)],tint(base,-21),.55)
+            for x in range(l+1,r,2):
+                c.disc(front(x)+3.6,x,.21,tint(base,32))
+            if i<3 and r-l>=12:
+                hatch(c,front(r)+3,l+3,7,5,base)
+            if not bottom and i==1:
+                c.line([(front(r)+1,r),(rear(r)-6,r)],(202,162,74),.52)
             c.seam([(front(l),l),(rear(l),l)],base)
             for curve in (front,lambda x:front(x)+2.5,lambda x:.55*front(x)+.45*rear(x),rear):
                 c.seam([(curve(l),l),(curve(r),r)],base)

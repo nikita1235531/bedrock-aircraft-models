@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="flightblocks"
-version="0.5.22"
+version="0.5.23"
 displayName="Flight Blocks Test"
 description="Flight Blocks for Superb Warfare"
 [[dependencies.flightblocks]]
@@ -20,6 +20,13 @@ side="BOTH"
 modId="superbwarfare"
 type="required"
 versionRange="[0.8.9.2]"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.flightblocks]]
+modId="superbwarfare_speed"
+type="optional"
+versionRange="[1.1.0,)"
 ordering="AFTER"
 side="BOTH"
 

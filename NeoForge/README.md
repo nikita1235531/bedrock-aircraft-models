@@ -1,6 +1,14 @@
-# Flight Blocks 0.5.22 · тестовая сборка с AMW
+# Flight Blocks 0.5.23 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.22-AMW.jar](FlightBlocks-0.5.22-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.23-AMW.jar](FlightBlocks-0.5.23-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Су-30СМ и Су-33 в 0.5.23
+
+Внешние модели, окраска, стойки, колёса и створки взяты из su_30sm.bbmodel и su_33.bbmodel. Сохранены игровые идентификаторы su_30 и su_33. Приборы, фонари, подвески и сопла адаптированы из Flight Blocks. Стойки движутся первые 70% цикла уборки, затем закрываются створки.
+
+### Кабина и скорость в 0.5.23
+
+Обновлены окраска Су-34, верхняя полоса полётных данных и шкала тяги. Для дополнительной физики установи отдельно [Realistic Speeds & Fixes 1.1.0 для NeoForge](https://www.curseforge.com/minecraft/mc-mods/superb-warfare-realistic-speeds-fixes/files/10120567) вместе с Flight Blocks на клиенте и сервере. Без дополнения остаётся штатная физика. Для семи вариантов самолётов базовая скорость дополнения в км/ч равна 1150 × SpeedRate из данных SBW с округлением и пределом 1600. Это игровые настройки. Форсаж рассчитывает само дополнение.
 
 ### Су-34 в 0.5.22
 

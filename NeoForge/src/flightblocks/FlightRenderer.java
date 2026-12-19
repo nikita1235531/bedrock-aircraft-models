@@ -94,6 +94,14 @@ final class FlightRenderer extends BasicVehicleRenderer {
         for (int i=-1; i<=1; i++) {
             BoneState leg = model.getBone("move_gear_"+i);
             if (leg == null) continue;
+            var hatch=model.getBone("move_fb_hatch_"+i);
+            if(hatch!=null){
+                // The two supplied Blockbench clips are reverses of each other.
+                var wheel=model.getBone("move_fb_wheel_"+i);
+                FlankerGear.apply(leg,wheel,hatch,i,((FlightPlane)plane).isSu30(),m);
+                if(i==0 && lens!=null)lens.visible=leg.visible;
+                continue;
+            }
             float t = m.legTravel();
             leg.visible = t < .999f;
             BoneState wheel=model.getBone("move_fb_wheel_"+i);
