@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="flightblocks"
-version="0.5.19"
+version="0.5.20"
 displayName="Flight Blocks Test"
 description="Flight Blocks for Superb Warfare"
 [[dependencies.flightblocks]]
