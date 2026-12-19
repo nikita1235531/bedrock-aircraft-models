@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 from tail_clearance import fit
 from fullback_paint import paint
+from ash_cockpit import fit_cockpit
 
 root=Path(__file__).resolve().parents[1]
 src=root/'resources/assets/flightblocks'
@@ -64,12 +65,7 @@ def emit(name,poly):
         for x,y,z,u,v in [a,b,c]:
             k=len(m['positions'])
             m['positions'].append([round(x,5),round(y,5),round(z,5)])
-            if name=='move_fb_glass':
-                m['uvs'].append([round(.5+x/32,7),round((-z-58)/55,7)])
-            elif name=='pilot_glass_frame':
-                m['uvs'].append([185.5/2048,1-223.5/1024])
-            else:
-                m['uvs'].append([round(.5+.5*u,7),round(1-v,7)])
+            m['uvs'].append([round(.5+.5*u,7),round(1-v,7)])
             face.append([k,0,k])
         m['polys'].append(face)
 
@@ -83,7 +79,7 @@ def wing(poly,flap,side):
     emit('move_fb_tip_'+side,cut(outer,0,116.4*sign,sign>0))
 
 
-# The Ash windshield, frame and body stay at their original coordinates.
+# Keep the Ash body and fit the cockpit to the original windshield outline.
 # Fit only the Flight Blocks instruments and seats inside the smaller opening.
 scale=.70
 eye=np.array([-5.408*scale,54.9,-75.])
@@ -113,10 +109,9 @@ for i,(p,t) in enumerate(zip(points,uvs)):
     # The donor's fixed stabilator fairings extend through the moving engine petals.
     if i//6 in (199,200,205,206,207,209,210,214):continue
     if 138<=i<870 or 2022<=i<2268 or 2508<=i<2754 or 4054<=i<4900:continue
-    # The donor panes are thin boxes. Keep just the outer sheet for the
-    # transparent pass, so the cockpit can be seen through both sides.
-    pane=3970<=i<4054
-    if pane and (i-3970)%6!=1:continue
+    # Replace the boxed glazing, centre bars and cross bow as a unit.
+    if (3000<=i<3012 or 3236<=i<3248 or 3260<=i<3266 or 3554<=i<3560
+            or 3578<=i<3584 or 3590<=i<3596 or 3958<=i<4054):continue
     x,y,z=p.T
     side='l' if x.mean()>0 else 'r'
     xx=x*.84619
@@ -147,11 +142,7 @@ for i,(p,t) in enumerate(zip(points,uvs)):
     for piece in pieces:
         poly=np.array(piece)
         poly[:,2]=np.interp(poly[:,2],stations,targets)
-        if pane:
-            emit('move_fb_glass',poly)
-        elif 3000<=i<3006 or 3554<=i<3560:
-            emit('pilot_glass_frame',poly)
-        elif name=='wing' and poly[:,1].max()>40:
+        if name=='wing' and poly[:,1].max()>40:
             wing(poly,24<=i<54 or 870<=i<900 or 1392<=i<1428,side)
         elif name in ('body','wing'):
             emit('pilot_shell_body',poly)
@@ -173,6 +164,7 @@ for side,sign in [('l',1),('r',-1)]:
                 v[1]=46.98 if v[1]>45 else 43.85
 fit(bones)
 paint(model,atlas)
+fit_cockpit(bones,atlas)
 atlas.save(dest/"su_34.png")
 (dest/'su_34.geo.json').write_text(json.dumps(model,separators=(',',':')))
 

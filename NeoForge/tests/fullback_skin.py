@@ -51,7 +51,7 @@ def check_cockpit(bones):
     fit=eye[0]/-5.408
     assert 0<fit<1
     offset=eye-fit*np.array([-5.408,62.56,-78.96])
-    # The donor windscreen has flat panes and a centre bar, not a bubble.
+    # The smoothed windscreen retains the low Ash profile and centre bar.
     glass=np.array(bones['move_fb_glass']['poly_mesh']['positions'])
     assert glass[:,1].max()<65 and glass[:,2].min()<-111
     assert bones['pilot_glass_frame']['poly_mesh']['polys']
