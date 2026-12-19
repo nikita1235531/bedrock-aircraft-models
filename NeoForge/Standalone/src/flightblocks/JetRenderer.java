@@ -1,0 +1,185 @@
+package flightblocks;
+
+import java.io.*;
+import java.util.*;
+import java.util.zip.GZIPInputStream;
+import com.mojang.blaze3d.vertex.*;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.entity.*;
+import net.minecraft.client.renderer.texture.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+
+final class JetRenderer extends EntityRenderer<Jet> {
+    private static final ResourceLocation GLASS=FlightBlocks.id("textures/canopy.png");
+    private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
+    private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
+    private record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
+    private final Map<String,Part> parts=new LinkedHashMap<>();
+    private final PanelPixels canvas=new PanelPixels();
+    private DynamicTexture display;
+    private ResourceLocation displayId;
+    private int frame=-1,plane=-1;
+    private final ResourceLocation skin;
+    JetRenderer(EntityRendererProvider.Context context,int variant){
+        super(context);
+        String model=FlightBlocks.IDS[variant];
+        skin=FlightBlocks.id("textures/bedrock/vehicle/"+model+".png");
+        var path=FlightBlocks.id("aircraft/"+model.replace("_ua","")+".mesh");
+        try(var stream=new DataInputStream(new BufferedInputStream(new GZIPInputStream(
+                Minecraft.getInstance().getResourceManager().open(path))))){
+            int count=stream.readInt();
+            if(count<1||count>512)throw new IOException("invalid bone count");
+            for(int i=0;i<count;i++){
+                String name=stream.readUTF(),parent=stream.readUTF();
+                float x=stream.readFloat(),y=stream.readFloat(),z=stream.readFloat();
+                int material=stream.readInt(),size=stream.readInt();
+                if(size<0||size>500000||size%4!=0)throw new IOException(name);
+                float[] data=new float[size*9];
+                for(int j=0;j<data.length;j++)data[j]=stream.readFloat();
+                parts.put(name,new Part(name,parent,x,y,z,material,data));
+            }
+        }catch(IOException ex){throw new UncheckedIOException(path.toString(),ex);}
+        shadowRadius=2.4f;
+    }
+    public ResourceLocation getTextureLocation(Jet jet){return skin;}
+    private ResourceLocation instruments(Jet j){
+        var mc=Minecraft.getInstance();
+        if(display==null){
+            display=new DynamicTexture(512,512,true);
+            displayId=FlightBlocks.id("dynamic/panel_"+j.variant);
+            mc.getTextureManager().register(displayId,display);
+        }
+        if(frame==j.tickCount && plane==j.getId())return displayId;
+        frame=j.tickCount;plane=j.getId();
+        int knots=Math.round(j.speed()/1.852f);
+        canvas.russian="ru_ru".equals(mc.getLanguageManager().getSelected());
+        canvas.draw(frame,j.getYRot()+180,j.getXRot(),j.roll,knots,(int)j.getY(),j.getDeltaMovement().y*20,
+            j.power,j.load,1-j.gear,500,false);
+        canvas.instruments(j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:PanelPixels.Layout.FLANKER,
+            knots,(int)j.getY(),j.power,0,false,false);
+        var pixels=display.getPixels();
+        for(int i=0;i<canvas.pixels.length;i++){
+            int c=canvas.pixels[i];
+            pixels.setPixelRGBA(i%512,i/512,0xff000000|(c&255)<<16|(c&65280)|(c>>>16&255));
+        }
+        display.upload();
+        return displayId;
+    }
+    private static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
+    private boolean apply(PoseStack stack,Part p,Jet j,float time,int depth){
+        if(depth>16)return false;
+        Part parent=parts.get(p.parent);
+        if(parent!=null&&!apply(stack,parent,j,time,depth+1))return false;
+        String n=p.name;
+        if(!n.startsWith("move_"))return true;
+        float retract=1-Mth.lerp(time,j.oldGear,j.gear);
+        boolean flanker=j.variant==4||j.variant==5;
+        int side=n.endsWith("-1")||n.endsWith("_r")?-1:n.endsWith("0")?0:1;
+        stack.translate(p.x,p.y,p.z);
+        if(n.equals("move_fb_canopy")){
+            float angle=j.variant==4?34:j.variant==5?48:45;
+            stack.mulPose(Axis.XP.rotationDegrees(angle*ease(Mth.lerp(time,j.oldHood,j.hood))));
+        }else if(n.startsWith("move_gear_")){
+            float t=flanker?Math.min(1,retract/.7f):ease((retract-.2f)/.6f);
+            if(!flanker&&(j.variant<2||j.variant==6))stack.translate(0,.35*t,0);
+            if(t>=.999f)return false;
+            if(flanker&&side!=0)stack.mulPose(Axis.ZP.rotationDegrees(-side*(j.variant==4?99.375f:102.5f)*t));
+            else stack.mulPose(Axis.XP.rotationDegrees((side==0&&j.variant==4?115:-90)*t));
+        }else if(n.startsWith("move_fb_door_")){
+            float open=ease(retract/.2f)*ease((1-retract)/.2f);
+            if(open==0)return false;
+            int leg=n.contains("_0_")?0:n.contains("_-1_")?-1:1;
+            boolean outside=leg!=0&&side==-leg;
+            stack.translate(leg==0?0:-side*(outside?2.1:1.6)*open/16,0,0);
+            stack.mulPose(Axis.ZP.rotation(-side*(outside?2.12f:1.32f)*open));
+        }else if(n.startsWith("move_fb_hatch_")){
+            stack.mulPose(Axis.ZP.rotationDegrees((side==0?-102.5f:-side*117.5f)*Math.max(0,(retract-.7f)/.3f)));
+        }else if(n.contains("wheel_")){
+            float radius=flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
+            stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
+        }else if(n.startsWith("move_fb_tail_")){
+            float angle=j.y*(j.variant==2||j.variant==3?.24f:.125f);
+            if(j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
+            stack.mulPose(Axis.XP.rotation(angle));
+        }
+        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(-side*j.x*.33f));
+        else if(n.startsWith("move_fb_flap_"))stack.mulPose(Axis.XP.rotation(.28f*j.gear));
+        else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.x*.23f));
+        else if(n.startsWith("move_fb_stick_")){
+            stack.mulPose(Axis.XP.rotation(-j.y*.24f));stack.mulPose(Axis.ZP.rotation(-j.x*.24f));
+        }else if(n.startsWith("move_fb_power_"))stack.mulPose(Axis.XP.rotation(-j.power*.52f));
+        else if(n.equals("move_fb_brake"))stack.mulPose(Axis.XP.rotation(j.braking?-.54f:0));
+        else if(n.startsWith("move_fb_inner_")||n.startsWith("move_fb_mid_")||n.startsWith("move_fb_outer_")){
+            // Move the three pylons along the swept edge while keeping each parallel to the body.
+            Part root=parts.get(side==1?"move_fb_span_l":"move_fb_span_r");
+            if(root!=null){
+                double a=.49*Math.clamp((j.speed()-230)/190.,0.,1.);
+                double dx=p.x-root.x;
+                stack.translate(dx*(Math.cos(a)-.46*Math.sin(a)-1),0,-side*dx*(Math.sin(a)+.46*(Math.cos(a)-1)));
+            }
+        }else if(n.startsWith("move_fb_span_")||n.startsWith("move_fb_sweep_")){
+            double angle=.49*Math.clamp((j.speed()-230)/190.,0.,1.);
+            if(angle>0){
+                double a=Math.cos(angle)-.46*Math.sin(angle), b=Math.sin(angle)+.46*(Math.cos(angle)-1);
+                boolean span=n.startsWith("move_fb_span_");
+                stack.mulPose(Axis.YP.rotation(side*(float)((Math.atan2(b,a+1)+(span?1:-1)*Math.atan2(b,a-1))/2)));
+                if(span){
+                    double hi=Math.hypot(a+1,b),lo=Math.hypot(a-1,b);
+                    stack.scale((float)((hi+lo)/2),1,(float)((hi-lo)/2));
+                }
+            }
+        }
+        stack.translate(-p.x,-p.y,-p.z);
+        return true;
+    }
+    @Override public void render(Jet j,float yaw,float time,PoseStack stack,MultiBufferSource buffers,int light){
+        stack.pushPose();
+        stack.translate(0,Jet.AXIS,0);
+        stack.mulPose(j.rotation(time));
+        stack.translate(0,-Jet.AXIS,0);
+        var mc=Minecraft.getInstance();
+        boolean inside=mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson();
+        boolean near=inside||entityRenderDispatcher.distanceToSqr(j)<2304;
+        for(int mat:new int[]{0,3,2,1}){
+            if(!near&&(mat==2||mat==3))continue;
+            var texture=mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
+            var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
+            for(var p:parts.values()){
+                if(p.material!=mat||p.vertices.length==0)continue;
+                if(!near&&(p.name.startsWith("pilot_seat")||p.name.contains("panel")||p.name.contains("console")))continue;
+                if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6)continue;
+                if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;
+                if(p.name.equals("move_fb_lenses")&&j.gear<.2)continue;
+                stack.pushPose();
+                if(apply(stack,p,j,time,0)){
+                    int packed=mat==2||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;
+                    float[] v=p.vertices;
+                    for(int i=0;i<v.length;i+=9){
+                        int color=mat==1?(inside?0x28ffffff:0x84ffffff):0xff000000|(int)v[i+8];
+                        out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(color).setUv(v[i+3],v[i+4])
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packed).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
+                    }
+                }
+                stack.popPose();
+            }
+        }
+        if(j.power>1&&!inside){
+            var plume=j.variant<2?Afterburner.Plume.MIG:j.variant<4?Afterburner.Plume.FENCER:Afterburner.Plume.FLANKER;
+            var out=buffers.getBuffer(RenderType.lightning());
+            var delta=entityRenderDispatcher.camera.getPosition().subtract(j.getPosition(time)).add(0,-Jet.AXIS,0);
+            var view=j.rotation(time).transformInverse(delta.toVector3f());
+            for(String suffix:new String[]{"l","r"}){
+                Part nozzle=parts.get("move_fb_jet_"+suffix);
+                if(nozzle==null)continue;
+                float dx=view.x-nozzle.x,dy=view.y+Jet.AXIS-nozzle.y,dz=view.z-nozzle.z;
+                float dist=Math.max(.35f,(float)Math.sqrt(dx*dx+dy*dy+.029f*dz*dz));
+                Afterburner.draw(plume,ease((j.power-1)*10),j.tickCount+time+nozzle.x,near?0:1,dx/dist,dy/dist,
+                    (x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x,nozzle.y+y,nozzle.z+z).setColor(r,g,b,a));
+            }
+        }
+        stack.popPose();
+    }
+}

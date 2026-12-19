@@ -1,0 +1,24 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+version = '0.6.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge { version = '21.1.267' }
+sourceSets.main.java.srcDirs = ['src']
+sourceSets.main.resources.srcDirs = ['resources']
+sourceSets.test.java.srcDirs = ['tests']
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.register('flightTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'flightblocks.FlightTest'
+    enableAssertions = true
+}
+tasks.register('assetTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'flightblocks.AssetTest'
+    enableAssertions = true
+}
+check.dependsOn flightTest, assetTest

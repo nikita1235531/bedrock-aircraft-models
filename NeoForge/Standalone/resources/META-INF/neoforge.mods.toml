@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0-only"
+[[mods]]
+modId="flightblocks"
+version="0.6.0"
+displayName="Flight Blocks Standalone"
+description="Standalone jets with Aircraft Physics"
+[[mixins]]
+config="flightblocks.mixins.json"
+[[dependencies.flightblocks]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+[[dependencies.flightblocks]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.267,)"
+side="BOTH"

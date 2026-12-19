@@ -1,3 +1,6 @@
+> **Ветка standalone-aircraft-physics**
+> Для версии без Superb Warfare откройте [Flight Blocks Standalone 0.6.0](Standalone/README.md). [Скачать JAR](Standalone/FlightBlocks-Standalone-0.6.0.jar). Собирайте из каталога `NeoForge/Standalone`. Ниже сохранена документация старой сборки.
+
 # Flight Blocks 0.5.30 · тестовая сборка с AMW
 
 Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.30-AMW.jar](FlightBlocks-0.5.30-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
