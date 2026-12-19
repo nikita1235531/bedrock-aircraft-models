@@ -4,12 +4,11 @@ package flightblocks;
 public interface SpeedProfile {
     double flightblocks$cruiseKmh();
 
-    static int maximum(boolean mig,boolean fencer,boolean su30,boolean su34){
-        return mig?1260:fencer?900:su30?1160:su34?990:1100;
-    }
+    int MAX_KMH = 450;
+    double MAX_PER_TICK = MAX_KMH / 72.0;
 
-    // Scale the add-on's fast jet preset by the SBW aircraft data pack coefficient.
-    static double cruise(double rate) {
-        return Double.isFinite(rate) && rate > 0 ? Math.clamp(Math.round(1150 * rate), 1L, 1600L) : 700;
+    static net.minecraft.world.phys.Vec3 limit(net.minecraft.world.phys.Vec3 velocity){
+        return velocity.lengthSqr()>MAX_PER_TICK*MAX_PER_TICK
+            ? velocity.normalize().scale(MAX_PER_TICK) : velocity;
     }
 }

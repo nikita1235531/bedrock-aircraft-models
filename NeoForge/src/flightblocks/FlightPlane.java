@@ -35,7 +35,12 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     }
 
     int maxKmh(){
-        return SpeedProfile.maximum(isMig(),isSu24(),isSu30(),isSu34());
+        return SpeedProfile.MAX_KMH;
+    }
+
+    // Limit the complete vector, including vertical speed and post-travel gravity.
+    @Override public void setDeltaMovement(Vec3 velocity){
+        super.setDeltaMovement(SpeedProfile.limit(velocity));
     }
 
     FlightPlane(EntityType<A10Entity> type, Level level) {
@@ -232,11 +237,6 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
                 && getHealth()>.1f*getMaxHealth() && !downInputDown()
                 && !getMainEngineDamaged() && !getSubEngineDamaged() && getEnergy()>cost;
         travelWithHandling();
-        if(!onGround() && !isWreck()){
-            Vec3 velocity=getDeltaMovement();
-            double limit=maxKmh()/72.;
-            if(velocity.lengthSqr()>limit*limit)setDeltaMovement(velocity.normalize().scale(limit));
-        }
         if (manual && pilot==getFirstPassenger() && getEnergy()>0 && !isWreck()
                 && !getMainEngineDamaged() && !getSubEngineDamaged()
                 && (before>0 || forwardInputDown() || backInputDown())) {

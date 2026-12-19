@@ -41,9 +41,7 @@ public class AerobaticsCheck {
         assert !new Scope.Dot(1,0,0,0).selectable();
         assert !new Scope.Dot(1,-1,0,0,50).selectable();
         assert AirTargets.requiresLock("r77") && !AirTargets.requiresLock("Storm");
-        assert java.util.Set.of(SpeedProfile.maximum(true,false,false,false),
-                SpeedProfile.maximum(false,true,false,false),SpeedProfile.maximum(false,false,true,false),
-                SpeedProfile.maximum(false,false,false,true),SpeedProfile.maximum(false,false,false,false)).size()==5;
+        assert SpeedProfile.MAX_KMH==450;
         System.out.println("Manual loops, rolls, velocity packets, locks and speed limits OK");
     }
 }
