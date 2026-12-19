@@ -1,6 +1,10 @@
-# Flight Blocks 0.5.24 · тестовая сборка с AMW
+# Flight Blocks 0.5.25 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.24-AMW.jar](FlightBlocks-0.5.24-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.25-AMW.jar](FlightBlocks-0.5.25-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Зазоры фонарей в 0.5.25
+
+Обновлены обводы и уплотнения пяти кабин, включая варианты МиГ-29 и Су-24М с украинской окраской. Клавиши, скорость открытия и углы подъёма остались прежними.
 
 ### Фонари в 0.5.24
 

@@ -23,7 +23,18 @@ public class Check {
     var gson=new GsonBuilder().registerTypeAdapter(CubesItem.class,new CubesItem.Deserializer()).create();
     for(String file:args) {
       var pojo=gson.fromJson(Files.readString(Path.of(file)),BedrockModelPOJO.class);
-      var model=BakedBedrockModel.bake(pojo,BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*","^dummy_.*")));
+      boolean clearance=Boolean.getBoolean("clearance");
+      var model=BakedBedrockModel.bake(pojo,BakerOptions.defaults().withPreservedBoneRegexes(
+          clearance ? Set.of(".*") : Set.of("^move_.*","^dummy_.*")));
+      if(clearance){
+        var geometry=new java.util.ArrayList<Object>();
+        for(var c:model.chunks()){
+          String part=c.isRootAttached()?"root":model.bones()[c.attachBoneIndex()].name();
+          geometry.add(java.util.List.of(part,c.vertices(),c.quads()));
+        }
+        Files.writeString(Path.of(Path.of(file).getFileName()+".parts"),gson.toJson(geometry));
+        continue;
+      }
       if (Boolean.getBoolean("geometryOnly")) {
         var geometry = new java.util.ArrayList<Object>();
         for (var c : model.chunks()) {
