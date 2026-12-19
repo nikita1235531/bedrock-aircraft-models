@@ -22,12 +22,12 @@ public final class HudLayout {
         gui=event.getGuiGraphics();
         if(mc.player!=null && mc.player.getVehicle() instanceof FlightPlane plane){
             int w=gui.guiWidth();
-            if(plane.getSeatIndex(mc.player)==0)boxes.add(9,24,94,19);
+            if(plane.getSeatIndex(mc.player)==0)boxes.add(9,24,94,32);
             if(AlertDisplay.active(plane) && mc.options.getCameraType().isFirstPerson())boxes.add(w/2-69,23,138,19);
             if(Cockpit.strip && mc.options.getCameraType().isFirstPerson())
                 boxes.add(w/2-(w>=340?150:92),4,w>=340?300:184,17);
             if(plane.getHealth()<plane.getMaxHealth() || plane.getMainEngineDamaged() || plane.getSubEngineDamaged()
-                    || plane.getLeftWheelDamaged() || plane.getRightWheelDamaged())boxes.add(9,51,153,44);
+                    || plane.getLeftWheelDamaged() || plane.getRightWheelDamaged())boxes.add(9,58,153,60);
             if(WingMonitor.visible(plane)){
                 int width=Math.clamp(w/4,88,136);
                 boxes.add(w-width-9,23,width+2,Math.min(width*3/4,gui.guiHeight()/3)+18);
@@ -39,12 +39,19 @@ public final class HudLayout {
         var player=Minecraft.getInstance().player;
         return player!=null && player.getVehicle() instanceof VehicleEntity;
     }
+    private static boolean aircraft(){
+        var player=Minecraft.getInstance().player;
+        return player!=null && player.getVehicle() instanceof FlightPlane;
+    }
     public static int white(int color){
         return active() ? color|0xffffff : color;
     }
     public static void tint(Args args){
         if(!active())return;
-        for(int i=0;i<3;i++)args.set(i,1f);
+        boolean jet=aircraft();
+        args.set(0,jet?.73f:1f);
+        args.set(1,1f);
+        args.set(2,jet?.87f:1f);
     }
     public static void text(Args args){
         if(!active())return;
@@ -56,7 +63,8 @@ public final class HudLayout {
         if(plain==null || plain.isBlank())return;
         if(value instanceof Component)args.set(1,Component.literal(plain));
         else args.set(1,plain);
-        args.set(4,white(args.<Integer>get(4)));
+        int color=args.get(4);
+        args.set(4,aircraft()?(color&0xff000000)|0xbaffde:white(color));
         args.set(5,true);
         if(gui==null)return;
         var m=gui.pose().last().pose();

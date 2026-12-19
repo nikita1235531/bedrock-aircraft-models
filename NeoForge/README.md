@@ -1,6 +1,14 @@
-# Flight Blocks 0.5.25 · тестовая сборка с AMW
+# Flight Blocks 0.5.26 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.25-AMW.jar](FlightBlocks-0.5.25-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.26-AMW.jar](FlightBlocks-0.5.26-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+
+### Кабина и дальность в 0.5.26
+
+Семь вариантов самолётов используют пиксельные материалы панелей, кресел и органов управления. Удерживай W после 100% ещё 6 тиков для форсажа. Спринт + W пропускает задержку. Отпусти W для плавного возврата к 100%, удерживай S для дальнейшего снижения. Расход задаёт двигатель SBW.
+
+При нагреве от 70% индикатор становится жёлтым, от 95% форсаж отключается до остывания до 65%. При длительной перегрузке выше 5 G по модулю экран темнеет. Потеря сознания на 35 тиков временно блокирует управление мышью. Состояние рассчитывается на сервере.
+
+Дальность отслеживания самолётов по умолчанию 32 чанка. Для изменения добавь в user_jvm_args.txt сервера строку `-Dflightblocks.aircraftTrackingChunks=24` (4–32) и перезапусти сервер. Дальность ограничивают также view-distance, entity-broadcast-range-percentage и настройки клиента. Мод не загружает дополнительные чанки.
 
 ### Зазоры фонарей в 0.5.25
 

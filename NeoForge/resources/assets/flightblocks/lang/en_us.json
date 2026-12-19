@@ -1,4 +1,9 @@
 {
+  "flightblocks.hull.heat": "HEAT %s%%",
+  "flightblocks.hull.warming": "HOT! %s%%",
+  "flightblocks.hull.hot": "OVERHEAT %s%%",
+  "flightblocks.g.ease": "REDUCE G LOAD",
+  "flightblocks.g.out": "BLACKOUT",
   "flightblocks.map.wait_height": "Pin X Z  %s  ·  fetching Y…",
   "flightblocks.map.no_height": "Height unavailable. Enter X Y Z using C.",
   "key.flightblocks.reversal": "Banked turn",

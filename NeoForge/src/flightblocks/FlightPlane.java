@@ -21,6 +21,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 final class FlightPlane extends A10Entity implements SpeedProfile {
+    // Respect lower client entity-distance settings and retain vanilla scaling beyond this floor.
+    @Override public boolean shouldRenderAtSqrDistance(double distanceSquared) {
+        double range = 512.0 * Math.min(1.0, getViewScale());
+        return distanceSquared < range * range || super.shouldRenderAtSqrDistance(distanceSquared);
+    }
+
+    private final Throttle throttleControl = new Throttle();
+
     @Override public double flightblocks$cruiseKmh() {
         return getEngineInfo() instanceof EngineInfo.Aircraft engine
             ? SpeedProfile.cruise(engine.getSpeedRate()) : 700;
@@ -49,10 +57,18 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     private int trickPilot,nextTrickNotice;
     private Aerobatics profile(){return isMig()?Aerobatics.MIG:isSu24()?Aerobatics.FENCER:
         isSu34()?Aerobatics.FULLBACK:Aerobatics.FLANKER;}
+    private static final EntityDataAccessor<Integer> STRESS =
+        SynchedEntityData.defineId(FlightPlane.class,EntityDataSerializers.INT);
+    private final FlightStress stress=new FlightStress();
+    int hullHeat(){return entityData.get(STRESS)&255;}
+    int strain(){return (entityData.get(STRESS)>>8)&255;}
+    boolean overheated(){return (entityData.get(STRESS)&65536)!=0;}
+    boolean blackout(){return (entityData.get(STRESS)&131072)!=0;}
+
     final FlightLoads loads=new FlightLoads();
     boolean tailGone(){return AirframeHealth.health(damage(),AirframeHealth.TAIL)==0;}
     private boolean readyForTrick(){
-        return !onGround() && !isInFluidType() && !isWreck() && !getLoiterActive()
+        return !blackout() && !onGround() && !isInFluidType() && !isWreck() && !getLoiterActive()
             && !folded() && getSynchedGearRot()>.95f && getPower()>0 && getEnergy()>0
             && !getMainEngineDamaged() && !getSubEngineDamaged() && getHealth()>.3f*getMaxHealth()
             && !tailGone() && !WingDamage.jammed(wings(),0) && !WingDamage.jammed(wings(),1)
@@ -217,6 +233,7 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
 
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);
+        builder.define(STRESS,0);
         builder.define(FOLD,false);
         builder.define(DAMAGE,0);
         builder.define(WINGS,0L);
@@ -269,10 +286,10 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     private int lastPilot=-1;
 
     @Override public float getMouseMoveSpeedX(){
-        return steering?handling.x:super.getMouseMoveSpeedX();
+        return blackout()?0:steering?handling.x:super.getMouseMoveSpeedX();
     }
     @Override public float getMouseMoveSpeedY(){
-        return steering?handling.y:super.getMouseMoveSpeedY();
+        return blackout()?0:steering?handling.y:super.getMouseMoveSpeedY();
     }
 
     @Override public void setPower(float power){
@@ -303,8 +320,14 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
         if (manual && pilot==getFirstPassenger() && getEnergy()>0 && !isWreck()
                 && !getMainEngineDamaged() && !getSubEngineDamaged()
                 && (before>0 || forwardInputDown() || backInputDown())) {
-            float next=Throttle.step(before,forwardInputDown(),backInputDown(),sprintInputDown());
+            float next=throttleControl.update(before,forwardInputDown() && !overheated() && !blackout(),
+                    backInputDown() && !blackout(),sprintInputDown(),pilot.getId());
+            if (overheated() && !blackout() && forwardInputDown() && !backInputDown() && before<1)
+                next=Throttle.step(before,true,false,false);
             if (next!=getPower()) setPower(next);
+        } else {
+            throttleControl.reset();
+            if (!level().isClientSide && getPower()>1f) setPower(1f);
         }
     }
 
@@ -322,7 +345,7 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
         Vec3 incoming=getDeltaMovement();
         float rollControl=(WingDamage.control(wings(),0)+WingDamage.control(wings(),1))*.5f;
         float pitchControl=Math.min(1,AirframeHealth.health(damage(),AirframeHealth.TAIL)/45f);
-        float flow=1-.65f*loads.stall;
+        float flow=blackout()?0:1-.65f*loads.stall;
         handling.update(AirframeHealth.authority(damage(),super.getMouseMoveSpeedX())*rollControl*flow+bias,
                 super.getMouseMoveSpeedY()*pitchControl*flow,
                 (float)getDeltaMovement().length(),getRoll(),getXRot(),profile());
@@ -357,6 +380,10 @@ final class FlightPlane extends A10Entity implements SpeedProfile {
     @Override public void tick(){
         super.tick();
         if(!level().isClientSide){
+            var pilot=getFirstPassenger();
+            int id=pilot instanceof Player && getSeatIndex(pilot)==0?pilot.getId():-1;
+            entityData.set(STRESS,stress.tick(id,!onGround() && !isWreck() && !isInFluidType(),loads.g,getPower()));
+            if((overheated() || blackout()) && getPower()>1)setPower(1);
             repairModules();
             if(!isVehicle() && waypoint()!=null)waypoint(null);
         }

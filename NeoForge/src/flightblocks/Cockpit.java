@@ -235,6 +235,29 @@ public final class Cockpit {
         }
     }
 
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void vision(RenderGuiEvent.Post event){
+        var mc=Minecraft.getInstance();
+        if(mc.screen!=null || mc.player==null || !(mc.player.getVehicle() instanceof FlightPlane p)
+                || p.getSeatIndex(mc.player)!=0 || p.strain()==0)return;
+        var gui=event.getGuiGraphics();
+        int w=gui.guiWidth(),h=gui.guiHeight(),s=p.strain();
+        int alpha=p.blackout()?255:Math.max(0,s-35)*3;
+        gui.fill(0,0,w,h,alpha<<24);
+        for(int i=0;i<8;i++){
+            int x=w*i/22,y=h*i/22,dx=w*(i+1)/22,dy=h*(i+1)/22;
+            int shade=(s*(8-i)/4)<<24;
+            gui.fill(x,y,w-x,dy,shade);
+            gui.fill(x,h-dy,w-x,h-y,shade);
+            gui.fill(x,dy,dx,h-dy,shade);
+            gui.fill(w-dx,dy,w-x,h-dy,shade);
+        }
+        if(s>=30 && !mc.options.hideGui){
+            var msg=net.minecraft.network.chat.Component.translatable(p.blackout()?"flightblocks.g.out":"flightblocks.g.ease");
+            gui.drawCenteredString(mc.font,msg,w/2,h*3/4,p.blackout()?0xffa7aeb3:0xffffb552);
+        }
+    }
+
     private static void drawHullStatus(GuiGraphics gui, FlightPlane plane) {
         float maximum = plane.getMaxHealth();
         if (maximum <= 0) return;
@@ -244,7 +267,7 @@ public final class Cockpit {
         if (hull == 1 && !engine && !gear && plane.damage()==0) return;
 
         var font = Minecraft.getInstance().font;
-        int x = 10, y = 52, width = 110;
+        int x = 10, y = 59, width = 110;
         int accent = DamageState.tint(hull);
         gui.fill(x,y,x+width+40,y+42,0xd019202a);
         DamageState.diagram((u,v,w,h,c)->gui.fill(x+width+u,y+5+v,x+width+u+w,y+5+v+h,c),
@@ -306,7 +329,15 @@ public final class Cockpit {
             gui.fill(mid-edge,4,mid+edge,21,0xd8091721);
             gui.fill(mid-26,4,mid+26,21,0xff15343f);
             gui.fill(mid-edge,20,mid+edge,21,0xff426377);
-            gui.fill(mid-26,20,mid+26,21,0xff65e5da);
+            // Five-degree ticks slide under a fixed heading pointer across north.
+            for(int offset=-24;offset<=24;offset++){
+                int mark=Math.floorMod(heading+offset,360);
+                if(mark%5!=0)continue;
+                int x=mid+offset;
+                gui.fill(x,mark%15==0?17:19,x+1,21,mark%90==0?0xffffcc69:0xff7ac9ba);
+            }
+            gui.fill(mid-2,21,mid+3,22,0xffbaffde);
+            gui.fill(mid,19,mid+1,21,0xffbaffde);
             gui.drawCenteredString(mc.font,course,mid,9,0xff89fff1);
             gui.drawCenteredString(mc.font,left,mid-58,9,0xfff0f8ff);
             gui.drawCenteredString(mc.font,right,mid+56,9,0xfff0f8ff);
@@ -315,6 +346,11 @@ public final class Cockpit {
                 gui.drawCenteredString(mc.font,detail,mid+117,9,0xffb5ccdc);
                 gui.fill(mid-86,7,mid-85,18,0xff426377);
                 int fuel=plane.getMaxEnergy()>0?(int)Math.round(100.0*plane.getEnergy()/plane.getMaxEnergy()):-1;
+                if(fuel>=0){
+                    gui.fill(mid-146,18,mid-90,20,0xff243e49);
+                    gui.fill(mid-146,18,mid-146+Math.clamp(fuel,0,100)*56/100,20,
+                            fuel<=15?0xffff854a:0xff79d8bc);
+                }
                 String level=fuel<0?"—":Math.clamp(fuel,0,100)+"%";
                 gui.drawCenteredString(mc.font,(ru?"ТОП ":"FUEL ")+level,mid-118,9,
                     fuel>=0 && fuel<=15?0xffffb552:0xffb5ccdc);
@@ -326,8 +362,16 @@ public final class Cockpit {
             int color=boost ? 0xffffb552 : 0xff89edd8;
             var text=net.minecraft.network.chat.Component.translatable(
                 boost ? "flightblocks.power.boost" : "flightblocks.power.normal",pct);
-            int right=16+Math.max(66,mc.font.width(text));
-            gui.fill(9,24,right+3,43,0xc407131d);
+            int right=16+Math.max(78,mc.font.width(text));
+            gui.fill(9,24,right+3,56,0xda07131d);
+            gui.fill(9,24,11,56,color);
+            int heat=plane.hullHeat();
+            int tint=plane.overheated()?0xffff6955:heat>=70?0xffffc050:0xff9adbd0;
+            String label=plane.overheated()?"hot":heat>=70?"warming":"heat";
+            var heatText=net.minecraft.network.chat.Component.translatable("flightblocks.hull."+label,heat);
+            gui.drawString(mc.font,heatText,13,44,tint,true);
+            gui.fill(13,54,right,55,0xff304853);
+            gui.fill(13,54,13+(right-13)*heat/100,55,tint);
             gui.drawString(mc.font,text,13,27,color,false);
             int segments=12;
             float filled=boost ? 10+(pct-100)/100f : pct/10f;

@@ -48,6 +48,8 @@ final class PanelPixels {
             case 'V' -> 0x1f2040201fL;
             case 'W' -> 0x7f2018207fL;
             case 'X','Х' -> 0x6314081463L;
+            case 'Ф' -> 0x1c227f221cL;
+            case 'Ж' -> 0x63147f1463L;
             case 'Y' -> 0x0304780403L;
             case 'Ь' -> 0x7f48484830L;
             case 'F' -> 0x7f09090901L;
@@ -141,7 +143,7 @@ final class PanelPixels {
         this.rect(68, 32, 55, 1, GRID);
         this.text(68, 37, (russian ? "ВЫСОТА М" : "ALT M"), 1, MINT);
         this.text(68, 45, "" + Math.clamp((long)altitude, -999, 99999), 2, ICE);
-        this.text(132, 5, (russian ? "ТЯГА" : "POWER"), 1, MINT);
+        this.text(132, 5, power>1 ? (russian?"ФОРСАЖ":"WEP") : (russian ? "ТЯГА" : "POWER"), 1, power>1?AMBER:MINT);
         this.text(132, 13, "" + Math.round(power * 100.0), 2, ICE);
         this.bar(132, 25, AMBER, Math.min(1.0, power));
         this.text(132, 36, (russian ? "ЭНЕРГИЯ" : "ENERGY"), 1, MINT);
@@ -240,7 +242,8 @@ final class PanelPixels {
         int accent=layout.accent;
         if(analog){
             gauge(96,russian?"УЗ":"KT",speed,(Double.isNaN(indicatedSpeed)?speed:indicatedSpeed)/250.,accent);
-            gauge(160,russian?"ТЯГА":"POWER",(int)Math.round(power*100),(Double.isNaN(indicatedSpeed)?power:indicatedPower)/1.5,accent);
+            gauge(160,power>1?(russian?"ФОРСАЖ":"WEP"):(russian?"ТЯГА":"POWER"),
+                    (int)Math.round(power*100),(Double.isNaN(indicatedSpeed)?power:indicatedPower)/3.,power>1?AMBER:accent);
             rect(194,34,61,29,DARK);
             text(196,36,russian?"ВЫСОТА М":"ALT M",1,accent);
             text(196,45,Integer.toString(Math.clamp(altitude,-999,99999)),2,ICE);
@@ -328,6 +331,17 @@ final class PanelPixels {
                         System.arraycopy(pixels,(128+row)*SIZE+64,pixels,(12+row)*SIZE+x*2,128);
                     rect(x+4,60,56,1,color);
                 }
+            }
+        }
+        // Recessed pixel rims outside the instrument readouts.
+        for(int x=0;x<256;x+=64){
+            rect(x,0,64,1,0x597781);
+            rect(x,1,1,62,0x405a64);
+            rect(x,63,64,1,0x101c25);
+            rect(x+63,1,1,62,0x192c36);
+            for(int u:new int[]{x+1,x+61}) for(int v:new int[]{1,61}){
+                rect(u,v,2,2,0x314955);
+                dot(u,v,0x98b1b5);
             }
         }
         // A failed electrical bus blanks the outer MFDs, leaving backup instruments.

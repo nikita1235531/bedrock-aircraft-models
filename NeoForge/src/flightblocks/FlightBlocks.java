@@ -51,7 +51,7 @@ public final class FlightBlocks {
 
     private static Supplier<EntityType<A10Entity>> plane(String id) {
         return TYPES.register(id, () -> EntityType.Builder.<A10Entity>of(FlightPlane::new, MobCategory.MISC)
-            .sized(4f,3.8f).clientTrackingRange(16).updateInterval(1).build("flightblocks:"+id));
+            .sized(4f,3.8f).clientTrackingRange(Math.clamp(Integer.getInteger("flightblocks.aircraftTrackingChunks",32), 4, 32)).updateInterval(1).build("flightblocks:"+id));
     }
 
     public FlightBlocks(IEventBus bus) {

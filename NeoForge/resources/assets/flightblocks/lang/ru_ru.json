@@ -1,4 +1,9 @@
 {
+  "flightblocks.hull.heat": "НАГРЕВ %s%%",
+  "flightblocks.hull.warming": "НАГРЕВ! %s%%",
+  "flightblocks.hull.hot": "ПЕРЕГРЕВ %s%%",
+  "flightblocks.g.ease": "СНИЗЬ ПЕРЕГРУЗКУ",
+  "flightblocks.g.out": "ПОТЕРЯ СОЗНАНИЯ",
   "flightblocks.map.wait_height": "Метка X Z  %s  ·  определяем Y…",
   "flightblocks.map.no_height": "Не удалось определить высоту. Введи X Y Z через C.",
   "key.flightblocks.reversal": "Боковой разворот",

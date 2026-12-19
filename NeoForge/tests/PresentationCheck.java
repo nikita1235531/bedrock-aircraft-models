@@ -2,6 +2,17 @@ package flightblocks;
 
 public final class PresentationCheck {
     public static void main(String[] args) {
+        var control=new Throttle();
+        for(int i=0;i<5;i++)assert control.update(1,true,false,false,1)==1;
+        assert control.update(1,true,false,false,1)>1;
+        float boosted=3;
+        for(int i=0;i<8;i++)boosted=control.update(boosted,false,false,false,1);
+        assert boosted==1;
+        assert control.update(1,true,false,true,1)>1;
+        assert control.update(3,true,false,false,2)==1;
+        control.reset();
+        assert control.update(1,true,false,false,2)==1;
+        assert control.update(1,false,true,false,2)<1;
         float power=0;
         for(int i=0;i<50;i++)power=Throttle.step(power,true,false,false);
         assert power==1 && Throttle.step(power,true,false,false)==1;
