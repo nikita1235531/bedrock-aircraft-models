@@ -36,7 +36,8 @@ with zipfile.ZipFile(sys.argv[1]) as jar, zipfile.ZipFile(sys.argv[2]) as pack:
     for name in ('mig_29','mig_29_ua','su_24m','su_24m_ua','su_30','su_33','su_34'):
         base=check(jar,name)
     override=check(pack,'su_34')
-    assert set(override)==set(base)
+    assert set(override)==set(base)|{'move_fb_eye'}
+    assert override['move_fb_eye']['parent']=='su_34'
     for name,b in base.items():
         assert b.get('parent')==override[name].get('parent')
         if name.startswith(('move_fb_rack_', 'move_fb_jet_', 'move_gear_', 'move_fb_nozzle_')):

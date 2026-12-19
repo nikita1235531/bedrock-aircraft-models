@@ -50,6 +50,10 @@ public final class HingeCheck {
             m=new FlightMotion();
             var hood=model.getBone("move_fb_canopy");
             var pane=model.getBone("move_fb_glass");
+            if (Files.readString(Path.of(file)).contains("move_fb_eye")) {
+                var eye=model.getBone("move_fb_eye").definition();
+                assert eye.pivotX()>0 && eye.pivotY()<3.91f && eye.pivotZ()<0;
+            }
             int glassVertices=0;
             for(var chunk:baked.chunks()){
                 if(chunk.attachBoneIndex()!=pane.index())continue;

@@ -91,8 +91,8 @@ def hull():
     return c
 
 
-def side_markings(c,direction):
-    numbers(c,(-91,45.8),6.8,direction)
+def side_markings(c,direction,ash):
+    numbers(c,(-91,45.0 if ash else 45.8),5.5 if ash else 6.8,direction)
     for z in (-79,-71):
         c.fill([(z-1.6,47),(z+1.6,47),(z,44)],(243,192,54))
         c.fill([(z-.79,46.6),(z+.79,46.6),(z,45)],(43,46,54))
@@ -184,8 +184,8 @@ def paint(model,atlas):
     reverse.scale=2.65
     start=side.xy((-115,54))
     reverse.img.paste(side.img,(-start[0],-start[1]))
-    side_markings(side,1)
-    side_markings(reverse,-1)
+    side_markings(side,1,ash)
+    side_markings(reverse,-1,ash)
     tail=fin(ash)
     top,under=deck(False),deck(True)
     charts=[side,reverse,tail,top,under]
@@ -215,6 +215,13 @@ def paint(model,atlas):
                 chart=tail
             elif wing:
                 chart=upper if up>=0 else lower
+            elif ash and -112<z<-59 and abs(x)<14 and (up>.8 or x*normal[0]<0):
+                # The upper and inward faces of the Ash sills are visible
+                # from both seats. Keep the exterior number off the consoles.
+                for corner in face:
+                    corner[2]=len(m['uvs'])
+                    m['uvs'].append([185.5/atlas.width,1-223.5/atlas.height])
+                continue
             elif x>0 and -111.5<=points[:,2].min() and points[:,2].max()<=-59.9 and 40<=y<=50 and points[:,1].min()>38:
                 chart=reverse
             elif up>.72 and y>41 and (z<-121 or z>-57):

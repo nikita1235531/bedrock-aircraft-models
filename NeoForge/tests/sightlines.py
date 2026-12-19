@@ -7,14 +7,17 @@ import numpy as np
 
 def geometry(path):
     triangles = []
+    panes = []
     for name, mesh, faces in json.loads(path.read_text()):
         quads = np.array(faces['positions']).reshape(-1, 4, 3)
-        if name == 'move_fb_displays':
+        if name == 'move_fb_glass':
+            panes.append(np.array(mesh['positions']).reshape(-1,3,3))
+        elif name == 'move_fb_displays':
             screens = quads
         elif not any(skip in name for skip in ('scar', 'jet_', 'breakcap')):
             triangles.extend([np.array(mesh['positions']).reshape(-1, 3, 3),
                               quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]])
-    return screens, np.concatenate(triangles)
+    return screens, np.concatenate(triangles), np.concatenate(panes)
 
 
 def obstructed(eye, sample, triangles):
@@ -36,10 +39,18 @@ def obstructed(eye, sample, triangles):
 root = Path(__file__).resolve().parents[1]/'resources/data/flightblocks/sbw/vehicles'
 for vehicle in sorted(root.glob('*.json')):
     model = vehicle.stem.removesuffix('_ua')
-    screens, triangles = geometry(Path(sys.argv[1])/(model+'.geo.json.baked'))
+    screens, triangles, panes = geometry(Path(sys.argv[1])/(model+'.geo.json.baked'))
     seats = json.loads(vehicle.read_text())['Seats']
     for index, seat in enumerate(seats if isinstance(seats, list) else [seats]):
         eye = np.array(seat['CameraPos']['Position'])*[1, 1, -1]
+        if model=='su_34' and len(sys.argv)>2:
+            # Optional Ash override JSON, matching the supplied baked mesh.
+            geo=json.loads(Path(sys.argv[2]).read_text())['minecraft:geometry'][0]
+            marker=next(b for b in geo['bones'] if b['name']=='move_fb_eye')
+            eye=np.array(marker['pivot'])*[1 if index else -1,1,1]/16
+            forward=eye+[0,0,-6]
+            assert obstructed(eye,forward,panes), 'camera outside windshield'
+            assert not obstructed(eye,forward,triangles), 'opaque geometry ahead of seat'
         visible = screens[6:] if model == 'su_30' and index else screens[:6]
         assert len(visible) in (4, 6)
         for i, face in enumerate(visible):

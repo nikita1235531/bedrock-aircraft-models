@@ -492,6 +492,15 @@ final class FlightPlane extends A10Entity {
     public Vec3 getCameraPosition(float partial, Player player, boolean zoom, boolean firstPerson) {
         if (FlightMap.tracking(this)) return FlightMap.camera(partial);
         if (!firstPerson) return view().orbit(this, partial, player);
+        if (!zoom && isSu34()) {
+            var eye = PlaneView.cockpitEye(this);
+            int seat = getSeatIndex(player);
+            if (eye != null && (seat == 0 || seat == 1)) {
+                var point = transformPosition(getVehicleTransform(partial),
+                        seat == 0 ? -eye.pivotX() : eye.pivotX(), eye.pivotY(), -eye.pivotZ());
+                return new Vec3(point.x, point.y, point.z);
+            }
+        }
         return super.getCameraPosition(partial, player, zoom, true);
     }
 

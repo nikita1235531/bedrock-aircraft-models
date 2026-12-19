@@ -64,7 +64,12 @@ def emit(name,poly):
         for x,y,z,u,v in [a,b,c]:
             k=len(m['positions'])
             m['positions'].append([round(x,5),round(y,5),round(z,5)])
-            m['uvs'].append([round(.5+.5*u,7),round(1-v,7)])
+            if name=='move_fb_glass':
+                m['uvs'].append([round(.5+x/32,7),round((-z-58)/55,7)])
+            elif name=='pilot_glass_frame':
+                m['uvs'].append([185.5/2048,1-223.5/1024])
+            else:
+                m['uvs'].append([round(.5+.5*u,7),round(1-v,7)])
             face.append([k,0,k])
         m['polys'].append(face)
 
@@ -78,85 +83,40 @@ def wing(poly,flap,side):
     emit('move_fb_tip_'+side,cut(outer,0,116.4*sign,sign>0))
 
 
-def body(poly):
-    # The donor cockpit is solid. Keep the aft airframe, including the wing roots.
-    emit('pilot_shell_body',cut(poly,2,-60,True))
+# The Ash windshield, frame and body stay at their original coordinates.
+# Fit only the Flight Blocks instruments and seats inside the smaller opening.
+scale=.70
+eye=np.array([-5.408*scale,54.9,-75.])
+offset=eye-scale*np.array([-5.408,62.56,-78.96])
+geo['bones'].append(dict(name='move_fb_eye',parent='su_34',pivot=eye.tolist()))
+for name,b in bones.items():
+    if name in ('pilot_glass','pilot_glass_frame','move_fb_glass'):
+        b.pop('poly_mesh',None)
+    if name in ('pilot_collar','pilot_rear_wall','seat_back'):
+        b.pop('cubes',None)
+    if name.startswith(('pilot_panel','pilot_side_consoles','pilot_seat_', 'instrument_deck',
+                        'console_', 'seat_', 'move_fb_dashboard','move_fb_displays','move_fb_dials',
+                        'move_fb_warn','move_fb_ready','move_fb_gear','move_fb_panel_trim',
+                        'move_fb_switches','move_fb_stick_','move_fb_power_','move_fb_pedal_')):
+        b['pivot']=(np.array(b['pivot'])*scale+offset).tolist()
+        for cube in b.get('cubes',[]):
+            for key in ('origin','pivot'):
+                if key in cube:cube[key]=(np.array(cube[key])*scale+offset).tolist()
+            cube['size']=(np.array(cube['size'])*scale).tolist()
 
-
-def forebody():
-    # Keep the entire Flight Blocks canopy, frame and internal trim. Fit the
-    # fixed shell to the last row of the moving glass, right at the hinge.
-    arch=np.array(bones['move_fb_glass']['poly_mesh']['positions'])
-    joint=arch[:,2].max()
-    edge=arch[arch[:,2]==joint]
-    assert len(edge)==33 and edge[16,0]==0
-
-    def strip(first,last):
-        for a,b,c,d in zip(first,first[1:],last[1:],last):
-            emit('pilot_shell_body',np.array([a,b,c,d]))
-
-    # Each station is shared by the two sides. The lower contour rises
-    # continuously from the pitot to the main body, without a step at the sill.
-    # z, crown, shoulder width, half-width, upper/lower chine, keel
-    stations=[
-        (-161,33.8, 2.4, 5.7,33.0,30.9,29.9),
-        (-150,38.7, 5.6,10.2,36.3,31.9,29.9),
-        (-130,46.6, 9.5,14.4,43.0,34.9,30.6),
-        (-120,50.2,12.9,15.9,46.5,36.9,31.1),
-        (-111.25,54.2,15.7,17.1,50.1,39.0,31.6),
-        (-75,54.2,16.0,18.3,50.6,39.6,33.4),
-        (joint,54.2,16.3,18.7,50.8,39.9,34.2),
-        (-50,54.2,16.3,19.5,51.0,40.3,34.8),
-        (-39,54.2,16.4,20.0,51.0,40.9,35.6),
-        (-28,54.2,16.0,20.2,50.6,41.5,36.4),
-        (-18,54.2,13.0,18.1,50.0,42.4,39.5),
-        (-10,54.2, 9.0,12.0,49.0,43.0,41.0)]
-    previous=None
-    for z,top,shoulder,width,hi,lo,bottom in stations:
-        flank=[(shoulder,top),(.6*shoulder+.4*width,.68*top+.32*hi),
-               (width,hi),(.99*width,lo),(.8*width,.42*lo+.58*bottom),(.49*width,bottom)]
-        ring=[(x,y,z,0,0) for x,y in flank+[(-x,y) for x,y in reversed(flank)]]
-        if previous is None:
-            emit('pilot_shell_body',np.array(ring[::-1],float))
-        else:
-            strip(previous,ring)
-            if z<=-111.25:
-                strip([previous[-1],previous[0]],[ring[-1],ring[0]])
-        previous=ring
-
-    # Extend the top skin from the cockpit rails down to the donor spine.
-    previous=None
-    spine=[(joint,edge[0,0],edge[16,1]),(-56,15.1,65.9),(-50,15.5,66.8),
-           (-39,15.0,67.65),(-28,14.2,66.4),(-18,12.1,64.4),(-10,9.0,61.0)]
-    for z,width,height in spine:
-        row=[(x*width/edge[0,0],54.2+(y-54.2)*(height-54.2)/(edge[16,1]-54.2),z,0,0)
-             for x,y,_ in edge[::-1]]
-        if previous is not None:
-            strip(previous,row)
-        previous=row
-    # Follow the actual glass rim. A constant-width opening would cover the
-    # outer screens or leave a gap beside the windscreen.
-    rail=sorted((z,x) for x,y,z in arch if y==54.2 and x>0 and z<joint)
-    rail.extend((z,width) for z,width,_ in spine)
-    for sign in (-1,1):
-        previous=None
-        for z,inner in rail:
-            outer=np.interp(z,[s[0] for s in stations],[s[2] for s in stations])
-            row=[(sign*x,54.2,z,0,0) for x in (inner,outer)][::sign]
-            if previous is not None:
-                strip(previous,row)
-            previous=row
-
-
-forebody()
+bones['move_fb_canopy']['pivot']=[0,64.3,-60]
 
 
 # Face spans in the original baked model. Reuse the native moving landing gear,
-# cockpit, canopy, pylons and engine petals instead of copying fixed substitutes.
+# instrument panel, pylons and engine petals instead of copying fixed substitutes.
 for i,(p,t) in enumerate(zip(points,uvs)):
     # The donor's fixed stabilator fairings extend through the moving engine petals.
     if i//6 in (199,200,205,206,207,209,210,214):continue
-    if 138<=i<870 or 2022<=i<2268 or 2508<=i<2754 or 4062<=i<4900:continue
+    if 138<=i<870 or 2022<=i<2268 or 2508<=i<2754 or 4054<=i<4900:continue
+    # The donor panes are thin boxes. Keep just the outer sheet for the
+    # transparent pass, so the cockpit can be seen through both sides.
+    pane=3970<=i<4054
+    if pane and (i-3970)%6!=1:continue
     x,y,z=p.T
     side='l' if x.mean()>0 else 'r'
     xx=x*.84619
@@ -187,15 +147,14 @@ for i,(p,t) in enumerate(zip(points,uvs)):
     for piece in pieces:
         poly=np.array(piece)
         poly[:,2]=np.interp(poly[:,2],stations,targets)
-        if 1380<=i<1386:
-            # Centre the donor probe on the new nose.
-            poly[:,0]-=.26443
-            emit('pilot_shell_body',poly)
-            continue
-        if name=='wing' and poly[:,1].max()>40:
+        if pane:
+            emit('move_fb_glass',poly)
+        elif 3000<=i<3006 or 3554<=i<3560:
+            emit('pilot_glass_frame',poly)
+        elif name=='wing' and poly[:,1].max()>40:
             wing(poly,24<=i<54 or 870<=i<900 or 1392<=i<1428,side)
         elif name in ('body','wing'):
-            body(poly)
+            emit('pilot_shell_body',poly)
         else:
             emit(name,poly)
 
@@ -219,7 +178,7 @@ atlas.save(dest/"su_34.png")
 
 # The JSON and PNG in the pack are editable directly. No donor Java code is loaded.
 with zipfile.ZipFile(root/'FlightBlocks-Ash-Su34.zip','w',zipfile.ZIP_DEFLATED) as pack:
-    pack.writestr('pack.mcmeta',json.dumps({'pack':{'pack_format':34,'description':'Flight Blocks • AshVehicle Su-34 | Minecraft 1.21.1'}},ensure_ascii=False))
+    pack.writestr('pack.mcmeta',json.dumps({'pack':{'pack_format':34,'description':'Flight Blocks 0.5.17 • AshVehicle Su-34 | Minecraft 1.21.1'}},ensure_ascii=False))
     pack.write(dest/'su_34.geo.json','assets/flightblocks/models/bedrock/vehicle/su_34.geo.json')
     pack.write(dest/'su_34.png','assets/flightblocks/textures/bedrock/vehicle/su_34.png')
     for folder in ('item','vehicle_icon','vehicle_icon/container'):

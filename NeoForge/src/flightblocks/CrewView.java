@@ -29,14 +29,25 @@ final class CrewView {
             int seat=plane.getSeatIndex(player);
             if(seat<0 || seat>=(dual || plane.isSu30()?2:1))continue;
             float seatX=dual?GripPose.seatX(seat):0;
+            float seatY=flank?3.70f:dual?3.37f:3.36f;
+            float seatZ=flank?-4.935f:dual?-5.54f:-4.418f;
+            var eye=PlaneView.cockpitEye(plane);
+            float fit=1;
+            if(eye!=null){
+                fit=eye.pivotX()/GripPose.seatX(0);
+                seatX*=fit;
+                seatY=eye.pivotY()+(seatY-3.91f)*fit;
+                seatZ=eye.pivotZ()+(seatZ+4.935f)*fit;
+            }
+            float size=.57f*fit;
             var skin=player.getSkin();
             var root=skin.model()==PlayerSkin.Model.SLIM?slim:normal;
             var out=buffers.getBuffer(RenderType.entityCutoutNoCull(skin.texture()));
             pose.pushPose();
             try {
                 if(plane.isSu30() && seat==1)pose.translate(0,.125,1.875);
-                pose.translate(seatX,flank?3.70:dual?3.37:3.36,flank?-4.935:dual?-5.54:-4.418);
-                pose.scale(.57f,-.57f,.57f);
+                pose.translate(seatX,seatY,seatZ);
+                pose.scale(size,-size,size);
                 int lit=light & ~240 | Math.max(light & 240, 112);
                 for(String part:PARTS){
                     boolean arm=part.endsWith("arm") || part.endsWith("sleeve");
@@ -56,12 +67,12 @@ final class CrewView {
                     String suffix=dual?GripPose.controlSeat(seat):"center";
                     var control=model.getBone((stick?"move_fb_stick_":"move_fb_power_")+suffix);
                     if(control==null)continue;
-                    var grip=GripPose.anchor(control,stick,model.getGlobalTransform(control.index()));
+                    var grip=GripPose.anchor(control,stick,model.getGlobalTransform(control.index()),fit);
                     // Convert the wrist to player coordinates, including the inverted Y axis.
                     float shoulder=left?-5:5;
-                    float dx=(grip.x-seatX*16)/.57f-shoulder;
-                    float dy=((dual?3.37f:flank?3.70f:3.36f)*16-grip.y)/.57f-2;
-                    float dz=(grip.z-(dual?-5.54f:flank?-4.935f:-4.418f)*16)/.57f;
+                    float dx=(grip.x-seatX*16)/size-shoulder;
+                    float dy=(seatY*16-grip.y)/size-2;
+                    float dz=(grip.z-seatZ*16)/size;
                     var reach=new org.joml.Vector3f(dx,dy,dz);
                     pose.pushPose();
                     try {

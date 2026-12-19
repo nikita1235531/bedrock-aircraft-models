@@ -3,6 +3,7 @@ package flightblocks;
 import com.atsuishio.superbwarfare.event.ClientEventHandler;
 import com.atsuishio.superbwarfare.event.ClientMouseHandler;
 import com.atsuishio.superbwarfare.tools.CameraTool;
+import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.baked.BakedBoneDefinition;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -15,6 +16,16 @@ final class PlaneView {
     static final net.minecraft.client.KeyMapping SHOT = new net.minecraft.client.KeyMapping(
         "key.flightblocks.shot", org.lwjgl.glfw.GLFW.GLFW_KEY_Y, "key.categories.flightblocks");
     private int shot;
+
+    // Optional eye marker on a replacement Su-34 model. Baked coordinates
+    // are in blocks, with both X and Z reversed relative to vehicle space.
+    static BakedBoneDefinition cockpitEye(FlightPlane plane) {
+        if (!plane.isSu34()) return null;
+        var model = Atmosphere.effects(plane).model;
+        if (model == null) return null;
+        int i = model.getIndex("move_fb_eye");
+        return i < 0 ? null : model.bones()[i];
+    }
 
     void cycle() {
         shot = (shot + 1) % 3;

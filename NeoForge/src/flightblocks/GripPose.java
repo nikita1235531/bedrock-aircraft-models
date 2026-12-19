@@ -14,9 +14,14 @@ final class GripPose {
 
     static Vector3f anchor(com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState bone,
                            boolean stick, org.joml.Matrix4fc transform){
+        return anchor(bone,stick,transform,1);
+    }
+
+    static Vector3f anchor(com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.runtime.BoneState bone,
+                           boolean stick, org.joml.Matrix4fc transform,float fit){
         var pivot=bone.definition();
         return new Vector3f(pivot.pivotX(),pivot.pivotY(),pivot.pivotZ())
-            .add(0, (stick?2.086f:1.59f)/16f, stick?.073f/16f:0)
+            .add(0, (stick?2.086f:1.59f)*fit/16f, stick?.073f*fit/16f:0)
             .mulPosition(transform).mul(16);
     }
 }

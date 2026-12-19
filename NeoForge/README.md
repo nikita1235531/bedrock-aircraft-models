@@ -1,12 +1,14 @@
-# Flight Blocks 0.5.16 · тестовая сборка с AMW
+# Flight Blocks 0.5.17 · тестовая сборка с AMW
 
-Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.16-AMW.jar](FlightBlocks-0.5.16-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
+Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.17-AMW.jar](FlightBlocks-0.5.17-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
 
-### Су-34 из AshVehicle · кабина Flight Blocks 0.5.16
+### Кабина в модели Су-34 из AshVehicle · 0.5.17
 
-[Закрытый и открытый фонарь](Su-34-profile.png) · [Обновлённый ресурспак](FlightBlocks-Ash-Su34.zip)
+[Вид с обоих кресел](Su-34-profile.png) · [Самолёт снаружи](Su-34-Ash.png) · [Ресурспак](FlightBlocks-Ash-Su34.zip)
 
-На модели AshVehicle установлена кабина стандартного Су-34 из Flight Blocks. Полноразмерный фонарь открывается вместе с рамой. С обоих кресел видны шесть дисплеев. Замени ZIP в `resourcepacks` и перезагрузи ресурсы через F3 + T. JAR 0.5.16 остаётся прежним.
+В исходный нос и остекление AshVehicle вписаны приборная панель Flight Blocks, шесть экранов и органы управления. На рендерах показаны тестовые данные приборов. У этой модели своя точка обзора для каждого кресла. У стандартного Су-34 камера осталась прежней.
+
+Замени старый JAR в `mods` на версию 0.5.17. Положи новый `FlightBlocks-Ash-Su34.zip` в `resourcepacks` без распаковки и включи его выше других наборов для Су-34. В старом JAR камера окажется выше кабины.
 
 ### Обновлённая окраска Су-34 · 0.5.16
 

@@ -47,21 +47,26 @@ def check_cockpit(bones):
     source=Path(__file__).resolve().parents[1]/'resources/assets/flightblocks/models/bedrock/vehicle/su_34.geo.json'
     native=json.loads(source.read_text())['minecraft:geometry'][0]
     original={b['name']:b for b in native['bones']}
-    for name in ('move_fb_canopy','move_fb_glass','pilot_glass','pilot_glass_frame',
-                 'pilot_rear_wall','pilot_collar','pilot_panel','pilot_side_consoles',
-                 'seat_left','seat_right','move_fb_displays'):
-        expected=original[name]
-        # The Ash atlas is twice as wide. The glass has its own texture,
-        # and the display renderer uses UVs relative to the model width.
-        if name in ('pilot_glass','pilot_glass_frame'):
-            for uv in expected['poly_mesh']['uvs']:
-                uv[0]*=.5
-        elif name=='move_fb_displays':
-            for cube in expected['cubes']:
-                for face in cube['uv'].values():
+    eye=np.array(bones['move_fb_eye']['pivot'])
+    fit=eye[0]/-5.408
+    assert 0<fit<1
+    offset=eye-fit*np.array([-5.408,62.56,-78.96])
+    # The donor windscreen has flat panes and a centre bar, not a bubble.
+    glass=np.array(bones['move_fb_glass']['poly_mesh']['positions'])
+    assert glass[:,1].max()<65 and glass[:,2].min()<-111
+    assert bones['pilot_glass_frame']['poly_mesh']['polys']
+    for name in ('pilot_panel','pilot_side_consoles','seat_left','seat_right','move_fb_displays'):
+        expected=original[name]['cubes']
+        actual=bones[name]['cubes']
+        assert len(actual)==len(expected)
+        for a,b in zip(actual,expected):
+            assert np.allclose(a['origin'],fit*np.array(b['origin'])+offset)
+            assert np.allclose(a['size'],fit*np.array(b['size']))
+            if name=='move_fb_displays':
+                for face in b['uv'].values():
                     face['uv'][0]*=2
                     face['uv_size'][0]*=2
-        assert bones[name]==expected, ('Flight Blocks cockpit mismatch',name)
+            assert a['uv']==b['uv']
 
 
 for path in sys.argv[1:]:
@@ -75,15 +80,11 @@ for path in sys.argv[1:]:
             check_cockpit(bones)
         body=bones['pilot_shell_body']['poly_mesh']
         for sign,side in ((1,'l'),(-1,'r')):
-            if image.width==2048:
-                # The Ash body must flare out to the wing roots, including at
-                # the join behind the glazing. Check both cheeks independently.
-                for y in (42,49):
-                    widths=[surface(body,sign,y,z)[0] for z in (-111,-90,-75,-61,-59,-55,-50)]
-                    assert min(np.diff(widths))>=-.01, (path,side,y,widths)
-            # At mid-height, the 0 is hollow and the 5 has a horizontal stroke.
-            assert not red(side_pixel(body,sign,45.8,-91+sign*3.94))
-            assert red(side_pixel(body,sign,45.8,-91-sign*3.94))
+            # The Ash sill sits lower, with a smaller stencil beneath it.
+            ash=image.width==2048
+            y,r=(45,3.2) if ash else (45.8,3.94)
+            assert not red(side_pixel(body,sign,y,-91+sign*r))
+            assert red(side_pixel(body,sign,y,-91-sign*r))
             fin=bones['pilot_fin_'+side]['poly_mesh']
             assert red(side_pixel(fin,sign,78,100))
             assert not red(side_pixel(fin,sign,66,100))
