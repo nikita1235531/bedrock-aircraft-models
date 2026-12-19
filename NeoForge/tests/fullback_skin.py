@@ -1,6 +1,7 @@
 """Sample the painted surfaces on both sides of the packaged Su-34 models."""
 import io
 import json
+from pathlib import Path
 import sys
 import zipfile
 
@@ -42,6 +43,27 @@ def red(pixel):
     return r>g+60 and r>b+50
 
 
+def check_cockpit(bones):
+    source=Path(__file__).resolve().parents[1]/'resources/assets/flightblocks/models/bedrock/vehicle/su_34.geo.json'
+    native=json.loads(source.read_text())['minecraft:geometry'][0]
+    original={b['name']:b for b in native['bones']}
+    for name in ('move_fb_canopy','move_fb_glass','pilot_glass','pilot_glass_frame',
+                 'pilot_rear_wall','pilot_collar','pilot_panel','pilot_side_consoles',
+                 'seat_left','seat_right','move_fb_displays'):
+        expected=original[name]
+        # The Ash atlas is twice as wide. The glass has its own texture,
+        # and the display renderer uses UVs relative to the model width.
+        if name in ('pilot_glass','pilot_glass_frame'):
+            for uv in expected['poly_mesh']['uvs']:
+                uv[0]*=.5
+        elif name=='move_fb_displays':
+            for cube in expected['cubes']:
+                for face in cube['uv'].values():
+                    face['uv'][0]*=2
+                    face['uv_size'][0]*=2
+        assert bones[name]==expected, ('Flight Blocks cockpit mismatch',name)
+
+
 for path in sys.argv[1:]:
     with zipfile.ZipFile(path) as archive:
         root='assets/flightblocks/'
@@ -49,6 +71,8 @@ for path in sys.argv[1:]:
         geo=json.loads(archive.read(root+'models/bedrock/vehicle/su_34.geo.json'))['minecraft:geometry'][0]
         assert image.size==(geo['description']['texture_width'],geo['description']['texture_height'])
         bones={b['name']:b for b in geo['bones']}
+        if image.width==2048:
+            check_cockpit(bones)
         body=bones['pilot_shell_body']['poly_mesh']
         for sign,side in ((1,'l'),(-1,'r')):
             if image.width==2048:

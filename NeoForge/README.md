@@ -2,11 +2,11 @@
 
 Minecraft Java 1.21.1, Java 21, NeoForge 21.1.219. В папку mods клиента и сервера положи [FlightBlocks-0.5.16-AMW.jar](FlightBlocks-0.5.16-AMW.jar), [Superb Warfare 0.8.9.2 hotfix](https://modrinth.com/mod/superb-warfare/version/izD7dnxq) и [Kotlin for Forge 5.13.0](https://modrinth.com/mod/kotlin-for-forge/version/9ZlVvei8).
 
-### Су-34 из AshVehicle · исправленный профиль для 0.5.16
+### Су-34 из AshVehicle · кабина Flight Blocks 0.5.16
 
-[Сравнение до и после](Su-34-profile.png) · [Обновлённый ресурспак](FlightBlocks-Ash-Su34.zip)
+[Закрытый и открытый фонарь](Su-34-profile.png) · [Обновлённый ресурспак](FlightBlocks-Ash-Su34.zip)
 
-Убрал сужение за кабиной и выровнял переход от носа к крылу. Укоротил остекление и совместил его заднюю кромку с обшивкой. Замени ZIP в `resourcepacks` и перезагрузи ресурсы через F3 + T. JAR 0.5.16 остаётся прежним.
+На модели AshVehicle установлена кабина стандартного Су-34 из Flight Blocks. Полноразмерный фонарь открывается вместе с рамой. С обоих кресел видны шесть дисплеев. Замени ZIP в `resourcepacks` и перезагрузи ресурсы через F3 + T. JAR 0.5.16 остаётся прежним.
 
 ### Обновлённая окраска Су-34 · 0.5.16
 

@@ -84,24 +84,12 @@ def body(poly):
 
 
 def forebody():
-    # Keep both crew stations clear. End the glazing behind their eye line and
-    # continue that exact arch into the fairing, hiding the fixed rear bulkhead.
-    glass=bones['move_fb_glass']['poly_mesh']
-    arch=np.array(glass['positions'])
-    joint=-74.500312
+    # Keep the entire Flight Blocks canopy, frame and internal trim. Fit the
+    # fixed shell to the last row of the moving glass, right at the hinge.
+    arch=np.array(bones['move_fb_glass']['poly_mesh']['positions'])
+    joint=arch[:,2].max()
     edge=arch[arch[:,2]==joint]
     assert len(edge)==33 and edge[16,0]==0
-    glass['polys']=[f for f in glass['polys'] if all(arch[i,2]<=joint for i,_,_ in f)]
-    frame=bones['pilot_glass_frame']['poly_mesh']
-    frame['polys']=[f for f in frame['polys'] if all(frame['positions'][i][2]<joint for i,_,_ in f)]
-
-    # The straight black interior trim would protrude through the tapered
-    # cheeks ahead of the dashboard. The new sill covers that section.
-    for trim in bones['pilot_collar']['cubes']:
-        if trim['size'][2]>50:
-            trim['size'][2]-=17.5
-            trim['origin'][2]+=17.5
-            trim['pivot'][2]+=8.75
 
     def strip(first,last):
         for a,b,c,d in zip(first,first[1:],last[1:],last):
@@ -114,10 +102,10 @@ def forebody():
         (-161,33.8, 2.4, 5.7,33.0,30.9,29.9),
         (-150,38.7, 5.6,10.2,36.3,31.9,29.9),
         (-130,46.6, 9.5,14.4,43.0,34.9,30.6),
-        (-120,50.2,11.7,15.9,46.5,36.9,31.1),
-        (-111.25,54.2,13.7,17.1,50.1,39.0,31.6),
-        (joint,54.2,16.0,18.3,50.6,39.6,33.4),
-        (-60,54.2,16.1,18.7,50.8,39.9,34.2),
+        (-120,50.2,12.9,15.9,46.5,36.9,31.1),
+        (-111.25,54.2,15.7,17.1,50.1,39.0,31.6),
+        (-75,54.2,16.0,18.3,50.6,39.6,33.4),
+        (joint,54.2,16.3,18.7,50.8,39.9,34.2),
         (-50,54.2,16.3,19.5,51.0,40.3,34.8),
         (-39,54.2,16.4,20.0,51.0,40.9,35.6),
         (-28,54.2,16.0,20.2,50.6,41.5,36.4),
@@ -138,8 +126,8 @@ def forebody():
 
     # Extend the top skin from the cockpit rails down to the donor spine.
     previous=None
-    spine=[(joint,edge[0,0],edge[16,1]),(-60,15.6,68.6),(-50,15.5,68.4),
-           (-39,15.0,68.0),(-28,14.2,66.4),(-18,12.1,64.4),(-10,9.0,61.0)]
+    spine=[(joint,edge[0,0],edge[16,1]),(-56,15.1,65.9),(-50,15.5,66.8),
+           (-39,15.0,67.65),(-28,14.2,66.4),(-18,12.1,64.4),(-10,9.0,61.0)]
     for z,width,height in spine:
         row=[(x*width/edge[0,0],54.2+(y-54.2)*(height-54.2)/(edge[16,1]-54.2),z,0,0)
              for x,y,_ in edge[::-1]]
