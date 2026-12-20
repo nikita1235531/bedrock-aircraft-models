@@ -12,5 +12,15 @@
   "item.flightblocks.su_33": "Su-33",
   "entity.flightblocks.su_33": "Su-33",
   "item.flightblocks.su_34": "Su-34",
-  "entity.flightblocks.su_34": "Su-34"
+  "entity.flightblocks.su_34": "Su-34",
+  "item.flightblocks.r27": "\u0420-27",
+  "entity.flightblocks.r27": "\u0420-27",
+  "item.flightblocks.r60": "\u0420-60",
+  "entity.flightblocks.r60": "\u0420-60",
+  "item.flightblocks.r73": "\u0420-73",
+  "entity.flightblocks.r73": "\u0420-73",
+  "item.flightblocks.r77": "\u0420-77",
+  "entity.flightblocks.r77": "\u0420-77",
+  "item.flightblocks.storm_shadow": "Storm Shadow",
+  "entity.flightblocks.storm_shadow": "Storm Shadow"
 }

@@ -1,0 +1,50 @@
+package flightblocks;
+
+import java.util.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.entity.*;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+
+final class StoreRenderer extends EntityRenderer<Missile> {
+    private static final Map<Weapon,Collection<JetRenderer.Part>> MODELS=new EnumMap<>(Weapon.class);
+    StoreRenderer(EntityRendererProvider.Context ctx){
+        super(ctx);
+        MODELS.clear();
+    }
+    private static ResourceLocation texture(Weapon w){
+        return FlightBlocks.id("textures/bedrock/projectile/"+w.id+".png");
+    }
+    public ResourceLocation getTextureLocation(Missile m){return texture(m.weapon);}
+    public void render(Missile m,float yaw,float t,PoseStack stack,MultiBufferSource buffers,int light){
+        stack.pushPose();
+        stack.mulPose(Jet.attitude(Mth.rotLerp(t,m.yRotO,m.getYRot()),Mth.lerp(t,m.xRotO,m.getXRot()),m.bank()));
+        draw(m.weapon,m.age(t),stack,buffers,light);
+        stack.popPose();
+    }
+    static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
+        var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());
+        var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture(w)));
+        for(var part:model){
+            stack.pushPose();
+            String name=part.name();
+            stack.translate(part.x(),part.y(),part.z());
+            if(name.startsWith("move_panel_")){
+                int side=name.endsWith("-1")?-1:1;
+                stack.mulPose(Axis.YP.rotation(-side*StormMotion.swing(age)));
+            }else if(name.startsWith("move_tail_")){
+                float scale=StormMotion.tailScale(age);
+                stack.scale(scale,scale,1);
+            }
+            stack.translate(-part.x(),-part.y(),-part.z());
+            float[] v=part.vertices();
+            for(int i=0;i<v.length;i+=9)
+                out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(0xff000000|(int)v[i+8]).setUv(v[i+3],v[i+4])
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
+            stack.popPose();
+        }
+    }
+}

@@ -20,9 +20,24 @@ with zipfile.ZipFile('../FlightBlocks-0.5.30-AMW.jar') as jar:
             save(path,data)
     save('textures/canopy.png',jar.read('assets/flightblocks/textures/bedrock/canopy.png'))
     for n in jar.namelist():
+        if n.startswith('assets/flightblocks/') and not n.endswith('/'):
+            rel=n[len('assets/flightblocks/'):]
+            if rel.startswith(('textures/bedrock/projectile/','textures/overlay/','sounds/')):
+                save(rel,jar.read(n))
+            if rel=='sounds.json':
+                events=json.loads(jar.read(n))
+                for k,v in events.items():
+                    if 'superbwarfare:' in str(v):
+                        events[k]=events['su_33_'+k.split('_',2)[2]]
+                save(rel,json.dumps(events,indent=2).encode())
+            if any(rel in ('textures/item/'+w+'.png','models/item/'+w+'.json') for w in ['r27','r60','r73','r77','storm_shadow']):
+                save(rel,jar.read(n))
         if n.startswith('META-INF/su34/') and not n.endswith('/'):jar.extract(n,'resources')
 for lang in ['en_us','ru_ru']:
     labels={kind+'.flightblocks.'+n:v for n,v in zip(ids,names) for kind in ('item','entity')}
+    for w in ['r27','r60','r73','r77','storm_shadow']:
+        label='Storm Shadow' if w=='storm_shadow' else ('Р-' if lang=='ru_ru' else 'R-')+w[1:]
+        for prefix in ('item.','entity.'):labels[prefix+'flightblocks.'+w]=label
     save('lang/'+lang+'.json',json.dumps(labels,indent=2).encode())
 # A single tile per machined facet. Borders read as recessed seams under nearest sampling.
 def finish(u,v):
@@ -116,6 +131,12 @@ def convert(src):
         if model=='su_30' and name in ('pilot_panel','instrument_deck','move_fb_displays',
             'move_fb_dials','move_fb_switches','move_fb_panel_trim','move_fb_ready','move_fb_warn','move_fb_gear'):
             a[:,0]*=.89
+        # Physical panel shapes must match the square instruments on the atlas.
+        if model=='su_34' and name in ('pilot_panel','move_fb_displays','instrument_deck','move_fb_dials',
+            'move_fb_switches','move_fb_panel_trim','move_fb_ready','move_fb_warn','move_fb_gear'):
+            a[:,0]*=.76
+            a[:,1]=3.15+(a[:,1]-3.10)*1.24
+            a[:,2]=-5.26+(a[:,2]+5.2)*1.24
         # Bake local shadow into cabin trim and undercarriage recesses, preserving the liveries.
         if name in ('pilot_side_consoles','pilot_panel','pilot_collar','pilot_seat','pilot_seat_rear','pilot_rear_wall'):
             depth=np.clip((a[:,1]-a[:,1].min())/max(.01,np.ptp(a[:,1])),0,1)
@@ -130,6 +151,46 @@ def convert(src):
         if 'wheel_' in name or name.startswith('pilot_rim_'):
             parts['detail_'+name]=(3,details(name,a[:,:3]))
             bones.append(dict(name='detail_'+name,parent=name,pivot=[0]*3))
+    if 'move_fb_displays' in parts:
+        # Instrument bezels are built in each screen's own plane, including the rear seat.
+        controls=[]
+        accent,count,lip={
+            'mig_29':(0x71d3a9,3,.125),'su_24m':(0xf1af57,5,.085),
+            'su_30':(0x64bee0,4,.075),'su_33':(0x6ee5d5,6,.05),
+            'su_34':(0x92beee,5,.045)}[model]
+        for i,q in enumerate(parts['move_fb_displays'][1].reshape(-1,4,9)):
+            if i==5:continue
+            base=q[1,:3]
+            right=q[0,:3]-base
+            down=q[2,:3]-base
+            normal=q[0,5:8]
+            def plate(x,y,w,h,d,depth,col):
+                # Top face and forward lip with side returns.
+                faces=(((0,0,1),(0,1,1),(1,1,1),(1,0,1)),
+                       ((0,0,0),(0,0,1),(1,0,1),(1,0,0)),
+                       ((0,1,0),(1,1,0),(1,1,1),(0,1,1)),
+                       ((0,0,0),(0,1,0),(0,1,1),(0,0,1)),
+                       ((1,0,0),(1,0,1),(1,1,1),(1,1,0)))
+                for k,face in enumerate(faces):
+                    for (u,v,r),(a,b) in zip(face,((0,0),(0,1),(1,1),(1,0))):
+                        point=base+right*(x+w*u)+down*(y+h*v)+normal*np.linalg.norm(down)*(d+r*depth)
+                        controls.append([*point,a,b,*normal,col if k==0 else 0x0e1925])
+            plate(-.016,-.075,1.032,.073,.005,lip,0x263645)
+            if i==4:
+                for k in range(2):
+                    plate(.035+.846*k,-.057,.084,.032,lip+.007,.01,accent)
+                continue
+            for k in range(count):
+                plate(.06+.88*k/count,-.064,.7/count,.049,lip+.008,.022,
+                      accent if k==i%count else 0x546575)
+            if model in ('su_30','su_34','su_33'):
+                for j in range(4):
+                    plate(-.057 if i%2==0 else 1.012,.12+j*.208,.044,.105,.006,.036,
+                          accent if j==2 and model=='su_33' else 0x485a6f)
+            if model=='su_24m' and i>=2:
+                for k in range(5):plate(.04+k*.19,1.02,.134,.055,.009,.05,0xd4c6a9)
+        parts['instrument_hardware']=(3,np.array(controls))
+        bones.append(dict(name='instrument_hardware',pivot=[0,0,0]))
     if model in ('su_30','su_33'):
         # Metal sill between the instrument shroud and the inner canopy rail.
         trim=[]
@@ -155,4 +216,5 @@ def convert(src):
         if len(a):buf.write(a.astype('>f4').tobytes())
     save('aircraft/'+model+'.mesh',gzip.compress(buf.getvalue(),compresslevel=5,mtime=0))
     print(model,len(bones),'bones',total,'smoothed vertices',len(buf.getvalue()))
-for f in Path(sys.argv[1]).glob('*.geo.json.parts'):convert(f)
+for folder in [Path(sys.argv[1]),Path(sys.argv[1])/'stores']:
+    for f in folder.glob('*.geo.json.parts'):convert(f)

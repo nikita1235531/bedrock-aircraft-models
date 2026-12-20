@@ -20,8 +20,9 @@ public final class Client {
     private static final KeyMapping GEAR=new KeyMapping("Flight Blocks • Gear",GLFW.GLFW_KEY_G,"key.categories.movement");
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
     public static final class Registry {
-        @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){event.register(GEAR);}
+        @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){event.register(GEAR);Tactical.register(event);}
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
+            for(var type:FlightBlocks.MISSILES)event.registerEntityRenderer(type.get(),StoreRenderer::new);
             for(int i=0;i<FlightBlocks.types.size();i++){
                 int variant=i;
                 event.registerEntityRenderer(FlightBlocks.types.get(i).get(),ctx->new JetRenderer(ctx,variant));
@@ -37,6 +38,7 @@ public final class Client {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();
         Jet j=mount();
+        Tactical.tick(mc,j);
         if(j==null){
             active=-1;
             return;
@@ -64,7 +66,7 @@ public final class Client {
         player.setXRot(0);player.xRotO=0;
         var o=mc.options;
         int keys=0;
-        if(mc.screen==null&&mc.isWindowActive()){
+        if(mc.screen==null&&mc.isWindowActive()&&!Tactical.follow){
             // A spring-centred virtual stick. The mouse can roll past 90 degrees.
             stickX=Mth.clamp(stickX*.85f+dx/22f,-1,1);
             stickY=Mth.clamp(stickY*.87f+dy/18f,-1,1);
@@ -73,8 +75,15 @@ public final class Client {
             if(o.keyDown.isDown())keys|=2;
             if(o.keyJump.isDown())keys|=4;
             if(GEAR.isDown())keys|=8;
+            if(o.keySprint.isDown())keys|=16;
         }else stickX=stickY=0;
         PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(stickX*127),(byte)Math.round(stickY*127),(byte)keys));
+    }
+    @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
+        if(event.isAttack()&&mount()!=null){
+            event.setCanceled(true);event.setSwingHand(false);
+            if(!Tactical.follow)Tactical.order(Avionics.FIRE);
+        }
     }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
         if(event.getEntity().getVehicle() instanceof Jet)event.setCanceled(true);
@@ -91,6 +100,8 @@ public final class Client {
         var mc=Minecraft.getInstance();
         Jet j=mount();
         if(j==null||rider!=mc.player||active!=j.getId())return null;
+        var follow=Tactical.camera(j,t);
+        if(follow!=null)return follow;
         float yaw,pitch,roll;
         Vec3 pos=j.getPosition(t);
         if(!detached){
@@ -116,6 +127,7 @@ public final class Client {
         Jet j=mount();
         if(j==null||Minecraft.getInstance().options.hideGui)return;
         var g=event.getGuiGraphics();
+        if(Tactical.hud(g,j))return;
         var font=Minecraft.getInstance().font;
         int mint=0xff91f9db,orange=0xffffc170;
         g.fill(7,7,118,66,0x8610202b);

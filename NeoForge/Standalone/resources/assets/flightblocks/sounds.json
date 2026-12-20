@@ -1,0 +1,190 @@
+{
+  "mig_29_engine": {
+    "sounds": [
+      {
+        "name": "flightblocks:mig_29_engine",
+        "stream": false
+      }
+    ]
+  },
+  "mig_29_start": {
+    "sounds": [
+      {
+        "name": "flightblocks:mig_29_start",
+        "stream": false
+      }
+    ]
+  },
+  "su_33_engine": {
+    "sounds": [
+      {
+        "name": "flightblocks:su_33_engine",
+        "stream": false
+      }
+    ]
+  },
+  "su_33_start": {
+    "sounds": [
+      {
+        "name": "flightblocks:su_33_start",
+        "stream": false
+      }
+    ]
+  },
+  "su_24m_engine": {
+    "sounds": [
+      {
+        "name": "flightblocks:su_24m_engine",
+        "stream": false
+      }
+    ]
+  },
+  "su_24m_start": {
+    "sounds": [
+      {
+        "name": "flightblocks:su_24m_start",
+        "stream": false
+      }
+    ]
+  },
+  "mig_29_too_low_terrain": {
+    "sounds": [
+      "flightblocks:su_33_low"
+    ]
+  },
+  "mig_29_too_low_gear": {
+    "sounds": [
+      "flightblocks:su_33_gear"
+    ]
+  },
+  "mig_29_terrain": {
+    "sounds": [
+      "flightblocks:su_33_height"
+    ]
+  },
+  "mig_29_terrain_ahead": {
+    "sounds": [
+      "flightblocks:su_33_close"
+    ]
+  },
+  "mig_29_sink_rate": {
+    "sounds": [
+      "flightblocks:su_33_low"
+    ]
+  },
+  "mig_29_pull_up": {
+    "sounds": [
+      "flightblocks:su_33_climb"
+    ]
+  },
+  "su_33_too_low_terrain": {
+    "sounds": [
+      "flightblocks:su_33_low"
+    ]
+  },
+  "su_33_too_low_gear": {
+    "sounds": [
+      "flightblocks:su_33_gear"
+    ]
+  },
+  "su_33_terrain": {
+    "sounds": [
+      "flightblocks:su_33_height"
+    ]
+  },
+  "su_33_terrain_ahead": {
+    "sounds": [
+      "flightblocks:su_33_close"
+    ]
+  },
+  "su_33_sink_rate": {
+    "sounds": [
+      "flightblocks:su_33_low"
+    ]
+  },
+  "su_33_pull_up": {
+    "sounds": [
+      "flightblocks:su_33_climb"
+    ]
+  },
+  "su_24m_too_low_terrain": {
+    "sounds": [
+      "flightblocks:su_33_low"
+    ]
+  },
+  "su_24m_too_low_gear": {
+    "sounds": [
+      "flightblocks:su_33_gear"
+    ]
+  },
+  "su_24m_terrain": {
+    "sounds": [
+      "flightblocks:su_33_height"
+    ]
+  },
+  "su_24m_terrain_ahead": {
+    "sounds": [
+      "flightblocks:su_33_close"
+    ]
+  },
+  "su_24m_sink_rate": {
+    "sounds": [
+      "flightblocks:su_33_low"
+    ]
+  },
+  "su_24m_pull_up": {
+    "sounds": [
+      "flightblocks:su_33_climb"
+    ]
+  },
+  "mig_29_chime": {
+    "sounds": [
+      "flightblocks:mig_29_chime"
+    ]
+  },
+  "su_33_chime": {
+    "sounds": [
+      "flightblocks:su_33_chime"
+    ]
+  },
+  "su_24m_chime": {
+    "sounds": [
+      "flightblocks:su_24m_chime"
+    ]
+  },
+  "su_33_incoming": {
+    "sounds": [
+      "flightblocks:su_33_incoming"
+    ]
+  },
+  "su_33_lock": {
+    "sounds": [
+      "flightblocks:su_33_lock"
+    ]
+  },
+  "mig_29_flyby": {
+    "sounds": [
+      "flightblocks:mig_29_flyby"
+    ]
+  },
+  "su_33_flyby": {
+    "sounds": [
+      "flightblocks:su_33_flyby"
+    ]
+  },
+  "su_24m_flyby": {
+    "sounds": [
+      "flightblocks:su_24m_flyby"
+    ]
+  },
+  "sonic_boom": {
+    "sounds": [
+      "flightblocks:sonic_boom"
+    ]
+  },
+  "airflow": {
+    "sounds": [
+      "flightblocks:airflow"
+    ]
+  }
+}

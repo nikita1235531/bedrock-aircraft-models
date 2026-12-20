@@ -199,7 +199,7 @@ final class PanelPixels {
     }
 
     enum Layout {
-        MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79);
+        NAVY(0x8bf6e2), FULLBACK(0xb7dcff), MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79);
         final int accent;
         Layout(int color){accent=color;}
     }
@@ -238,6 +238,70 @@ final class PanelPixels {
         text(cx-2*unit.length(),55,unit,1,accent);
     }
 
+    private final int[] standard=new int[128*SIZE];
+    void remember(){System.arraycopy(pixels,0,standard,0,standard.length);}
+    void pages(Jet jet,int[] pages){
+        var s=jet.systems;
+        for(int i=0;i<4;i++){
+            int page=pages[i],x=64*i;
+            if((s.health(3)<30&&i==3)||(s.health(3)==0&&i==0)){
+                rect(x,0,64,64,0x040608);continue;
+            }
+            if(page==0)continue;
+            if(page<=4){
+                for(int y=0;y<128;y++)System.arraycopy(standard,y*SIZE+128*(page-1),pixels,y*SIZE+2*x,128);
+                continue;
+            }
+            rect(x,0,64,64,DARK);
+            if(page==5){
+                for(int k=0;k<4;k++){
+                    text(x+3,3+15*k,new String[]{"L","R","TAIL","BUS"}[k]+" "+s.health(k),1,ICE);
+                    bar(x+3,10+15*k,s.health(k)<30?AMBER:MINT,s.health(k)/100.);
+                }
+            }else if(page==6){
+                var wp=s.waypoint!=null?s.waypoint:s.target;
+                text(x+4,4,"NAV",1,MINT);
+                if(wp!=null){
+                    double dx=wp.getX()-jet.getX(),dz=wp.getZ()-jet.getZ();
+                    text(x+4,15,""+Math.floorMod(Math.round(Math.toDegrees(Math.atan2(dx,-dz))),360),2,ICE);
+                    text(x+4,35,"DIST M",1,MINT);
+                    text(x+4,45,""+Math.min(99999,Math.round(Math.hypot(dx,dz))),2,ICE);
+                }
+            }else if(page==7){
+                text(x+4,4,"LOAD",1,MINT);
+                for(int k=0;k<s.slots.length;k++)
+                    text(x+4,15+k*14,(s.slots[k]==Weapon.STORM?"SS":s.slots[k].id.toUpperCase(Locale.ROOT))+" "+s.ammo[k],2,s.selected==k?AMBER:ICE);
+            }else{
+                for(int y=0;y<104;y++)System.arraycopy(pixels,(128+y)*SIZE+64,pixels,(y+12)*SIZE+2*x,128);
+            }
+        }
+    }
+
+    private void swap(int a,int b){
+        for(int y=0;y<128;y++)for(int x=0;x<128;x++){
+            int i=y*SIZE+x+a*128,j=y*SIZE+x+b*128;
+            int c=pixels[i];pixels[i]=pixels[j];pixels[j]=c;
+        }
+    }
+    void custom(int variant,Avionics s,int speed,int altitude,float power,boolean alternate){
+        if(!alternate){
+            if(variant==1)gauge(96,"KT",speed,indicatedSpeed/250.,MINT);
+            if(variant==3||variant==6){
+                rect(128,0,64,64,DARK);
+                text(132,5,"FUEL",1,MINT);
+                text(132,14,""+Math.round(s.fuel),2,ICE);
+                bar(132,27,MINT,s.fuel/100);
+                text(132,36,"THR",1,MINT);
+                text(132,44,""+Math.round(power*100),2,ICE);
+                bar(132,57,AMBER,power/1.1);
+            }
+            if(variant==5)gauge(160,"WEP",Math.round(power*100),indicatedPower/1.1,MINT);
+            if(variant==4)swap(0,1);
+            if(variant==6){swap(0,1);swap(2,3);}
+            if(variant==3)swap(1,2);
+        }
+    }
+
     void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){
         int accent=layout.accent;
         if(analog){
@@ -259,4 +323,16 @@ final class PanelPixels {
         return ((c>>16)*3/4<<16)|(((c>>8)&255)*3/5<<8)|((c&255)*2/5);
     }
 
+        void contact(double dx, double dz, double yaw, int range) {
+        contact(dx,dz,yaw,range,0);
     }
+    void contact(double dx,double dz,double yaw,int range,int kind){
+        if (Math.hypot(dx, dz) > (double)range) {
+            return;
+        }
+        double angle = Math.toRadians(yaw);
+        int x = 31 + (int)Math.round((-dx * Math.cos(angle) - dz * Math.sin(angle)) * 23.0 / (double)range);
+        int y = 29 + (int)Math.round((dx * Math.sin(angle) - dz * Math.cos(angle)) * 23.0 / (double)range);
+        this.rect(x - 1, y - 1, 3, 3, kind==0?MINT:kind>0?0xff5948:0xffcb65);
+    }
+}

@@ -16,18 +16,28 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation GLASS=FlightBlocks.id("textures/canopy.png");
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
-    private record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
+    record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
     private final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
+    private final net.minecraft.client.model.PlayerModel<net.minecraft.client.player.AbstractClientPlayer> pilot;
     private DynamicTexture display;
     private ResourceLocation displayId;
     private int frame=-1,plane=-1;
     private final ResourceLocation skin;
     JetRenderer(EntityRendererProvider.Context context,int variant){
         super(context);
+        pilot=new net.minecraft.client.model.PlayerModel<>(context.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER),false);
+        pilot.riding=true;
+        pilot.leftArm.xRot=pilot.rightArm.xRot=-1.05f;
+        pilot.leftLeg.xRot=pilot.rightLeg.xRot=-1.39f;
         String model=FlightBlocks.IDS[variant];
         skin=FlightBlocks.id("textures/bedrock/vehicle/"+model+".png");
         var path=FlightBlocks.id("aircraft/"+model.replace("_ua","")+".mesh");
+        parts.putAll(load(path));
+        shadowRadius=2.4f;
+    }
+    static Map<String,Part> load(ResourceLocation path){
+        Map<String,Part> parts=new LinkedHashMap<>();
         try(var stream=new DataInputStream(new BufferedInputStream(new GZIPInputStream(
                 Minecraft.getInstance().getResourceManager().open(path))))){
             int count=stream.readInt();
@@ -42,7 +52,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 parts.put(name,new Part(name,parent,x,y,z,material,data));
             }
         }catch(IOException ex){throw new UncheckedIOException(path.toString(),ex);}
-        shadowRadius=2.4f;
+        return parts;
     }
     public ResourceLocation getTextureLocation(Jet jet){return skin;}
     private ResourceLocation instruments(Jet j){
@@ -53,13 +63,19 @@ final class JetRenderer extends EntityRenderer<Jet> {
             mc.getTextureManager().register(displayId,display);
         }
         if(frame==j.tickCount && plane==j.getId())return displayId;
+        canvas.advance(j.getId()==plane?j.tickCount-frame:-1,Math.round(j.speed()/1.852f),j.power);
         frame=j.tickCount;plane=j.getId();
         int knots=Math.round(j.speed()/1.852f);
         canvas.russian="ru_ru".equals(mc.getLanguageManager().getSelected());
         canvas.draw(frame,j.getYRot()+180,j.getXRot(),j.roll,knots,(int)j.getY(),j.flightVelocity().y*20,
-            j.power,j.load,1-j.gear,500,false);
-        canvas.instruments(j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:PanelPixels.Layout.FLANKER,
-            knots,(int)j.getY(),j.power,0,false,false);
+            j.power,j.load,1-j.gear,Tactical.range,Tactical.north);
+        for(var e:j.systems.contacts)canvas.contact(e.x()-j.getX(),e.z()-j.getZ(),Tactical.north?180:j.getYRot(),Tactical.range,
+            e.id()==j.systems.locked?-1:e.own()?0:1);
+        canvas.remember();
+        canvas.custom(j.variant,j.systems,knots,(int)j.getY(),j.power,Tactical.analog);
+        canvas.instruments(j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:j.variant==5?PanelPixels.Layout.NAVY:j.variant==6?PanelPixels.Layout.FULLBACK:PanelPixels.Layout.FLANKER,
+            knots,(int)j.getY(),j.power,j.systems.fuel/100,Tactical.analog^(j.variant==0||j.variant==2),Tactical.night);
+        canvas.pages(j,Tactical.pages(j));
         var pixels=display.getPixels();
         for(int i=0;i<canvas.pixels.length;i++){
             int c=canvas.pixels[i];
@@ -79,7 +95,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
         boolean flanker=j.variant==4||j.variant==5;
         int side=n.endsWith("-1")||n.endsWith("_r")?-1:n.endsWith("0")?0:1;
         stack.translate(p.x,p.y,p.z);
-        if(n.equals("move_fb_canopy")){
+        if(n.startsWith("move_fb_fold_")){
+            stack.mulPose(Axis.ZP.rotation(-side*1.57f*Mth.lerp(time,j.systems.oldFold,j.systems.fold)));
+        }else if(n.equals("move_fb_canopy")){
             float angle=j.variant==4?34:j.variant==5?48:45;
             stack.mulPose(Axis.XP.rotationDegrees(angle*ease(Mth.lerp(time,j.oldHood,j.hood))));
         }else if(n.startsWith("move_gear_")){
@@ -136,13 +154,24 @@ final class JetRenderer extends EntityRenderer<Jet> {
         return true;
     }
     @Override public void render(Jet j,float yaw,float time,PoseStack stack,MultiBufferSource buffers,int light){
+        if(Tactical.obstructs(j))return;
         stack.pushPose();
         stack.translate(0,Jet.AXIS,0);
         stack.mulPose(j.rotation(time));
         stack.translate(0,-Jet.AXIS,0);
         var mc=Minecraft.getInstance();
-        boolean inside=mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson();
+        boolean inside=mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow;
         boolean near=inside||entityRenderDispatcher.distanceToSqr(j)<2304;
+        if(near)for(var rider:j.getPassengers()){
+            if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person.isInvisible()||(inside&&person==mc.player))continue;
+            var eye=j.eye(person!=j.getFirstPassenger());
+            stack.pushPose();
+            float size=j.variant==6?.52f:j.variant<2?.58f:.64f;
+            stack.translate(eye.x,eye.y-.24*size,eye.z+.025);
+            stack.scale(size,-size,size);
+            pilot.renderToBuffer(stack,buffers.getBuffer(RenderType.entityCutoutNoCull(person.getSkin().texture())),light,OverlayTexture.NO_OVERLAY);
+            stack.popPose();
+        }
         for(int mat:new int[]{0,3,2,1}){
             if(!near&&(mat==2||mat==3))continue;
             var texture=mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
@@ -150,7 +179,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             for(var p:parts.values()){
                 if(p.material!=mat||p.vertices.length==0)continue;
                 if(!near&&(p.name.startsWith("pilot_seat")||p.name.contains("panel")||p.name.contains("console")))continue;
-                if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6)continue;
+                if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;
                 if(p.name.equals("move_fb_lenses")&&j.gear<.2)continue;
                 stack.pushPose();
@@ -163,6 +192,19 @@ final class JetRenderer extends EntityRenderer<Jet> {
                             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packed).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
                     }
                 }
+                stack.popPose();
+            }
+        }
+        for(int slot=0;slot<j.systems.slots.length;slot++){
+            for(int i=0;i<j.systems.ammo[slot];i++){
+                var at=Weapon.mount(j.variant,slot,i,j.playback.speed(time));
+                stack.pushPose();
+                if(j.variant==5&&Math.abs(at.x)>5.875){
+                    var wing=parts.get(at.x<0?"move_fb_fold_l":"move_fb_fold_r");
+                    if(wing!=null)apply(stack,wing,j,time,0);
+                }
+                stack.translate(at.x,at.y,at.z);
+                StoreRenderer.draw(j.systems.slots[slot],0,stack,buffers,light);
                 stack.popPose();
             }
         }

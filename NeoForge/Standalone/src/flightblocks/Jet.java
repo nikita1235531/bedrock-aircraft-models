@@ -23,6 +23,9 @@ public final class Jet extends Entity {
         java.util.Comparator.comparingLong(ChunkPos::toLong),32);
     private static final EntityDataAccessor<Quaternionf> ATTITUDE=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.QUATERNION);
     private static final EntityDataAccessor<Vector3f> VELOCITY=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<CompoundTag> SYSTEMS=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.COMPOUND_TAG);
+    final Avionics systems;
+    final Throttle throttle=new Throttle();
     final Dynamics flight;
     final FlightPlayback playback=new FlightPlayback();
     final int variant;
@@ -33,10 +36,11 @@ public final class Jet extends Entity {
     Jet(EntityType<? extends Jet> type,Level level,int variant){
         super(type,level);
         this.variant=variant;
-        flight=new Dynamics(variant);
+        flight=new Dynamics(variant);systems=new Avionics(this);
         setNoGravity(true);
     }
     protected void defineSynchedData(SynchedEntityData.Builder b){
+        b.define(SYSTEMS,new CompoundTag());
         b.define(ATTITUDE,attitude(0,0,0)).define(VELOCITY,new Vector3f());
         b.define(STATE,new Vector3f(1,0,0)).define(MOTION,new Vector3f(0,0,1)).define(STICK,new Vector3f());
     }
@@ -48,9 +52,10 @@ public final class Jet extends Entity {
         timeout=8;
     }
     public void tick(){
-        super.tick();
+        super.tick();systems.tick();
         oldGear=gear; oldPower=power; oldHood=hood; oldWheel=wheel;
         if(level().isClientSide){
+            systems.read(entityData.get(SYSTEMS),false);
             var pos=playback.position(getX(),getY(),getZ(),entityData.get(VELOCITY));
             setPos(pos.x,pos.y,pos.z);
             var state=entityData.get(STATE);
@@ -70,12 +75,16 @@ public final class Jet extends Entity {
             x=y=0; keys=4;
             power=Math.max(0,power-.055f);
         }
-        braking=(keys&4)!=0;
-        power=Mth.clamp(power+((keys&1)!=0?.022f:0)-((keys&2)!=0?.035f:0),0,1.1f);
+        if(systems.blackout()){x=y=0;keys=0;}
+        braking=(keys&4)!=0||((keys&2)!=0&&power<=.02);
+        power=throttle.update(power,(keys&1)!=0,(keys&2)!=0,(keys&16)!=0,getFirstPassenger()==null?-1:getFirstPassenger().getId());
+        if(systems.hot())power=Math.min(power,1);
+        if(systems.fuel<=0)power=0;
+        if(systems.hull<35)power=Math.min(power,.72f);
         if(onGround())down=true;
         gear=Mth.approach(gear,down?1:0,.033f);
         hood=Mth.approach(hood,!isVehicle()&&onGround()&&flight.velocity.length()<.1?1:0,.035f);
-        flight.step(x,y,power,braking,gear,onGround());
+        flight.step(AirframeHealth.authority(systems.modules,x),y*(.5f+.005f*systems.health(2)),power,braking,gear,onGround());
         var v=flight.velocity;
         if(isVehicle() && tickCount%3==0 && v.lengthSquared()>4 && level() instanceof ServerLevel server){
             for(int ahead=3;ahead<=15;ahead+=3){
@@ -85,16 +94,40 @@ public final class Jet extends Entity {
         }
         setDeltaMovement(v.x,v.y,v.z);
         move(MoverType.SELF,getDeltaMovement());
+        if(horizontalCollision&&v.length()>1.5)hurt(damageSources().flyIntoWall(),(float)v.length()*6);
+        if(verticalCollision&&v.y<-.65)hurt(damageSources().fall(),(float)-v.y*12);
         if(horizontalCollision){v.x=v.z=0;power=0;}
         if(verticalCollision)v.y=0;
         setDeltaMovement(v.x,v.y,v.z);
         setRot((float)flight.yaw,(float)flight.pitch);
         roll=(float)flight.roll;
+        if(tickCount%2==0)syncSystems();
         entityData.set(ATTITUDE,attitude(getYRot(),getXRot(),roll));
         entityData.set(VELOCITY,new Vector3f((float)v.x,(float)v.y,(float)v.z));
         entityData.set(STATE,new Vector3f(gear,hood,power));
         entityData.set(MOTION,new Vector3f((float)v.y,(float)v.length(),(float)flight.load));
         entityData.set(STICK,new Vector3f(flight.aileron(),flight.elevator(),braking?1:0));
+    }
+    void syncSystems(){entityData.set(SYSTEMS,systems.save());}
+    @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource damage,float value){
+        if(level().isClientSide||isRemoved()||value<=0||isInvulnerableTo(damage))return false;
+        Vec3 hit=damage.getSourcePosition();
+        if(hit!=null){
+            var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).toVector3f());
+            int part=AirframeHealth.section(local.x,-local.z);
+            systems.modules=AirframeHealth.hit(systems.modules,part,Math.round(value*1.6f));
+        }
+        systems.hull=Math.max(0,systems.hull-value);
+        systems.hitFlash=12;
+        syncSystems();
+        if(systems.hull==0){
+            if(level() instanceof ServerLevel world){
+                world.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER,getX(),getY()+2,getZ(),1,0,0,0,0);
+            }
+            ejectPassengers();discard();
+            level().explode(null,getX(),getY()+1,getZ(),2.5f,Level.ExplosionInteraction.NONE);
+        }
+        return true;
     }
     Vec3 flightVelocity(){
         Vector3f v=entityData.get(VELOCITY);
@@ -123,7 +156,7 @@ public final class Jet extends Entity {
             case 2,3->new Vec3(second?.338:-.338,3.572,-5.54);
             case 4->second?new Vec3(0,4.035,-3.06):new Vec3(0,3.91,-4.935);
             case 5->new Vec3(0,3.91,-4.935);
-            default->new Vec3(second?.2366:-.2366,3.431,-4.6875);
+            default->new Vec3(second?.20:-.20,3.47,-4.62);
         };
     }
     static final float AXIS=2.4f;
@@ -142,9 +175,11 @@ public final class Jet extends Entity {
         move.accept(passenger,p.x,p.y-passenger.getEyeHeight(),p.z);
     }
     @Override protected void addAdditionalSaveData(CompoundTag t){
+        t.put("avionics",systems.save());
         t.putFloat("Roll",roll);t.putFloat("Power",power);t.putFloat("Gear",gear);t.putBoolean("Down",down);
     }
     @Override protected void readAdditionalSaveData(CompoundTag t){
+        systems.read(t.getCompound("avionics"),true);
         roll=t.getFloat("Roll");power=t.getFloat("Power");gear=t.getFloat("Gear");down=t.getBoolean("Down");
         var v=getDeltaMovement();flight.velocity.set(v.x,v.y,v.z);
     }

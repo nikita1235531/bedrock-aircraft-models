@@ -23,6 +23,8 @@ public final class FlightBlocks {
     static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
     static final List<DeferredHolder<EntityType<?>,EntityType<Jet>>> types=new ArrayList<>();
+    static final List<DeferredHolder<EntityType<?>,EntityType<Missile>>> MISSILES=new ArrayList<>();
+    static final java.util.Map<String,java.util.function.Supplier<net.minecraft.sounds.SoundEvent>> AUDIO=new java.util.HashMap<>();
     public FlightBlocks(IEventBus bus){
         var entities=DeferredRegister.create(Registries.ENTITY_TYPE,"flightblocks");
         var items=DeferredRegister.createItems("flightblocks");
@@ -48,13 +50,28 @@ public final class FlightBlocks {
                 }
             });
         }
+        for(Weapon w:Weapon.values()){
+            MISSILES.add(entities.register(w.id,()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
+                .sized(.65f,.65f).clientTrackingRange(32).updateInterval(1).build(id(w.id).toString())));
+            items.register(w.id,()->new Item(new Item.Properties()));
+        }
+        var audio=DeferredRegister.create(Registries.SOUND_EVENT,"flightblocks");
+        for(String k:"mig_29_engine mig_29_start su_33_engine su_33_start su_24m_engine su_24m_start mig_29_too_low_terrain mig_29_too_low_gear mig_29_terrain mig_29_terrain_ahead mig_29_sink_rate mig_29_pull_up su_33_too_low_terrain su_33_too_low_gear su_33_terrain su_33_terrain_ahead su_33_sink_rate su_33_pull_up su_24m_too_low_terrain su_24m_too_low_gear su_24m_terrain su_24m_terrain_ahead su_24m_sink_rate su_24m_pull_up mig_29_chime su_33_chime su_24m_chime su_33_incoming su_33_lock mig_29_flyby su_33_flyby su_24m_flyby sonic_boom airflow".split(" "))
+            AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
+        audio.register(bus);
+        var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");
+        tabs.register("hangar",()->CreativeModeTab.builder().title(net.minecraft.network.chat.Component.literal("Flight Blocks"))
+            .icon(()->new ItemStack(items.getEntries().iterator().next().get()))
+            .displayItems((p,out)->items.getEntries().forEach(item->out.accept(item.get()))).build());
+        tabs.register(bus);
+        bus.addListener(Avionics::network);
         entities.register(bus);
         items.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey().location().toString().equals("minecraft:tools_and_utilities"))
                 items.getEntries().forEach(item->e.accept(item.get()));
         });
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight2").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight3").playToServer(
             Input.TYPE,Input.CODEC,(p,ctx)->{
                 if(ctx.player().getVehicle() instanceof Jet jet && jet.getFirstPassenger()==ctx.player())
                     jet.control(p);
