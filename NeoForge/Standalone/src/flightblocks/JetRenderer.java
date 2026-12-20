@@ -91,6 +91,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         if(parent!=null&&!apply(stack,parent,j,time,depth+1))return false;
         String n=p.name;
         if(!n.startsWith("move_"))return true;
+        if(!WingDamage.visible(n,j.systems.wings,j.variant>=4))return false;
         float retract=1-Mth.lerp(time,j.oldGear,j.gear);
         boolean flanker=j.variant==4||j.variant==5;
         int side=n.endsWith("-1")||n.endsWith("_r")?-1:n.endsWith("0")?0:1;
@@ -123,7 +124,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
-        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(-side*j.playback.bank(time)*.33f));
+        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(-side*j.playback.bank(time)*.33f*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
         else if(n.startsWith("move_fb_flap_"))stack.mulPose(Axis.XP.rotation(.28f*(1-retract)));
         else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
         else if(n.startsWith("move_fb_stick_")){
@@ -196,7 +197,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
             }
         }
         for(int slot=0;slot<j.systems.slots.length;slot++){
-            for(int i=0;i<j.systems.ammo[slot];i++){
+            for(int i=0;i<Weapon.capacity(j.variant,slot);i++){
+                if((j.systems.racks[slot]&(1<<i))==0)continue;
                 var at=Weapon.mount(j.variant,slot,i,j.playback.speed(time));
                 stack.pushPose();
                 if(j.variant==5&&Math.abs(at.x)>5.875){
@@ -208,7 +210,10 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 stack.popPose();
             }
         }
-        if(j.power>1&&!inside){
+        if(!inside&&j.tickCount>0){
+            EngineLights lights=Atmosphere.lights(j);
+            float clock=j.tickCount+time;
+            if(near)AircraftLights.beacon(j,stack,buffers,EngineLights.flash(clock)*ease(lights.electrical(time)/6));
             var plume=j.variant<2?Afterburner.Plume.MIG:j.variant<4?Afterburner.Plume.FENCER:Afterburner.Plume.FLANKER;
             var out=buffers.getBuffer(RenderType.lightning());
             var delta=entityRenderDispatcher.camera.getPosition().subtract(j.getPosition(time)).add(0,-Jet.AXIS,0);
@@ -218,7 +223,18 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 if(nozzle==null)continue;
                 float dx=view.x-nozzle.x,dy=view.y+Jet.AXIS-nozzle.y,dz=view.z-nozzle.z;
                 float dist=Math.max(.35f,(float)Math.sqrt(dx*dx+dy*dy+.029f*dz*dz));
-                Afterburner.draw(plume,ease((j.power-1)*10),j.tickCount+time+nozzle.x,near?0:1,dx/dist,dy/dist,
+                float flame=ease(Throttle.burner(j.power));
+                boolean right=suffix.equals("r");
+                float ignition=lights.ignition(right,time);
+                float heat=lights.heat(right,time);
+                float glow=Math.max(heat,.54f*AircraftLights.radiance(ignition,0,0));
+                float rear=dz/Math.max(.001f,(float)Math.sqrt(dx*dx+dy*dy+dz*dz));
+                AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,1,rear,clock+nozzle.x,near?0:1);
+                float strength=HazeWave.jetStrength(j.power,flame,ignition);
+                HeatHaze.addPlume(stack,nozzle.x,nozzle.y,nozzle.z+.18f,
+                    1.6f+strength*plume.length,plume.width*(.42f+.32f*strength),
+                    Math.min(1f,.86f*strength+.43f*heat),clock*plume.rate+nozzle.x*17);
+                if(flame>.005f)Afterburner.draw(plume,flame,clock+nozzle.x,near?0:1,dx/dist,dy/dist,
                     (x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x,nozzle.y+y,nozzle.z+z).setColor(r,g,b,a));
             }
         }

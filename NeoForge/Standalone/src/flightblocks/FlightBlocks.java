@@ -65,13 +65,14 @@ public final class FlightBlocks {
             .displayItems((p,out)->items.getEntries().forEach(item->out.accept(item.get()))).build());
         tabs.register(bus);
         bus.addListener(Avionics::network);
+        bus.addListener(FlightLink::network);
         entities.register(bus);
         items.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey().location().toString().equals("minecraft:tools_and_utilities"))
                 items.getEntries().forEach(item->e.accept(item.get()));
         });
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight4").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight5").playToServer(
             Input.TYPE,Input.CODEC,(p,ctx)->{
                 if(ctx.player().getVehicle() instanceof Jet jet && jet.getFirstPassenger()==ctx.player())
                     jet.control(p);

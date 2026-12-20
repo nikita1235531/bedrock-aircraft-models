@@ -40,7 +40,7 @@ final class Hangar extends Screen {
         }
         if(!rack)button(6,height-23,89,"Комплект",()->Tactical.send(Avionics.KIT,variant,0,0)).active=minecraft.player.isCreative();
         if(mount!=null){
-            button(6,height-45,89,"Сервис",()->minecraft.setScreen(new FlightMap(mount,2)));
+            button(6,height-45,89,"Сервис",()->minecraft.setScreen(new CabinScreen(mount,2)));
             button(width-92,height-23,84,"Выбрать",()->{
                 if(slot<0||variant!=mount.variant)return;
                 Tactical.send(Avionics.SLOT,slot,0,0);onClose();
@@ -72,10 +72,18 @@ final class Hangar extends Screen {
         for(int x=cx%16+96;x<width;x+=16)g.fill(x,23,x+1,height-47,0xff1a2e3e);
         for(int y=cy%16+22;y<height-47;y+=16)g.fill(100,y,width,y+1,0xff1a2e3e);
         var s=mount!=null&&variant==mount.variant?mount.systems:preview.systems;
+        // A preview of the mounted aircraft must show its remaining stores.
+        if(s!=preview.systems){
+            System.arraycopy(s.ammo,0,preview.systems.ammo,0,s.ammo.length);
+            System.arraycopy(s.racks,0,preview.systems.racks,0,s.racks.length);
+            preview.systems.modules=s.modules;
+            preview.systems.wings=s.wings;
+            preview.systems.fold=preview.systems.oldFold=s.fold;
+        }
         Weapon store=slot<0?null:s.slots[slot];
-        g.drawString(font,rack?"ПОДВЕСКИ":"АНГАР",9,9,FlightMap.MINT);
+        g.drawString(font,rack?"ПОДВЕСКИ":"АНГАР",9,9,CabinScreen.MINT);
         g.drawCenteredString(font,FlightBlocks.NAMES[variant]+(store==null?"":"   /   "+store.label+"   ×"+s.ammo[slot]),cx,9,-1);
-        g.drawCenteredString(font,"ЛКМ поворот  •  ПКМ сброс",cx-(mount!=null?40:0),height-17,FlightMap.DIM);
+        g.drawCenteredString(font,"ЛКМ поворот  •  ПКМ сброс",cx-(mount!=null?40:0),height-17,CabinScreen.DIM);
         g.enableScissor(100,22,width,height-47);
         g.flush();
         var p=g.pose();

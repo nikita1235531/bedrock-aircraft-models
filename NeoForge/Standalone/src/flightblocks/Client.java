@@ -80,7 +80,7 @@ public final class Client {
         PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(stickX*127),(byte)Math.round(stickY*127),(byte)keys));
     }
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
-        if(event.isAttack()&&mount()!=null){
+        if(event.isAttack()&&mount()!=null&&Minecraft.getInstance().screen==null){
             event.setCanceled(true);event.setSwingHand(false);
             if(!Tactical.follow)Tactical.order(Avionics.FIRE);
         }

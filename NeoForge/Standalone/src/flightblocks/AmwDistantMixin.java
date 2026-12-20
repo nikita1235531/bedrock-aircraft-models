@@ -15,7 +15,9 @@ abstract class AmwDistantMixin {
     @Inject(method="dummyFor",at=@At("RETURN"),cancellable=true,require=1)
     private static void flightblocks$singleModel(Minecraft mc,int id,ResourceLocation type,CallbackInfoReturnable<MissileEntity> cb){
         if(mc.level==null||!StoreRenderer.usesSkin(cb.getReturnValue()))return;
+        if(flightblocks.Tactical.replaced(id)){cb.setReturnValue(null);return;}
         var real=mc.level.getEntity(id);
+        StoreRenderer.proxyFrame(cb.getReturnValue(),real);
         if(StoreRenderer.usesSkin(real)&&real.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition())<64*64)
             cb.setReturnValue(null);
     }

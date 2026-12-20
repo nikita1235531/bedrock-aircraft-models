@@ -1,0 +1,140 @@
+package flightblocks;
+
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.particles.ParticleTypes;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+@EventBusSubscriber(modid="flightblocks", value=Dist.CLIENT)
+public final class Atmosphere {
+    private static final WeakHashMap<Jet, Atmosphere> states = new WeakHashMap<>();
+    private final EngineLights lights;
+    static EngineLights lights(Jet p) {
+        return states.computeIfAbsent(p,Atmosphere::new).lights;
+    }
+
+    private final FlybyMix mix=new FlybyMix();
+    private FlybySound flyby;
+    private AirflowSound airflow;
+    private final SonicPass sonic = new SonicPass();
+
+    private void updateAirSound(Jet plane, Minecraft mc, Vec3 pos, double distance,
+                                double closing, boolean crew) {
+        var manager = mc.getSoundManager();
+        boolean airborne = !plane.onGround() && !plane.isInWater();
+        double speed = plane.flightVelocity().length();
+        if (crew && airborne && speed > .65 && mc.options.getCameraType().isFirstPerson()
+                && !Tactical.follow && distance < 15) {
+            if (airflow == null || airflow.isStopped() ||
+                    (plane.tickCount % 20 == 0 && !manager.isActive(airflow))) {
+                airflow = new AirflowSound();
+                manager.play(airflow);
+            }
+            airflow.update(speed);
+        }
+        if (!sonic.update(speed, distance, closing, crew, airborne)) return;
+        float volume = crew ? .22f : (float)(.92 * Math.pow(1 - distance / 192, 1.4));
+        if (volume < .01f) return;
+        float pitch = plane.variant<2 ? 1.08f : plane.variant<4 ? .89f : .98f;
+        var sound = new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("flightblocks", "sonic_boom"),
+                net.minecraft.sounds.SoundSource.NEUTRAL, volume, pitch, plane.getRandom(), false, 0,
+                net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
+                crew ? 0 : pos.x, crew ? 0 : pos.y, crew ? 0 : pos.z, crew);
+        int delay = crew ? 0 : SonicPass.delay(distance);
+        if (delay == 0) manager.play(sound);
+        else manager.playDelayed(sound, delay);
+    }
+    private Vec3 lastPosition, lastListener;
+
+    private void updateFlyby(Jet p,Minecraft mc){
+        Vec3 pos=p.position(), listener=mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 velocity=lastPosition==null?Vec3.ZERO:pos.subtract(lastPosition);
+        Vec3 listenerVelocity=lastListener==null?Vec3.ZERO:listener.subtract(lastListener);
+        lastPosition=pos;
+        lastListener=listener;
+        Vec3 delta=listener.subtract(pos);
+        double distance=delta.length();
+        boolean own=mc.player==null || mc.player.getRootVehicle()==p;
+        double closing = velocity.subtract(listenerVelocity).dot(delta) / Math.max(1, distance);
+        boolean jump = velocity.lengthSqr() > 1024 || listenerVelocity.lengthSqr() > 1024;
+        if (jump || mc.player == null) sonic.update(0, 0, 0, false, false);
+        else updateAirSound(p, mc, pos, distance, closing, own);
+        if(own || jump){
+            if(flyby!=null)mc.getSoundManager().stop(flyby);
+            flyby=null;
+            mix.volume=0;
+            mix.pitch=1;
+            return;
+        }
+        mix.update(distance,velocity.length(),closing,!p.onGround() && !p.isInWater());
+        if(mix.volume<.004f){
+            if(flyby!=null)mc.getSoundManager().stop(flyby);
+            flyby=null;
+            return;
+        }
+        var manager=mc.getSoundManager();
+        if(flyby==null || flyby.isStopped() || (p.tickCount%20==0 && !manager.isActive(flyby))){
+            String id=p.variant<2?"mig_29":p.variant>=4?"su_33":"su_24m";
+            flyby=new FlybySound(id);
+            flyby.follow(pos,mix);
+            manager.play(flyby);
+        }else flyby.follow(pos,mix);
+    }
+
+    private boolean ground, gearDown;
+    private double vertical;
+    private int airTicks, cooldown;
+
+    private Atmosphere(Jet p) {
+        lights=new EngineLights(p.power>.2f);
+        ground = p.onGround();
+        gearDown = (1-p.gear) < .5f;
+    }
+
+    @SubscribeEvent public static void onTick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof Jet p) || !p.level().isClientSide) return;
+        Atmosphere a=states.computeIfAbsent(p,Atmosphere::new);
+        if(!p.isRemoved())a.step(p);
+    }
+
+    private void step(Jet p) {
+        boolean running=p.power>.001f && p.systems.fuel>0;
+        lights.tick(p.isVehicle(),running);
+        lights.tickHeat(p.power,running,false,false);
+        var mc=Minecraft.getInstance();
+        if(!Tactical.quiet)updateFlyby(p,mc);
+        var motion=p.flightVelocity();
+        double speed = motion.length();
+        boolean down = (1-p.gear) < (gearDown ? .58f : .42f);
+        if (cooldown > 0) cooldown--;
+        boolean landing = p.onGround() && !ground && airTicks >= 6 && cooldown == 0 && down
+                && (vertical < -.06 || speed > .35);
+        if (landing && mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position()) < 128*128) {
+            cooldown = 24;
+            touchdown(p);
+        }
+        ground = p.onGround();
+        airTicks = ground ? 0 : airTicks+1;
+        vertical = motion.y;
+        gearDown = down;
+    }
+
+    private static void touchdown(Jet p) {
+        var matrix = p.rotation(1);
+        boolean mig = p.variant<2;
+        boolean fencer = (p.variant==2||p.variant==3);
+        for (int side : new int[]{-1,1}) {
+            var wheel = p.position().add(Jet.transform(new Vec3(side*(mig?1.55:fencer?1.77:2.05),.1,mig?.85:fencer?2.28:1.8),matrix));
+            for (int i=0; i<9; i++) {
+                var r = p.getRandom();
+                p.level().addParticle(i<6 ? ParticleTypes.SMOKE : ParticleTypes.POOF,
+                        wheel.x,wheel.y,wheel.z, r.nextGaussian()*.06,.025+r.nextDouble()*.055,r.nextGaussian()*.06);
+            }
+        }
+    }
+}

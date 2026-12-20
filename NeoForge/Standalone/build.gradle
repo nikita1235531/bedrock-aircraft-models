@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.6.2'
+version = '0.6.3'
 def amwPath = 'META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar'
 def legacy = zipTree('../FlightBlocks-0.5.30-AMW.jar')
 repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
@@ -16,6 +16,8 @@ neoForge { version = '21.1.267' }
 sourceSets.main.java.srcDirs = ['src']
 sourceSets.main.resources.srcDirs = ['resources']
 sourceSets.test.java.srcDirs = ['tests']
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.register('flightTest', JavaExec) {
     dependsOn testClasses
@@ -30,3 +32,11 @@ tasks.register('assetTest', JavaExec) {
     enableAssertions = true
 }
 check.dependsOn flightTest, assetTest
+
+tasks.register('systemsTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'flightblocks.SystemsTest'
+    enableAssertions = true
+}
+check.dependsOn systemsTest

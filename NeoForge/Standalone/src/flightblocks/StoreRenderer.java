@@ -11,15 +11,27 @@ import net.minecraft.util.Mth;
 
 public final class StoreRenderer extends EntityRenderer<Missile> {
     private static final Map<Weapon,Collection<JetRenderer.Part>> MODELS=new EnumMap<>(Weapon.class);
+    private static final Map<net.minecraft.world.entity.Entity,VisualTimeline> clocks=new WeakHashMap<>();
+    private static final Map<net.minecraft.world.entity.Entity,Integer> proxyFrames=new WeakHashMap<>();
+
+    // AMW sets the dummy's tickCount to the player's age. Preserve the actual wing pose.
+    public static void proxyFrame(net.minecraft.world.entity.Entity dummy,net.minecraft.world.entity.Entity source){
+        if(source instanceof AmwAnimation a && a.flightblocks$frame()>=0)
+            proxyFrames.put(dummy,a.flightblocks$frame());
+        else proxyFrames.remove(dummy);
+    }
     StoreRenderer(EntityRendererProvider.Context ctx){
         super(ctx);
         MODELS.clear();
+        clocks.clear();
+        proxyFrames.clear();
     }
     private static ResourceLocation texture(Weapon w){
         return FlightBlocks.id("textures/bedrock/projectile/"+w.id+".png");
     }
     public ResourceLocation getTextureLocation(Missile m){return texture(m.weapon);}
     public void render(Missile m,float yaw,float t,PoseStack stack,MultiBufferSource buffers,int light){
+        if(Tactical.replaced(m.getId()))return;
         stack.pushPose();
         stack.mulPose(Jet.attitude(Mth.rotLerp(t,m.yRotO,m.getYRot()),Mth.lerp(t,m.xRotO,m.getXRot()),0));
         draw(m.weapon,age(m,t),stack,buffers,light);
@@ -31,9 +43,10 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
         return Missile.storm(e);
     }
     static float age(net.minecraft.world.entity.Entity m,float t){
-        if(m instanceof AmwAnimation a&&a.flightblocks$frame()>=0)return a.flightblocks$frame()+t;
-        if(Missile.storm(m))return m.tickCount<=2?0:StormMotion.END_FRAME;
-        return m.tickCount+t;
+        if(!Missile.storm(m))return m.tickCount+t;
+        int frame=proxyFrames.getOrDefault(m,m instanceof AmwAnimation a?a.flightblocks$frame():-1);
+        if(frame<0)return m.tickCount<=2?0:StormMotion.END_FRAME;
+        return clocks.computeIfAbsent(m,key->new VisualTimeline()).sample(m.level().getGameTime()+(double)t,frame+t);
     }
     public static void drawNative(net.minecraft.world.entity.Entity e,float t,PoseStack stack,MultiBufferSource buffers,int light){
         stack.mulPose(Jet.attitude(Mth.rotLerp(t,e.yRotO,e.getYRot()),Mth.lerp(t,e.xRotO,e.getXRot()),0));
@@ -42,6 +55,8 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
         var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture(w)));
+        stack.pushPose();
+        if(w==Weapon.STORM)stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
         for(var part:model){
             stack.pushPose();
             String name=part.name();
@@ -60,5 +75,6 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
             stack.popPose();
         }
+        stack.popPose();
     }
 }

@@ -12,7 +12,8 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.*;
 
-final class Tactical {
+@net.neoforged.fml.common.EventBusSubscriber(modid="flightblocks",value=net.neoforged.api.distmarker.Dist.CLIENT)
+public final class Tactical {
     static boolean follow,north,analog,night,quiet;
     static int range=512;
     static final int[][] layouts=new int[14][4];
@@ -39,12 +40,66 @@ final class Tactical {
     static void send(int action,int a,int b,int c){
         PacketDistributor.sendToServer(new Order(action,a,b,c));
     }
+    static boolean mapKey(int key,int scan){return bindings.get(74).matches(key,scan);}
+    private static final ViewStream stream=new ViewStream();
+    private static FlightLink.ViewSample previous,latest;
+    private static boolean remote;
+    static void watch(Jet j,int id){
+        shot=id;
+        armed=false;
+        cameraSide=(j.systems.ammo[0]&1)==1?-1:1;
+        follow=true;
+        remote=false;
+        previous=latest=null;
+        stream.start(id,true,j.level().getGameTime());
+        PacketDistributor.sendToServer(new FlightLink.Select(id));
+    }
+    static void stop(){
+        if(stream.active()&&Minecraft.getInstance().getConnection()!=null)
+            PacketDistributor.sendToServer(new FlightLink.Select(-1));
+        follow=armed=remote=false;
+        stream.clear();
+        previous=latest=null;
+        RemoteView.clear();
+    }
+    static void sampleCamera(FlightLink.ViewSample frame){
+        var mc=Minecraft.getInstance();
+        if(mc.level==null||mount==null||mc.level!=mount.level()||!stream.receive(frame.id(),mc.level.getGameTime()))return;
+        if(frame.age()<0||frame.kind()>=Weapon.values().length){stop();return;}
+        previous=latest==null||latest.pos().distanceToSqr(frame.pos())>1024?frame:latest;
+        latest=frame;
+        var local=mc.level.getEntity(shot);
+        if(!Missile.tracked(local)||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
+            remote=true;
+    }
+    public static boolean replaced(int id){return remote&&follow&&shot==id;}
     static void track(Jet j){
-        if(follow||armed){follow=armed=false;return;}
+        if(follow||armed){stop();return;}
         shot=j.systems.lastShot;
-        follow=shot>=0&&Missile.tracked(j.level().getEntity(shot));
-        if(!follow)armed=true;
-        else cameraSide=(j.systems.ammo[0]&1)==1?-1:1;
+        if(shot>=0&&(Missile.tracked(j.level().getEntity(shot))||
+                j.systems.contacts.stream().anyMatch(e->e.id()==shot&&e.own())))watch(j,shot);
+        else armed=true;
+    }
+    private static Vec3 position(float t){return previous.pos().lerp(latest.pos(),t);}
+    private static float yaw(float t){return Mth.rotLerp(t,previous.yaw(),latest.yaw());}
+    private static float pitch(float t){return Mth.lerp(t,previous.pitch(),latest.pitch());}
+    private static float age(float t){return Mth.lerp(t,(float)previous.age(),latest.age());}
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void drawRemote(net.neoforged.neoforge.client.event.RenderLevelStageEvent event){
+        if(!remote||latest==null||event.getStage()!=net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES)return;
+        var mc=Minecraft.getInstance();
+        float t=event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        var offset=position(t).subtract(event.getCamera().getPosition());
+        var stack=event.getPoseStack();
+        stack.pushPose();
+        try{
+            stack.translate(offset.x,offset.y,offset.z);
+            stack.mulPose(Jet.attitude(yaw(t),pitch(t),0));
+            var buffers=mc.renderBuffers().bufferSource();
+            StoreRenderer.draw(Weapon.values()[latest.kind()],age(t),stack,buffers,
+                net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,BlockPos.containing(position(t))));
+            buffers.endBatch();
+        }finally{stack.popPose();}
     }
     static boolean obstructs(Jet j){
         var m=j.level().getEntity(shot);
@@ -54,31 +109,30 @@ final class Tactical {
     }
     static Client.View camera(Jet j,float t){
         var m=j.level().getEntity(shot);
-        if(!follow||!Missile.tracked(m)||!m.isAlive())return null;
-        float yaw=Mth.rotLerp(t,m.yRotO,m.getYRot()),pitch=Mth.lerp(t,m.xRotO,m.getXRot())+10;
-        if(Missile.store(m)==Weapon.STORM){
-            float blend=Mth.clamp(StoreRenderer.age(m,t)/45,0,1);
-            yaw+=cameraSide*65*(1-blend*blend*(3-2*blend));
+        if(!follow||j!=mount)return null;
+        if(!remote&&(!Missile.tracked(m)||!m.isAlive())){
+            if(latest==null)return null;
+            remote=true;
         }
-        else yaw+=32;
-        Vec3 pos=m.getPosition(t).subtract(Vec3.directionFromRotation(pitch,yaw).scale(Missile.store(m)==Weapon.STORM?8:6));
+        var weapon=remote?Weapon.values()[latest.kind()]:Missile.store(m);
+        float yaw=remote?yaw(t):Mth.rotLerp(t,m.yRotO,m.getYRot());
+        float pitch=(remote?pitch(t):Mth.lerp(t,m.xRotO,m.getXRot()))+10;
+        if(weapon==Weapon.STORM){
+            float blend=Mth.clamp((remote?age(t):StoreRenderer.age(m,t))/45,0,1);
+            yaw+=cameraSide*65*(1-blend*blend*(3-2*blend));
+        }else yaw+=32;
+        Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(weapon==Weapon.STORM?8:6));
         return new Client.View(pos,yaw,pitch,0);
     }
     static void tick(Minecraft mc,Jet j){
         FlightTerrain.tick(mc,j);
         if(mount!=j){
-            mount=j;follow=armed=false;previousLock=-1;alarm=0;shot=-1;
+            FlightMap.forget();
+            stop();mount=j;previousLock=-1;alarm=0;shot=-1;
         }
         if(j!=null){
-            if(armed&&j.systems.lastShot!=shot&&Missile.tracked(j.level().getEntity(j.systems.lastShot))){
-                shot=j.systems.lastShot;armed=false;follow=true;
-                cameraSide=(j.systems.ammo[0]&1)==1?-1:1;
-            }
-            if(follow&&camera(j,1)==null){
-                follow=false;
-                if(j.systems.contacts.stream().anyMatch(e->e.id()==shot&&e.own()))
-                    mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("Камера вне обзора • J для карты"),true);
-            }
+            if(armed&&j.systems.lastShot>=0&&j.systems.lastShot!=shot)watch(j,j.systems.lastShot);
+            if(follow&&stream.lost(false,j.level().getGameTime()))stop();
             audio(mc,j);
         }
         for(var entry:bindings.entrySet()){
@@ -89,11 +143,11 @@ final class Tactical {
                 int key=entry.getKey();
                 switch(key){
                     case 74,80 -> {
-                        if(follow){follow=false;break;}
-                        mc.setScreen(new FlightMap(j,key==80?1:0));
+                        if(follow){stop();break;}
+                        mc.setScreen(key==80?new MapCoordinates(new FlightMap(j),j.systems.target==null?"":Tactical.pos(j.systems.target)):new FlightMap(j));
                     }
-                    case 79 -> mc.setScreen(new FlightMap(j,3));
-                    case 91 -> mc.setScreen(new FlightMap(j,4));
+                    case 79 -> mc.setScreen(new CabinScreen(j,3));
+                    case 91 -> mc.setScreen(new CabinScreen(j,4));
                     case 93 -> mc.setScreen(new Hangar(j,true));
                     case 89 -> order(CYCLE);
                     case 82 -> order(AUTO);
@@ -148,11 +202,16 @@ final class Tactical {
         int w=g.guiWidth(),h=g.guiHeight(),x=w/2,y=h/2,mint=0xff91f9db,orange=0xffffbf63,red=0xffff6760;
         var s=j.systems;
         var m=j.level().getEntity(shot);
+        if(follow&&latest!=null){
+            var label=Weapon.values()[latest.kind()].label;
+            g.drawCenteredString(font,label+"  •  Y "+Mth.floor(latest.pos().y)+"  •  "+Math.round(latest.speed())+" км/ч  •  "+Math.round(latest.distance())+" м",x,12,mint);
+            return true;
+        }
         if(follow&&Missile.tracked(m)){
             g.drawCenteredString(font,Missile.store(m).label+"  •  Y "+m.getBlockY()+"  [\\]",x,12,mint);
             return true;
         }
-        if(mc.screen instanceof FlightMap||mc.screen instanceof Hangar)return true;
+        if(mc.screen!=null)return true;
         if(armed)g.drawCenteredString(font,"КАМЕРА • ОЖИДАНИЕ",x,50,mint);
         int strain=(s.stress>>8)&255;
         if(s.blackout()||strain>30)g.fill(0,0,w,h,(s.blackout()?255:(strain-30)*3)<<24);
@@ -166,6 +225,13 @@ final class Tactical {
         if(w>=418){
             int left=124;
             DamageState.diagram((a,b,c,d,shade)->g.fill(left+a,7+b,left+a+c,7+b+d,shade),s.hull/100,0);
+            for(int side=0;side<2;side++)for(int i=0;i<3;i++){
+                int loss=WingDamage.lost(s.wings,side*3+i);
+                if(loss>0){
+                    int px=left+(side==0?10-i*4:20+i*4);
+                    g.fill(px,21+i,px+4,25,loss>=100?0xff471e27:loss>=50?0xffff594c:0xffffb44d);
+                }
+            }
             for(int part=0;part<3;part++){
                 int a=left+(part==0?4:part==1?24:13);
                 int b=part==2?34:23;
@@ -186,7 +252,7 @@ final class Tactical {
             int top=7+i*18;
             g.fill(w-122,top,w-6,top+17,i==s.selected?0xd31b3544:0x74091219);
             if(i==s.selected)g.fill(w-122,top,w-120,top+17,mint);
-            g.blit(FlightBlocks.id("textures/overlay/"+weapon.id+".png"),w-118,top+3,36,10,27,6,160,39,300,64);
+            g.blit(FlightBlocks.id("textures/overlay/"+weapon.id+".png"),w-118,top+2,36,13,27,5,160,56,300,64);
             g.drawString(font,weapon.label,w-78,top+5,i==s.selected?-1:0xff9aaab0);
             g.drawString(font,""+s.ammo[i],w-15,top+5,s.ammo[i]>0?mint:red);
         }

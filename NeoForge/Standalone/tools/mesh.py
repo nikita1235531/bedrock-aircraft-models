@@ -13,6 +13,7 @@ def save(name,data):
 ids=['mig_29','mig_29_ua','su_24m','su_24m_ua','su_30','su_33','su_34']
 names=['MiG-29','MiG-29 UA','Su-24M','Su-24M UA','Su-30SM','Su-33','Su-34']
 with zipfile.ZipFile('../FlightBlocks-0.5.30-AMW.jar') as jar:
+    save('textures/gui/storm_sequence.png',jar.read('assets/flightblocks/textures/gui/storm_sequence.png'))
     for name in ids:
         for path in ('textures/item/'+name+'.png','models/item/'+name+'.json','textures/bedrock/vehicle/'+name+'.png'):
             data=jar.read('assets/flightblocks/'+path)
@@ -38,7 +39,11 @@ for lang in ['en_us','ru_ru']:
     for w in ['r27','r60','r73','r77','storm_shadow']:
         label='Storm Shadow' if w=='storm_shadow' else ('Р-' if lang=='ru_ru' else 'R-')+w[1:]
         for prefix in ('item.','entity.'):labels[prefix+'flightblocks.'+w]=label
-    save('lang/'+lang+'.json',json.dumps(labels,indent=2).encode())
+        if w!='storm_shadow':labels['entity.flightblocks.'+w+'_amw']=label
+    with zipfile.ZipFile('../FlightBlocks-0.5.30-AMW.jar') as jar:
+        shared=json.loads(jar.read('assets/flightblocks/lang/'+lang+'.json'))
+        labels.update({k:v for k,v in shared.items() if k.startswith(('flightblocks.map.','flightblocks.preview.','flightblocks.filter.','entity.flightblocks.amw_missile'))})
+    save('lang/'+lang+'.json',(json.dumps(labels,ensure_ascii=False,indent=2)+'\n').encode())
 # A single tile per machined facet. Borders read as recessed seams under nearest sampling.
 def finish(u,v):
     if u==0:return 156
@@ -110,7 +115,7 @@ def convert(src):
     parts={}
     total=0
     for name,tri,quad in json.loads(src.read_text()):
-        if name.startswith(('move_fb_rack','move_fb_scar','move_fb_store','move_fb_jet')):continue
+        if name.startswith(('move_fb_rack','move_fb_store','move_fb_jet')):continue
         material=1 if name in ('move_fb_glass','move_fb_windscreen') else 2 if name=='move_fb_displays' else 0
         chunks=[]
         for j,c in enumerate([tri,quad],3):

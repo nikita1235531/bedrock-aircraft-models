@@ -18,7 +18,7 @@ public final class AssetTest {
             }
             String model=id.replace("_ua","");
             var parents=new HashMap<String,String>();
-            int wheels=0,rings=0,panels=0;
+            int wheels=0,rings=0,panels=0,scars=0;
             try(var in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(resource("aircraft/"+model+".mesh"))))){
                 int count=in.readInt();
                 for(int i=0;i<count;i++){
@@ -27,6 +27,7 @@ public final class AssetTest {
                     for(int j=0;j<3;j++)assert Float.isFinite(in.readFloat());
                     int mat=in.readInt(),vertices=in.readInt();
                     assert mat>=0&&mat<=3&&vertices>=0&&vertices%4==0;
+                    if(name.startsWith("move_fb_scar") && vertices>0)scars++;
                     if(mat==2)panels+=vertices/4;
                     if(mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
@@ -47,8 +48,43 @@ public final class AssetTest {
                     assert parents.containsKey(b)&&seen.add(b):bone;
                 }
             }
+            assert scars==12:id;
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
+        }
+        for(String id:List.of("r27","r60","r73","r77","storm_shadow")){
+            for(String file:List.of("bedrock/projectile/","item/","overlay/")){
+                try(var in=resource("textures/"+file+id+".png")){
+                    var img=ImageIO.read(in);
+                    assert img!=null:id;
+                    if(file.equals("overlay/")){
+                        assert img.getWidth()==300&&img.getHeight()==64;
+                        for(int y=0;y<64;y++)for(int x=0;x<300;x++)
+                            if((img.getRGB(x,y)>>>24)!=0)assert x>=27&&x<187&&y>=5&&y<61:id;
+                    }
+                }
+            }
+            Set<String> bones=new HashSet<>();
+            int total=0;
+            try(var in=new DataInputStream(new GZIPInputStream(resource("aircraft/"+id+".mesh")))){
+                for(int count=in.readInt();count>0;count--){
+                    assert bones.add(in.readUTF());
+                    in.readUTF();
+                    for(int i=0;i<3;i++)assert Float.isFinite(in.readFloat());
+                    assert in.readInt()==0;
+                    int countV=in.readInt();
+                    assert countV>=0&&countV%4==0;
+                    total+=countV;
+                    for(int j=0;j<countV;j++)for(int k=0;k<9;k++){
+                        float f=in.readFloat();
+                        assert Float.isFinite(f);
+                        if(k==3||k==4)assert f>=0&&f<=1;
+                    }
+                }
+                assert total>0&&in.read()==-1;
+            }
+            if(id.equals("storm_shadow"))assert bones.containsAll(List.of("move_panel_-1","move_panel_1","move_tail_upper","move_tail_lower"));
+            System.out.printf("%s: %d vertices, UV, textures OK%n",id,total);
         }
     }
 }

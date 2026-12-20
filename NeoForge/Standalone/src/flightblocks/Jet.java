@@ -84,7 +84,9 @@ public final class Jet extends Entity {
         if(onGround())down=true;
         gear=Mth.approach(gear,down?1:0,.033f);
         hood=Mth.approach(hood,!isVehicle()&&onGround()&&flight.velocity.length()<.1?1:0,.035f);
-        flight.step(AirframeHealth.authority(systems.modules,x),y*(.5f+.005f*systems.health(2)),power,braking,gear,onGround());
+        float bank=AirframeHealth.authority(systems.modules,x);
+        bank*=WingDamage.control(systems.wings,bank<0?0:1);
+        flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*(.5f+.005f*systems.health(2)),power,braking,gear,onGround());
         var v=flight.velocity;
         if(isVehicle() && tickCount%3==0 && v.lengthSquared()>4 && level() instanceof ServerLevel server){
             for(int ahead=3;ahead<=15;ahead+=3){
@@ -113,19 +115,22 @@ public final class Jet extends Entity {
         if(level().isClientSide||isRemoved()||value<=0||isInvulnerableTo(damage))return false;
         Vec3 hit=damage.getSourcePosition();
         if(hit!=null){
-            var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).toVector3f());
+            var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).add(0,-AXIS,0).toVector3f());
+            float sweep=(float)Math.clamp((speed()-230)/190.,0.,1.);
+            int zone=WingDamage.layout(variant).zone(-local.x,local.y+AXIS,-local.z,sweep,systems.fold);
+            systems.wings=WingDamage.hit(systems.wings,zone,Math.round(value*1.6f));
+            systems.loseStores();
             int part=AirframeHealth.section(local.x,-local.z);
             systems.modules=AirframeHealth.hit(systems.modules,part,Math.round(value*1.6f));
         }
         systems.hull=Math.max(0,systems.hull-value);
         systems.hitFlash=12;
         syncSystems();
-        if(systems.hull==0){
-            if(level() instanceof ServerLevel world){
-                world.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER,getX(),getY()+2,getZ(),1,0,0,0,0);
-            }
-            ejectPassengers();discard();
-            level().explode(null,getX(),getY()+1,getZ(),2.5f,Level.ExplosionInteraction.NONE);
+        if(systems.hull==0 && level() instanceof ServerLevel world){
+            // Remove first so the same blast cannot destroy the jet recursively.
+            ejectPassengers();
+            discard();
+            AircraftBlast.detonate(world,this);
         }
         return true;
     }
