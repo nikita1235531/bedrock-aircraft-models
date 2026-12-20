@@ -93,6 +93,8 @@
   "flightblocks.ui.heat": "TEMP",
   "flightblocks.ui.engine_fire": "ENGINE FIRE",
   "flightblocks.ui.wing_lost": "WING LOST",
+  "flightblocks.ui.engine_out": "ENGINE OUT",
+  "flightblocks.ui.tail_lost": "TAIL DAMAGE",
   "flightblocks.ui.hot": "OVERHEAT",
   "flightblocks.ui.incoming": "MISSILE",
   "flightblocks.ui.stall": "STALL",

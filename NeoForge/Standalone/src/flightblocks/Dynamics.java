@@ -11,7 +11,12 @@ final class Dynamics {
     final AeroSurface left,right,tail,fin;
     private final double agility,engine;
     double yaw,pitch,roll,load=1;
-    private double bank,elevator;
+    private double bank,elevator,asymmetry;
+    private double finAuthority=1;
+    void damage(float difference,float fins){
+        asymmetry+=.16*(difference-asymmetry);
+        finAuthority=fins;
+    }
     float aileron(){return (float)bank;}
     float elevator(){return (float)elevator;}
     private static double ease(double x){
@@ -50,7 +55,9 @@ final class Dynamics {
         force.add(pose.transformInverse(new Vector3d(0,-G,0)));
         // Assist control at low dynamic pressure, damp rates as speed builds.
         double flow=clamp(v.length()/1.25,0.,1.);
-        torque.mul(.58,.42,.48);
+        torque.mul(.58,.42*finAuthority,.48);
+        torque.y-=.0038*asymmetry;
+        torque.z+=.0018*asymmetry*flow;
         torque.add(.009*elevator*flow,-.003*bank*flow,.015*bank*flow).fma(-.18,w);
         double neutral=clamp(1-abs(elevator)*7,0.,1.)*flow;
         torque.x-=neutral*(.16*w.x+clamp(toRadians(pitch)*cos(toRadians(roll))*.06,-.015,.015));
@@ -88,7 +95,7 @@ final class Dynamics {
         rates.z=clamp(rates.z,-.17,.17);
         if(ground){
             double speed=velocity.length();
-            yaw+=bank*min(speed*2,2);
+            yaw+=(bank+.18*asymmetry)*min(speed*2,2);
             pitch+=.2*(ease((speed-.85)/.55)*min(0,elevator)*14-pitch);
             orient(yaw,pitch,roll*.7);
             rates.zero();

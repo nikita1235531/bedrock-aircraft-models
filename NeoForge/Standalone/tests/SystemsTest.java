@@ -14,6 +14,21 @@ public final class SystemsTest {
             assert w.mode.lost(true,true)==ir;
             assert w.mode.lost(false,false)==(w.mode==Weapon.Mode.SARH);
         }
+        var shell=new AirframeDamage();
+        for(int i=0;i<32;i++)shell.mark(-1,2,i*.5f-8,10);
+        assert shell.marks.length==16;
+        assert AirframeDamage.coordinate(shell.marks[0],2)==0;
+        assert AirframeDamage.section(2,-.01,4,8)==3;
+        assert AirframeDamage.section(5,-2,4,8)==2;
+        assert AirframeDamage.section(5,3,2.2,7)==1;
+        assert shell.hit(1,23)&&!shell.hit(1,23);
+        assert shell.gone(1)&&!shell.gone(0)&&shell.pitchScale()<1;
+        var state=new net.minecraft.nbt.CompoundTag();
+        shell.save(state);
+        var copy=new AirframeDamage();copy.read(state);
+        assert copy.lost()==2&&Arrays.equals(copy.marks,shell.marks);
+        copy.repair(100);
+        assert !copy.needsService();
         var engines=new EngineDamage();
         assert !engines.extinguish()&&engines.powerLimit()==1.1f;
         engines.hit(0,20,true);

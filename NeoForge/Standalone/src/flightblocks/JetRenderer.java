@@ -17,7 +17,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
     record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
-    private final Map<String,Part> parts=new LinkedHashMap<>();
+    private final Scorch scorch=new Scorch();
+    final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
     private final net.minecraft.client.model.PlayerModel<net.minecraft.client.player.AbstractClientPlayer> pilot;
     private DynamicTexture display;
@@ -85,11 +86,12 @@ final class JetRenderer extends EntityRenderer<Jet> {
         return displayId;
     }
     private static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
-    private boolean apply(PoseStack stack,Part p,Jet j,float time,int depth){
+    boolean apply(PoseStack stack,Part p,Jet j,float time,int depth){
         if(depth>16)return false;
         Part parent=parts.get(p.parent);
         if(parent!=null&&!apply(stack,parent,j,time,depth+1))return false;
         String n=p.name;
+        if(j.systems.damage.gone(Breakup.tailPart(n)))return false;
         if(!n.startsWith("move_"))return true;
         if(!WingDamage.visible(n,j.systems.wings,j.variant>=4))return false;
         float retract=1-Mth.lerp(time,j.oldGear,j.gear);
@@ -207,6 +209,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 stack.popPose();
             }
         }
+        if(entityRenderDispatcher.distanceToSqr(j)<96*96)scorch.render(j,parts.values(),stack,buffers,light);
         for(int slot=0;slot<j.systems.slots.length;slot++){
             for(int i=0;i<Weapon.capacity(j.variant,slot);i++){
                 if((j.systems.racks[slot]&(1<<i))==0)continue;

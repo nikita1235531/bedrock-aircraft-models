@@ -125,7 +125,8 @@ public final class Jet extends Entity {
         float steering=manualRoll||onGround()?x:flight.mouseBank(x);
         float bank=AirframeHealth.authority(systems.modules,steering);
         bank*=WingDamage.control(systems.wings,bank<0?0:1);
-        flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*(.5f+.005f*systems.health(2)),power,braking,gear,onGround());
+        flight.damage(systems.engines.imbalance(power),systems.damage.yawScale(variant));
+        flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
     }
     @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}
     void syncSystems(){entityData.set(SYSTEMS,systems.save());}
@@ -175,10 +176,14 @@ public final class Jet extends Entity {
         boolean gone=WingDamage.missing(systems.wings,side)&&!WingDamage.missing(before,side);
         if(!gone&&(!WingDamage.broken(systems.wings,side)||WingDamage.broken(before,side)))return;
         systems.loseStores();
+        detach((gone?0:2)+side,contact);
+    }
+    private void detach(int piece,Vec3 contact){
         if(level() instanceof ServerLevel server){
+            server.broadcastEntityEvent(this,(byte)(90+piece));
             var chips=new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
                 net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
-            server.sendParticles(chips,contact.x,contact.y,contact.z,gone?46:20,.7,.25,.7,.28);
+            server.sendParticles(chips,contact.x,contact.y,contact.z,piece<2?46:20,.7,.25,.7,.28);
             playSound(net.minecraft.sounds.SoundEvents.ANVIL_BREAK,1.3f,.77f);
         }
     }
@@ -191,8 +196,17 @@ public final class Jet extends Entity {
             if(zone>=0){
                 strikeWing(zone,value,hit);
                 value=Math.min(28,value*.45f);
-            }else if(local.z>2&&Math.abs(local.x)<2.6)
-                systems.engines.hit(local.x>0?1:0,value,systems.fuel>0);
+            }else{
+                int tail=AirframeDamage.section(variant,local.x,local.y+AXIS,local.z);
+                if(tail>=0){
+                    if(systems.damage.hit(tail,value))detach(4+tail,hit);
+                    value=Math.min(22,value*.55f);
+                }else{
+                    systems.damage.mark(local.x,local.y+AXIS,local.z,value);
+                    if(local.z>2&&local.z<11&&Math.abs(local.x)<2.6)
+                        systems.engines.hit(local.x>0?1:0,value,systems.fuel>0);
+                }
+            }
             int part=AirframeHealth.section(local.x,-local.z);
             systems.modules=AirframeHealth.hit(systems.modules,part,Math.round(value*1.6f));
         }
@@ -203,11 +217,19 @@ public final class Jet extends Entity {
         systems.hull=Math.max(0,systems.hull-value);
         syncSystems();
         if(systems.hull==0 && level() instanceof ServerLevel world){
+            for(int side=0;side<2;side++)if(!WingDamage.missing(systems.wings,side))
+                world.broadcastEntityEvent(this,(byte)(90+side));
+            for(int part=0;part<4;part++)if(!systems.damage.gone(part))
+                world.broadcastEntityEvent(this,(byte)(94+part));
             // Remove first so the same blast cannot destroy the jet recursively.
             ejectPassengers();
             discard();
             if(bot==null)AircraftBlast.detonate(world,this);
         }
+    }
+    @Override public void handleEntityEvent(byte event){
+        if(event>=90&&event<98&&level().isClientSide)Breakup.spawn(this,event-90);
+        else super.handleEntityEvent(event);
     }
     Vec3 flightVelocity(){
         Vector3f v=entityData.get(VELOCITY);

@@ -30,10 +30,13 @@ final class EngineDamage {
         charges=1;
         for(int i=0;i<2;i++)loss[i]=Math.max(0,loss[i]-points);
     }
-    float powerLimit(){
-        float remaining=0;
-        for(int i=0;i<2;i++)if(!offline(i))remaining+=.55f-.0025f*loss[i];
-        return remaining;
+    private float capacity(int i){return offline(i)?0:.55f-.0025f*loss[i];}
+    float powerLimit(){return capacity(0)+capacity(1);}
+    // Positive yaw is right. Reduce the bias as the pilot closes the throttle.
+    float imbalance(float power){
+        float left=capacity(0),right=capacity(1);
+        if(left+right==0)return 0;
+        return (left-right)/.55f*Math.clamp(power/(left+right),0f,1f);
     }
     float tick(){
         float damage=0;

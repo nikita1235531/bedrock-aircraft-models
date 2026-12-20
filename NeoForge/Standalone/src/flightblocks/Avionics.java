@@ -96,6 +96,7 @@ final class Avionics {
     BlockPos target,waypoint;
     List<Echo> contacts=List.of();
     int rounds=Cannon.CAPACITY,gunDelay,gunHit;
+    final AirframeDamage damage=new AirframeDamage();
     final EngineDamage engines=new EngineDamage();
     final FlightStress loads=new FlightStress();
     private UUID lockId;
@@ -206,13 +207,13 @@ final class Avionics {
                 if(!jet.onGround()||jet.speed()>2||jet.power>.01){note(p,"Остановитесь и уберите тягу");return;}
                 if(p.isCreative()){
                     rounds=Cannon.CAPACITY;
-                    engines.service(100);
+                    damage.repair(100);engines.service(100);
                     hull=fuel=100;modules=0;wings=0;flares=8;
                     refill();
                 }else {
                     if(fuel<100&&take(p,net.minecraft.world.item.Items.COAL))fuel=Math.min(100,fuel+25);
-                    if((hull<100||modules!=0||wings!=0||engines.needsService())&&take(p,net.minecraft.world.item.Items.IRON_INGOT)){
-                        engines.service(25);
+                    if((hull<100||modules!=0||wings!=0||engines.needsService()||damage.needsService())&&take(p,net.minecraft.world.item.Items.IRON_INGOT)){
+                        damage.repair(25);engines.service(25);
                         hull=Math.min(100,hull+25);
                         modules=AirframeHealth.repair(modules,25);
                         wings=WingDamage.repair(wings,25);
@@ -324,6 +325,7 @@ final class Avionics {
     }
     CompoundTag save(){
         var t=new CompoundTag();
+        damage.save(t);
         t.putInt("rounds",rounds);t.putInt("gunHit",gunHit);
         t.putInt("engineL",engines.pack(0));t.putInt("engineR",engines.pack(1));t.putInt("bottle",engines.charges);
         t.putLong("wings",wings);t.putInt("modules",modules);t.putIntArray("ammo",ammo.clone());t.putIntArray("racks",racks.clone());t.putInt("slot",selected);t.putInt("lock",locked);t.putInt("shot",lastShot);
@@ -337,6 +339,7 @@ final class Avionics {
     void read(CompoundTag t,boolean saved){
         int[] a=t.getIntArray("ammo");
         if(a.length!=3)return;
+        damage.read(t);
         wings=t.getLong("wings");
         int[] savedRacks=t.getIntArray("racks");
         for(int i=0;i<slots.length;i++){

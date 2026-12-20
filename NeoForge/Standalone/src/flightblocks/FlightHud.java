@@ -219,6 +219,11 @@ final class FlightHud {
             p.line(x-r,76,x+r,76,1,WHITE);
             p.label(warning,x,60,Math.min(1.24f,(2*r-8f)/font().width(warning)),start?WHITE:GOLD);
         }
+        if(s.damage.lost()!=0)p.label(tr("tail_lost"),15+ui.dialRadius(),ui.height()-2*ui.dialRadius()-61,.78f,RED);
+        if(!s.engines.fire()&&(s.engines.offline(0)||s.engines.offline(1))){
+            String side=s.engines.offline(0)?(s.engines.offline(1)?"L+R":"L"):"R";
+            p.label(tr("engine_out")+" "+side,x,96,1,RED);
+        }
         if(WingDamage.missing(s.wings,0)||WingDamage.missing(s.wings,1)){
             String side=WingDamage.missing(s.wings,0)?(WingDamage.missing(s.wings,1)?"L+R":"L"):"R";
             p.label(tr("wing_lost")+" "+side,15+ui.dialRadius(),ui.height()-2*ui.dialRadius()-49,.85f,RED);

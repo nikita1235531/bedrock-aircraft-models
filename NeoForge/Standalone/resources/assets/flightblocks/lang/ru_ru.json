@@ -93,6 +93,8 @@
   "flightblocks.ui.heat": "НАГР",
   "flightblocks.ui.engine_fire": "ПОЖАР ДВИГАТЕЛЯ",
   "flightblocks.ui.wing_lost": "ОТРЫВ КРЫЛА",
+  "flightblocks.ui.engine_out": "ОТКАЗ ДВИГАТЕЛЯ",
+  "flightblocks.ui.tail_lost": "ОПЕРЕНИЕ",
   "flightblocks.ui.hot": "ПЕРЕГРЕВ",
   "flightblocks.ui.incoming": "РАКЕТА",
   "flightblocks.ui.stall": "СРЫВ",

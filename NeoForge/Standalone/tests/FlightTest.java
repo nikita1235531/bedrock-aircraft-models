@@ -21,6 +21,25 @@ public final class FlightTest {
         }
         for(int type=0;type<7;type++){
             reversal(type);
+            double sum=0;
+            for(int side=0;side<2;side++){
+                var engines=new EngineDamage();
+                engines.hit(side,80,false);
+                assert engines.imbalance(0)==0&&engines.powerLimit()==.55f;
+                var fault=new Dynamics(type);
+                fault.velocity.z=4;
+                for(int i=0;i<80;i++){
+                    fault.damage(engines.imbalance(.55f),1);
+                    fault.step(fault.mouseBank(0),0,.55,false,0,false);
+                    check(fault);
+                }
+                assert (side==0?-1:1)*fault.yaw>1:fault.yaw;
+                sum+=fault.yaw;
+                engines.hit(1-side,80,false);
+                assert engines.imbalance(.55f)==0;
+            }
+            assert Math.abs(sum)<.001;
+
             for(int side:new int[]{-1,1}){
                 var turn=new Dynamics(type);
                 turn.velocity.z=Dynamics.MAX;
