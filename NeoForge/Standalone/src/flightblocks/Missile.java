@@ -17,6 +17,39 @@ final class Missile extends Buk9M317MissileEntity {
     final Weapon weapon;
     private UUID carrier,initialContact;
     private double travelled;
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> PRACTICE=
+        net.minecraft.network.syncher.SynchedEntityData.defineId(Missile.class,net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder){
+        super.defineSynchedData(builder);
+        builder.define(PRACTICE,false);
+    }
+    @Override public boolean shouldBeSaved(){return !entityData.get(PRACTICE)&&super.shouldBeSaved();}
+    @Override public void tick(){
+        if(!entityData.get(PRACTICE)){super.tick();return;}
+        // Training rounds never enter the AMW launch, chunk-loading or explosion paths.
+        baseTick();
+        if(!(level() instanceof ServerLevel world))return;
+        if(!(world.getEntity(carrier) instanceof Jet source)||source.bot==null||!source.bot.active()
+                ||!(world.getEntity(initialContact) instanceof Jet target)||!target.isAlive()
+                ||weapon.mode.lost(source.systems.tracking(initialContact,target.getId()),target.systems.flareTicks>0)){
+            discard();return;
+        }
+        target.systems.incoming=10;
+        if(weapon.mode==Weapon.Mode.IR)target.systems.incomingIR=10;
+        Vec3 end=target.position().add(0,Jet.AXIS,0);
+        Vec3 next=source.position().add(0,Jet.AXIS,0).lerp(end,Math.min(1,tickCount/90.0));
+        setDeltaMovement(next.subtract(position()));
+        setPos(next);
+        if(tickCount>=90){
+            if(target.getFirstPassenger() instanceof net.minecraft.server.level.ServerPlayer p)
+                Avionics.note(p,"Учебное попадание • "+weapon.label);
+            discard();
+        }
+    }
+    @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps){
+        if(entityData.get(PRACTICE)){setPos(x,y,z);setRot(yaw,pitch);}
+        else super.lerpTo(x,y,z,yaw,pitch,steps);
+    }
 
     Missile(EntityType<? extends Missile> type,Level world,Weapon weapon){
         super(type,world);this.weapon=weapon;
@@ -60,6 +93,10 @@ final class Missile extends Buk9M317MissileEntity {
         m.carrier=jet.getUUID();
         m.initialContact=target.getUUID();
         m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
+        if(jet.bot!=null){
+            m.getEntityData().set(PRACTICE,true);
+            return level.addFreshEntity(m)?m:null;
+        }
         m.setHomingTarget(target.getId());
         m.launchAlong(jet.getLookAngle());
         m.beginVisibleRailLaunch();
@@ -67,6 +104,7 @@ final class Missile extends Buk9M317MissileEntity {
         m.discard();return null;
     }
     @Override public void drivenFlightTick(ServerLevel world){
+        if(entityData.get(PRACTICE))return;
         Entity contact=world.getEntity(engagementTargetId());
         boolean held=weapon.mode!=Weapon.Mode.SARH ||
             carrier!=null && world.getEntity(carrier) instanceof Jet source && source.isAlive()

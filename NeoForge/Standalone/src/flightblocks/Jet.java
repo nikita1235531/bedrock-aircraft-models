@@ -32,7 +32,8 @@ public final class Jet extends Entity {
     float roll,gear=1,oldGear=1,hood,oldHood,power,oldPower,wheel,oldWheel,load=1,x,y;
     boolean down=true,braking;
     private int keys,timeout;
-    private float rollCommand;
+    TrainingBot bot;
+    private boolean manualRoll;
 
     Jet(EntityType<? extends Jet> type,Level level,int variant){
         super(type,level);
@@ -50,7 +51,7 @@ public final class Jet extends Entity {
         y=Mth.clamp(input.y()/127f,-1,1);
         if((input.buttons()&8)!=0 && (keys&8)==0 && !onGround())down=!down;
         keys=input.buttons() & 31;
-        rollCommand=FlightPlayback.decodeRoll(input.buttons());
+        manualRoll=(input.buttons()&32)!=0;
         timeout=8;
     }
     public void tick(){
@@ -74,6 +75,34 @@ public final class Jet extends Entity {
             if(gear>.95 && onGround())wheel+=motion.y;
             return;
         }
+        if(bot!=null){
+            if(!bot.fly(this))return;
+        }else pilotStep();
+        var v=flight.velocity;
+        if(isVehicle() && tickCount%3==0 && v.lengthSquared()>4 && level() instanceof ServerLevel server){
+            for(int ahead=3;ahead<=15;ahead+=3){
+                var chunk=new ChunkPos(Mth.floor(getX()+v.x*ahead)>>4,Mth.floor(getZ()+v.z*ahead)>>4);
+                server.getChunkSource().addRegionTicket(AHEAD,chunk,2,chunk);
+            }
+        }
+        setDeltaMovement(v.x,v.y,v.z);
+        move(MoverType.SELF,getDeltaMovement());
+        if(bot!=null&&(horizontalCollision||verticalCollision)){discard();return;}
+        if(horizontalCollision&&v.length()>1.5)hurt(damageSources().flyIntoWall(),(float)v.length()*6);
+        if(verticalCollision&&v.y<-.65)hurt(damageSources().fall(),(float)-v.y*12);
+        if(horizontalCollision){v.x=v.z=0;power=0;}
+        if(verticalCollision)v.y=0;
+        setDeltaMovement(v.x,v.y,v.z);
+        setRot((float)flight.yaw,(float)flight.pitch);
+        roll=(float)flight.roll;
+        if(tickCount%2==0)syncSystems();
+        entityData.set(ATTITUDE,attitude(getYRot(),getXRot(),roll));
+        entityData.set(VELOCITY,new Vector3f((float)v.x,(float)v.y,(float)v.z));
+        entityData.set(STATE,new Vector3f(gear,hood,power));
+        entityData.set(MOTION,new Vector3f(bot==null?flight.aileron():roll/60f,(float)v.length(),(float)flight.load));
+        entityData.set(STICK,new Vector3f(flight.aileron(),flight.elevator(),braking?1:0));
+    }
+    private void pilotStep(){
         if(tickCount==1)flight.orient(getYRot(),getXRot(),roll);
         if(!isVehicle()||--timeout<0){
             x=y=0; keys=4;
@@ -88,32 +117,12 @@ public final class Jet extends Entity {
         if(onGround())down=true;
         gear=Mth.approach(gear,down?1:0,.033f);
         hood=Mth.approach(hood,!isVehicle()&&onGround()&&flight.velocity.length()<.1?1:0,.035f);
-        float bank=AirframeHealth.authority(systems.modules,x);
+        float steering=manualRoll||onGround()?x:flight.mouseBank(x);
+        float bank=AirframeHealth.authority(systems.modules,steering);
         bank*=WingDamage.control(systems.wings,bank<0?0:1);
         flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*(.5f+.005f*systems.health(2)),power,braking,gear,onGround());
-        var v=flight.velocity;
-        if(isVehicle() && tickCount%3==0 && v.lengthSquared()>4 && level() instanceof ServerLevel server){
-            for(int ahead=3;ahead<=15;ahead+=3){
-                var chunk=new ChunkPos(Mth.floor(getX()+v.x*ahead)>>4,Mth.floor(getZ()+v.z*ahead)>>4);
-                server.getChunkSource().addRegionTicket(AHEAD,chunk,2,chunk);
-            }
-        }
-        setDeltaMovement(v.x,v.y,v.z);
-        move(MoverType.SELF,getDeltaMovement());
-        if(horizontalCollision&&v.length()>1.5)hurt(damageSources().flyIntoWall(),(float)v.length()*6);
-        if(verticalCollision&&v.y<-.65)hurt(damageSources().fall(),(float)-v.y*12);
-        if(horizontalCollision){v.x=v.z=0;power=0;}
-        if(verticalCollision)v.y=0;
-        setDeltaMovement(v.x,v.y,v.z);
-        setRot((float)flight.yaw,(float)flight.pitch);
-        roll=(float)flight.roll;
-        if(tickCount%2==0)syncSystems();
-        entityData.set(ATTITUDE,attitude(getYRot(),getXRot(),roll));
-        entityData.set(VELOCITY,new Vector3f((float)v.x,(float)v.y,(float)v.z));
-        entityData.set(STATE,new Vector3f(gear,hood,power));
-        entityData.set(MOTION,new Vector3f(timeout<0||!isVehicle()||systems.blackout()?0:rollCommand,(float)v.length(),(float)flight.load));
-        entityData.set(STICK,new Vector3f(flight.aileron(),flight.elevator(),braking?1:0));
     }
+    @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}
     void syncSystems(){entityData.set(SYSTEMS,systems.save());}
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource damage,float value){
         if(level().isClientSide||isRemoved()||value<=0||isInvulnerableTo(damage))return false;
@@ -134,7 +143,7 @@ public final class Jet extends Entity {
             // Remove first so the same blast cannot destroy the jet recursively.
             ejectPassengers();
             discard();
-            AircraftBlast.detonate(world,this);
+            if(bot==null)AircraftBlast.detonate(world,this);
         }
         return true;
     }
@@ -151,9 +160,10 @@ public final class Jet extends Entity {
     @Override public boolean shouldRenderAtSqrDistance(double distance){return distance<512*512;}
     @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(12);}
     @Override protected boolean canAddPassenger(Entity rider){
-        return getPassengers().size()<((variant==2||variant==3||variant==4||variant==6)?2:1);
+        return bot==null&&getPassengers().size()<((variant==2||variant==3||variant==4||variant==6)?2:1);
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
+        if(bot!=null)return InteractionResult.PASS;
         if(player.isShiftKeyDown()&&player.isCreative()&&!isVehicle()){
             if(!level().isClientSide)discard();
         }else if(!level().isClientSide&&!player.startRiding(this))return InteractionResult.PASS;

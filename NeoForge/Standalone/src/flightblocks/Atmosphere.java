@@ -27,8 +27,7 @@ public final class Atmosphere {
         var manager = mc.getSoundManager();
         boolean airborne = !plane.onGround() && !plane.isInWater();
         double speed = plane.flightVelocity().length();
-        if (crew && airborne && speed > .65 && mc.options.getCameraType().isFirstPerson()
-                && !Tactical.follow && distance < 15) {
+        if (crew && airborne && speed > .65 && !Tactical.follow && distance < 32) {
             if (airflow == null || airflow.isStopped() ||
                     (plane.tickCount % 20 == 0 && !manager.isActive(airflow))) {
                 airflow = new AirflowSound();

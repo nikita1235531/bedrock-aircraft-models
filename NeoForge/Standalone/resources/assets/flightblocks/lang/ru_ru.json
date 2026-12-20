@@ -1,7 +1,6 @@
 {
-  "key.flightblocks.forward_view": "Flight Blocks • Вид из кабины",
   "flightblocks.ui.engines": "ДВИГАТЕЛИ ЗАПУЩЕНЫ",
-  "flightblocks.ui.view_modes": "Кабина / открытый обзор",
+  "flightblocks.ui.view_modes": "Вид сзади / спереди",
   "item.flightblocks.mig_29": "MiG-29",
   "entity.flightblocks.mig_29": "MiG-29",
   "item.flightblocks.mig_29_ua": "MiG-29 UA",
@@ -138,7 +137,7 @@
   "flightblocks.ui.heading": "Курс",
   "flightblocks.ui.off": "Выкл",
   "flightblocks.ui.on": "Вкл",
-  "flightblocks.ui.quick": "Y выбор   V пуск   R захват   M ЛТЦ",
+  "flightblocks.ui.quick": "R/T выбор   X захват   V пуск   M ЛТЦ",
   "flightblocks.ui.fire": "Пуск",
   "flightblocks.ui.center": "Вернуться к самолёту",
   "flightblocks.ui.in": "Приблизить",

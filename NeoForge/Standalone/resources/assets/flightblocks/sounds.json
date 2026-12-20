@@ -3,7 +3,7 @@
   "jet_roar": {"sounds":["flightblocks:jet_roar"]},
   "radio_decoy": {"sounds":["flightblocks:radio_decoy"]},
   "radio_g_limit": {"sounds":["flightblocks:radio_g_limit"]},
-  "radio_overheat": {"sounds":["flightblocks:radio_overheat"]},
+  "radio_attack": {"sounds":["flightblocks:radio_attack"]},
   "radio_threat": {"sounds":["flightblocks:radio_threat"]},
   "seeker_lock": {"sounds":["flightblocks:seeker_lock"]},
   "seeker_scan": {"sounds":["flightblocks:seeker_scan"]},

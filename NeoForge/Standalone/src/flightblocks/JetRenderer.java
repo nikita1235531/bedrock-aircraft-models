@@ -120,7 +120,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             float radius=flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_tail_")){
-            float angle=j.playback.elevator(time)*(j.variant==2||j.variant==3?.24f:.125f);
+            float angle=j.playback.elevator(time)*(j.variant==2||j.variant==3?.24f:.125f)+.30f*j.playback.aileronAngle(side,time);
             if(j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
@@ -155,7 +155,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         return true;
     }
     @Override public void render(Jet j,float yaw,float time,PoseStack stack,MultiBufferSource buffers,int light){
-        if(Client.clearView(j)||Tactical.obstructs(j))return;
+        if(Tactical.obstructs(j))return;
         stack.pushPose();
         if(entityRenderDispatcher.shouldRenderHitBoxes()){
             var lines=buffers.getBuffer(RenderType.lines());
@@ -173,10 +173,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
         stack.mulPose(j.rotation(time));
         stack.translate(0,-Jet.AXIS,0);
         var mc=Minecraft.getInstance();
-        boolean inside=mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow;
-        boolean near=inside||entityRenderDispatcher.distanceToSqr(j)<2304;
+        boolean near=entityRenderDispatcher.distanceToSqr(j)<2304;
         if(near)for(var rider:j.getPassengers()){
-            if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person.isInvisible()||(inside&&person==mc.player))continue;
+            if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person.isInvisible())continue;
             var eye=j.eye(person!=j.getFirstPassenger());
             stack.pushPose();
             float size=j.variant==6?.52f:j.variant<2?.58f:.64f;
@@ -200,7 +199,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     int packed=mat==2||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;
                     float[] v=p.vertices;
                     for(int i=0;i<v.length;i+=9){
-                        int color=mat==1?(inside?0x28ffffff:0x84ffffff):0xff000000|(int)v[i+8];
+                        int color=mat==1?0x84ffffff:0xff000000|(int)v[i+8];
                         out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(color).setUv(v[i+3],v[i+4])
                             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packed).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
                     }
@@ -222,7 +221,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 stack.popPose();
             }
         }
-        if(!inside&&j.tickCount>0){
+        if(j.tickCount>0){
             EngineLights lights=Atmosphere.lights(j);
             float clock=j.tickCount+time;
             if(near)AircraftLights.beacon(j,stack,buffers,EngineLights.flash(clock)*ease(lights.electrical(time)/6));

@@ -14,13 +14,6 @@ final class FlightPlayback {
 
     private float oldAileron,aileron;
 
-    // Signed three-bit command in the unused high bits of the existing buttons byte.
-    static int encodeRoll(float input){
-        return Math.round(Math.clamp(input,-1f,1f)*3)<<5;
-    }
-    static float decodeRoll(byte buttons){
-        return Math.max(-3,buttons>>5)/3f;
-    }
     void aileronStep(float command){
         oldAileron=aileron;
         aileron+=Math.clamp(.38f*(command-aileron),-.20f,.20f);

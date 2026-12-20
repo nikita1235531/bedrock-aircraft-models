@@ -91,7 +91,7 @@ final class CabinScreen extends Screen {
                 text(g,info[i],x+130,y+5,ACCENT);
             }
             g.drawString(font,tr("quick"),x,top+150,GREY);
-            text(g,fit(Client.VIEW.getTranslatedKeyMessage().getString()+"  "+tr("view_modes"),250),x,top+163,ACCENT);
+            text(g,fit(net.minecraft.client.Minecraft.getInstance().options.keyTogglePerspective.getTranslatedKeyMessage().getString()+"  "+tr("view_modes"),250),x,top+163,ACCENT);
         }
         super.render(g,mx,my,t);
     }

@@ -56,12 +56,19 @@ final class Dynamics {
         torque.x-=neutral*(.16*w.x+clamp(toRadians(pitch)*cos(toRadians(roll))*.06,-.015,.015));
         return new Forces(force,torque);
     }
+    float mouseBank(float pointer){
+        // Apply feedback locally on the server so network latency cannot amplify it.
+        if(abs(roll)>90||abs(pitch)>75)return pointer;
+        return (float)clamp((pointer*68-roll)*.023-rates.z*3.1,-1.,1.);
+    }
     void step(double x,double y,double throttle,boolean brake,double gear,boolean ground){
         // Use the current server state to level the wings, avoiding feedback from the delayed camera.
         double assist=ground?0:ease((.105-abs(x))/.09)*ease((85-abs(roll))/25)*ease((78-abs(pitch))/24);
         double correction=clamp(-roll*.009-rates.z*2.35,-.42,.42);
         bank=servo(bank,x+assist*correction);
-        elevator=servo(elevator,y);
+        double turn=ground?0:ease((abs(roll)-8)/42)*ease((85-abs(roll))/25)
+            *ease((velocity.length()-1.6)/2)*ease((.35-abs(y))/.35);
+        elevator=servo(elevator,y-.12*turn);
         double power=clamp(throttle,0.,1.1);
         Vector3d v=pose.transformInverse(velocity,new Vector3d());
         Forces first=sample(v,rates,power,brake,gear);

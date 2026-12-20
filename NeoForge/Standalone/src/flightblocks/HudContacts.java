@@ -57,11 +57,13 @@ final class HudContacts {
            x>ui.stripX()-10&&y>ui.stripY()-16 ||
            x<ui.dialRadius()*2+30&&y>ui.height()-ui.dialRadius()*2-30)return;
         if(pin)ink.box(x-3,y-3,6,6,color);
-        else if(!selected||Math.hypot(dx,dy)>12)ink.diamond(x,y,selected?5:3.5f,color);
+        else if(selected&&jet.systems.weapon().mode==Weapon.Mode.SARH)ink.box(x-10,y-10,20,20,FlightHud.GREEN);
+        else if(selected&&jet.systems.weapon().mode==Weapon.Mode.IR)ink.ring(x,y,10,RED);
+        else ink.diamond(x,y,3.5f,color);
         if(used==xs.length)return;
         for(int i=0;i<used;i++)if(Math.abs(xs[i]-x)<55&&Math.abs(ys[i]-y)<35)return;
         xs[used]=x;ys[used++]=y;
-        float gap=Math.abs(dx)<32&&Math.abs(dy)<32?21:8;
+        float gap=Math.abs(dx)<32&&Math.abs(dy)<32?21:selected?14:8;
         if(!pin)gap=Math.max(gap,Math.min(34,1500/Math.max(1,p.w)));
         if(y<46&&Math.abs(dx)<ui.compassHalf()+20)return;
         if(!pilot.isEmpty())ink.label(pilot,x,y-gap-16,.78f,color);
@@ -72,7 +74,7 @@ final class HudContacts {
         var entity=jet.level().getEntity(e.id());
         if(entity!=null && (!entity.isAlive()||entity.isInvisibleTo(Minecraft.getInstance().player)))return;
         Vec3 pos=entity==null?new Vec3(e.x(),e.y(),e.z()):entity.getPosition(partial);
-        String pilot="";
+        String pilot=entity instanceof Jet&&entity.hasCustomName()?fit(entity.getName().getString(),65):"";
         if(e.kind()>=0){
             pos=pos.add(0,Jet.AXIS,0);
             if(entity!=null && entity.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p

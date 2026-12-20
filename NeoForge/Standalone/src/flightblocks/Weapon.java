@@ -26,6 +26,13 @@ enum Weapon {
     }
     static final Weapon[] MIG={R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77};
     static Weapon[] layout(int v){return v<2?MIG:v<4?FENCER:FLANKER;}
+    static int shortcut(int variant,int key){
+        Weapon[] slots=layout(variant);
+        for(int i=0;i<slots.length;i++){
+            if(key==82&&slots[i]==R27||key==84&&slots[i].mode==Mode.IR)return i;
+        }
+        return -1;
+    }
     static int capacity(int v,int slot){return v<2&&slot==0?4:2;}
     // Even stations belong to the left wing, odd stations to the right.
     static int available(int variant,int slot,long wings){

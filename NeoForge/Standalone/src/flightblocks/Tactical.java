@@ -27,8 +27,8 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,86,77,75,72,73,85,78,79,91,93,92};
-        String[] names={"Карта","Координаты","Подвеска","Захват","Пуск","ЛТЦ","Крыло Су-33","Ангар",
+        int[] codes={74,80,89,82,84,88,86,77,75,72,73,85,78,79,91,93,92};
+        String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Крыло Су-33","Ангар",
             "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
@@ -38,6 +38,10 @@ public final class Tactical {
     static void order(int action){send(action,0,0,0);}
     static void send(int action,int a,int b,int c){
         PacketDistributor.sendToServer(new Order(action,a,b,c));
+    }
+    static String keyLabel(int key){return bindings.get(key).getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);}
+    static boolean flightKey(KeyMapping chat){
+        return bindings.get(84).getKey().equals(chat.getKey())||bindings.get(82).getKey().equals(chat.getKey());
     }
     static boolean mapKey(int key,int scan){return bindings.get(74).matches(key,scan);}
     private static final ViewStream stream=new ViewStream();
@@ -153,7 +157,8 @@ public final class Tactical {
                     case 91 -> mc.setScreen(new CabinScreen(j,4));
                     case 93 -> mc.setScreen(new Hangar(j,true));
                     case 89 -> order(CYCLE);
-                    case 82 -> order(AUTO);
+                    case 82,84 -> {if(!follow)send(QUICK,key,0,0);}
+                    case 88 -> {if(!follow)order(AUTO);}
                     case 86 -> {if(!follow)order(FIRE);}
                     case 77 -> order(FLARE);
                     case 75 -> order(FOLD);
@@ -189,33 +194,32 @@ public final class Tactical {
     }
     static void audio(Minecraft mc,Jet j){
         var s=j.systems;
-        boolean cabin=mc.options.getCameraType().isFirstPerson();
         boolean air=s.weapon()!=Weapon.STORM&&s.ammo[s.selected]>0;
         boolean threat=s.incoming>0;
         boolean searching=air&&s.locked<0&&!threat&&!quiet&&!follow&&!j.onGround()&&mc.screen==null
             &&s.contacts.stream().anyMatch(Avionics.Echo::selectable);
         float power=j.power,flow=Math.clamp(j.speed()/450f,0f,1f);
-        float mix=follow?.08f:threat?.56f:1;
+        float mix=follow?.08f:threat||alerts.speaking()?.44f:1;
         if(power>.01f&&(turbine==null||turbine.jet!=j||turbine.isStopped()))cue(mc,series(j)+"_start",.31f);
-        turbine=loop(mc,turbine,j,series(j)+"_engine",power>.01f?mix*(.055f+.14f*power):0,.73f+.42f*power);
+        turbine=loop(mc,turbine,j,series(j)+"_engine",power>.01f?mix*(.04f+.08f*power):0,.73f+.42f*power);
         float blast=.32f*power+.24f*flow+.21f*Throttle.burner(power);
-        roar=loop(mc,roar,j,"jet_roar",mix*blast*(cabin?.46f:1),.76f+.17f*power+.13f*flow);
-        scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,s.weapon().mode==Weapon.Mode.IR?1f:.76f);
+        roar=loop(mc,roar,j,"jet_roar",mix*blast,1f);
+        scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,1f);
         if(air&&previousLock!=s.locked&&s.locked>=0)cue(mc,"seeker_lock",.36f);
         previousLock=s.locked;
         if(s.flares<previousFlares)cue(mc,"flare_burst",.6f);
         previousFlares=s.flares;
-        String signal=alerts.tick(threat,s.incomingIR>0,s.hot(),!j.onGround()&&Math.abs(j.load)>6);
+        String signal=alerts.tick(threat,s.incomingIR>0,s.tracked>0,!j.onGround()&&Math.abs(j.load)>6);
         if(quiet&&voice!=null)stopVoice(mc);
         if(signal!=null&&!quiet){
-            if(threat)cue(mc,"threat_beep",.37f);
+            if(threat)cue(mc,"threat_beep",.23f);
             stopVoice(mc);
             voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(signal).get(),1,.72f);
             mc.getSoundManager().play(voice);
         }
         if(alarm>0){alarm--;return;}
         if(alerts.speaking()||threat)return;
-        if(s.fuel<10)cue(mc,series(j)+"_chime",.55f);
+        if(s.hot()||s.fuel<10)cue(mc,series(j)+"_chime",.55f);
         else if(j.flightVelocity().y<-.5&&!j.onGround()&&j.level().hasChunkAt(j.blockPosition())){
             int height=j.getBlockY()-j.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,j.getBlockX(),j.getBlockZ());
             if(height>=36)return;

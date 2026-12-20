@@ -9,8 +9,6 @@ public final class FlightTest {
         packetGap();
         var surfaces=new FlightPlayback();
         for(int key:new int[]{-1,1,0}){
-            byte buttons=(byte)(31|FlightPlayback.encodeRoll(key));
-            assert (buttons&31)==31 && FlightPlayback.decodeRoll(buttons)==key;
             for(int i=0;i<24;i++){
                 float prior=surfaces.aileronAngle(1,1);
                 surfaces.update(new Quaternionf().rotateZ(i*.1f),new Vector3f(1,1,0),350);
@@ -23,6 +21,18 @@ public final class FlightTest {
         }
         for(int type=0;type<7;type++){
             reversal(type);
+            for(int side:new int[]{-1,1}){
+                var turn=new Dynamics(type);
+                turn.velocity.z=Dynamics.MAX;
+                double peak=0;
+                for(int tick=0;tick<200;tick++){
+                    turn.step(turn.mouseBank(tick<55?side*.75f:0),0,1.1,false,0,false);
+                    check(turn);
+                    peak=Math.max(peak,turn.roll*side);
+                }
+                System.out.printf("Turn type %d peak %.2f residual %.2f yaw %.2f%n",type,peak,turn.roll,turn.yaw);
+                assert peak>25&&peak<85&&Math.abs(turn.roll)<2&&side*turn.yaw>1;
+            }
             Dynamics d=new Dynamics(type);
             boolean ground=true;
             double alt=0,cruise=0;

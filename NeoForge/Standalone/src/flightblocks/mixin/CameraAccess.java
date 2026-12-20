@@ -19,7 +19,7 @@ abstract class CameraAccess {
     // Vanilla moves the camera to the rider again after ComputeCameraAngles.
     @Inject(method="setup",at=@At("TAIL"),remap=false)
     private void flightblocks$follow(BlockGetter world,Entity rider,boolean detached,boolean front,float tick,CallbackInfo ci){
-        Client.View view=Client.view(rider,detached,front,tick);
+        Client.View view=Client.view(rider,front,tick);
         if(view!=null){
             setPosition(view.position());
             setRotation(view.yaw(),view.pitch(),view.roll());

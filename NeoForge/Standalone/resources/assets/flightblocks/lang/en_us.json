@@ -1,7 +1,6 @@
 {
-  "key.flightblocks.forward_view": "Flight Blocks • Cockpit view",
   "flightblocks.ui.engines": "ENGINES RUNNING",
-  "flightblocks.ui.view_modes": "Cockpit / clear view",
+  "flightblocks.ui.view_modes": "Rear / front view",
   "item.flightblocks.mig_29": "MiG-29",
   "entity.flightblocks.mig_29": "MiG-29",
   "item.flightblocks.mig_29_ua": "MiG-29 UA",
@@ -138,7 +137,7 @@
   "flightblocks.ui.heading": "Heading",
   "flightblocks.ui.off": "Off",
   "flightblocks.ui.on": "On",
-  "flightblocks.ui.quick": "Y select   V fire   R lock   M flares",
+  "flightblocks.ui.quick": "R/T select   X lock   V fire   M flares",
   "flightblocks.ui.fire": "Fire",
   "flightblocks.ui.center": "Recenter on aircraft",
   "flightblocks.ui.in": "Zoom in",

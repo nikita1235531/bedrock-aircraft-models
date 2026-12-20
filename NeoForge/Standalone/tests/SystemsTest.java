@@ -21,7 +21,9 @@ public final class SystemsTest {
         for(int i=1;i<56;i++)assert radio.tick(true,true,true,true)==null;
         assert radio.tick(true,true,true,true).equals("radio_decoy");
         radio.reset();
-        assert radio.tick(false,false,true,true).equals("radio_overheat");
+        assert radio.tick(false,false,true,true).equals("radio_g_limit");
+        radio.reset();
+        assert radio.tick(false,false,true,false).equals("radio_attack");
         System.out.println("Radio priority and repeat timing OK");
         MapPinCheck.main(args);
         TimelineCheck.main(args);
@@ -32,6 +34,9 @@ public final class SystemsTest {
         var stores=EnumSet.noneOf(Weapon.class);
         for(int variant=0;variant<7;variant++){
             var layout=Weapon.layout(variant);
+            assert layout[Weapon.shortcut(variant,82)]==Weapon.R27;
+            assert layout[Weapon.shortcut(variant,84)]==(variant<4?Weapon.R60:Weapon.R73);
+            assert Weapon.shortcut(variant,0)==-1;
             for(int i=0;i<layout.length;i++){
                 var w=layout[i];
                 stores.add(w);

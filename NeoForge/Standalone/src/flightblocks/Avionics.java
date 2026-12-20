@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -89,7 +89,7 @@ final class Avionics {
     final Jet jet;
     final Weapon[] slots;
     final int[] ammo=new int[3], racks=new int[3];
-    int selected,locked=-1,flares=8,stress,incoming,incomingIR,flareTicks,cooldown,alarm,lastShot=-1,hitFlash;
+    int selected,locked=-1,flares=8,stress,tracked,incoming,incomingIR,flareTicks,cooldown,alarm,lastShot=-1,hitFlash;
     float fuel=100,hull=100,fold,oldFold;
     boolean folding;
     BlockPos target,waypoint;
@@ -149,8 +149,14 @@ final class Avionics {
                 else if(valid(e))lock(e);
                 else note(p,"Цель недоступна");
             }
-            case AUTO -> {
-                if(locked>=0){lock(null);break;}
+            case AUTO,QUICK -> {
+                int prior=selected;
+                if(o.action==QUICK){
+                    int slot=Weapon.shortcut(jet.variant,o.a);
+                    if(slot<0)break;
+                    selected=slot;
+                }
+                if(locked>=0){if(prior==selected)lock(null);break;}
                 Vec3 look=Vec3.directionFromRotation(jet.getXRot(),jet.getYRot());
                 var list=jet.level().getEntities(jet,jet.getBoundingBox().inflate(1024),this::valid);
                 Entity best=null;
@@ -182,12 +188,7 @@ final class Avionics {
                 waypoint=null;
             }
             case FIRE -> fire(p);
-            case FLARE -> {
-                if(flares>0&&flareTicks==0){
-                    flares--;flareTicks=35;
-                    p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.FIREWORK,jet.getX(),jet.getY()+2,jet.getZ(),36,2,.6,2,.28);
-                }
-            }
+            case FLARE -> flare();
             case FOLD -> {if(jet.variant==5&&jet.onGround()&&jet.speed()<3)folding=!folding;}
             case SERVICE -> {
                 if(!jet.onGround()||jet.speed()>2||jet.power>.01){note(p,"Остановитесь и уберите тягу");return;}
@@ -219,6 +220,12 @@ final class Avionics {
         for(var s:p.getInventory().items)if(s.is(item)){s.shrink(1);return true;}
         return false;
     }
+    void flare(){
+        if(flares<=0||flareTicks>0)return;
+        flares--;flareTicks=35;
+        ((net.minecraft.server.level.ServerLevel)jet.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.FIREWORK,
+            jet.getX(),jet.getY()+2,jet.getZ(),36,2,.6,2,.28);
+    }
     void fire(ServerPlayer p){
         if(cooldown>0||fold>.01||ammo[selected]<=0){note(p,"Проверьте подвески");return;}
         Entity e=current();
@@ -227,12 +234,17 @@ final class Avionics {
             var h=jet.level().getHeight(Heightmap.Types.WORLD_SURFACE,jet.getBlockX(),jet.getBlockZ());
             if(jet.getY()-h<80){note(p,"Для сброса нужно 80 блоков над землёй");return;}
         }else if(e==null){note(p,"Нет воздушной цели");return;}
+        if(!release(e))note(p,"AMW • пуск недоступен");
+    }
+    boolean release(Entity e){
+        if(cooldown>0||ammo[selected]<=0)return false;
         int station=31-Integer.numberOfLeadingZeros(racks[selected]);
         Entity m=Missile.launch(jet,selected,station,e,target);
-        if(m==null){note(p,"AMW • пуск недоступен");return;}
+        if(m==null)return false;
         launches.add(m);
         lastShot=m.getId();cooldown=14;load(selected,racks[selected]&~(1<<station));
         if(weapon()!=Weapon.STORM)jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
+        return true;
     }
     private Echo echo(Entity e){
         int kind=e instanceof Jet j?j.variant:Missile.tracked(e)?-1-Missile.store(e).ordinal():-6;
@@ -248,8 +260,13 @@ final class Avionics {
         if(hitFlash>0)hitFlash--;
         if(!jet.onGround()||jet.speed()>2)folding=false;
         fold=net.minecraft.util.Mth.approach(fold,folding?1:0,.03f);
-        if(locked>=0&&current()==null)lock(null);
-        if(!jet.isVehicle())lock(null);
+        if(tracked>0)tracked--;
+        if(!jet.isVehicle()&&jet.bot==null)lock(null);
+        if(locked>=0){
+            Entity contact=current();
+            if(contact==null)lock(null);
+            else if(contact instanceof Jet other&&weapon().mode==Weapon.Mode.SARH)other.systems.tracked=10;
+        }
         var pilot=jet.getFirstPassenger();
         stress=loads.tick(pilot==null?-1:pilot.getId(),!jet.onGround(),(float)jet.flight.load,jet.power);
         if(!(pilot instanceof ServerPlayer sp&&sp.isCreative()))
@@ -282,7 +299,7 @@ final class Avionics {
     CompoundTag save(){
         var t=new CompoundTag();
         t.putLong("wings",wings);t.putInt("modules",modules);t.putIntArray("ammo",ammo.clone());t.putIntArray("racks",racks.clone());t.putInt("slot",selected);t.putInt("lock",locked);t.putInt("shot",lastShot);
-        t.putInt("flares",flares);t.putInt("incoming",incoming);t.putInt("incomingIR",incomingIR);t.putInt("stress",stress);
+        t.putInt("flares",flares);t.putInt("tracked",tracked);t.putInt("incoming",incoming);t.putInt("incomingIR",incomingIR);t.putInt("stress",stress);
         t.putInt("cooldown",cooldown);t.putInt("hit",hitFlash);t.putFloat("fold",fold);t.putBoolean("folding",folding);
         t.putFloat("fuel",fuel);t.putFloat("hull",hull);
         if(target!=null)t.putLong("target",target.asLong());
@@ -301,7 +318,7 @@ final class Avionics {
         }
         selected=Math.clamp(t.getInt("slot"),0,slots.length-1);
         locked=saved?-1:t.getInt("lock");lastShot=saved?-1:t.getInt("shot");
-        modules=t.getInt("modules");flares=t.getInt("flares");stress=t.getInt("stress");incoming=t.getInt("incoming");incomingIR=t.getInt("incomingIR");
+        modules=t.getInt("modules");flares=t.getInt("flares");stress=t.getInt("stress");tracked=t.getInt("tracked");incoming=t.getInt("incoming");incomingIR=t.getInt("incomingIR");
         cooldown=t.getInt("cooldown");hitFlash=t.getInt("hit");fold=t.getFloat("fold");folding=t.getBoolean("folding");
         fuel=t.getFloat("fuel");hull=t.getFloat("hull");
         target=t.contains("target")?BlockPos.of(t.getLong("target")):null;
