@@ -4,6 +4,7 @@ package flightblocks;
 final class EngineLights {
     private float bus, previousBus, spool;
     private float left,right,oldLeft,oldRight;
+    private float leftBurn,rightBurn,oldLeftBurn,oldRightBurn;
     private float leftHeat, rightHeat, previousLeftHeat, previousRightHeat;
     private static final float START=60; // Matches the three-second start samples.
 
@@ -33,11 +34,25 @@ final class EngineLights {
     void tickHeat(float power, boolean running, boolean leftDamaged, boolean rightDamaged) {
         float throttle = EngineLights.ease(power);
         float burner = EngineLights.ease(Throttle.burner(power));
-        float target = running ? .09f + .38f * throttle + .53f * burner : 0f;
+        oldLeftBurn=leftBurn;
+        oldRightBurn=rightBurn;
+        leftBurn=advanceBurn(leftBurn,running&&!leftDamaged?burner:0);
+        rightBurn=advanceBurn(rightBurn,running&&!rightDamaged?burner:0);
+        float target = running ? .045f + .59f * throttle + .365f * burner : 0f;
         previousLeftHeat = leftHeat;
         previousRightHeat = rightHeat;
         leftHeat = approachHeat(leftHeat, !running || leftDamaged ? 0f : Math.max(target, left * .54f));
         rightHeat = approachHeat(rightHeat, !running || rightDamaged ? 0f : Math.max(target, right * .54f));
+    }
+
+    private static float advanceBurn(float current,float target){
+        float next=current+(target-current)*(target>current?.24f:.18f);
+        return next<.001f?0:next;
+    }
+
+    float burn(boolean right,float partial){
+        return right?oldRightBurn+(rightBurn-oldRightBurn)*partial
+                    :oldLeftBurn+(leftBurn-oldLeftBurn)*partial;
     }
 
     private static float approachHeat(float current, float target) {

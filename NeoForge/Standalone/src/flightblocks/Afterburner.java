@@ -38,7 +38,7 @@ final class Afterburner {
     static void draw(Plume plume, float flame, float time, int detail, float viewX, float viewY, Vertex out) {
         if(flame<=.005f)return;
         time *= plume.rate;
-        float length=plume.length*flame*(1+.012f*sin(time*.78f)+.009f*sin(time*1.83f));
+        float length=plume.length*(.16f+.96f*flame)*(1+.012f*sin(time*.78f)+.009f*sin(time*1.83f));
         float width=(.23f+.105f*flame)*plume.width;
         int step=1<<detail;
         // The bright cells stay near the nozzle while small ripples travel downstream.
@@ -86,8 +86,8 @@ final class Afterburner {
             red = Math.clamp(red - plume.blueShift / 2, 0, 255);
             // Amber core remains visible against a bright daytime sky.
             red=Math.min(255,red+55);
-            blue=(int)(blue*.63f);
-            alpha=Math.min(255f,alpha*flame*1.35f);
+            blue=(int)(blue*.86f);
+            alpha=Math.min(255f,alpha*flame*.93f);
             if(j>0){
                 for(int i=0;i<SIDES;i+=step){
                     int k=(i+step)%SIDES;

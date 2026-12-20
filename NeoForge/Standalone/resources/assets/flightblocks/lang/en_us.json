@@ -1,4 +1,6 @@
 {
+  "key.flightblocks.forward_view": "Flight Blocks • Cockpit view",
+  "flightblocks.ui.view_modes": "Cockpit / clear view",
   "item.flightblocks.mig_29": "MiG-29",
   "entity.flightblocks.mig_29": "MiG-29",
   "item.flightblocks.mig_29_ua": "MiG-29 UA",
@@ -77,6 +79,7 @@
   "flightblocks.ui.checkY": "Finding height",
   "flightblocks.ui.camera": "Camera",
   "flightblocks.ui.return": "Return",
+  "flightblocks.ui.bank": "BNK",
   "flightblocks.ui.speed": "SPD",
   "flightblocks.ui.alt": "ALT",
   "flightblocks.ui.power": "THR",

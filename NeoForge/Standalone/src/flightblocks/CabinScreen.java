@@ -62,21 +62,22 @@ final class CabinScreen extends Screen {
     public void render(GuiGraphics g,int mx,int my,float t){
         backdrop(g,width,height);
         box(g,width/2-134,top,268,212,PANEL,LINE);
-        g.fill(width/2-133,top+1,width/2+133,top+30,ACTIVE);
+        rounded(g,width/2-133,top+1,266,29,5,ACTIVE);
         int x=width/2-125;
         g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,ACCENT);
         if(page==4){
             int[] layout=Tactical.pages(jet);
             for(int i=0;i<4;i++){
                 int y=top+40+i*24;
-                g.fill(x,y,x+250,y+22,mx>=x&&mx<x+250&&my>=y&&my<y+22?HOVER:FIELD);
+                rounded(g,x,y,250,22,5,mx>=x&&mx<x+250&&my>=y&&my<y+22?HOVER:FIELD);
                 g.drawString(font,tr("screen")+" "+(i+1),x+6,y+7,CYAN);
                 g.drawString(font,"‹  "+tr(PAGES[layout[i]])+"  ›",x+115,y+7,ACCENT);
             }
-            g.drawString(font,tr("cycle"),x,top+171,DIM);
+            g.drawString(font,tr("cycle"),x,top+171,GREY);
         }else if(page==2){
             g.drawString(font,tr("hull")+" "+Math.round(s.hull)+"%    "+tr("fuel")+" "+Math.round(s.fuel)+"%    "+tr("flares")+" "+s.flares,x,top+34,-1);
             for(int i=0;i<s.slots.length;i++){
+                rounded(g,x+122,top+61+i*20,128,17,5,FIELD);
                 icon(g,s.slots[i].id,x+134,top+62+i*20,44,15);
                 right(g,s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+245,top+66+i*20,i==s.selected?ACCENT:WHITE);
             }
@@ -84,8 +85,13 @@ final class CabinScreen extends Screen {
             g.drawString(font,tr("supplies"),x,top+163,GREY);
         }else{
             String[] info={Tactical.analog?tr("altMode"):tr("stock"),Tactical.night?tr("night"):tr("day"),Tactical.range+" "+tr("metres"),Tactical.north?tr("north"):tr("heading"),Tactical.quiet?tr("off"):tr("on")};
-            for(int i=0;i<info.length;i++)g.drawString(font,info[i],x+130,top+45+i*20,ACCENT);
-            g.drawString(font,tr("quick"),x,top+153,GREY);
+            for(int i=0;i<info.length;i++){
+                int y=top+40+i*20;
+                rounded(g,x+122,y,128,17,5,FIELD);
+                text(g,info[i],x+130,y+5,ACCENT);
+            }
+            g.drawString(font,tr("quick"),x,top+150,GREY);
+            text(g,fit(Client.VIEW.getTranslatedKeyMessage().getString()+"  "+tr("view_modes"),250),x,top+163,ACCENT);
         }
         super.render(g,mx,my,t);
     }

@@ -155,7 +155,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         return true;
     }
     @Override public void render(Jet j,float yaw,float time,PoseStack stack,MultiBufferSource buffers,int light){
-        if(Tactical.obstructs(j))return;
+        if(Client.clearView(j)||Tactical.obstructs(j))return;
         stack.pushPose();
         if(entityRenderDispatcher.shouldRenderHitBoxes()){
             var lines=buffers.getBuffer(RenderType.lines());
@@ -230,23 +230,28 @@ final class JetRenderer extends EntityRenderer<Jet> {
             var out=buffers.getBuffer(RenderType.lightning());
             var delta=entityRenderDispatcher.camera.getPosition().subtract(j.getPosition(time)).add(0,-Jet.AXIS,0);
             var view=j.rotation(time).transformInverse(delta.toVector3f());
+            double rangeSq=entityRenderDispatcher.distanceToSqr(j);
+            boolean fast=mc.options.graphicsMode().get()==net.minecraft.client.GraphicsStatus.FAST;
+            int detail=rangeSq>96*96?2:fast||!near?1:0;
             for(String suffix:new String[]{"l","r"}){
                 Part nozzle=parts.get("move_fb_jet_"+suffix);
                 if(nozzle==null)continue;
                 float dx=view.x-nozzle.x,dy=view.y+Jet.AXIS-nozzle.y,dz=view.z-nozzle.z;
                 float dist=Math.max(.35f,(float)Math.sqrt(dx*dx+dy*dy+.029f*dz*dz));
-                float flame=ease(Throttle.burner(j.power));
                 boolean right=suffix.equals("r");
-                float ignition=lights.ignition(right,time);
+                float flame=lights.burn(right,time);
                 float heat=lights.heat(right,time);
-                float glow=Math.max(heat,.54f*AircraftLights.radiance(ignition,0,0));
+                float glow=heat*(.68f+.32f*ease(heat*1.6f));
                 float rear=dz/Math.max(.001f,(float)Math.sqrt(dx*dx+dy*dy+dz*dz));
-                AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,1,rear,clock+nozzle.x,near?0:1);
-                float strength=HazeWave.jetStrength(j.power,flame,ignition);
-                HeatHaze.addPlume(stack,nozzle.x,nozzle.y,nozzle.z+.18f,
-                    1.6f+strength*plume.length,plume.width*(.42f+.32f*strength),
-                    Math.min(1f,.86f*strength+.43f*heat),clock*plume.rate+nozzle.x*17);
-                if(flame>.005f)Afterburner.draw(plume,flame,clock+nozzle.x,near?0:1,dx/dist,dy/dist,
+                AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,1,rear,clock+nozzle.x,detail);
+                // Fast graphics keeps only local mesh effects, with no colour-buffer copy.
+                if(!fast&&rangeSq<64*64){
+                    float strength=(.46f*heat+.18f*flame)*ease((4096f-(float)rangeSq)/2048f);
+                    HeatHaze.addPlume(stack,nozzle.x,nozzle.y,nozzle.z+.18f,
+                        1.3f+strength*plume.length,plume.width*(.36f+.22f*heat),
+                        strength,clock*plume.rate+nozzle.x*17);
+                }
+                if(flame>.005f)Afterburner.draw(plume,flame,clock+nozzle.x,detail,dx/dist,dy/dist,
                     (x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x,nozzle.y+y,nozzle.z+z).setColor(r,g,b,a));
             }
         }

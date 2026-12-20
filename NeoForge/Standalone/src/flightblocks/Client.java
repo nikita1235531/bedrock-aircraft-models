@@ -17,10 +17,12 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
 public final class Client {
+    static final KeyMapping VIEW=new KeyMapping("key.flightblocks.forward_view",GLFW.GLFW_KEY_F6,"key.categories.movement");
+    private static boolean forward;
     private static final KeyMapping GEAR=new KeyMapping("Flight Blocks • Gear",GLFW.GLFW_KEY_G,"key.categories.movement");
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
     public static final class Registry {
-        @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){event.register(GEAR);Tactical.register(event);}
+        @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){event.register(GEAR);event.register(VIEW);Tactical.register(event);}
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
             for(var type:FlightBlocks.MISSILES)event.registerEntityRenderer(type.get(),StoreRenderer::new);
             for(int i=0;i<FlightBlocks.types.size();i++){
@@ -39,6 +41,11 @@ public final class Client {
         var mc=Minecraft.getInstance();
         Jet j=mount();
         Tactical.tick(mc,j);
+        if(j==null||active!=j.getId())forward=false;
+        while(VIEW.consumeClick()){
+            if(j==null||mc.screen!=null||Tactical.follow||!mc.options.getCameraType().isFirstPerson())continue;
+            forward=!forward;
+        }
         if(j==null){
             active=-1;
             return;
@@ -101,6 +108,11 @@ public final class Client {
                 ||layer.equals(VanillaGuiLayers.SELECTED_ITEM_NAME)))
             event.setCanceled(true);
     }
+    static boolean clearView(Jet j){
+        var mc=Minecraft.getInstance();
+        return forward&&j==mount()&&mc.getCameraEntity()==mc.player
+            &&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow;
+    }
     public record View(Vec3 position,float yaw,float pitch,float roll){}
     public static View view(Entity rider,boolean detached,boolean front,float t){
         var mc=Minecraft.getInstance();
@@ -115,7 +127,7 @@ public final class Client {
             pos=pos.add(Jet.transform(j.eye(j.getFirstPassenger()!=mc.player),rotation));
             // Tilt the camera with the cockpit, even when inverted.
             var angles=rotation
-                .rotateX(-7*Mth.DEG_TO_RAD).getEulerAnglesYXZ(new org.joml.Vector3f());
+                .rotateX(clearView(j)?0:-7*Mth.DEG_TO_RAD).getEulerAnglesYXZ(new org.joml.Vector3f());
             pitch=-angles.x*Mth.RAD_TO_DEG;yaw=180-angles.y*Mth.RAD_TO_DEG;roll=-angles.z*Mth.RAD_TO_DEG;
         }else{
 

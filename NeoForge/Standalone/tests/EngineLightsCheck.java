@@ -28,6 +28,18 @@ public class EngineLightsCheck {
         assert lights.headlight(1,0)==0 && lights.ignition(true,1)==0;
         for(int t=1;t<=12;t++)lights.tick(true,true);
         assert lights.ignition(false,1)>0 && lights.ignition(true,1)==0;
+        var plume = new EngineLights(true);
+        plume.tickHeat(1f,true,false,false);
+        assert plume.burn(false,1)==0;
+        plume.tickHeat(1.1f,true,false,true);
+        assert plume.burn(false,0)==0 && plume.burn(false,.5f)>0;
+        assert plume.burn(false,.5f)<plume.burn(false,1) && plume.burn(true,1)==0;
+        for(int i=0;i<30;i++)plume.tickHeat(1.1f,true,false,false);
+        assert plume.burn(true,1)>.99f;
+        plume.tickHeat(1.1f,false,false,false);
+        assert plume.burn(true,1)>0 && plume.burn(true,1)<plume.burn(true,0);
+        for(int i=0;i<50;i++)plume.tickHeat(0,false,false,false);
+        assert plume.burn(true,1)==0 && plume.burn(false,1)==0;
         var thermal = new EngineLights(true);
         thermal.tickHeat(1.42f, true, false, false);
         assert thermal.heat(false, 0) == 0;

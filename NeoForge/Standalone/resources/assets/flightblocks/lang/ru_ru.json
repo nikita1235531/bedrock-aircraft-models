@@ -1,4 +1,6 @@
 {
+  "key.flightblocks.forward_view": "Flight Blocks • Вид из кабины",
+  "flightblocks.ui.view_modes": "Кабина / открытый обзор",
   "item.flightblocks.mig_29": "MiG-29",
   "entity.flightblocks.mig_29": "MiG-29",
   "item.flightblocks.mig_29_ua": "MiG-29 UA",
@@ -77,6 +79,7 @@
   "flightblocks.ui.checkY": "Поиск высоты",
   "flightblocks.ui.camera": "Камера",
   "flightblocks.ui.return": "К самолёту",
+  "flightblocks.ui.bank": "КРЕН",
   "flightblocks.ui.speed": "СКОР",
   "flightblocks.ui.alt": "ВЫС",
   "flightblocks.ui.power": "ТЯГА",
