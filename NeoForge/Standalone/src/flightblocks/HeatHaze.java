@@ -21,6 +21,12 @@ public final class HeatHaze {
     private static final ArrayList<Wake> wakes = new ArrayList<>();
     private static TextureTarget snapshot;
     private static boolean collecting;
+    // Roxy loads the Voxy renderer under its own mod id. Avoid copying or rebinding
+    // the scene framebuffer while it is compositing LOD terrain. Mesh effects stay on.
+    private static final class Lod {
+        static final boolean active=net.neoforged.fml.ModList.get().isLoaded("roxy")
+            ||net.neoforged.fml.ModList.get().isLoaded("voxy");
+    }
     private static final int ROWS = 24, COLS = 10;
     private record Wake(Vector4f start, Vector4f end, float radius, float power, float time, boolean plume) {}
 
@@ -52,6 +58,7 @@ public final class HeatHaze {
     }
 
     @SubscribeEvent public static void stage(RenderLevelStageEvent event) {
+        if (Lod.active)return;
         if (event.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY ||
             event.getStage()==RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
             wakes.clear();

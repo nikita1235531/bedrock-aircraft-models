@@ -2,7 +2,6 @@ package flightblocks;
 
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +27,15 @@ public final class TrainingBot {
 
     @SubscribeEvent public static void register(RegisterCommandsEvent event){
         var root=Commands.literal("fbtest").requires(s->s.hasPermission(2));
+        root.then(Commands.literal("fire").executes(c->{
+            ServerPlayer p=c.getSource().getPlayerOrException();
+            if(p.isCreative()&&p.getVehicle() instanceof Jet j&&j.getFirstPassenger()==p){
+                j.systems.engines.hit(0,18,true);j.syncSystems();
+                return 1;
+            }
+            p.sendSystemMessage(Component.literal("Для теста пожара нужен творческий режим и место пилота."));
+            return 0;
+        }));
         root.then(Commands.literal("clear").executes(c->clear(c.getSource().getPlayerOrException(),null)));
         for(Role role:Role.values()){
             var mode=Commands.literal(role.name().toLowerCase(java.util.Locale.ROOT))
@@ -49,14 +57,14 @@ public final class TrainingBot {
                 j->j.bot!=null&&j.bot.owner.equals(p.getUUID())&&(role==null||j.bot.role==role));
             for(Jet j:bots){j.discard();count++;}
         }
-        if(role==null)p.sendSystemMessage(Component.literal("Удалено ботов: "+count));
+        if(role==null)Avionics.note(p,"Удалено ботов: "+count);
         return count;
     }
 
     private Vec3 offset(int tick){
-        double ahead=role==Role.TARGET?78:role==Role.IR?-68:-86;
-        double side=role==Role.TARGET?16*Math.sin(tick*.044):role==Role.IR?-16:16;
-        return new Vec3(side,8+4*Math.sin(tick*.026),ahead).yRot(-leader.getYRot()*Mth.DEG_TO_RAD);
+        double ahead=role==Role.TARGET?39:role==Role.IR?-37:-42;
+        double side=role==Role.TARGET?11*Math.sin(tick*.044):role==Role.IR?-16:16;
+        return new Vec3(side,5+2*Math.sin(tick*.026),ahead).yRot(-leader.getYRot()*Mth.DEG_TO_RAD);
     }
     private static int spawn(ServerPlayer p,Role role,int variant){
         if(!(p.getVehicle() instanceof Jet leader)||leader.getFirstPassenger()!=p||leader.onGround()){
@@ -80,7 +88,7 @@ public final class TrainingBot {
         if(role!=Role.TARGET)j.systems.selected=Weapon.shortcut(variant,role==Role.IR?84:82);
         clear(p,role);
         if(!level.addFreshEntity(j))return 0;
-        p.sendSystemMessage(Component.literal("BOT "+role+" • "+FlightBlocks.NAMES[variant]+" • /fbtest clear"));
+        Avionics.note(p,"BOT "+role+" • "+FlightBlocks.NAMES[variant]+" • /fbtest clear");
         return 1;
     }
 
@@ -104,7 +112,7 @@ public final class TrainingBot {
         float delta=Mth.wrapDegrees(yaw-jet.getYRot());
         float bank=Mth.clamp(delta*7,-46,46);
         f.orient(jet.getYRot()+.35f*delta,Mth.lerp(.22f,jet.getXRot(),pitch),Mth.lerp(.16f,jet.roll,bank));
-        jet.power=(float)Math.min(1.1,v.length()/5.7);
+        jet.power=(float)Math.min(jet.systems.engines.powerLimit(),v.length()/5.7);
         var s=jet.systems;
         if(role==Role.TARGET){
             if(s.incomingIR>0&&s.flareTicks==0&&s.flares>0&&jet.tickCount%12==0)s.flare();

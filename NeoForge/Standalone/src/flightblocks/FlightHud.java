@@ -131,6 +131,12 @@ final class FlightHud {
         }
         p.label(FlightBlocks.NAMES[j.variant],x,y-r+8,.83f,col);
         p.label(Math.round(s.hull)+"%",x,y+r-15,.82f,col);
+        for(int side=0;side<2;side++)if(s.engines.health(side)<100){
+            int a=x+(side==0?-5:5);
+            int mark=s.engines.burning(side)?(j.tickCount%10<5?RED:GOLD):s.engines.offline(side)?RED:AMBER;
+            p.line(a,y+4,a,y+10,3,mark);
+            p.label((side==0?"L ":"R ")+s.engines.health(side)+"%",x+(side==0?-26:26),y+18,.72f,mark);
+        }
         for(int k=0;k<4;k++)if(s.health(k)<100){
             int a=x+(k==0?0:k==1?-8:k==2?8:0),b=y+(k==0?-6:k==3?6:1);
             p.line(a-2,b,a+2,b,4,DamageState.tint(s.health(k)/100f));
@@ -190,6 +196,12 @@ final class FlightHud {
         running=j.power>.01f;
         String warning=s.incoming>0?tr("incoming")+(s.incomingIR>0?" IR":" SARH"):s.hot()?tr("hot"):s.fuel<10?tr("fuel"):
             j.speed()<95&&!j.onGround()&&j.tickCount>15?tr("stall"):Math.abs(j.load)>6?tr("load"):"";
+        if(s.engines.fire()){
+            String side=s.engines.burning(0)?(s.engines.burning(1)?"L+R":"L"):"R";
+            String fire=tr("engine_fire")+" "+side+(s.engines.charges>0?" ["+Tactical.keyLabel(66)+"]":"");
+            if(s.incoming>0)p.label(fire,x,82,1.1f,RED);
+            else warning=fire;
+        }
         boolean start=warning.isEmpty()&&running&&j.tickCount-started<45;
         if(start)warning=tr("engines");
         if(!warning.isEmpty()){

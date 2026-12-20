@@ -91,6 +91,7 @@
   "flightblocks.ui.up": "УБР",
   "flightblocks.ui.flares": "ЛТЦ",
   "flightblocks.ui.heat": "НАГР",
+  "flightblocks.ui.engine_fire": "ПОЖАР ДВИГАТЕЛЯ",
   "flightblocks.ui.hot": "ПЕРЕГРЕВ",
   "flightblocks.ui.incoming": "РАКЕТА",
   "flightblocks.ui.stall": "СРЫВ",

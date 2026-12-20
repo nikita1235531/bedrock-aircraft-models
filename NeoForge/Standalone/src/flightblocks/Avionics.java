@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -94,6 +94,7 @@ final class Avionics {
     boolean folding;
     BlockPos target,waypoint;
     List<Echo> contacts=List.of();
+    final EngineDamage engines=new EngineDamage();
     final FlightStress loads=new FlightStress();
     private UUID lockId;
     private long orderTick=-1;
@@ -189,15 +190,23 @@ final class Avionics {
             }
             case FIRE -> fire(p);
             case FLARE -> flare();
+            case EXTINGUISH -> {
+                if(engines.extinguish()){
+                    jet.playSound(net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,.95f,1);
+                    note(p,"Пожар потушен");
+                }else note(p,engines.charges==0?"Огнетушитель пуст":"Возгорания нет");
+            }
             case FOLD -> {if(jet.variant==5&&jet.onGround()&&jet.speed()<3)folding=!folding;}
             case SERVICE -> {
                 if(!jet.onGround()||jet.speed()>2||jet.power>.01){note(p,"Остановитесь и уберите тягу");return;}
                 if(p.isCreative()){
+                    engines.service(100);
                     hull=fuel=100;modules=0;wings=0;flares=8;
                     refill();
                 }else {
                     if(fuel<100&&take(p,net.minecraft.world.item.Items.COAL))fuel=Math.min(100,fuel+25);
-                    if((hull<100||modules!=0||wings!=0)&&take(p,net.minecraft.world.item.Items.IRON_INGOT)){
+                    if((hull<100||modules!=0||wings!=0||engines.needsService())&&take(p,net.minecraft.world.item.Items.IRON_INGOT)){
+                        engines.service(25);
                         hull=Math.min(100,hull+25);
                         modules=AirframeHealth.repair(modules,25);
                         wings=WingDamage.repair(wings,25);
@@ -253,6 +262,12 @@ final class Avionics {
     void tick(){
         oldFold=fold;
         if(jet.level().isClientSide)return;
+        if(jet.isInWater()||fuel<=0)engines.putOut();
+        float fireDamage=engines.tick();
+        if(fireDamage>0){
+            jet.damageHull(fireDamage);
+            if(jet.isRemoved())return;
+        }
         if(cooldown>0)cooldown--;
         if(incoming>0)incoming--;
         if(incomingIR>0)incomingIR--;
@@ -298,6 +313,7 @@ final class Avionics {
     }
     CompoundTag save(){
         var t=new CompoundTag();
+        t.putInt("engineL",engines.pack(0));t.putInt("engineR",engines.pack(1));t.putInt("bottle",engines.charges);
         t.putLong("wings",wings);t.putInt("modules",modules);t.putIntArray("ammo",ammo.clone());t.putIntArray("racks",racks.clone());t.putInt("slot",selected);t.putInt("lock",locked);t.putInt("shot",lastShot);
         t.putInt("flares",flares);t.putInt("tracked",tracked);t.putInt("incoming",incoming);t.putInt("incomingIR",incomingIR);t.putInt("stress",stress);
         t.putInt("cooldown",cooldown);t.putInt("hit",hitFlash);t.putFloat("fold",fold);t.putBoolean("folding",folding);
@@ -318,6 +334,8 @@ final class Avionics {
         }
         selected=Math.clamp(t.getInt("slot"),0,slots.length-1);
         locked=saved?-1:t.getInt("lock");lastShot=saved?-1:t.getInt("shot");
+        engines.restore(0,t.getInt("engineL"));engines.restore(1,t.getInt("engineR"));
+        engines.charges=t.contains("bottle")?Math.clamp(t.getInt("bottle"),0,1):1;
         modules=t.getInt("modules");flares=t.getInt("flares");stress=t.getInt("stress");tracked=t.getInt("tracked");incoming=t.getInt("incoming");incomingIR=t.getInt("incomingIR");
         cooldown=t.getInt("cooldown");hitFlash=t.getInt("hit");fold=t.getFloat("fold");folding=t.getBoolean("folding");
         fuel=t.getFloat("fuel");hull=t.getFloat("hull");

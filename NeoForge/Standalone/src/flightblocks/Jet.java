@@ -56,6 +56,7 @@ public final class Jet extends Entity {
     }
     public void tick(){
         super.tick();systems.tick();
+        if(isRemoved())return;
         oldGear=gear; oldPower=power; oldHood=hood; oldWheel=wheel;
         if(level().isClientSide){
             systems.read(entityData.get(SYSTEMS),false);
@@ -111,6 +112,7 @@ public final class Jet extends Entity {
         if(systems.blackout()){x=y=0;keys=0;}
         braking=(keys&4)!=0||((keys&2)!=0&&power<=.02);
         power=throttle.update(power,(keys&1)!=0,(keys&2)!=0,(keys&16)!=0,getFirstPassenger()==null?-1:getFirstPassenger().getId());
+        power=Math.min(power,systems.engines.powerLimit());
         if(systems.hot())power=Math.min(power,1);
         if(systems.fuel<=0)power=0;
         if(systems.hull<35)power=Math.min(power,.72f);
@@ -133,11 +135,17 @@ public final class Jet extends Entity {
             int zone=WingDamage.layout(variant).zone(-local.x,local.y+AXIS,-local.z,sweep,systems.fold);
             systems.wings=WingDamage.hit(systems.wings,zone,Math.round(value*1.6f));
             systems.loseStores();
+            if(local.z>2&&Math.abs(local.x)<2.6)
+                systems.engines.hit(local.x>0?1:0,value,systems.fuel>0);
             int part=AirframeHealth.section(local.x,-local.z);
             systems.modules=AirframeHealth.hit(systems.modules,part,Math.round(value*1.6f));
         }
-        systems.hull=Math.max(0,systems.hull-value);
         systems.hitFlash=12;
+        damageHull(value);
+        return true;
+    }
+    void damageHull(float value){
+        systems.hull=Math.max(0,systems.hull-value);
         syncSystems();
         if(systems.hull==0 && level() instanceof ServerLevel world){
             // Remove first so the same blast cannot destroy the jet recursively.
@@ -145,7 +153,6 @@ public final class Jet extends Entity {
             discard();
             if(bot==null)AircraftBlast.detonate(world,this);
         }
-        return true;
     }
     Vec3 flightVelocity(){
         Vector3f v=entityData.get(VELOCITY);

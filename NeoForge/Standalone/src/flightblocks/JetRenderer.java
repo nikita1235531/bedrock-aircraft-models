@@ -238,7 +238,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 float dx=view.x-nozzle.x,dy=view.y+Jet.AXIS-nozzle.y,dz=view.z-nozzle.z;
                 float dist=Math.max(.35f,(float)Math.sqrt(dx*dx+dy*dy+.029f*dz*dz));
                 boolean right=suffix.equals("r");
-                float flame=lights.burn(right,time);
+                Atmosphere.nozzle(j,right?1:0,nozzle.x,nozzle.y,nozzle.z);
+                boolean fire=j.systems.engines.burning(right?1:0);
+                float flame=fire?0:lights.burn(right,time);
                 float heat=lights.heat(right,time);
                 float glow=heat*(.68f+.32f*ease(heat*1.6f));
                 float rear=dz/Math.max(.001f,(float)Math.sqrt(dx*dx+dy*dy+dz*dz));
@@ -249,6 +251,17 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     HeatHaze.addPlume(stack,nozzle.x,nozzle.y,nozzle.z+.18f,
                         1.3f+strength*plume.length,plume.width*(.36f+.22f*heat),
                         strength,clock*plume.rate+nozzle.x*17);
+                }
+                if(fire){
+                    float flare=.83f+.11f*(float)Math.sin(clock*1.35)+.05f*(float)Math.sin(clock*.58);
+                    float drift=1.1f-Math.min(.94f,j.speed()/220f);
+                    Afterburner.draw(plume,flare,clock*2,detail,dx/dist,dy/dist,(x,y,z,r,g,b,a)->{
+                        float wave=(float)Math.sin(clock*1.13-z*3.1);
+                        float spread=1.7f+.31f*wave;
+                        out.addVertex(stack.last(),nozzle.x+x*spread+wave*.08f*z,
+                            nozzle.y+y*spread+z*(drift+.08f*wave),nozzle.z+z*(1.15f-.6f*drift))
+                            .setColor(255,Math.clamp(172-(int)(z*52),38,172),12,Math.min(255,a*2));
+                    });
                 }
                 if(flame>.005f)Afterburner.draw(plume,flame,clock+nozzle.x,detail,dx/dist,dy/dist,
                     (x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x,nozzle.y+y,nozzle.z+z).setColor(r,g,b,a));

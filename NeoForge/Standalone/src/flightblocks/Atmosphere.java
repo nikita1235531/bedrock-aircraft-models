@@ -104,7 +104,8 @@ public final class Atmosphere {
     private void step(Jet p) {
         boolean running=p.power>.001f && p.systems.fuel>0;
         lights.tick(p.isVehicle(),running);
-        lights.tickHeat(p.power,running,false,false);
+        lights.tickHeat(p.power,running,p.systems.engines.offline(0),p.systems.engines.offline(1));
+        damageTrail(p);
         var mc=Minecraft.getInstance();
         if(!Tactical.quiet)updateFlyby(p,mc);
         var motion=p.flightVelocity();
@@ -121,6 +122,34 @@ public final class Atmosphere {
         airTicks = ground ? 0 : airTicks+1;
         vertical = motion.y;
         gearDown = down;
+    }
+
+    // Nozzle origins come from the rendered mesh, including each variant's engine spacing.
+    final Vec3[] exhausts=new Vec3[2];
+    static void nozzle(Jet jet,int side,float x,float y,float z){
+        var a=states.computeIfAbsent(jet,Atmosphere::new);
+        if(a.exhausts[side]==null)a.exhausts[side]=new Vec3(x,y,z);
+    }
+    private void damageTrail(Jet p){
+        var engines=p.systems.engines;
+        if(!engines.needsService()||Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())>192*192)return;
+        for(int side=0;side<2;side++){
+            boolean fire=engines.burning(side);
+            if(exhausts[side]==null||!fire&&engines.health(side)>48)continue;
+            var nozzle=p.position().add(Jet.transform(exhausts[side],p.rotation(1)));
+            var r=p.getRandom();
+            var motion=p.flightVelocity();
+            int count=fire?6:2;
+            for(int i=0;i<count;i++){
+                var pt=nozzle.subtract(motion.scale((i+r.nextDouble())/count));
+                double dx=r.nextGaussian()*.17,dz=r.nextGaussian()*.17;
+                p.level().addParticle(ParticleTypes.LARGE_SMOKE,pt.x+dx,pt.y+.19,pt.z+dz,dx*.14,.08,dz*.14);
+                if(fire){
+                    p.level().addParticle(ParticleTypes.FLAME,pt.x+dx,pt.y,pt.z+dz,dx*.22,.08,dz*.22);
+                    if(i==0)p.level().addParticle(ParticleTypes.LAVA,pt.x,pt.y,pt.z,0,0,0);
+                }
+            }
+        }
     }
 
     private static void touchdown(Jet p) {

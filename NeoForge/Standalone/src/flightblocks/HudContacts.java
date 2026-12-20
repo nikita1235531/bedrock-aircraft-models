@@ -68,7 +68,9 @@ final class HudContacts {
         if(y<46&&Math.abs(dx)<ui.compassHalf()+20)return;
         if(!pilot.isEmpty())ink.label(pilot,x,y-gap-16,.78f,color);
         ink.label(name,x,y-gap-7,.8f,color);
-        ink.label(distance(world.distanceTo(jet.position())),x,y+gap,.78f,color);
+        float rangeY=y+gap;
+        if(Math.abs(dx)<34&&Math.abs(rangeY-cy)<23)rangeY=cy+23;
+        ink.label(distance(world.distanceTo(jet.position())),x,rangeY,.78f,color);
     }
     private void contact(Avionics.Echo e,boolean selected){
         var entity=jet.level().getEntity(e.id());

@@ -14,6 +14,24 @@ public final class SystemsTest {
             assert w.mode.lost(true,true)==ir;
             assert w.mode.lost(false,false)==(w.mode==Weapon.Mode.SARH);
         }
+        var engines=new EngineDamage();
+        assert !engines.extinguish()&&engines.powerLimit()==1.1f;
+        engines.hit(0,20,true);
+        assert engines.burning(0)&&!engines.burning(1)&&engines.powerLimit()==.55f;
+        var restored=new EngineDamage();
+        restored.restore(0,engines.pack(0));
+        assert restored.burning(0)&&restored.health(0)==68;
+        int loss=0;
+        for(int i=0;i<300;i++)loss+=restored.tick();
+        assert loss==30&&!restored.fire()&&restored.offline(0);
+        assert engines.extinguish()&&!engines.fire()&&engines.charges==0;
+        engines.hit(1,21,true);
+        assert !engines.extinguish()&&engines.fire();
+        engines.service(100);
+        assert !engines.needsService()&&engines.powerLimit()==1.1f;
+        engines.hit(0,22,false);
+        assert !engines.fire();
+        System.out.println("Fire, suppression, persistence, repair OK");
         var radio=new FlightAlerts();
         assert radio.tick(false,false,false,false)==null;
         assert radio.tick(false,false,false,true).equals("radio_g_limit");

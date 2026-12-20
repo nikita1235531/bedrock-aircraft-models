@@ -27,8 +27,8 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,75,72,73,85,78,79,91,93,92};
-        String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Крыло Су-33","Ангар",
+        int[] codes={74,80,89,82,84,88,86,77,66,75,72,73,85,78,79,91,93,92};
+        String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Огнетушитель","Крыло Су-33","Ангар",
             "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
@@ -39,7 +39,13 @@ public final class Tactical {
     static void send(int action,int a,int b,int c){
         PacketDistributor.sendToServer(new Order(action,a,b,c));
     }
-    static String keyLabel(int key){return bindings.get(key).getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);}
+    static String keyLabel(int key){
+        var binding=bindings.get(key);
+        int code=binding.getKey().getValue();
+        if(binding.getKey().getType()==com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM&&code>=65&&code<=90)
+            return Character.toString((char)code);
+        return binding.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
+    }
     static boolean flightKey(KeyMapping chat){
         return bindings.get(84).getKey().equals(chat.getKey())||bindings.get(82).getKey().equals(chat.getKey());
     }
@@ -161,6 +167,7 @@ public final class Tactical {
                     case 88 -> {if(!follow)order(AUTO);}
                     case 86 -> {if(!follow)order(FIRE);}
                     case 77 -> order(FLARE);
+                    case 66 -> order(EXTINGUISH);
                     case 75 -> order(FOLD);
                     case 73 -> analog=!analog;
                     case 85 -> range=range==1024?128:range*2;
@@ -219,7 +226,7 @@ public final class Tactical {
         }
         if(alarm>0){alarm--;return;}
         if(alerts.speaking()||threat)return;
-        if(s.hot()||s.fuel<10)cue(mc,series(j)+"_chime",.55f);
+        if(s.engines.fire()||s.hot()||s.fuel<10)cue(mc,series(j)+"_chime",.55f);
         else if(j.flightVelocity().y<-.5&&!j.onGround()&&j.level().hasChunkAt(j.blockPosition())){
             int height=j.getBlockY()-j.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,j.getBlockX(),j.getBlockZ());
             if(height>=36)return;
