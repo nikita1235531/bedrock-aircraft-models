@@ -6,6 +6,14 @@ import flightblocks.TabletLayout.Rect;
 
 final class TabletLayoutCheck {
     private static void check(int w,int h,int slots){
+        var hud=HudLayout.of(w,h,slots);
+        assert hud.stripX()>=64 && hud.stripX()+hud.cell()*slots<=hud.mapX()-3;
+        assert hud.cell()>=50 && hud.stripY()>h/2+60;
+        assert hud.mapY()-12>h/2 && hud.mapX()+hud.side()<w;
+        for(int range:new int[]{128,256,512,1024}){
+            assert HudLayout.pixel(0,hud.side(),range)==0;
+            assert HudLayout.pixel(range,hud.side(),range)==Math.round(hud.side()/2f);
+        }
         var ui=TabletLayout.of(w,h);
         List<Rect> controls=new ArrayList<>(List.of(ui.filter(),ui.tablet(),ui.layer(),ui.launch(),
             new Rect(ui.listX(),ui.top(),ui.list(),ui.size())));
@@ -33,6 +41,8 @@ final class TabletLayoutCheck {
         return a.x()+a.w()<=b.x() || b.x()+b.w()<=a.x() || a.y()+a.h()<=b.y() || b.y()+b.h()<=a.y();
     }
     static void run(){
+        assert MapPixels.row(-.5,32).equals("Z") && MapPixels.row(0,32).equals("A");
+        assert MapPixels.column(-32,32).equals("26") && MapPixels.column(32,32).equals("2");
         int cases=0;
         for(int w:new int[]{320,360,400,449,450,451,480,640,854,960,1280})
             for(int h:new int[]{240,260,270,360,480,540,720,1080})
@@ -40,6 +50,6 @@ final class TabletLayoutCheck {
                     check(w,h,slots);
                     cases++;
                 }
-        System.out.println(cases+" tablet layouts OK");
+        System.out.println(cases+" HUD and tablet layouts OK");
     }
 }

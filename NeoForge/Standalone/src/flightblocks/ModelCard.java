@@ -33,9 +33,9 @@ final class ModelCard {
         if(previous!=0 && !held && spinning)turn=(turn+Math.clamp((now-previous)*1e-9f,0f,.08f)*24f)%360;
         previous=now;
         float scale=Math.min(w/5.95f,h/(1.1f+5.25f*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
-        g.fillGradient(x,y,x+w,y+h,0xff143528,0xff071811);
-        for(int px=x+8;px<x+w;px+=12)g.fill(px,y,px+1,y+h,0x167fcb9b);
-        for(int py=y+6;py<y+h;py+=12)g.fill(x,py,x+w,py+1,0x167fcb9b);
+        g.fillGradient(x,y,x+w,y+h,0xff405265,0xff1a232e);
+        for(int px=x+8;px<x+w;px+=12)g.fill(px,y,px+1,y+h,0x12c0d0e0);
+        for(int py=y+6;py<y+h;py+=12)g.fill(x,py,x+w,py+1,0x12c0d0e0);
         g.flush();
         g.enableScissor(x,y,x+w,y+h);
         var pose=g.pose();

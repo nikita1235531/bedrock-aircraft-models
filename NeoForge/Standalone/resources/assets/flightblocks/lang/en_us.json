@@ -92,6 +92,8 @@
   "flightblocks.ui.incoming": "MISSILE",
   "flightblocks.ui.stall": "STALL",
   "flightblocks.ui.load": "OVERLOAD",
+  "flightblocks.ui.gforce": "LOAD",
+  "flightblocks.ui.dist": "DIST",
   "flightblocks.ui.select": "Select",
   "flightblocks.ui.hangar": "HANGAR",
   "flightblocks.ui.service": "Service",

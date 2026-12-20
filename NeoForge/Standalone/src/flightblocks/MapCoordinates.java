@@ -57,7 +57,7 @@ final class MapCoordinates extends Screen {
         backdrop(graphics,width,height);
         int w=coordinates.getWidth()+20;
         box(graphics,(width-w)/2,height/2-54,w,118,PANEL,LINE);
-        center(graphics,title.getString(),(width-w)/2,height/2-43,w,GREEN);
+        center(graphics,title.getString(),(width-w)/2,height/2-43,w,ACCENT);
         center(graphics,tr("auto"),(width-w)/2,height/2-27,w,CYAN);
         center(graphics,error==null?tr("input"):error.getString(),(width-w)/2,height/2+17,w-4,error==null?GREY:RED);
         super.render(graphics, x, y, partial);

@@ -92,6 +92,8 @@
   "flightblocks.ui.incoming": "РАКЕТА",
   "flightblocks.ui.stall": "СРЫВ",
   "flightblocks.ui.load": "ПЕРЕГРУЗКА",
+  "flightblocks.ui.gforce": "ПЕРЕГР",
+  "flightblocks.ui.dist": "ДАЛЬН",
   "flightblocks.ui.select": "Выбрать",
   "flightblocks.ui.hangar": "АНГАР",
   "flightblocks.ui.service": "Сервис",

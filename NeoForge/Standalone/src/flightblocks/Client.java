@@ -92,7 +92,10 @@ public final class Client {
         if(mount()!=null)event.setCanceled(true);
     }
     @SubscribeEvent public static void layer(RenderGuiLayerEvent.Pre event){
-        if(mount()!=null&&(event.getName().equals(VanillaGuiLayers.CROSSHAIR)||event.getName().equals(VanillaGuiLayers.HOTBAR)))
+        var layer=event.getName();
+        if(mount()!=null&&(layer.equals(VanillaGuiLayers.CROSSHAIR)||layer.equals(VanillaGuiLayers.HOTBAR)
+                ||layer.equals(VanillaGuiLayers.EXPERIENCE_BAR)||layer.equals(VanillaGuiLayers.EXPERIENCE_LEVEL)
+                ||layer.equals(VanillaGuiLayers.SELECTED_ITEM_NAME)))
             event.setCanceled(true);
     }
     public record View(Vec3 position,float yaw,float pitch,float roll){}
@@ -132,7 +135,6 @@ public final class Client {
                 j.getFirstPassenger()!=Minecraft.getInstance().player)return;
         int x=g.guiWidth()/2,y=g.guiHeight()/2;
         int mx=x+Math.round(stickX*45),my=y+Math.round(stickY*45);
-        g.fill(mx-3,my,mx+4,my+1,Deck.GREEN);
-        g.fill(mx,my-3,mx+1,my+4,Deck.GREEN);
+        FlightHud.sight(g,mx,my);
     }
 }

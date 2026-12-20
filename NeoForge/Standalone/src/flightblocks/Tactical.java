@@ -127,6 +127,7 @@ public final class Tactical {
     static void tick(Minecraft mc,Jet j){
         FlightTerrain.tick(mc,j);
         if(mount!=j){
+            HudTerrain.release(mc);
             FlightMap.forget();
             stop();mount=j;previousLock=-1;alarm=0;shot=-1;
         }

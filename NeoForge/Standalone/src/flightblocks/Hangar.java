@@ -79,8 +79,8 @@ final class Hangar extends Screen {
         box(g,100,24,width-105,height-79,FIELD,LINE);
         int w=width-106,h=height-79;
         int cx=102+w/2,cy=23+h/2;
-        for(int x=cx%16+96;x<width;x+=16)g.fill(x,23,x+1,height-56,0x442f5f46);
-        for(int y=cy%16+22;y<height-56;y+=16)g.fill(100,y,width,y+1,0x442f5f46);
+        for(int x=cx%16+96;x<width;x+=16)g.fill(x,23,x+1,height-56,0x26596f85);
+        for(int y=cy%16+22;y<height-56;y+=16)g.fill(100,y,width,y+1,0x26596f85);
         var s=mount!=null&&variant==mount.variant?mount.systems:preview.systems;
         // A preview of the mounted aircraft must show its remaining stores.
         if(s!=preview.systems){
@@ -91,7 +91,7 @@ final class Hangar extends Screen {
             preview.systems.fold=preview.systems.oldFold=s.fold;
         }
         Weapon store=slot<0?null:s.slots[slot];
-        text(g,rack?tr("stores"):tr("hangar"),10,9,GREEN);
+        text(g,rack?tr("stores"):tr("hangar"),10,9,ACCENT);
         center(g,FlightBlocks.NAMES[variant]+(store==null?"":"   /   "+name(store)+"   ×"+s.ammo[slot]),100,9,w-4,WHITE);
         int hintWidth=w-(mount!=null?98:7);
         String hint=tr("rotate");
