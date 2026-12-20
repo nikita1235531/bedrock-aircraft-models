@@ -95,6 +95,8 @@
   "flightblocks.ui.wing_lost": "ОТРЫВ КРЫЛА",
   "flightblocks.ui.engine_out": "ОТКАЗ ДВИГАТЕЛЯ",
   "flightblocks.ui.tail_lost": "ОПЕРЕНИЕ",
+  "entity.flightblocks.parachute": "Парашют",
+  "flightblocks.ui.eject": "Нажмите %s ещё раз для катапультирования",
   "flightblocks.ui.hot": "ПЕРЕГРЕВ",
   "flightblocks.ui.incoming": "РАКЕТА",
   "flightblocks.ui.stall": "СРЫВ",

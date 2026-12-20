@@ -95,6 +95,8 @@
   "flightblocks.ui.wing_lost": "WING LOST",
   "flightblocks.ui.engine_out": "ENGINE OUT",
   "flightblocks.ui.tail_lost": "TAIL DAMAGE",
+  "entity.flightblocks.parachute": "Parachute",
+  "flightblocks.ui.eject": "Press %s again to eject",
   "flightblocks.ui.hot": "OVERHEAT",
   "flightblocks.ui.incoming": "MISSILE",
   "flightblocks.ui.stall": "STALL",

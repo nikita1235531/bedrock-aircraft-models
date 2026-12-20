@@ -25,9 +25,12 @@ public final class FlightBlocks {
     static final List<DeferredHolder<EntityType<?>,EntityType<Jet>>> types=new ArrayList<>();
     static final List<DeferredHolder<EntityType<?>,EntityType<Missile>>> MISSILES=new ArrayList<>();
     static final java.util.Map<String,java.util.function.Supplier<net.minecraft.sounds.SoundEvent>> AUDIO=new java.util.HashMap<>();
+    static DeferredHolder<EntityType<?>,EntityType<Parachute>> PARACHUTE;
     public FlightBlocks(IEventBus bus){
         var entities=DeferredRegister.create(Registries.ENTITY_TYPE,"flightblocks");
         var items=DeferredRegister.createItems("flightblocks");
+        PARACHUTE=entities.register("parachute",()->EntityType.Builder.<Parachute>of(Parachute::new,MobCategory.MISC)
+            .sized(.65f,1.85f).clientTrackingRange(12).updateInterval(1).build(id("parachute").toString()));
         for(int i=0;i<IDS.length;i++){
             int variant=i;
             String name=IDS[i];

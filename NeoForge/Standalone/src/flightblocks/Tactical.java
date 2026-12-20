@@ -27,8 +27,8 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,75,72,73,85,78,79,91,93,92};
-        String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Крыло Су-33","Ангар",
+        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,72,73,85,78,79,91,93,92};
+        String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Ангар",
             "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
@@ -133,11 +133,13 @@ public final class Tactical {
         Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(weapon==Weapon.STORM?8:6));
         return new Client.View(pos,yaw,pitch,0);
     }
+    private static int ejectUntil=-1;
     static void tick(Minecraft mc,Jet j){
         FlightTerrain.tick(mc,j);
         if(mount!=j){
             HudTerrain.release(mc);
             FlightMap.forget();
+            ejectUntil=-1;
             stop();mount=j;previousLock=-1;alarm=0;shot=-1;
             stopVoice(mc);
             alerts.reset();
@@ -174,6 +176,17 @@ public final class Tactical {
                     case 66 -> order(EXTINGUISH);
                     case 71 -> {if(!follow)order(GEAR);}
                     case 90 -> {if(!follow)order(FLAPS);}
+                    case 259 -> {
+                        if(follow){stop();break;}
+                        if(j.tickCount<=ejectUntil){
+                            ejectUntil=-1;
+                            mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(),false);
+                            order(EJECT);
+                        }else{
+                            ejectUntil=j.tickCount+20;
+                            mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("flightblocks.ui.eject",keyLabel(259)),false);
+                        }
+                    }
                     case 75 -> order(FOLD);
                     case 73 -> analog=!analog;
                     case 85 -> range=range==1024?128:range*2;

@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -142,7 +142,9 @@ final class Avionics {
     static void note(ServerPlayer p,String text){p.displayClientMessage(Component.literal(text),true);}
     void action(ServerPlayer p,Order o){
         if(orderTick!=jet.level().getGameTime()){orderTick=jet.level().getGameTime();orders=0;}
-        if(blackout()||++orders>5)return;
+        if(++orders>5)return;
+        if(o.action==EJECT){Parachute.eject(jet,p);return;}
+        if(blackout())return;
         if(p!=jet.getFirstPassenger() && o.action!=WAYPOINT && o.action!=CLEAR)return;
         switch(o.action){
             case CYCLE -> selected=(selected+1)%slots.length;

@@ -36,6 +36,7 @@ public final class Client {
     public static final class Registry {
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){Tactical.register(event);}
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
+            event.registerEntityRenderer(FlightBlocks.PARACHUTE.get(),ParachuteRenderer::new);
             for(var type:FlightBlocks.MISSILES)event.registerEntityRenderer(type.get(),StoreRenderer::new);
             for(int i=0;i<FlightBlocks.types.size();i++){
                 int variant=i;
@@ -58,7 +59,7 @@ public final class Client {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();
         Jet j=mount();
-        externalView(mc,j);
+        if(mc.player==null||!(mc.player.getVehicle() instanceof Parachute))externalView(mc,j);
         Tactical.tick(mc,j);
         if(j==null){
             active=-1;
@@ -124,6 +125,14 @@ public final class Client {
     public static View view(Entity rider,boolean front,float t){
         var mc=Minecraft.getInstance();
         Jet j=mount();
+        if(rider==mc.player&&rider.getVehicle() instanceof Parachute chute&&!mc.options.getCameraType().isFirstPerson()){
+            float yaw=rider.getViewYRot(t)+(front?180:0);
+            float pitch=Mth.clamp(rider.getViewXRot(t)*(front?-1:1)+10,-80,80);
+            Vec3 center=chute.getPosition(t).add(0,2.7,0);
+            Vec3 delta=Vec3.directionFromRotation(pitch,yaw).scale(-8);
+            var hit=chute.level().clip(new ClipContext(center,center.add(delta),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,chute));
+            return new View(hit.getType()==HitResult.Type.MISS?center.add(delta):hit.getLocation().subtract(delta.scale(.02)),yaw,pitch,0);
+        }
         if(j==null||rider!=mc.player||active!=j.getId())return null;
         var follow=Tactical.camera(j,t);
         if(follow!=null)return follow;
