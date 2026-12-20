@@ -100,7 +100,7 @@ public final class HingeCheck {
                     for(int direction : new int[]{-1,0,1}) {
                         model.resetPose();
                         m.fold=file.contains("su_33")?t:0;
-                        m.turn=direction;
+                        m.turn=m.aileron=direction;
                         m.flaps=Math.abs(direction);
                         AirframePose.apply(model::getBone,m,t);
                         var expected = model.getBone("move_fb_fold_"+side);
@@ -118,7 +118,7 @@ public final class HingeCheck {
                     m.fold=file.contains("su_33")?t:0;
                     m.brake=m.flaps=t;
                     m.pitch=dir;
-                    m.turn = dir * (1f - t);
+                    m.turn = m.aileron = dir * (1f - t);
                     AirframePose.apply(model::getBone, m, t);
                     for (var c : baked.chunks()) {
                         if (c.isRootAttached()) continue;
@@ -154,7 +154,7 @@ public final class HingeCheck {
                     for (int step=0; step<=80; step++) {
                         model.resetPose();
                         m.pitch = step/40f-1;
-                        m.turn = sign*m.pitch;
+                        m.turn = m.aileron = sign*m.pitch;
                         m.flame = 1;
                         AirframePose.apply(model::getBone,m,0);
                         for (var c : baked.chunks()) {

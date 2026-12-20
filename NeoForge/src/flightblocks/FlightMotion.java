@@ -15,6 +15,26 @@ final class FlightMotion {
         return (float)Math.toRadians(tandem ? 34 : 48)*ease(canopy);
     }
 
+    float aileron;
+    private double controlTime=Double.NaN;
+
+    // Mirror the pilot axes before the flight controller adds inertia or trim.
+    void updateAilerons(double time,boolean left,boolean right,float mouseX){
+        double dt=time-controlTime;
+        controlTime=time;
+        if(dt==0)return;
+        if(!(dt>0 && dt<=4)){
+            aileron=0;
+            return;
+        }
+        float keys=(right?1:0)-(left?1:0);
+        float command=Math.clamp(keys+mouseX*.25f,-1f,1f);
+        float change=(command-aileron)*(float)-Math.expm1(-dt*.44);
+        float travel=(float)(dt*.20);
+        aileron+=Math.clamp(change,-travel,travel);
+        if(command==0 && Math.abs(aileron)<.001f)aileron=0;
+    }
+
     float fold,turn,pitch,flaps,brake,compression;
     double wheel;
     private double rollSpeed;

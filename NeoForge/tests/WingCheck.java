@@ -3,6 +3,7 @@ package flightblocks;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
+import org.joml.Vector3f;
 import com.google.gson.GsonBuilder;
 import com.github.mcmodderanchor.simplebedrockmodel.v1.common.resource.pojo.*;
 import com.github.mcmodderanchor.simplebedrockmodel.v2.common.model.baked.*;
@@ -17,7 +18,21 @@ public final class WingCheck {
             var model=BakedBedrockModel.bake(data,BakerOptions.defaults().withPreservedBoneRegexes(Set.of("^move_.*","^dummy_.*")));
             var mesh=model.createInstance();
             var motion=new FlightMotion();
-            motion.turn=1;
+            for(int command:new int[]{-1,1}){
+                mesh.resetPose();
+                motion.aileron=command;
+                AirframePose.apply(mesh::getBone,motion,0);
+                for(String side:new String[]{"l","r"}){
+                    var part=mesh.getBone("move_fb_ail_"+side);
+                    var transform=mesh.getGlobalTransform(part.index());
+                    var hinge=new Vector3f(part.definition().pivotX(),part.definition().pivotY(),part.definition().pivotZ());
+                    var edge=new Vector3f(hinge).add(0,0,.1f).mulPosition(transform);
+                    int up=side.equals("l")?-command:command;
+                    assert (edge.y-hinge.y)*up>.02f : name+" "+side+" "+command;
+                }
+            }
+            motion.aileron=1;
+
             for(int side=0;side<2;side++){
                 int sign=side==0?1:-1;
                 String suffix=side==0?"_l":"_r",other=side==0?"_r":"_l";
