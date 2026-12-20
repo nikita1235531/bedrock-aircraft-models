@@ -196,75 +196,22 @@ public final class Tactical {
         }
     }
     static String pos(BlockPos p){return p==null?"—":p.getX()+" "+p.getY()+" "+p.getZ();}
-    static boolean hud(GuiGraphics g,Jet j){
-        var mc=Minecraft.getInstance();
-        var font=mc.font;
-        int w=g.guiWidth(),h=g.guiHeight(),x=w/2,y=h/2,mint=0xff91f9db,orange=0xffffbf63,red=0xffff6760;
+    static void hud(GuiGraphics g,Jet j){
+        if(Minecraft.getInstance().screen!=null)return;
         var s=j.systems;
-        var m=j.level().getEntity(shot);
-        if(follow&&latest!=null){
-            var label=Weapon.values()[latest.kind()].label;
-            g.drawCenteredString(font,label+"  •  Y "+Mth.floor(latest.pos().y)+"  •  "+Math.round(latest.speed())+" км/ч  •  "+Math.round(latest.distance())+" м",x,12,mint);
-            return true;
-        }
-        if(follow&&Missile.tracked(m)){
-            g.drawCenteredString(font,Missile.store(m).label+"  •  Y "+m.getBlockY()+"  [\\]",x,12,mint);
-            return true;
-        }
-        if(mc.screen!=null)return true;
-        if(armed)g.drawCenteredString(font,"КАМЕРА • ОЖИДАНИЕ",x,50,mint);
         int strain=(s.stress>>8)&255;
-        if(s.blackout()||strain>30)g.fill(0,0,w,h,(s.blackout()?255:(strain-30)*3)<<24);
-        if(s.blackout())return true;
-        if(s.hitFlash>0)g.fill(0,0,w,h,s.hitFlash*4<<24|0x900000);
-        g.fill(7,66,118,89,0x8610202b);g.fill(7,66,9,89,mint);
-        g.drawString(font,"FUEL "+Math.round(s.fuel)+"%   "+s.heat()+"°",14,67,s.hot()||s.fuel<15?orange:mint);
-        int color=s.hull<35?red:s.hull<80?orange:mint;
-        g.drawString(font,"HP "+Math.round(s.hull)+"%   ЛТЦ "+s.flares,14,78,color);
-        float heading=Mth.positiveModulo(j.getYRot()+180,360f);
-        if(w>=418){
-            int left=124;
-            DamageState.diagram((a,b,c,d,shade)->g.fill(left+a,7+b,left+a+c,7+b+d,shade),s.hull/100,0);
-            for(int side=0;side<2;side++)for(int i=0;i<3;i++){
-                int loss=WingDamage.lost(s.wings,side*3+i);
-                if(loss>0){
-                    int px=left+(side==0?10-i*4:20+i*4);
-                    g.fill(px,21+i,px+4,25,loss>=100?0xff471e27:loss>=50?0xffff594c:0xffffb44d);
-                }
-            }
-            for(int part=0;part<3;part++){
-                int a=left+(part==0?4:part==1?24:13);
-                int b=part==2?34:23;
-                g.fill(a,b,a+7,b+2,DamageState.tint(s.health(part)/100f));
-            }
-            for(int d=(int)heading-22;d<=heading+22;d++)if(d%5==0){
-                int px=x+Math.round((d-heading)*2.5f);
-                if(Math.abs(px-x)<16)continue;
-                g.fill(px,8,px+1,d%10==0?14:11,mint);
-                if(d%10==0)g.drawCenteredString(font,""+Math.floorMod(d,360),px,16,mint);
-            }
-            g.fill(x-13,6,x+14,18,0xb011242e);g.drawCenteredString(font,""+(Math.round(heading)%360),x,8,-1);
+        if(s.blackout()||strain>30)g.fill(0,0,g.guiWidth(),g.guiHeight(),(s.blackout()?255:Math.min(255,(strain-30)*3))<<24);
+        if(s.blackout())return;
+        if(s.hitFlash>0)g.fill(0,0,g.guiWidth(),g.guiHeight(),s.hitFlash*4<<24|0x900000);
+        if(follow&&latest!=null){
+            FlightHud.camera(g,Weapon.values()[latest.kind()],Mth.floor(latest.pos().y),Math.round(latest.speed()),Math.round(latest.distance()));
+            return;
         }
-        String warning=s.incoming>0?"РАКЕТА  [M]":s.hot()?"ПЕРЕГРЕВ":s.fuel<10?"ТОПЛИВО":"";
-        if(!warning.isEmpty())g.drawCenteredString(font,warning,x,29,red);
-        for(int i=0;i<s.slots.length;i++){
-            Weapon weapon=s.slots[i];
-            int top=7+i*18;
-            g.fill(w-122,top,w-6,top+17,i==s.selected?0xd31b3544:0x74091219);
-            if(i==s.selected)g.fill(w-122,top,w-120,top+17,mint);
-            g.blit(FlightBlocks.id("textures/overlay/"+weapon.id+".png"),w-118,top+2,36,13,27,5,160,56,300,64);
-            g.drawString(font,weapon.label,w-78,top+5,i==s.selected?-1:0xff9aaab0);
-            g.drawString(font,""+s.ammo[i],w-15,top+5,s.ammo[i]>0?mint:red);
+        var m=j.level().getEntity(shot);
+        if(follow&&Missile.tracked(m)){
+            FlightHud.camera(g,Missile.store(m),m.getBlockY(),-1,0);
+            return;
         }
-        if(s.waypoint!=null)g.drawString(font,"◆ "+pos(s.waypoint)+"  "+(int)j.position().distanceTo(s.waypoint.getCenter())+" м",9,h-31,orange);
-        if(s.weapon()==Weapon.STORM)g.drawString(font,"J  "+pos(s.target),9,h-18,mint);
-        else if(s.locked<0)g.drawString(font,"J Карта   R Захват",9,h-18,mint);
-        else for(var e:s.contacts)if(e.id()==s.locked){
-            g.drawString(font,e.label()+"  "+(int)j.position().distanceTo(new Vec3(e.x(),e.y(),e.z()))+" м",9,h-18,orange);
-            double bearing=Math.toDegrees(Math.atan2(j.getX()-e.x(),e.z()-j.getZ()));
-            int dx=(int)Math.clamp(Mth.wrapDegrees(bearing-j.getYRot())*2,-w*.31,w*.31);
-            g.drawCenteredString(font,"▼",x+dx,72,orange);
-        }
-        return false;
+        FlightHud.draw(g,j);
     }
 }

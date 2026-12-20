@@ -1,8 +1,8 @@
 package flightblocks;
 
 import static flightblocks.Avionics.*;
+import static flightblocks.Deck.*;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -13,8 +13,7 @@ final class CabinScreen extends Screen {
     final Avionics s;
     final int page;
     int top;
-    static final String[] PAGES={"Штатный","Радар","Полёт","Двигатели","Шасси","Диагностика","Маршрут","Подвески","Горизонт"};
-    static final int MINT=0xff84f3d9,AMBER=0xffffc16a,DIM=0xff9aafbf;
+    private static final String[] PAGES={"default","radar","flight","engine","wheels","diag","route","weapons","horizon"};
     CabinScreen(Jet j,int page){
         super(Component.literal("Flight Blocks"));
         jet=j;s=j.systems;this.page=page;
@@ -23,30 +22,32 @@ final class CabinScreen extends Screen {
     public void tick(){
         if(minecraft.player==null||minecraft.player.getVehicle()!=jet){onClose();return;}
     }
-    private void button(int x,int y,int width,String label,Runnable action){
-        addRenderableWidget(Button.builder(Component.literal(label),b->action.run()).bounds(x,y,width,17).build());
+    private Deck.Key button(int x,int y,int width,String label,Runnable action){
+        return addRenderableWidget(new Deck.Key(x,y,width,17,label,action));
     }
     private void change(int p){minecraft.setScreen(p==0?new FlightMap(jet):new CabinScreen(jet,p));}
     protected void init(){
         top=(height-212)/2;
         int x=width/2-125;
-        button(x,top+188,120,"Карта J",()->change(0));
-        button(x+130,top+188,120,page==2?"Настройки":"Ангар",()->change(page==2?3:2));
+        button(x,top+188,120,tr("map")+"  J",()->change(0));
+        button(x+130,top+188,120,page==2?tr("settings"):tr("service"),()->change(page==2?3:2));
         if(page==4){
-            button(x,top+146,120,"Сброс",()->Arrays.fill(Tactical.pages(jet),0));
+            button(x,top+146,120,tr("reset"),()->Arrays.fill(Tactical.pages(jet),0));
         }else if(page==2){
+            boolean pilot=jet.getFirstPassenger()==minecraft.player;
             for(int i=0;i<s.slots.length;i++){
                 int slot=i;
-                button(x,top+61+i*20,120,s.slots[i].label,()->Tactical.send(SLOT,slot,0,0));
+                addRenderableWidget(new Deck.Key(x,top+61+i*20,120,17,name(s.slots[i]),
+                    ()->Tactical.send(SLOT,slot,0,0),()->s.selected==slot)).active=pilot;
             }
-            button(x,top+125,120,"Обслужить",()->Tactical.order(SERVICE));
-            if(jet.variant==5)button(x+130,top+125,120,"Крылья [K]",()->Tactical.order(FOLD));
+            button(x,top+125,120,tr("maintain"),()->Tactical.order(SERVICE)).active=pilot;
+            if(jet.variant==5)button(x+130,top+125,120,tr("wings"),()->Tactical.order(FOLD)).active=pilot;
         }else{
-            button(x,top+40,120,"Приборы",()->Tactical.analog=!Tactical.analog);
-            button(x,top+60,120,"Яркость",()->Tactical.night=!Tactical.night);
-            button(x,top+80,120,"Дальность",()->Tactical.range=Tactical.range==1024?128:Tactical.range*2);
-            button(x,top+100,120,"Ориентация",()->Tactical.north=!Tactical.north);
-            button(x,top+120,120,"Оповещения",()->Tactical.quiet=!Tactical.quiet);
+            button(x,top+40,120,tr("gauges"),()->Tactical.analog=!Tactical.analog);
+            button(x,top+60,120,tr("light"),()->Tactical.night=!Tactical.night);
+            button(x,top+80,120,tr("range"),()->Tactical.range=Tactical.range==1024?128:Tactical.range*2);
+            button(x,top+100,120,tr("orientation"),()->Tactical.north=!Tactical.north);
+            button(x,top+120,120,tr("alerts"),()->Tactical.quiet=!Tactical.quiet);
         }
     }
     public boolean mouseClicked(double x,double y,int button){
@@ -59,27 +60,32 @@ final class CabinScreen extends Screen {
         return super.mouseClicked(x,y,button);
     }
     public void render(GuiGraphics g,int mx,int my,float t){
-        g.fill(0,0,width,height,0xf009141f);
+        backdrop(g,width,height);
+        box(g,width/2-134,top,268,212,PANEL,LINE);
+        g.fill(width/2-133,top+1,width/2+133,top+30,ACTIVE);
         int x=width/2-125;
-        g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==2?"АНГАР":"КАБИНА"),width/2,top+12,MINT);
+        g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,GREEN);
         if(page==4){
             int[] layout=Tactical.pages(jet);
             for(int i=0;i<4;i++){
                 int y=top+40+i*24;
-                g.fill(x,y,x+250,y+22,0xff193347);
-                g.drawString(font,"Экран "+(i+1),x+6,y+7,DIM);
-                g.drawString(font,"‹  "+PAGES[layout[i]]+"  ›",x+115,y+7,MINT);
+                g.fill(x,y,x+250,y+22,mx>=x&&mx<x+250&&my>=y&&my<y+22?HOVER:FIELD);
+                g.drawString(font,tr("screen")+" "+(i+1),x+6,y+7,CYAN);
+                g.drawString(font,"‹  "+tr(PAGES[layout[i]])+"  ›",x+115,y+7,GREEN);
             }
-            g.drawString(font,"ЛКМ вперёд   ПКМ назад",x,top+171,DIM);
+            g.drawString(font,tr("cycle"),x,top+171,DIM);
         }else if(page==2){
-            g.drawString(font,"Корпус "+Math.round(s.hull)+"%    Топливо "+Math.round(s.fuel)+"%    ЛТЦ "+s.flares,x,top+34,-1);
-            for(int i=0;i<s.slots.length;i++)g.drawString(font,(i==s.selected?"▶ ":"")+s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+130,top+66+i*20,MINT);
-            g.drawString(font,"На земле • остановка и тяга 0%",x,top+150,AMBER);
-            g.drawString(font,"Уголь, железо, фейерверки и ракеты",x,top+163,DIM);
+            g.drawString(font,tr("hull")+" "+Math.round(s.hull)+"%    "+tr("fuel")+" "+Math.round(s.fuel)+"%    "+tr("flares")+" "+s.flares,x,top+34,-1);
+            for(int i=0;i<s.slots.length;i++){
+                icon(g,s.slots[i].id,x+134,top+62+i*20,44,15);
+                right(g,s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+245,top+66+i*20,i==s.selected?GREEN:WHITE);
+            }
+            g.drawString(font,tr("stationary"),x,top+150,GOLD);
+            g.drawString(font,tr("supplies"),x,top+163,GREY);
         }else{
-            String[] info={Tactical.analog?"Альтернативные":"Штатные",Tactical.night?"Ночь":"День",Tactical.range+" м",Tactical.north?"Север":"Курс",Tactical.quiet?"Выкл":"Вкл"};
-            for(int i=0;i<info.length;i++)g.drawString(font,info[i],x+130,top+45+i*20,MINT);
-            g.drawString(font,"Y выбор   V пуск   R захват   M ЛТЦ",x,top+153,DIM);
+            String[] info={Tactical.analog?tr("altMode"):tr("stock"),Tactical.night?tr("night"):tr("day"),Tactical.range+" "+tr("metres"),Tactical.north?tr("north"):tr("heading"),Tactical.quiet?tr("off"):tr("on")};
+            for(int i=0;i<info.length;i++)g.drawString(font,info[i],x+130,top+45+i*20,GREEN);
+            g.drawString(font,tr("quick"),x,top+153,GREY);
         }
         super.render(g,mx,my,t);
     }

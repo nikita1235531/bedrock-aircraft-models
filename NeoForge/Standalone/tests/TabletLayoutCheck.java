@@ -1,0 +1,45 @@
+package flightblocks;
+
+import java.util.ArrayList;
+import java.util.List;
+import flightblocks.TabletLayout.Rect;
+
+final class TabletLayoutCheck {
+    private static void check(int w,int h,int slots){
+        var ui=TabletLayout.of(w,h);
+        List<Rect> controls=new ArrayList<>(List.of(ui.filter(),ui.tablet(),ui.layer(),ui.launch(),
+            new Rect(ui.listX(),ui.top(),ui.list(),ui.size())));
+        Rect map=new Rect(ui.mapX(),ui.top(),ui.size(),ui.size());
+        for(int i=0;i<slots;i++)controls.add(ui.slot(i,slots));
+        for(int i=0;i<3;i++)controls.add(ui.action(i));
+        for(var rect:controls)assert separate(rect,map):rect;
+        for(int i=0;i<3;i++){
+            var zoom=ui.zoom(i);
+            assert map.hit(zoom.x(),zoom.y()) && map.hit(zoom.x()+zoom.w()-1,zoom.y()+zoom.h()-1);
+            controls.add(zoom);
+        }
+        for(var a:controls){
+            assert a.x()>=0 && a.y()>=0 && a.x()+a.w()<=w && a.y()+a.h()<=h:a;
+            assert a.hit(a.x(),a.y()) && !a.hit(a.x()+a.w(),a.y()) && !a.hit(a.x(),a.y()+a.h());
+            for(var b:controls)if(a!=b)assert separate(a,b):a+" overlaps "+b;
+        }
+        if(ui.rail()>0)assert 21+32*slots+44<=ui.size();
+        var rows=MapPanel.layout(ui.size(),ui.list(),true);
+        assert rows.start()+rows.rows()*MapPanel.ROW<=ui.size();
+        assert rows.card()>0 && rows.rows()>=2;
+        assert MapPixels.world(ui.size()/2.0,ui.size(),-43.75,128)==-44;
+    }
+    private static boolean separate(Rect a,Rect b){
+        return a.x()+a.w()<=b.x() || b.x()+b.w()<=a.x() || a.y()+a.h()<=b.y() || b.y()+b.h()<=a.y();
+    }
+    static void run(){
+        int cases=0;
+        for(int w:new int[]{320,360,400,449,450,451,480,640,854,960,1280})
+            for(int h:new int[]{240,260,270,360,480,540,720,1080})
+                for(int slots=2;slots<=3;slots++){
+                    check(w,h,slots);
+                    cases++;
+                }
+        System.out.println(cases+" tablet layouts OK");
+    }
+}

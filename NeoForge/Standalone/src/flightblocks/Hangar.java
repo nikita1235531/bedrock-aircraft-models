@@ -1,5 +1,6 @@
 package flightblocks;
 
+import static flightblocks.Deck.*;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -23,27 +24,34 @@ final class Hangar extends Screen {
         if(rack)slot=jet.systems.selected;
     }
     private Button button(int x,int y,int w,String label,Runnable action){
-        return addRenderableWidget(Button.builder(Component.literal(label),b->action.run()).bounds(x,y,w,17).build());
+        return addRenderableWidget(new Deck.Key(x,y,w,17,label,action));
     }
     protected void init(){
         preview=FlightBlocks.types.get(variant).get().create(minecraft.level);
         for(int i=0;i<FlightBlocks.IDS.length;i++){
             int id=i;
-            var b=button(6,26+19*i,89,FlightBlocks.NAMES[i],()->{variant=id;slot=-1;reset();rebuildWidgets();});
+            var b=addRenderableWidget(new Deck.Key(6,26+19*i,89,17,FlightBlocks.NAMES[i],
+                ()->{variant=id;slot=-1;reset();rebuildWidgets();},()->variant==id));
             b.active=!rack||id==variant;
         }
         var set=Weapon.layout(variant);
         int cell=(width-108)/set.length;
         for(int i=0;i<set.length;i++){
             int id=i;
-            button(102+i*cell,height-45,cell-2,set[i].label,()->{slot=id;reset();});
+            addRenderableWidget(new Deck.Key(102+i*cell,height-51,cell-2,24,name(set[i]),
+                ()->{slot=slot==id?-1:id;reset();},()->slot==id));
         }
-        if(!rack)button(6,height-23,89,"Комплект",()->Tactical.send(Avionics.KIT,variant,0,0)).active=minecraft.player.isCreative();
+        if(!rack)button(6,height-23,89,tr("kit"),()->Tactical.send(Avionics.KIT,variant,0,0)).active=minecraft.player.isCreative();
         if(mount!=null){
-            button(6,height-45,89,"Сервис",()->minecraft.setScreen(new CabinScreen(mount,2)));
-            button(width-92,height-23,84,"Выбрать",()->{
-                if(slot<0||variant!=mount.variant)return;
+            button(6,height-45,89,tr("service"),()->minecraft.setScreen(new CabinScreen(mount,2)));
+            addRenderableWidget(new Deck.Key(width-92,height-23,84,17,tr("select"),()->{
+                if(slot<0||variant!=mount.variant||mount.getFirstPassenger()!=minecraft.player)return;
                 Tactical.send(Avionics.SLOT,slot,0,0);onClose();
+            }){
+                @Override public void renderWidget(GuiGraphics g,int mx,int my,float t){
+                    active=slot>=0&&variant==mount.variant&&mount.getFirstPassenger()==minecraft.player;
+                    super.renderWidget(g,mx,my,t);
+                }
             });
         }
     }
@@ -66,11 +74,13 @@ final class Hangar extends Screen {
     }
     @Override public void renderBackground(GuiGraphics g,int x,int y,float t){}
     public void render(GuiGraphics g,int mx,int my,float t){
-        g.fill(0,0,width,height,0xff0f1b28);
-        int w=width-102,h=height-70;
+        backdrop(g,width,height);
+        box(g,5,5,width-10,16,PANEL,LINE);
+        box(g,100,24,width-105,height-79,FIELD,LINE);
+        int w=width-106,h=height-79;
         int cx=102+w/2,cy=23+h/2;
-        for(int x=cx%16+96;x<width;x+=16)g.fill(x,23,x+1,height-47,0xff1a2e3e);
-        for(int y=cy%16+22;y<height-47;y+=16)g.fill(100,y,width,y+1,0xff1a2e3e);
+        for(int x=cx%16+96;x<width;x+=16)g.fill(x,23,x+1,height-56,0x442f5f46);
+        for(int y=cy%16+22;y<height-56;y+=16)g.fill(100,y,width,y+1,0x442f5f46);
         var s=mount!=null&&variant==mount.variant?mount.systems:preview.systems;
         // A preview of the mounted aircraft must show its remaining stores.
         if(s!=preview.systems){
@@ -81,10 +91,12 @@ final class Hangar extends Screen {
             preview.systems.fold=preview.systems.oldFold=s.fold;
         }
         Weapon store=slot<0?null:s.slots[slot];
-        g.drawString(font,rack?"ПОДВЕСКИ":"АНГАР",9,9,CabinScreen.MINT);
-        g.drawCenteredString(font,FlightBlocks.NAMES[variant]+(store==null?"":"   /   "+store.label+"   ×"+s.ammo[slot]),cx,9,-1);
-        g.drawCenteredString(font,"ЛКМ поворот  •  ПКМ сброс",cx-(mount!=null?40:0),height-17,CabinScreen.DIM);
-        g.enableScissor(100,22,width,height-47);
+        text(g,rack?tr("stores"):tr("hangar"),10,9,GREEN);
+        center(g,FlightBlocks.NAMES[variant]+(store==null?"":"   /   "+name(store)+"   ×"+s.ammo[slot]),100,9,w-4,WHITE);
+        int hintWidth=w-(mount!=null?98:7);
+        String hint=tr("rotate");
+        center(g,font.width(hint)>hintWidth-4?tr("rotateShort"):hint,101,height-18,hintWidth,CYAN);
+        g.enableScissor(101,25,width-6,height-56);
         g.flush();
         var p=g.pose();
         p.pushPose();

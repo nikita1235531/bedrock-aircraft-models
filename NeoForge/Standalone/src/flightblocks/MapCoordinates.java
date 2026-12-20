@@ -1,7 +1,7 @@
 package flightblocks;
 
+import static flightblocks.Deck.*;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -27,11 +27,11 @@ final class MapCoordinates extends Screen {
         coordinates = new EditBox(font, x, y - 10, fieldWidth, 20, title);
         coordinates.setMaxLength(48);
         coordinates.setValue(value);
-        coordinates.setHint(Component.literal("X Z   /   X Y Z"));
+        coordinates.setHint(Component.literal(tr("input")));
+        coordinates.setTextColor(WHITE);
         coordinates.setResponder(text -> error = null);
         addRenderableWidget(coordinates);
-        addRenderableWidget(Button.builder(Component.translatable("flightblocks.map.save_pin"), button -> save())
-            .bounds(x, y + 34, fieldWidth, 20).build());
+        addRenderableWidget(new Deck.Key(x,y+34,fieldWidth,20,Component.translatable("flightblocks.map.save_pin").getString(),this::save));
         setInitialFocus(coordinates);
     }
 
@@ -54,11 +54,16 @@ final class MapCoordinates extends Screen {
     }
 
     @Override public void render(GuiGraphics graphics, int x, int y, float partial) {
-        renderBackground(graphics, x, y, partial);
-        graphics.drawCenteredString(font, title, width / 2, height / 2 - 30, 0xffcbf7ff);
-        if (error != null) graphics.drawCenteredString(font, error, width / 2, height / 2 + 17, 0xffff8c8c);
+        backdrop(graphics,width,height);
+        int w=coordinates.getWidth()+20;
+        box(graphics,(width-w)/2,height/2-54,w,118,PANEL,LINE);
+        center(graphics,title.getString(),(width-w)/2,height/2-43,w,GREEN);
+        center(graphics,tr("auto"),(width-w)/2,height/2-27,w,CYAN);
+        center(graphics,error==null?tr("input"):error.getString(),(width-w)/2,height/2+17,w-4,error==null?GREY:RED);
         super.render(graphics, x, y, partial);
     }
+
+    @Override public void renderBackground(GuiGraphics g,int x,int y,float t){}
 
     @Override public void onClose() {
         if (minecraft.player != null && map.isOpenFor(minecraft.player.getVehicle())) {

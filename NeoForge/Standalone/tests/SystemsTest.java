@@ -5,6 +5,7 @@ import java.util.*;
 public final class SystemsTest {
     public static void main(String[] args) throws Exception {
         MapRowsCheck.main(args);
+        TabletLayoutCheck.run();
         MapPinCheck.main(args);
         TimelineCheck.main(args);
         FlybyCheck.main(args);

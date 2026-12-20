@@ -127,21 +127,12 @@ public final class Client {
         Jet j=mount();
         if(j==null||Minecraft.getInstance().options.hideGui)return;
         var g=event.getGuiGraphics();
-        if(Tactical.hud(g,j))return;
-        var font=Minecraft.getInstance().font;
-        int mint=0xff91f9db,orange=0xffffc170;
-        g.fill(7,7,118,66,0x8610202b);
-        g.fill(7,7,9,66,mint);
-        g.drawString(font,FlightBlocks.NAMES[j.variant],14,12,mint);
-        g.drawString(font,"SPD   "+j.speed()+" km/h",14,23,0xffffffff);
-        g.drawString(font,"ALT   "+(int)j.getY()+" m",14,33,0xffffffff);
-        g.drawString(font,(j.power>1?"WEP   ":"THR   ")+Math.round(j.power*100)+"%",14,43,j.power>1?orange:mint);
-        g.drawString(font,j.gear==1?"GEAR DOWN":j.gear==0?"GEAR UP":"GEAR ⋯",14,54,j.gear==0?mint:orange);
-        if(j.getFirstPassenger()!=Minecraft.getInstance().player)return;
+        Tactical.hud(g,j);
+        if(Minecraft.getInstance().screen!=null||Tactical.follow||j.systems.blackout()||
+                j.getFirstPassenger()!=Minecraft.getInstance().player)return;
         int x=g.guiWidth()/2,y=g.guiHeight()/2;
         int mx=x+Math.round(stickX*45),my=y+Math.round(stickY*45);
-        g.fill(mx-3,my,mx+4,my+1,mint);g.fill(mx,my-3,mx+1,my+4,mint);
-        if(j.speed()<95&&!j.onGround()&&j.tickCount>15)g.drawCenteredString(font,"STALL",x,y-45,orange);
-        else if(Math.abs(j.load)>6)g.drawCenteredString(font,"OVERLOAD  "+Math.round(j.load)+" G",x,y-45,orange);
+        g.fill(mx-3,my,mx+4,my+1,Deck.GREEN);
+        g.fill(mx,my-3,mx+1,my+4,Deck.GREEN);
     }
 }

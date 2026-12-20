@@ -43,6 +43,9 @@ for lang in ['en_us','ru_ru']:
     with zipfile.ZipFile('../FlightBlocks-0.5.30-AMW.jar') as jar:
         shared=json.loads(jar.read('assets/flightblocks/lang/'+lang+'.json'))
         labels.update({k:v for k,v in shared.items() if k.startswith(('flightblocks.map.','flightblocks.preview.','flightblocks.filter.','entity.flightblocks.amw_missile'))})
+    # Standalone controls are not present in the legacy asset archive.
+    catalog=dst/'lang'/(lang+'.json')
+    labels.update({k:v for k,v in json.loads(catalog.read_text()).items() if k.startswith('flightblocks.ui.')})
     save('lang/'+lang+'.json',(json.dumps(labels,ensure_ascii=False,indent=2)+'\n').encode())
 # A single tile per machined facet. Borders read as recessed seams under nearest sampling.
 def finish(u,v):

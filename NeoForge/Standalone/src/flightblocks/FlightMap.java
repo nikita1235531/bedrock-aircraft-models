@@ -1,5 +1,7 @@
 package flightblocks;
 
+import static flightblocks.Deck.*;
+import static flightblocks.TabletLayout.Rect;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -90,7 +92,7 @@ final class FlightMap extends Screen {
             if(x<left)continue;
             int y=boxes.place(x,l.y-top-6,w,12,size);
             if(y<0)continue;
-            g.fill(x,top+y,x+w,top+y+12,0xdf101724);
+            g.fill(x,top+y,x+w,top+y+12,GLASS);
             g.drawString(font,text,x+3,top+y+2,l.color);
         }
     }
@@ -115,18 +117,18 @@ final class FlightMap extends Screen {
                 }
             }
             if(dot.kind()==0) {
-                int tint=dot.selectable()?0xffff8461:0xff87d9ef;
-                g.fill(x-4,y-4,x+5,y+5,0x99121b29);
+                int tint=dot.selectable()?0xffff8461:CYAN;
+                g.fill(x-4,y-4,x+5,y+5,GLASS);
                 g.fill(x-1,y-4,x+2,y+5,tint);
                 g.fill(x-4,y-1,x+5,y+1,tint);
                 g.fill(x-2,y+3,x+3,y+4,tint);
             } else if(dot.kind()<0){
-                g.fill(x-4,y-4,x+5,y+5,0xff101724);
+                g.fill(x-4,y-4,x+5,y+5,FIELD);
                 g.renderOutline(x-4,y-4,9,9,contactColor(FlightScale.label(dot.kind())));
             }
             else for(int j=-4;j<=4;j++){
                 int w=4-Math.abs(j);
-                g.fill(x-w,y+j,x+w+1,y+j+1,0xffff5140);
+                g.fill(x-w,y+j,x+w+1,y+j+1,RED);
             }
             if (dot.id() == selectedContactId) g.renderOutline(x-7,y-7,15,15,0xffffed8c);
             if(dot.kind()!=0){
@@ -272,8 +274,7 @@ final class FlightMap extends Screen {
             }
         }
     }
-    private int hovered=-1;
-    private double highlight;
+    private TabletLayout ui;
 
     FlightMap(Jet plane) {
         super(Component.translatable("flightblocks.map.title"));
@@ -287,9 +288,9 @@ final class FlightMap extends Screen {
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override protected void init(){
-        panelWidth=Math.clamp(width/3,108,162);
-        size=Math.max(48,Math.min(width-panelWidth-24,height-58));
-        left=(width-size-panelWidth-8)/2;top=25;panel=left+size+8;
+        ui=TabletLayout.of(width,height);
+        panelWidth=ui.list();size=ui.size();
+        left=ui.mapX();top=ui.top();panel=ui.listX();
         layout=MapPanel.layout(size,panelWidth,true);
         rows=layout.rows();
         centerX=plane.getX()+panX;centerZ=plane.getZ()+panZ;
@@ -381,7 +382,7 @@ final class FlightMap extends Screen {
         map.setFilter(true,false);
     }
     private void surface(GuiGraphics g){
-        g.fill(left,top,left+size,top+size,0xff101b29);
+        g.fill(left,top,left+size,top+size,FIELD);
         if(terrain!=null && !flat) {
             terrain.draw(g,left,top,size,size,centerX,centerZ,2*radius/size);
             return;
@@ -446,10 +447,10 @@ final class FlightMap extends Screen {
         return e instanceof ru.player.cruisemissiles.entity.MissileEntity?"amw_missile":null;
     }
     private static int contactColor(String type) {
-        if ("storm_shadow".equals(type)) return 0xff64e5cd;
-        if ("r27".equals(type)) return 0xffffc071;
-        if ("r73".equals(type)) return 0xffc7a6ff;
-        return 0xffafccda;
+        if ("storm_shadow".equals(type)) return GREEN;
+        if ("r27".equals(type)) return GOLD;
+        if ("r73".equals(type)) return CYAN;
+        return WHITE;
     }
 
     private void drawContact(GuiGraphics g, Entity contact, boolean selected) {
@@ -460,12 +461,12 @@ final class FlightMap extends Screen {
         int x = Math.clamp(left + project(dxWorld * edge), left + 4, left + size - 5);
         int y = Math.clamp(top + project(dzWorld * edge), top + 4, top + size - 5);
         int color = selected ? 0xffffffff : contactColor(contactType(contact));
-        if (hostile.contains(contact)) color = 0xffff5140;
+        if (hostile.contains(contact)) color = RED;
         Vec3 heading = contact.getViewVector(partialFrame);
         double length = Math.hypot(heading.x,heading.z);
         double dx = length < .01 ? 0 : heading.x/length;
         double dy = length < .01 ? -1 : heading.z/length;
-        g.fill(x-4,y-4,x+5,y+5,0xff101724);
+        g.fill(x-4,y-4,x+5,y+5,FIELD);
         g.fill(x-2,y-2,x+3,y+3,color);
         for (int step=3;step<=8;step++) {
             int tipX = x+(int)Math.round(dx*step);
@@ -504,65 +505,66 @@ final class FlightMap extends Screen {
             (cell%4)*384,(cell/4)*138,384,138,1536,552);
         g.fill(panel+4,top+4,panel+6,top+12,accent);
         String name=Component.translatable("entity.flightblocks."+id).getString();
-        g.drawString(font,font.plainSubstrByWidth(name,panelWidth-34),panel+10,top+4,0xffedf5ff);
-        g.drawString(font,"< >",panel+panelWidth-20,top+4,0xff85e4df);
-        if(storm(shown)) {
+        g.drawString(font,font.plainSubstrByWidth(name,panelWidth-34),panel+10,top+4,WHITE);
+        text(g,"<",panel+panelWidth-24,top+4,CYAN);
+        text(g,">",panel+panelWidth-11,top+4,CYAN);
+        if(Missile.tracked(shown)) {
             String label=font.plainSubstrByWidth(friendlyLabel(shown).getString(),panelWidth-18);
             int y=top+layout.card()-13;
-            g.fill(panel+5,y-1,panel+10+font.width(label),y+9,0xdd112936);
-            g.drawString(font,label,panel+8,y,0xff64e5cd);
+            g.fill(panel+5,y-1,panel+10+font.width(label),y+9,GLASS);
+            g.drawString(font,label,panel+8,y,GREEN);
         }
-        g.fill(panel+4,top+layout.card()-2,panel+panelWidth-4,top+layout.card()-1,0xff345060);
+        g.fill(panel+4,top+layout.card()-2,panel+panelWidth-4,top+layout.card()-1,LINE);
     }
-    private void drawList(GuiGraphics g,Entity hover){
-        g.fillGradient(panel,top,panel+panelWidth,top+size,0xff142837,0xff0a1622);
+    private void drawList(GuiGraphics g,Entity hover,int mx,int my){
+        box(g,panel,top,panelWidth,size,PANEL,LINE);
         drawCard(g,hover);
         int start=top+layout.start();
         for(int i=0;i<2;i++){
             int x=panel+i*panelWidth/2;
             boolean foreign=i==1;
-            int color=foreign?0xffff826e:0xff96ebf4;
-            if(enemyTab==foreign)g.fill(x,tabTop(),x+panelWidth/2,start-2,foreign?0xff492630:0xff224456);
-            var text=Component.translatable(foreign?"flightblocks.map.enemy":"flightblocks.map.own",foreign?enemies.size():ownCount());
-            g.drawCenteredString(font,font.plainSubstrByWidth(text.getString(),panelWidth/2-3),x+panelWidth/4,start-14,color);
+            var title=Component.translatable(foreign?"flightblocks.map.enemy":"flightblocks.map.own",foreign?enemies.size():ownCount());
+            boolean hot=mx>=x&&mx<x+panelWidth/2&&my>=tabTop()&&my<start;
+            control(g,x+1,tabTop(),panelWidth/2-2,16,title.getString(),enemyTab==foreign,hot,true);
         }
-        if(count()==0)g.drawString(font,Component.translatable("flightblocks.map.empty"),panel+6,start+5,0xffadc1ce);
+        if(count()==0)center(g,Component.translatable("flightblocks.map.empty").getString(),panel,start+8,panelWidth,GREY);
         for(int i=0;i<rows && first+i<count();i++){
-            if(enemyTab || first+i>=contacts.size()){
-                var dot=enemyTab?enemies.get(first+i):remoteOwn.get(first+i-contacts.size());
-                String label=FlightScale.label(dot.kind());
-                int y=start+i*ROW;
-                g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,enemyTab?0xff322333:0xff1a3040);
-                g.fill(panel+3,y,panel+5,y+ROW-2,enemyTab?0xffff594b:contactColor(label));
-                if (enemyTab && dot.id() == selectedContactId) {
-                    g.renderOutline(panel+3,y,panelWidth-8,ROW-2,0xffffed8c);
-                }
-                g.drawString(font,Component.translatable("entity.flightblocks."+label),panel+8,y+3,enemyTab?0xffffb6ac:0xfff0f8ff);
-                g.drawString(font,Component.translatable("flightblocks.map.distance",dot.id(),Math.round(distance(dot))),panel+8,y+14,0xffafccda);
-                continue;
+            int index=first+i,y=start+i*ROW;
+            String id;
+            int number;
+            long metres;
+            boolean selected;
+            if(enemyTab||index>=contacts.size()){
+                var dot=enemyTab?enemies.get(index):remoteOwn.get(index-contacts.size());
+                id=FlightScale.label(dot.kind());
+                number=dot.id();
+                metres=Math.round(distance(dot));
+                selected=number==selectedContactId;
+            }else{
+                Entity contact=contacts.get(index);
+                if(contact.isRemoved())continue;
+                id=contactType(contact);
+                number=contact.getId();
+                metres=Math.round(contact.distanceTo(plane));
+                selected=contact==hover||contact==friendly;
             }
-            Entity p=contacts.get(first+i);
-            if(p.isRemoved())continue;
-            int y=start+i*ROW;
-            boolean selected=hover==p || p==friendly;
-            g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,selected?net.minecraft.util.FastColor.ARGB32.lerp((float)highlight,0xff1a3040,0xff305967):0xff1a3040);
-            int accent=contactColor(contactType(p));
-            g.fill(panel+3,y,panel+5,y+ROW-2,selected?0xffffffff:accent);
-            if (storm(p)) {
-                int right=panel+panelWidth-10;
-                g.fill(right-7,y+6,right-2,y+11,accent);
-                g.fill(right-2,y+7,right,y+10,accent);
+            boolean hot=inPanel(mx,my)&&layout.row(my-top)==i;
+            int accent=enemyTab?RED:contactColor(id);
+            g.fill(panel+3,y,panel+panelWidth-5,y+ROW-2,hot?HOVER:selected?ACTIVE:FIELD);
+            g.fill(panel+3,y,panel+5,y+ROW-2,accent);
+            if(selected)g.renderOutline(panel+3,y,panelWidth-8,ROW-2,GOLD);
+            int tx=panel+9;
+            if(!"amw_missile".equals(id)){
+                icon(g,id,tx,y+7,27,10);
+                tx+=30;
             }
-            String type=contactType(p);
-            String display=type==null?p.getName().getString():Component.translatable("entity.flightblocks."+type).getString();
-            String name=font.plainSubstrByWidth(display,panelWidth-(storm(p)?28:16));
-            g.drawString(font,name,panel+8,y+3,0xfff0f8ff);
-            g.drawString(font,Component.translatable("flightblocks.map.distance",p.getId(),Math.round(p.distanceTo(plane))),panel+8,y+14,0xffafccda);
+            text(g,fit(Component.translatable("entity.flightblocks."+id).getString(),panel+panelWidth-tx-8),tx,y+3,accent);
+            text(g,fit(Component.translatable("flightblocks.map.distance",number,metres).getString(),panelWidth-18),panel+9,y+14,GREY);
         }
         if(count()>rows){
             int span=rows*ROW,thumb=Math.max(6,span*rows/count());
             int y=start+(span-thumb)*first/(count()-rows);
-            g.fill(panel+panelWidth-3,y,panel+panelWidth-1,y+thumb,0xff83dbdf);
+            g.fill(panel+panelWidth-3,y,panel+panelWidth-1,y+thumb,GREEN);
         }
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
@@ -581,17 +583,32 @@ final class FlightMap extends Screen {
     }
     private boolean launchHeld;
 
-    private boolean readyToFire(){
-        var state=plane.systems;
-        if(minecraft.player==null||plane.getFirstPassenger()!=minecraft.player||!plane.isAlive()
-                ||state.ammo[state.selected]<=0||state.cooldown>0||state.fold>.01f)return false;
-        if(state.weapon()!=Weapon.STORM)return state.locked>=0;
-        return !navPin && pin!=null && pin.y()!=null && state.target!=null &&
-            state.target.equals(new BlockPos(pin.x(),pin.y(),pin.z()));
+    private String blocked(){
+        var s=plane.systems;
+        if(minecraft.player==null||plane.getFirstPassenger()!=minecraft.player)return "crew";
+        if(!plane.isAlive()||s.cooldown>0||s.blackout())return "wait";
+        if(s.fold>.01f)return "fold";
+        if(s.ammo[s.selected]<=0)return "noAmmo";
+        if(s.weapon()!=Weapon.STORM)return s.locked<0?"noLock":null;
+        if(pin!=null&&pin.y()==null&&!heightFailed)return "checkY";
+        if(navPin||pin==null||pin.y()==null||s.target==null||
+                !s.target.equals(new BlockPos(pin.x(),pin.y(),pin.z())))return "noMark";
+        var level=plane.level();
+        if(level.hasChunkAt(plane.blockPosition())&&
+            plane.getY()-level.getHeight(Heightmap.Types.WORLD_SURFACE,plane.getBlockX(),plane.getBlockZ())<80)return "low";
+        return null;
     }
-    private void fireSelected(){if(readyToFire())Tactical.order(Avionics.FIRE);}
-    private boolean overLaunch(double x, double y) {
-        return x >= width-102 && x < width-4 && y >= height-17 && y < height-2;
+    private void fireSelected(){if(blocked()==null)Tactical.order(Avionics.FIRE);}
+    private void recenter(){followSelectedContact=false;dragX=dragZ=0;goal=128;}
+    private void clearSelection(){
+        Tactical.order(Avionics.CLEAR);
+        friendly=null;previewType=null;forget();
+    }
+    private void editPin(){minecraft.setScreen(new MapCoordinates(this,pin==null?"":pin.coordinates()));}
+    private void cycleStore(){
+        if(plane.getFirstPassenger()!=minecraft.player)return;
+        Tactical.order(Avionics.CYCLE);
+        previewType=null;friendly=null;
     }
 
     @Override public boolean keyReleased(int key,int scan,int mods) {
@@ -605,19 +622,18 @@ final class FlightMap extends Screen {
             launchHeld = true;
             return true;
         }
-        if(key==GLFW.GLFW_KEY_Y){Tactical.order(Avionics.CYCLE);previewType=null;friendly=null;return true;}
+        if(key==GLFW.GLFW_KEY_Y){cycleStore();return true;}
         if(key==GLFW.GLFW_KEY_F){cycleFilter();return true;}
         if(key==GLFW.GLFW_KEY_C){
-            minecraft.setScreen(new MapCoordinates(this,pin==null?"":pin.coordinates()));
+            editPin();
             return true;
         }
         if(key==GLFW.GLFW_KEY_M){minecraft.setScreen(new TabletView(this,plane));return true;}
         if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
         if(key==GLFW.GLFW_KEY_DELETE){
-            Tactical.order(Avionics.CLEAR);
-            friendly=null;forget();return true;
+            clearSelection();return true;
         }
-        if(key==GLFW.GLFW_KEY_R||key==GLFW.GLFW_KEY_SPACE){followSelectedContact=false;dragX=dragZ=0;goal=128;return true;}
+        if(key==GLFW.GLFW_KEY_R||key==GLFW.GLFW_KEY_SPACE){recenter();return true;}
         if(Tactical.mapKey(key,scan)){onClose();return true;}
         return super.keyPressed(key,scan,mods);
     }
@@ -632,11 +648,29 @@ final class FlightMap extends Screen {
         sample();
     }
     @Override public boolean mouseClicked(double x,double y,int button){
-        if (button == 0 && overLaunch(x,y) && readyToFire()) {
-            fireSelected();
-            return true;
+        if(button==0){
+            if(ui.launch().hit(x,y)){fireSelected();return true;}
+            if(ui.action(0).hit(x,y)){editPin();return true;}
+            if(ui.action(1).hit(x,y)){clearSelection();return true;}
+            if(ui.action(2).hit(x,y)){cycleStore();return true;}
+            if(ui.filter().hit(x,y)){cycleFilter();return true;}
+            if(ui.tablet().hit(x,y)){minecraft.setScreen(new TabletView(this,plane));return true;}
+            if(ui.layer().hit(x,y)){toggleSurface();return true;}
+            for(int i=0;i<3;i++)if(ui.zoom(i).hit(x,y)){
+                if(i==2)recenter();
+                else goal=Math.clamp(goal*(i==0?.8:1.25),32,FlightScale.STORES);
+                return true;
+            }
+            for(int i=0;i<plane.systems.slots.length;i++){
+                if(ui.slot(i,plane.systems.slots.length).hit(x,y)){
+                    if(plane.getFirstPassenger()!=minecraft.player)return true;
+                    Tactical.send(Avionics.SLOT,i,0,0);
+                    friendly=null;previewType=plane.systems.slots[i].id;preview.reset();
+                    return true;
+                }
+            }
         }
-        if(button==0 && y>=4 && y<20 && x>=left && x<left+size){cycleFilter();return true;}
+        if(inside(x,y))for(int i=0;i<3;i++)if(ui.zoom(i).hit(x,y))return true;
         if(button==0 && inPanel(x,y) && y>=tabTop() && y<top+layout.start()){
             enemyTab=x>=panel+panelWidth/2;
             if(!Presentation.show(filter,enemyTab?1:-1)){filter=0;sample();}
@@ -668,7 +702,8 @@ final class FlightMap extends Screen {
         if (cardAt(x,y)) {
             if(button==0 && y<top+14){
                 var types=java.util.Arrays.stream(plane.systems.slots).map(w->w.id).toList();
-                previewType=types.get((types.indexOf(selectedType())+1)%types.size());
+                int step=x>=panel+panelWidth-29 && x<panel+panelWidth-15 ? -1 : 1;
+                previewType=types.get(Math.floorMod(types.indexOf(selectedType())+step,types.size()));
                 friendly=null;
                 preview.reset();
                 return true;
@@ -679,11 +714,6 @@ final class FlightMap extends Screen {
                     openCamera(cardEntity);
                 } else preview.reset();
             }
-            return true;
-        }
-        if(button==0 && y>=4 && y<20 && x>=panel && x<panel+panelWidth){
-            if(x<panel+panelWidth/2)minecraft.setScreen(new TabletView(this,plane));
-            else toggleSurface();
             return true;
         }
         if(inside(x,y) && (button==0 || button==1)) {
@@ -733,8 +763,8 @@ final class FlightMap extends Screen {
             return true;
         }
         if(button==0 && inside(x,y)){dragging=true;moved=false;downX=x;downY=y;return true;}
-        if(button!=1 && !(button==0 && inPanel(x,y)))return super.mouseClicked(x,y,button);
-        Entity p=inPanel(x,y)?rowAt(x,y):nearest(x,y);
+        if(!inPanel(x,y)||(button!=0&&button!=1))return super.mouseClicked(x,y,button);
+        Entity p=rowAt(x,y);
         if (p != null) openCamera(p);
         return true;
     }
@@ -746,18 +776,76 @@ final class FlightMap extends Screen {
         Tactical.watch(plane,entity.getId());
         onClose();
     }
+    private void key(GuiGraphics g,Rect r,String label,boolean on,boolean enabled,int mx,int my){
+        control(g,r.x(),r.y(),r.w(),r.h(),label,on,r.hit(mx,my),enabled);
+    }
+
+    private void instruments(GuiGraphics g,int mx,int my){
+        var s=plane.systems;
+        boolean pilot=plane.getFirstPassenger()==minecraft.player;
+        if(ui.rail()>0){
+            int x=ui.start(),w=ui.rail();
+            box(g,x,ui.head(),w,17,ACTIVE,LINE);
+            center(g,FlightBlocks.NAMES[plane.variant],x,ui.head()+5,w,GREEN);
+            box(g,x,top,w,size,PANEL,LINE);
+            text(g,tr("stores"),x+6,top+6,CYAN);
+            right(g,"Y",x+w-6,top+6,GOLD);
+            int y=top+21+32*s.slots.length;
+            g.fill(x+5,y,x+w-5,y+1,LINE);
+            text(g,tr("speed"),x+6,y+6,GREY);
+            right(g,plane.speed()+" "+tr("kmh"),x+w-6,y+6,WHITE);
+            text(g,tr("alt"),x+6,y+18,GREY);
+            right(g,plane.getBlockY()+" "+tr("metres"),x+w-6,y+18,WHITE);
+            text(g,tr("fuel"),x+6,y+30,GREY);
+            right(g,Math.round(s.fuel)+"%",x+w-6,y+30,WHITE);
+            bar(g,x+6,y+42,w-12,s.fuel/100,s.fuel<15?RED:GREEN);
+            if(top+size-y>84){
+                text(g,tr("target"),x+6,y+54,CYAN);
+                String coords=s.weapon()==Weapon.STORM?Tactical.pos(s.target):s.locked<0?"—":"#"+s.locked;
+                text(g,fit(coords,w-12),x+6,y+67,GOLD);
+            }
+            if(top+size-y>114){
+                text(g,"NAV",x+6,y+86,CYAN);
+                text(g,fit(Tactical.pos(s.waypoint),w-12),x+6,y+99,WHITE);
+            }
+        }
+        for(int i=0;i<s.slots.length;i++){
+            var r=ui.slot(i,s.slots.length);
+            store(g,s,i,r.x(),r.y(),r.w(),r.h(),pilot && r.hit(mx,my));
+        }
+        key(g,ui.filter(),"F  /  "+Component.translatable("flightblocks.filter."+filter).getString(),filter!=0,true,mx,my);
+        key(g,ui.tablet(),"M  AMW",false,true,mx,my);
+        key(g,ui.layer(),"B  "+tr(flat?"terrain":"surface"),flat,true,mx,my);
+        key(g,ui.action(0),"C  XYZ",false,true,mx,my);
+        key(g,ui.action(1),"Del  "+tr("clear"),false,true,mx,my);
+        String stores="Y  "+tr("stores");
+        if(font.width(stores)>ui.action(2).w()-4)stores="Y  "+(s.selected+1)+"/"+s.slots.length;
+        key(g,ui.action(2),stores,false,pilot,mx,my);
+        String reason=blocked();
+        String launch=tr("fire")+" / "+name(s.weapon());
+        key(g,ui.launch(),reason==null?launch:tr(reason),true,reason==null,mx,my);
+    }
+
+    private void bearing(GuiGraphics g,int cx,int cy,double yaw){
+        double radians=Math.toRadians(yaw);
+        double dx=-Math.sin(radians),dy=Math.cos(radians);
+        for(int i=0;i<=10;i++){
+            int x=(int)Math.round(cx+dx*(7-i)),y=(int)Math.round(cy+dy*(7-i));
+            int a=(int)Math.round(dy*i*.55),b=(int)Math.round(-dx*i*.55);
+            g.fill(x+a-1,y+b-1,x+a+2,y+b+2,FIELD);
+            g.fill(x-a-1,y-b-1,x-a+2,y-b+2,FIELD);
+        }
+        for(int i=0;i<=10;i++)for(int sign=-1;sign<=1;sign+=2){
+            int x=(int)Math.round(cx+dx*(7-i)+dy*i*.55*sign);
+            int y=(int)Math.round(cy+dy*(7-i)-dx*i*.55*sign);
+            g.fill(x,y,x+2,y+2,GREEN);
+        }
+    }
+
     @Override public void render(GuiGraphics g,int x,int y,float partial){
-        g.fillGradient(0,0,width,height,0xe0081725,0xf0050d16);
-        g.fill(left-4,top-4,panel+panelWidth+4,top+size+4,0xaa030a10);
-        g.fill(left,4,left+size,20,0xff193745);
-        String filterText=Component.translatable("flightblocks.filter."+filter).getString();
-        g.drawCenteredString(font,font.plainSubstrByWidth("F · "+filterText,size-4),left+size/2,8,0xffffffff);
-        int mid=panel+panelWidth/2;
-        g.fill(panel,4,mid-1,20,0xff185565);
-        g.fill(mid+1,4,panel+panelWidth,20,0xff203d50);
-        g.drawCenteredString(font,"M · AMW",(panel+mid)/2,8,0xffc7fff6);
-        g.drawCenteredString(font,flat?"B · AMW":"B · J",(mid+panel+panelWidth)/2,8,0xffc7dae8);
-        g.fill(left-1,top-1,left+size+1,top+size+1,0xff477782);
+        backdrop(g,width,height);
+        instruments(g,x,y);
+        g.renderOutline(left-1,top-1,size+2,size+2,LINE);
         long now=System.nanoTime();
         double ease=lastFrame==0?1:1-Math.exp(-14*Math.clamp((now-lastFrame)*1e-9,0,.2));
         lastFrame=now;partialFrame=partial;
@@ -770,20 +858,20 @@ final class FlightMap extends Screen {
         double step=Math.pow(2,Math.floor(Math.log(radius/3)/Math.log(2)));
         for(double wx=Math.ceil((centerX-radius)/step)*step;wx<centerX+radius;wx+=step){
             int k=left+(int)((wx-centerX+radius)*size/(2*radius));
-            g.fill(k,top,k+1,top+size,0x3371b8c5);
+            g.fill(k,top,k+1,top+size,0x437fcb9b);
         }
         for(double wz=Math.ceil((centerZ-radius)/step)*step;wz<centerZ+radius;wz+=step){
             int k=top+(int)((wz-centerZ+radius)*size/(2*radius));
-            g.fill(left,k,left+size,k+1,0x3371b8c5);
+            g.fill(left,k,left+size,k+1,0x437fcb9b);
         }
         int cx=mx(plane),cy=my(plane);
-        g.fill(left+size/2-7,top,left+size/2+7,top+13,0xc00b1926);
+        g.fill(left+size/2-7,top,left+size/2+7,top+13,GLASS);
         g.drawString(font,Component.translatable("flightblocks.map.north"),left+size/2-3,top+3,0xffffffff);
-        g.fill(left+3,top+size-22,left+12+Math.max(32,(int)(step*size/(2*radius))),top+size-3,0xbb091723);
-        g.fill(left+7,top+size-8,left+7+(int)(step*size/(2*radius)),top+size-7,0xffd0e9fa);
-        g.drawString(font,Component.translatable("flightblocks.map.scale",(int)step),left+7,top+size-19,0xffd0e9fa);
-        g.fill(cx-6,cy-1,cx+7,cy+2,0xff78f8ff);
-        g.fill(cx-1,cy-6,cx+2,cy+7,0xff78f8ff);
+        g.fill(left+3,top+size-22,left+12+Math.max(32,(int)(step*size/(2*radius))),top+size-3,GLASS);
+        g.fill(left+7,top+size-8,left+7+(int)(step*size/(2*radius)),top+size-7,WHITE);
+        g.drawString(font,Component.translatable("flightblocks.map.scale",(int)step),left+7,top+size-19,WHITE);
+        g.enableScissor(left,top,left+size,top+size);
+        bearing(g,cx,cy,plane.getYRot());
         BlockPos wp=plane.systems.waypoint;
         if(wp!=null){
             int wx=left+project(wp.getX()+.5-centerX), wz=top+project(wp.getZ()+.5-centerZ);
@@ -797,11 +885,9 @@ final class FlightMap extends Screen {
             g.renderOutline(px-5,py-5,11,11,0xffffd063);
             g.fill(px-1,py-1,px+2,py+2,0xffffd063);
         }
-        var hover=inPanel(x,y)?rowAt(x,y):nearest(x,y);
-        int id=hover==null?-1:hover.getId();
-        if(id!=hovered){highlight=0;hovered=id;}
-        highlight+=(1-highlight)*ease;
-        drawList(g,hover);
+        g.disableScissor();
+        var hover=inPanel(x,y)?rowAt(x,y):inside(x,y)?nearest(x,y):null;
+        drawList(g,hover,x,y);
         g.enableScissor(left,top,left+size,top+size);
         try {
             used=0;
@@ -809,7 +895,7 @@ final class FlightMap extends Screen {
             for (var contact : contacts) {
                 if (!contact.isRemoved()) drawContact(g,contact,contact==hover || contact==friendly);
                 if(contact==friendly && !contact.isRemoved())
-                    g.renderOutline(mx(contact)-7,my(contact)-7,15,15,0xff64e5cd);
+                    g.renderOutline(mx(contact)-7,my(contact)-7,15,15,GREEN);
             }
             for(var entity:hostile){
                 if(entity.isRemoved() || !entity.isAlive())continue;
@@ -821,7 +907,7 @@ final class FlightMap extends Screen {
                 }
                 for(int j=-5;j<=5;j++){
                     int w=5-Math.abs(j);
-                    g.fill(u-w,v+j,u+w+1,v+j+1,0xffff5140);
+                    g.fill(u-w,v+j,u+w+1,v+j+1,RED);
                 }
                 g.fill(u-1,v-2,u+2,v+3,0xff391524);
                 drawLabel(g,u,v,contactType(entity),0xffffaaa0);
@@ -842,10 +928,18 @@ final class FlightMap extends Screen {
             String hint = Missile.tracked(cardEntity) ? "flightblocks.preview.follow" : "flightblocks.preview.controls";
             status = Component.translatable(hint);
         }
-        if(y>=4 && y<20 && x>=panel && x<panel+panelWidth)
-            status=Component.translatable(x<panel+panelWidth/2?"flightblocks.map.tablet":"flightblocks.map.layer");
-        g.drawCenteredString(font,font.plainSubstrByWidth(status.getString(),width-8),width/2,height-26,storm(hover)?0xff64e5cd:0xffffda8b);
-        Component footer = Component.translatable("flightblocks.map.hint");
+        if(ui.tablet().hit(x,y)||ui.layer().hit(x,y))
+            status=Component.translatable(ui.tablet().hit(x,y)?"flightblocks.map.tablet":"flightblocks.map.layer");
+        if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+name(plane.systems.weapon()));
+        for(int i=0;i<plane.systems.slots.length;i++){
+            if(ui.slot(i,plane.systems.slots.length).hit(x,y))
+                status=Component.literal(name(plane.systems.slots[i])+"   /   "+tr(plane.getFirstPassenger()==minecraft.player?"loadHint":"crew"));
+        }
+        for(int i=0;i<3;i++){
+            if(ui.zoom(i).hit(x,y))status=Component.literal(tr(i==0?"in":i==1?"out":"center"));
+            key(g,ui.zoom(i),i==0?"+":i==1?"−":"R",false,true,x,y);
+        }
+        Component footer=Component.translatable("flightblocks.map.scale",Math.round(radius));
         if (inside(x, y)) {
             MapPin point = mapPin(x, y);
             BlockPos surface = surfacePoint(minecraft.level, point);
@@ -860,14 +954,10 @@ final class FlightMap extends Screen {
             footer = Component.translatable("flightblocks.map.cursor_coordinates",
                 point.x(), elevation, point.z());
         }
-        int footerWidth = width;
-        if (readyToFire()) {
-            footerWidth -= 106;
-            g.fill(width-102,height-17,width-4,height-2,overLaunch(x,y)?0xff256875:0xff163947);
-            g.renderOutline(width-102,height-17,98,15,0xff64e5cd);
-            g.drawCenteredString(font,Component.translatable("flightblocks.map.launch"),width-53,height-13,0xffffffff);
-        }
-        g.drawCenteredString(font, font.plainSubstrByWidth(footer.getString(), footerWidth-8),
-            footerWidth/2, height-13, 0xffffffff);
+        String readout=footer.getString();
+        int len=Math.min(font.width(readout),ui.end()-ui.start()-60);
+        int yStatus=ui.foot()-12;
+        text(g,fit(status.getString(),ui.end()-ui.start()-len-10),ui.start(),yStatus,GREY);
+        right(g,fit(readout,len),ui.end(),yStatus,GOLD);
     }
 }
