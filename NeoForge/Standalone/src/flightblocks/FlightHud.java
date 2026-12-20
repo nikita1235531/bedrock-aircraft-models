@@ -182,6 +182,7 @@ final class FlightHud {
             p.label(line.substring(cut),x,y+5,1,WHITE);
         }else p.label(line,x,y,scale,WHITE);
         String extra=j.gear>.02?tr("gear")+" "+(j.gear>.98?tr("down"):"..."):"";
+        if(s.flaps>0)extra+="   FLAPS "+Math.round(s.flaps*100)+"%";
         if(s.heat()>0)extra+="   "+tr("heat")+" "+s.heat()+"°";
         if(!extra.isEmpty())p.label(extra.trim(),x,y-24,.9f,s.heat()>70?AMBER:WHITE);
     }

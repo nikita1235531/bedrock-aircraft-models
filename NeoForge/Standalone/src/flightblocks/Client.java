@@ -13,7 +13,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
 public final class Client {
@@ -33,10 +32,9 @@ public final class Client {
         externalView(Minecraft.getInstance(),null);
         active=-1;
     }
-    private static final KeyMapping GEAR=new KeyMapping("Flight Blocks • Gear",GLFW.GLFW_KEY_G,"key.categories.movement");
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
     public static final class Registry {
-        @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){event.register(GEAR);Tactical.register(event);}
+        @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){Tactical.register(event);}
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
             for(var type:FlightBlocks.MISSILES)event.registerEntityRenderer(type.get(),StoreRenderer::new);
             for(int i=0;i<FlightBlocks.types.size();i++){
@@ -99,7 +97,6 @@ public final class Client {
             if(o.keyUp.isDown())keys|=1;
             if(o.keyDown.isDown())keys|=2;
             if(o.keyJump.isDown())keys|=4;
-            if(GEAR.isDown())keys|=8;
             if(o.keySprint.isDown())keys|=16;
         }else stickX=stickY=0;
         PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(stickX*127),(byte)Math.round(stickY*127),(byte)keys));

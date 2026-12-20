@@ -48,6 +48,16 @@ public final class AssetTest {
                     assert parents.containsKey(b)&&seen.add(b):bone;
                 }
             }
+            for(String suffix:List.of("_l","_r")){
+                for(String part:List.of("move_fb_ail","move_fb_flap")){
+                    String surface=part+suffix;
+                    assert parents.containsKey(surface):id+" "+surface;
+                    for(String b=parents.get(surface);!b.isEmpty();b=parents.get(b)){
+                        assert !b.startsWith("move_gear_")&&!b.startsWith("move_fb_hatch_")
+                            &&!b.startsWith("move_fb_door_")&&!b.startsWith("move_fb_flap_"):id+" "+surface+" "+b;
+                    }
+                }
+            }
             assert scars==12:id;
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);

@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -91,7 +91,8 @@ final class Avionics {
     final int[] ammo=new int[3], racks=new int[3];
     int selected,locked=-1,flares=8,stress,tracked,incoming,incomingIR,flareTicks,cooldown,alarm,lastShot=-1,hitFlash;
     float fuel=100,hull=100,fold,oldFold;
-    boolean folding;
+    boolean folding,flapsDown;
+    float oldFlaps,flaps;
     BlockPos target,waypoint;
     List<Echo> contacts=List.of();
     final EngineDamage engines=new EngineDamage();
@@ -196,6 +197,8 @@ final class Avionics {
                     note(p,"Пожар потушен");
                 }else note(p,engines.charges==0?"Огнетушитель пуст":"Возгорания нет");
             }
+            case GEAR -> {if(!jet.onGround())jet.down=!jet.down;}
+            case FLAPS -> flapsDown=!flapsDown;
             case FOLD -> {if(jet.variant==5&&jet.onGround()&&jet.speed()<3)folding=!folding;}
             case SERVICE -> {
                 if(!jet.onGround()||jet.speed()>2||jet.power>.01){note(p,"Остановитесь и уберите тягу");return;}
@@ -261,6 +264,8 @@ final class Avionics {
     }
     void tick(){
         oldFold=fold;
+        oldFlaps=flaps;
+        flaps=net.minecraft.util.Mth.approach(flaps,flapsDown?1:0,.05f);
         if(jet.level().isClientSide)return;
         if(jet.isInWater()||fuel<=0)engines.putOut();
         float fireDamage=engines.tick();
@@ -316,7 +321,7 @@ final class Avionics {
         t.putInt("engineL",engines.pack(0));t.putInt("engineR",engines.pack(1));t.putInt("bottle",engines.charges);
         t.putLong("wings",wings);t.putInt("modules",modules);t.putIntArray("ammo",ammo.clone());t.putIntArray("racks",racks.clone());t.putInt("slot",selected);t.putInt("lock",locked);t.putInt("shot",lastShot);
         t.putInt("flares",flares);t.putInt("tracked",tracked);t.putInt("incoming",incoming);t.putInt("incomingIR",incomingIR);t.putInt("stress",stress);
-        t.putInt("cooldown",cooldown);t.putInt("hit",hitFlash);t.putFloat("fold",fold);t.putBoolean("folding",folding);
+        t.putInt("cooldown",cooldown);t.putInt("hit",hitFlash);t.putFloat("fold",fold);t.putBoolean("folding",folding);t.putBoolean("flapsDown",flapsDown);
         t.putFloat("fuel",fuel);t.putFloat("hull",hull);
         if(target!=null)t.putLong("target",target.asLong());
         if(waypoint!=null)t.putLong("waypoint",waypoint.asLong());
@@ -337,7 +342,8 @@ final class Avionics {
         engines.restore(0,t.getInt("engineL"));engines.restore(1,t.getInt("engineR"));
         engines.charges=t.contains("bottle")?Math.clamp(t.getInt("bottle"),0,1):1;
         modules=t.getInt("modules");flares=t.getInt("flares");stress=t.getInt("stress");tracked=t.getInt("tracked");incoming=t.getInt("incoming");incomingIR=t.getInt("incomingIR");
-        cooldown=t.getInt("cooldown");hitFlash=t.getInt("hit");fold=t.getFloat("fold");folding=t.getBoolean("folding");
+        cooldown=t.getInt("cooldown");hitFlash=t.getInt("hit");fold=t.getFloat("fold");folding=t.getBoolean("folding");flapsDown=t.getBoolean("flapsDown");
+        if(saved)oldFlaps=flaps=flapsDown?1:0;
         fuel=t.getFloat("fuel");hull=t.getFloat("hull");
         target=t.contains("target")?BlockPos.of(t.getLong("target")):null;
         waypoint=t.contains("waypoint")?BlockPos.of(t.getLong("waypoint")):null;

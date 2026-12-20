@@ -49,7 +49,6 @@ public final class Jet extends Entity {
     void control(FlightBlocks.Input input){
         x=Mth.clamp(input.x()/127f,-1,1);
         y=Mth.clamp(input.y()/127f,-1,1);
-        if((input.buttons()&8)!=0 && (keys&8)==0 && !onGround())down=!down;
         keys=input.buttons() & 31;
         manualRoll=(input.buttons()&32)!=0;
         timeout=8;
