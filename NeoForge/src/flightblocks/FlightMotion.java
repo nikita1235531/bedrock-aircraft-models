@@ -15,6 +15,25 @@ final class FlightMotion {
         return (float)Math.toRadians(tandem ? 34 : 48)*ease(canopy);
     }
 
+    float aileron;
+    private double bankTime=Double.NaN;
+    private float lastBank;
+
+    void bank(double time,float degrees){
+        double dt=time-bankTime;
+        if(dt==0)return;
+        if(!(dt>0 && dt<=4))aileron=0;
+        else {
+            double rate=Math.IEEEremainder(degrees-lastBank,360)/dt;
+            float target=Math.abs(rate)<.08?0:Math.clamp((float)rate/3,-1f,1f);
+            float change=(target-aileron)*(float)-Math.expm1(-dt*.38);
+            aileron+=Math.clamp(change,(float)(-dt*.18),(float)(dt*.18));
+            if(target==0 && Math.abs(aileron)<.001f)aileron=0;
+        }
+        bankTime=time;
+        lastBank=degrees;
+    }
+
     float fold,turn,pitch,flaps,brake,compression;
     double wheel;
     private double rollSpeed;

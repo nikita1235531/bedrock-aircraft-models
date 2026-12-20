@@ -1,4 +1,5 @@
 {
+  "aircraft_crash": {"sounds":["flightblocks:aircraft_crash"]},
   "mig_29_engine": {
     "sounds": [
       {

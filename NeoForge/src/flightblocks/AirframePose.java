@@ -71,7 +71,7 @@ final class AirframePose {
             }
             BoneState ail = bone.apply("move_fb_ail_" + suffix);
             if (ail != null) {
-                float angle = side * .26f * m.turn * controls * WingDamage.control(damage, side==1 ? 0 : 1);
+                float angle = side * .30f * m.aileron * controls * WingDamage.control(damage, side==1 ? 0 : 1);
                 ail.rotation.rotateX(angle);
                 // Edge clearance is the hinge radius projected onto Z.
                 float radius = span != null ? 1.94f : fold != null ? 1.83f : 2.51f;

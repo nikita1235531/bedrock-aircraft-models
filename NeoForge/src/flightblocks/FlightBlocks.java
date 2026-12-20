@@ -54,6 +54,9 @@ public final class FlightBlocks {
             .sized(4f,3.8f).clientTrackingRange(Math.clamp(Integer.getInteger("flightblocks.aircraftTrackingChunks",32), 4, 32)).updateInterval(1).build("flightblocks:"+id));
     }
 
+    static final SoundEvent CRASH=SoundEvent.createVariableRangeEvent(
+        ResourceLocation.fromNamespaceAndPath("flightblocks","aircraft_crash"));
+
     public FlightBlocks(IEventBus bus) {
         bus.addListener(FlightLink::network);
         Hangar.register(bus);
@@ -66,6 +69,7 @@ public final class FlightBlocks {
         }
         for(String key : new String[]{"su_33_lock", "su_33_incoming", "sonic_boom", "airflow"})
             sounds.register(key, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",key)));
+        sounds.register("aircraft_crash",()->CRASH);
         sounds.register(bus);
         TYPES.register(bus);
     }

@@ -24,6 +24,12 @@ public final class AircraftBlast {
         float power=power(info.getExplosionRadius());
         if(power<=0)return;
         Vec3 center=plane.position().add(0,Math.min(1,plane.getBbHeight()*.4),0);
+        // SBW persists the detonation flag before dispatching this event.
+        if(plane instanceof FlightPlane && !plane.getPersistentData().getBoolean("flightblocks:crashPlayed")){
+            plane.getPersistentData().putBoolean("flightblocks:crashPlayed",true);
+            level.playSound(null,center.x,center.y,center.z,FlightBlocks.CRASH,
+                net.minecraft.sounds.SoundSource.NEUTRAL,2.4f,1f);
+        }
         boolean terrain=info.getExplodeBlocks() && MissileDamageConfig.breaksBlocks();
         float crater=terrain?MissileDamageConfig.craterPower(power):0;
         byte flags=(byte)(ExplosionFxPayload.FLAG_PHYSICAL_DEBRIS |

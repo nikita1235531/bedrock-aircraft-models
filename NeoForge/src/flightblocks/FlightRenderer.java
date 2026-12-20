@@ -57,6 +57,7 @@ final class FlightRenderer extends BasicVehicleRenderer {
         m.update(time, parked, plane.isWreck(), plane.getSynchedGearRot(), speed, plane.getPower());
         double roll=plane.position().subtract(plane.xo,plane.yo,plane.zo)
                 .dot(Vec3.directionFromRotation(0,plane.getYRot()));
+        m.bank(time,plane.getPrevRoll()+partial*net.minecraft.util.Mth.wrapDegrees(plane.getRoll()-plane.getPrevRoll()));
         m.animate(time,plane.onGround(),((FlightPlane)plane).folded(),speed,
             net.minecraft.util.Mth.wrapDegrees(plane.getYRot()-plane.yRotO),plane.getXRot()-plane.xRotO,roll);
         Minecraft mc=Minecraft.getInstance();
