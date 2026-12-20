@@ -1,6 +1,7 @@
 package flightblocks;
 
 import static flightblocks.Deck.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -69,7 +70,8 @@ final class FlightHud {
             g.fill(a,b,a-dx*10,b+1,WHITE);
             g.fill(a,b,a+1,b-dy*10,WHITE);
         }
-        g.drawCenteredString(font(),"[J]  "+tr("return"),w/2,h-21,WHITE);
+        String perspective=Minecraft.getInstance().options.keyTogglePerspective.getTranslatedKeyMessage().getString();
+        g.drawCenteredString(font(),fit("["+perspective+"]  "+tr("view")+"     [J]  "+tr("return"),w-16),w/2,h-21,WHITE);
     }
 
     private static void damage(GuiGraphics g,Jet j){

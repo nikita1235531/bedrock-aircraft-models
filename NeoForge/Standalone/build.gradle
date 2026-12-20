@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.6.5'
+version = '0.6.6'
 def amwPath = 'META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar'
 def legacy = zipTree('../FlightBlocks-0.5.30-AMW.jar')
 repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
