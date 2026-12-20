@@ -19,7 +19,9 @@ final class FlightMap extends Screen {
     private final List<Entity> hostile=new ArrayList<>();
     private int selectedContactId=-1;
     private Entity selectedContact;
-    private record Dot(int id,int kind,double x,double z,boolean selectable) {}
+    private record Dot(int id,int kind,double x,double z,boolean selectable,int variant) {
+        String label(){return kind==0?FlightBlocks.IDS[variant]:FlightScale.label(kind);}
+    }
     private void toggleContact(int id){
         Tactical.send(Avionics.LOCK,id,0,0);
         followSelectedContact=true;
@@ -322,7 +324,7 @@ final class FlightMap extends Screen {
             var local=plane.level().getEntity(e.id());
             if(kind<0 && Missile.tracked(local))contacts.add(local);
             if(kind>0 && e.selectable() && local!=null)hostile.add(local);
-            icons.add(new Dot(e.id(),kind,e.x(),e.z(),e.selectable()));
+            icons.add(new Dot(e.id(),kind,e.x(),e.z(),e.selectable(),e.kind()));
         }
         remoteIcons=List.copyOf(icons);
         contacts.sort(Comparator.comparingDouble(plane::distanceToSqr));
@@ -330,7 +332,10 @@ final class FlightMap extends Screen {
         var ids=new java.util.HashSet<Integer>();
         for(var e:contacts)ids.add(e.getId());
         var merged=MapRows.merge(icons,ids,List.of(),Dot::id,Dot::kind,Comparator.comparingDouble(this::distance));
-        enemies=merged.foreign();
+        var rowsWithPlanes=new ArrayList<>(merged.foreign());
+        for(var dot:icons)if(dot.kind()==0&&dot.selectable())rowsWithPlanes.add(dot);
+        rowsWithPlanes.sort(Comparator.comparingDouble(this::distance));
+        enemies=List.copyOf(rowsWithPlanes);
         remoteOwn=merged.remoteOwn();
         tracks.values().removeIf(t->lastFrame-t.time>500_000_000L);
         first=Math.clamp(first,0,Math.max(0,count()-rows));
@@ -529,7 +534,7 @@ final class FlightMap extends Screen {
             boolean selected;
             if(enemyTab||index>=contacts.size()){
                 var dot=enemyTab?enemies.get(index):remoteOwn.get(index-contacts.size());
-                id=FlightScale.label(dot.kind());
+                id=dot.label();
                 number=dot.id();
                 metres=Math.round(distance(dot));
                 selected=number==selectedContactId;
@@ -547,7 +552,7 @@ final class FlightMap extends Screen {
             g.fill(panel+3,y,panel+5,y+ROW-2,accent);
             if(selected)g.renderOutline(panel+3,y,panelWidth-8,ROW-2,GOLD);
             int tx=panel+9;
-            if(!"amw_missile".equals(id)){
+            if(!"amw_missile".equals(id)&&!id.startsWith("su_")&&!id.startsWith("mig_")){
                 icon(g,id,tx,y+4,27,7);
                 tx+=30;
             }
@@ -682,7 +687,7 @@ final class FlightMap extends Screen {
                 }
                 friendly=null;
                 String type = FlightScale.label(dot.kind());
-                previewType = "amw_missile".equals(type) ? null : type;
+                previewType = dot.kind()==0||"amw_missile".equals(type) ? null : type;
                 if (enemyTab && dot.selectable() && button == 0 && plane.getFirstPassenger() == minecraft.player) {
                     toggleContact(dot.id());
                 } else {

@@ -70,7 +70,10 @@ public final class Tactical {
         previous=latest==null||latest.pos().distanceToSqr(frame.pos())>1024?frame:latest;
         latest=frame;
         var local=mc.level.getEntity(shot);
-        if(!Missile.tracked(local)||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
+        // Render the tracked Storm from the same sample as its camera. AMW may
+        // suppress the world entity while handing off to its distant proxy.
+        if(Weapon.values()[frame.kind()]==Weapon.STORM||!Missile.tracked(local)
+                ||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
             remote=true;
     }
     public static boolean replaced(int id){return remote&&follow&&shot==id;}
@@ -177,7 +180,7 @@ public final class Tactical {
                     case 77 -> order(FLARE);
                     case 75 -> order(FOLD);
                     case 73 -> analog=!analog;
-                    case 85 -> range=range==1024?128:range*2;
+                    case 85 -> range=FlightScale.next(range);
                     case 78 -> north=!north;
                     case 92 -> track(j);
                 }

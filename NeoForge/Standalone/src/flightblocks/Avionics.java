@@ -117,9 +117,41 @@ final class Avionics {
     boolean blackout(){return (stress&131072)!=0;}
     int heat(){return stress&255;}
     boolean hot(){return (stress&65536)!=0;}
+    // Enumerate loaded contacts once per sweep, without touching unloaded terrain.
+    // The cache keeps IDs only so that unloading a dimension releases it.
+    private record Index(long tick,int[] ids){}
+    private static final Map<net.minecraft.server.level.ServerLevel,Index> INDEX=new WeakHashMap<>();
+    private Set<Entity> nearby(){
+        var level=(net.minecraft.server.level.ServerLevel)jet.level();
+        var index=INDEX.get(level);
+        if(index==null||level.getGameTime()-index.tick()>=5||level.getGameTime()<index.tick()){
+            var ids=new java.util.ArrayList<Integer>();
+            for(var e:level.getAllEntities()){
+                if(e instanceof Jet||e instanceof Missile||e instanceof ru.player.cruisemissiles.entity.MissileEntity)
+                    ids.add(e.getId());
+            }
+            index=new Index(level.getGameTime(),ids.stream().mapToInt(Integer::intValue).toArray());
+            INDEX.put(level,index);
+        }
+        var result=new LinkedHashSet<Entity>();
+        for(int id:index.ids()){
+            var e=level.getEntity(id);
+            if(e!=null)result.add(e);
+        }
+        result.addAll(ru.player.cruisemissiles.entity.MissileChunkKeeper.activeMissiles());
+        for(var e:ru.player.cruisemissiles.entity.SamMissileChunkKeeper.activeMissiles())
+            if(e instanceof Missile)result.add(e);
+        result.removeIf(e->!inRange(e));
+        return result;
+    }
+    private boolean inRange(Entity e){
+        return e!=null&&e!=jet&&e.isAlive()&&e.level()==jet.level()
+            &&FlightScale.visible(0,e.getX()-jet.getX(),e.getZ()-jet.getZ())
+            &&!e.getTags().contains("cruisemissiles:iff_friend")
+            &&!(jet.getFirstPassenger() instanceof ServerPlayer p&&e.isInvisibleTo(p));
+    }
     boolean valid(Entity e){
-        if(e==null||e==jet||!e.isAlive()||e.level()!=jet.level()||jet.distanceToSqr(e)>1024*1024)return false;
-        if(jet.getFirstPassenger() instanceof ServerPlayer p&&e.isInvisibleTo(p))return false;
+        if(!inRange(e))return false;
         if(e instanceof ru.player.cruisemissiles.entity.MissileEntity m)
             return !m.isSamDisabled()&&!m.getTags().contains("cruisemissiles:iff_friend")&&!Missile.own(m,jet);
         if(e instanceof Missile m)return !Missile.own(m,jet);
@@ -149,10 +181,11 @@ final class Avionics {
             case AUTO -> {
                 if(locked>=0){lock(null);break;}
                 Vec3 look=Vec3.directionFromRotation(jet.getXRot(),jet.getYRot());
-                var list=jet.level().getEntities(jet,jet.getBoundingBox().inflate(1024),this::valid);
+                var list=nearby();
                 Entity best=null;
                 double score=.78;
                 for(Entity e:list){
+                    if(!valid(e))continue;
                     double x=e.position().subtract(jet.position()).normalize().dot(look);
                     if(x>score){best=e;score=x;}
                 }
@@ -255,21 +288,15 @@ final class Avionics {
         if(!jet.isVehicle())return;
         if(jet.tickCount%5==0){
             List<Echo> blips=new ArrayList<>();
-            for(var m:launches)if(blips.size()<128)blips.add(echo(m));
-            var active=new LinkedHashSet<Entity>(ru.player.cruisemissiles.entity.MissileChunkKeeper.activeMissiles());
-            for(var m:ru.player.cruisemissiles.entity.SamMissileChunkKeeper.activeMissiles())
-                if(m instanceof Missile)active.add(m);
-            for(var m:active){
+            var seen=new LinkedHashSet<Entity>();
+            var selectedTarget=current();
+            if(selectedTarget!=null)seen.add(selectedTarget);
+            seen.addAll(launches);
+            var candidates=nearby();
+            candidates.stream().sorted(Comparator.comparingDouble(jet::distanceToSqr)).forEachOrdered(seen::add);
+            for(var e:seen){
                 if(blips.size()>=128)break;
-                if(m.level()==jet.level()&&m.isAlive()&&!launches.contains(m)
-                        &&FlightScale.visible(1,jet.getX()-m.getX(),jet.getZ()-m.getZ())
-                        &&!m.getTags().contains("cruisemissiles:iff_friend"))
-                    blips.add(echo(m));
-            }
-            for(var e:jet.level().getEntities(jet,jet.getBoundingBox().inflate(1024),a->a instanceof Jet||a instanceof Missile||a instanceof ru.player.cruisemissiles.entity.MissileEntity)){
-                if(blips.size()>=128)break;
-                if(e.isAlive()&&!launches.contains(e)&&!e.getTags().contains("cruisemissiles:iff_friend")
-                        &&!(pilot instanceof ServerPlayer p && e.isInvisibleTo(p))&&jet.distanceToSqr(e)<=1024*1024&&blips.stream().noneMatch(b->b.id()==e.getId()))blips.add(echo(e));
+                blips.add(echo(e));
             }
             for(Entity e:jet.getPassengers())if(e instanceof ServerPlayer p)
                 PacketDistributor.sendToPlayer(p,new Sweep(jet.getId(),blips));

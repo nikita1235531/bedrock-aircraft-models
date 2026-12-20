@@ -18,7 +18,6 @@ abstract class AmwDistantMixin {
         if(flightblocks.Tactical.replaced(id)){cb.setReturnValue(null);return;}
         var real=mc.level.getEntity(id);
         StoreRenderer.proxyFrame(cb.getReturnValue(),real);
-        if(StoreRenderer.usesSkin(real)&&real.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition())<64*64)
-            cb.setReturnValue(null);
+        // AMW can cull its world entity even nearby. Keep its proxy available.
     }
 }

@@ -1,5 +1,5 @@
 > **Ветка standalone-aircraft-physics**
-> Для версии без Superb Warfare откройте [Flight Blocks Standalone 0.6.2](Standalone/README.md). [Скачать JAR](Standalone/FlightBlocks-Standalone-0.6.2.jar). Собирайте из каталога `NeoForge/Standalone`. Ниже сохранена документация старой сборки.
+> Для версии без Superb Warfare откройте [Flight Blocks Standalone 0.6.7](Standalone/README.md). [Скачать JAR](Standalone/FlightBlocks-Standalone-0.6.7.jar). Собирайте из каталога `NeoForge/Standalone`. Ниже сохранена документация старой сборки.
 
 # Flight Blocks 0.5.30 · тестовая сборка с AMW
 

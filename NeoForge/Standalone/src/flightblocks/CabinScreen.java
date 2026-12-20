@@ -45,7 +45,7 @@ final class CabinScreen extends Screen {
         }else{
             button(x,top+40,120,tr("gauges"),()->Tactical.analog=!Tactical.analog);
             button(x,top+60,120,tr("light"),()->Tactical.night=!Tactical.night);
-            button(x,top+80,120,tr("range"),()->Tactical.range=Tactical.range==1024?128:Tactical.range*2);
+            button(x,top+80,120,tr("range"),()->Tactical.range=FlightScale.next(Tactical.range));
             button(x,top+100,120,tr("orientation"),()->Tactical.north=!Tactical.north);
             button(x,top+120,120,tr("alerts"),()->Tactical.quiet=!Tactical.quiet);
         }
