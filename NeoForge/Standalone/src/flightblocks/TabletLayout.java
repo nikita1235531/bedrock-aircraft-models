@@ -26,8 +26,7 @@ record TabletLayout(int start,int top,int rail,int size,int list){
         return new Rect(start+i*width,top-22,width-3,18);
     }
     Rect filter(){return new Rect(mapX(),head(),size,17);}
-    Rect tablet(){return new Rect(listX(),head(),list/2-1,17);}
-    Rect layer(){return new Rect(listX()+list/2+1,head(),list-list/2-1,17);}
+    Rect layer(){return new Rect(listX(),head(),list,17);}
     Rect launch(){return new Rect(listX(),foot(),list,17);}
     Rect action(int i){
         int w=(listX()-start-3)/3;

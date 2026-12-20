@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.player.cruisemissiles.compat.SableTargets;
 import ru.player.cruisemissiles.entity.Buk9M317MissileEntity;
 import ru.player.cruisemissiles.missile.SamWarhead;
+import ru.player.cruisemissiles.missile.spec.MissileSpec;
 
 @Mixin(value = Buk9M317MissileEntity.class, remap = false)
 abstract class AmwRadarGuidanceMixin {
@@ -34,10 +35,10 @@ abstract class AmwRadarGuidanceMixin {
 
 @Mixin(value = SamWarhead.class, remap = false)
 abstract class AmwRadarInterceptMixin {
-    @Inject(method = "detonateAirIntercept(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;ZLnet/minecraft/world/phys/Vec3;)V",
-        at = @At("TAIL"))
+    @Inject(method = "detonateAirIntercept(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/entity/Entity;ZLnet/minecraft/world/phys/Vec3;Lru/player/cruisemissiles/missile/spec/MissileSpec;)V",
+        at = @At("TAIL"), require = 1)
     private static void flightblocks$intercept(ServerLevel level, Vec3 point, Entity target,
-                                              boolean direct, Vec3 direction, CallbackInfo callback) {
+                                              boolean direct, Vec3 direction, MissileSpec spec, CallbackInfo callback) {
         if (AmwRadar.interceptor(target) && target.level() == level && target.isAlive()
                 && (direct || SamWarhead.proximityTriggered(point, target))) {
             target.discard();

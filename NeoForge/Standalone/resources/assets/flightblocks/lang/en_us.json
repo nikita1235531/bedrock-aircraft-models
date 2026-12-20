@@ -41,7 +41,6 @@
   "flightblocks.map.distance": "#%s  ·  %s m",
   "flightblocks.map.point": "Block %s  ·  coordinate mode",
   "flightblocks.map.pin": "Map pin  X %s  Z %s",
-  "flightblocks.map.tablet": "Full AMW map   ·   M to return",
   "flightblocks.map.layer": "Switch terrain layer",
   "flightblocks.map.coordinates": "Pin coordinates",
   "flightblocks.map.save_pin": "Place pin",

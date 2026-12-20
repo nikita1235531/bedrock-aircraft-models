@@ -43,7 +43,6 @@ final class FlightMap extends Screen {
     private static final net.minecraft.resources.ResourceLocation SEQUENCE =
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("flightblocks","textures/gui/storm_sequence.png");
     private final ModelCard preview=new ModelCard();
-    private ru.player.cruisemissiles.client.gui.TabletTerrainMap terrain;
     private boolean flat;
     private boolean enemyTab;
     private String previewType;
@@ -142,12 +141,6 @@ final class FlightMap extends Screen {
 
     private boolean cardAt(double x,double y){
         return layout.card()>0 && inPanel(x,y) && y<top+layout.card();
-    }
-    private void updateTerrain(){
-        if(terrain!=null && minecraft.level!=null && !flat){
-            ru.player.cruisemissiles.client.gui.TabletTerrainMap.setMapOpen(true);
-            terrain.tick(minecraft.level,size,size,centerX,centerZ,2*radius/size,true);
-        }
     }
     private MapPanel layout;
     private int panel, panelWidth, first, rows;
@@ -296,20 +289,17 @@ final class FlightMap extends Screen {
         layout=MapPanel.layout(size,panelWidth,true);
         rows=layout.rows();
         centerX=plane.getX()+panX;centerZ=plane.getZ()+panZ;
-        if(terrain==null)terrain=new ru.player.cruisemissiles.client.gui.TabletTerrainMap();
-        updateTerrain();
         if(map==null){
             map=new net.minecraft.client.renderer.texture.DynamicTexture(GRID,GRID,false);
             texture=minecraft.getTextureManager().register("flightblocks_map",map);
         }
         sample();
-        if(flat)rebuild();
+        rebuild();
     }
     @Override public void tick(){
         if(minecraft.player==null||!isOpenFor(minecraft.player.getVehicle())){onClose();return;}
-        updateTerrain();
         if(++refresh%2==0)sample();
-        if(flat && (refresh%15==0 || Math.abs(centerX-originX)+radius>extent || Math.abs(centerZ-originZ)+radius>extent || radius<extent*.42))rebuild();
+        if(refresh%15==0 || Math.abs(centerX-originX)+radius>extent || Math.abs(centerZ-originZ)+radius>extent || radius<extent*.42)rebuild();
     }
     private void sample(){
         var state=plane.systems;
@@ -343,11 +333,6 @@ final class FlightMap extends Screen {
     @Override public void removed(){
         preview.held=false;
         dragging=false;
-        if(terrain!=null) {
-            terrain.close();
-            terrain=null;
-            ru.player.cruisemissiles.client.gui.TabletTerrainMap.setMapOpen(false);
-        }
         if(texture!=null)minecraft.getTextureManager().release(texture);
         texture=null;map=null;
         super.removed();
@@ -358,6 +343,7 @@ final class FlightMap extends Screen {
         originX=centerX;originZ=centerZ;extent=radius*1.35;
         var pixels=map.getPixels();
         int[] lastHeight=new int[GRID];
+        java.util.Arrays.fill(lastHeight,Integer.MIN_VALUE);
         var pos=new BlockPos.MutableBlockPos();
         for(int z=0;z<GRID;z++)for(int x=0;x<GRID;x++){
             int wx=(int)Math.floor(originX+((2*x+1.0)/GRID-1)*extent);
@@ -367,7 +353,7 @@ final class FlightMap extends Screen {
                 int y=level.getHeight(Heightmap.Types.WORLD_SURFACE,wx,wz)-1;
                 pos.set(wx,y,wz);
                 int rgb=level.getBlockState(pos).getMapColor(level,pos).col;
-                double shade=.62+Math.clamp(z==0?0:y-lastHeight[x],-3,3)*.06;
+                double shade=MapPixels.shade(flat,y,lastHeight[x]);
                 lastHeight[x]=y;
                 if(rgb!=0){
                     int red=(int)((rgb>>16&255)*shade),green=(int)((rgb>>8&255)*shade),blue=(int)((rgb&255)*shade);
@@ -375,6 +361,7 @@ final class FlightMap extends Screen {
                 }
             }
             else {
+                lastHeight[x]=Integer.MIN_VALUE;
                 int rgb=FlightTerrain.color(level,wx,wz);
                 if(rgb!=0){
                     int red=(int)((rgb>>16&255)*.62),green=(int)((rgb>>8&255)*.62),blue=(int)((rgb&255)*.62);
@@ -388,10 +375,6 @@ final class FlightMap extends Screen {
     }
     private void surface(GuiGraphics g){
         g.fill(left,top,left+size,top+size,FIELD);
-        if(terrain!=null && !flat) {
-            terrain.draw(g,left,top,size,size,centerX,centerZ,2*radius/size);
-            return;
-        }
         if(texture==null)return;
         double scale=size/(2*radius);
         int x=left+(int)Math.round((originX-centerX-extent+radius)*scale);
@@ -626,7 +609,6 @@ final class FlightMap extends Screen {
             editPin();
             return true;
         }
-        if(key==GLFW.GLFW_KEY_M){minecraft.setScreen(new TabletView(this,plane));return true;}
         if(key==GLFW.GLFW_KEY_B){toggleSurface();return true;}
         if(key==GLFW.GLFW_KEY_DELETE){
             clearSelection();return true;
@@ -637,8 +619,7 @@ final class FlightMap extends Screen {
     }
     private void toggleSurface(){
         flat=!flat;
-        if(flat){ru.player.cruisemissiles.client.gui.TabletTerrainMap.setMapOpen(false);rebuild();}
-        else updateTerrain();
+        rebuild();
     }
     private void cycleFilter(){
         filter=(filter+1)%4;
@@ -652,7 +633,6 @@ final class FlightMap extends Screen {
             if(ui.action(1).hit(x,y)){clearSelection();return true;}
             if(ui.action(2).hit(x,y)){cycleStore();return true;}
             if(ui.filter().hit(x,y)){cycleFilter();return true;}
-            if(ui.tablet().hit(x,y)){minecraft.setScreen(new TabletView(this,plane));return true;}
             if(ui.layer().hit(x,y)){toggleSurface();return true;}
             for(int i=0;i<3;i++)if(ui.zoom(i).hit(x,y)){
                 if(i==2)recenter();
@@ -813,8 +793,7 @@ final class FlightMap extends Screen {
             store(g,s,i,r.x(),r.y(),r.w(),r.h(),pilot && r.hit(mx,my));
         }
         key(g,ui.filter(),"F  /  "+Component.translatable("flightblocks.filter."+filter).getString(),filter!=0,true,mx,my);
-        key(g,ui.tablet(),"M  AMW",false,true,mx,my);
-        key(g,ui.layer(),"B  "+tr(flat?"terrain":"surface"),flat,true,mx,my);
+        key(g,ui.layer(),"B  "+tr(flat?"surface":"terrain"),flat,true,mx,my);
         key(g,ui.action(0),"C  XYZ",false,true,mx,my);
         key(g,ui.action(1),"Del  "+tr("clear"),false,true,mx,my);
         String stores="Y  "+tr("stores");
@@ -946,8 +925,7 @@ final class FlightMap extends Screen {
             String hint = Missile.tracked(cardEntity) ? "flightblocks.preview.follow" : "flightblocks.preview.controls";
             status = Component.translatable(hint);
         }
-        if(ui.tablet().hit(x,y)||ui.layer().hit(x,y))
-            status=Component.translatable(ui.tablet().hit(x,y)?"flightblocks.map.tablet":"flightblocks.map.layer");
+        if(ui.layer().hit(x,y))status=Component.translatable("flightblocks.map.layer");
         if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+name(plane.systems.weapon()));
         for(int i=0;i<plane.systems.slots.length;i++){
             if(ui.slot(i,plane.systems.slots.length).hit(x,y))
@@ -963,10 +941,6 @@ final class FlightMap extends Screen {
             BlockPos surface = surfacePoint(minecraft.level, point);
             String elevation = surface == null ? "—" : Integer.toString(surface.getY());
             if(surface==null){
-                int cached=ru.player.cruisemissiles.client.gui.TabletTerrainMap.querySurfaceY(minecraft.level,point.x(),point.z());
-                if(cached<=0)cached=ru.player.cruisemissiles.client.gui.TabletTerrainMap.queryCartographicY(minecraft.level,point.x(),point.z());
-                if(cached!=Integer.MIN_VALUE && !minecraft.level.isOutsideBuildHeight(cached-1))
-                    elevation="~"+(cached-1);
                 if(pin!=null && pin.y()!=null && point.x()==pin.x() && point.z()==pin.z())elevation=pin.y().toString();
             }
             footer = Component.translatable("flightblocks.map.cursor_coordinates",

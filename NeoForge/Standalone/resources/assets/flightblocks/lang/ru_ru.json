@@ -41,7 +41,6 @@
   "flightblocks.map.distance": "#%s  ·  %s м",
   "flightblocks.map.point": "Блок %s  ·  режим координат",
   "flightblocks.map.pin": "Метка на карте  X %s  Z %s",
-  "flightblocks.map.tablet": "Полная карта AMW   ·   M для возврата",
   "flightblocks.map.layer": "Сменить подложку карты",
   "flightblocks.map.coordinates": "Координаты метки",
   "flightblocks.map.save_pin": "Поставить метку",

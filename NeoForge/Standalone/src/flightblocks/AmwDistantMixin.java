@@ -12,7 +12,8 @@ import ru.player.cruisemissiles.entity.MissileEntity;
 /** The AMW proxy has the correct registry type but no animation metadata. */
 @Mixin(targets="ru.player.cruisemissiles.client.DistantMissileVisuals",remap=false)
 abstract class AmwDistantMixin {
-    @Inject(method="dummyFor",at=@At("RETURN"),cancellable=true,require=1)
+    // AMW 1.0.7 proxy factory shared by the standard and Distant Horizons render passes.
+    @Inject(method="cm$3u(Lnet/minecraft/client/Minecraft;ILnet/minecraft/resources/ResourceLocation;)Lru/player/cruisemissiles/entity/MissileEntity;",at=@At("RETURN"),cancellable=true,require=1)
     private static void flightblocks$singleModel(Minecraft mc,int id,ResourceLocation type,CallbackInfoReturnable<MissileEntity> cb){
         if(mc.level==null||!StoreRenderer.usesSkin(cb.getReturnValue()))return;
         if(flightblocks.Tactical.replaced(id)){cb.setReturnValue(null);return;}
