@@ -18,26 +18,26 @@ final class FlightHud {
     }
 
     private static void compass(GuiGraphics g,float angle){
-        int mid=g.guiWidth()/2,r=Math.min(86,mid-107);
-        rounded(g,mid-r,4,r*2,20,9,HUD);
+        int mid=g.guiWidth()/2,r=Math.min(66,mid-86);
+        rounded(g,mid-r,4,r*2,16,6,HUD);
         int heading=Math.floorMod(Math.round(angle),360);
         for(int mark=(int)Math.floor(angle/5)*5-60;mark<=angle+60;mark+=5){
             int x=mid+Math.round((mark-angle)*2);
             if(Math.abs(x-mid)>=r-6||Math.abs(x-mid)<17)continue;
             int value=Math.floorMod(mark,360);
             boolean major=value%15==0;
-            g.fill(x,major?16:19,x+1,23,SHADOW);
-            g.fill(x,major?15:18,x+1,22,WHITE);
+            g.fill(x,major?15:17,x+1,20,SHADOW);
+            g.fill(x,major?14:16,x+1,19,WHITE);
             if(!major||Math.abs(x-mid)>r-10||Math.abs(x-mid)<25)continue;
             String label=switch(value){
                 case 0 -> "N"; case 90 -> "E"; case 180 -> "S"; case 270 -> "W";
                 default -> Integer.toString(value);
             };
-            g.drawCenteredString(font(),label,x,5,WHITE);
+            g.drawCenteredString(font(),label,x,6,WHITE);
         }
         rounded(g,mid-15,5,31,12,5,0xff43321c);
         center(g,(heading<10?"00":heading<100?"0":"")+heading+"°",mid-15,6,30,AMBER);
-        for(int k=0;k<4;k++)g.fill(mid-3+k,16+k,mid+4-k,17+k,AMBER);
+        for(int k=0;k<3;k++)g.fill(mid-2+k,16+k,mid+3-k,17+k,AMBER);
     }
 
     // Short, split pitch bars leave the pilot's aiming point visible.
@@ -55,7 +55,7 @@ final class FlightHud {
             int dy=Math.round((pitch-mark)*2.5f);
             if((!full&&mark!=0)||Math.abs(dy)>34||Math.abs(mark)>90)continue;
             for(int sign:new int[]{-1,1}){
-                int edge=sign*span,inner=sign*(mark==0?22:span-12);
+                int edge=sign*span,inner=sign*(mark==0?34:span-12);
                 for(int d=1;d>=0;d--){
                     int color=d==0?WHITE:SHADOW;
                     if(mark<0){
@@ -100,7 +100,8 @@ final class FlightHud {
 
     private static void damage(GuiGraphics g,Jet j){
         var s=j.systems;
-        int left=16,top=g.guiHeight()-54;
+        if(s.hull>=100&&s.wings==0&&s.health(0)>=100&&s.health(1)>=100&&s.health(2)>=100&&s.health(3)>=100)return;
+        int left=18,top=g.guiHeight()-94;
         for(int k=-22;k<=22;k++){
             int r=(int)Math.sqrt(22*22-k*k);
             g.fill(left+17-r,top+16+k,left+18+r,top+17+k,0x6407101b);
@@ -122,21 +123,18 @@ final class FlightHud {
         g.drawCenteredString(font(),Math.round(s.hull)+"%",left+17,top+40,s.hull<35?RED:WHITE);
     }
 
-    private static void stores(GuiGraphics g,Avionics s,HudLayout ui){
-        int y=ui.stripY()-22,w=ui.cell()-3;
-        for(int i=0;i<ui.slots();i++){
-            int x=ui.stripX()+ui.cell()*i+1;
+    private static void stores(GuiGraphics g,Avionics s){
+        int x=g.guiWidth()-69;
+        panel(g,x,4,64,7+11*s.slots.length);
+        for(int i=0;i<s.slots.length;i++){
+            int y=8+11*i;
             boolean selected=s.selected==i;
-            int color=s.ammo[i]==0?RED:selected?AMBER:WHITE;
-            rounded(g,x,y,w,29,6,selected?0xe3413020:HUD);
-            if(selected)rounded(g,x+w/4,y,w/2,2,1,AMBER);
-            int iw=Math.min(41,w-16);
-            icon(g,s.slots[i].id,x+4,y+11-iw/8,iw,iw/4);
-            right(g,""+s.ammo[i],x+w-4,y+7,color);
-            String label=name(s.slots[i]);
-            if(font().width(label)>w-4&&s.slots[i]==Weapon.STORM)label="Storm";
-            center(g,label,x,y+18,w,color);
-            if(selected&&s.cooldown>0)bar(g,x+5,y+26,w-10,1-s.cooldown/14f,AMBER);
+            int color=s.ammo[i]==0?RED:selected?AMBER:GREY;
+            if(selected)rounded(g,x+3,y,2,8,1,AMBER);
+            String label=s.slots[i]==Weapon.STORM?"Storm":name(s.slots[i]);
+            text(g,label,x+8,y,color);
+            right(g,"×"+s.ammo[i],x+59,y,color);
+            if(selected&&s.cooldown>0)bar(g,x+8,y+8,50,1-s.cooldown/14f,AMBER);
         }
     }
 
@@ -149,15 +147,16 @@ final class FlightHud {
     }
     private static void minimap(GuiGraphics g,Jet j,HudLayout ui){
         var s=j.systems;
-        int x=ui.mapX()+2,y=ui.mapY()+2,side=ui.side()-5,range=Tactical.range;
-        panel(g,x-5,y-17,side+10,side+22);
+        int side=Math.min(ui.side()*3/4,ui.width()/2-105),range=Tactical.range;
+        int x=ui.width()-side-8,y=ui.height()-side-8;
+        panel(g,x-3,y-14,side+6,side+17);
         HudTerrain.draw(g,j,x,y,side,range);
         g.fill(x,y,x+side,y+side,0x4d101824);
-        g.renderOutline(x-1,y-1,side+2,side+2,0x99ffba56);
+
         for(int i=1;i<4;i++){
             int n=side*i/4;
-            g.fill(x+n,y,x+n+1,y+side,0x55ffffff);
-            g.fill(x,y+n,x+side,y+n+1,0x55ffffff);
+            g.fill(x+n,y,x+n+1,y+side,0x32ffffff);
+            g.fill(x,y+n,x+side,y+n+1,0x32ffffff);
         }
         int cx=x+side/2,cy=y+side/2;
         for(var e:s.contacts){
@@ -180,55 +179,46 @@ final class FlightHud {
             int v=(int)Math.round(cy+dz*(5-i)-dx*i*.53*sign);
             g.fill(u-pass,v-pass,u+2+pass,v+2+pass,pass==0?WHITE:SHADOW);
         }
-        g.drawString(font(),"[J]",x,y-12,AMBER);
+
         String scale=range+" "+tr("metres");
-        g.drawString(font(),scale,x+side-font().width(scale),y-12,WHITE);
+        center(g,scale,x,y-11,side,WHITE);
     }
 
     private static void dial(GuiGraphics g,boolean left,String label,String unit,int number){
-        int x=left?7:g.guiWidth()-75,y=g.guiHeight()/2-17;
-        rounded(g,x,y,68,34,10,HUD);
-        int edge=left?x+66:x+1;
-        g.fill(edge,y+6,edge+1,y+28,AMBER);
-        for(int i=-3;i<=3;i++){
-            int length=i==0?6:2;
-            g.fill(edge,y+17+i*4,edge+(left?-length:length),y+18+i*4,i==0?AMBER:GREY);
-        }
-        center(g,tr(label)+" "+tr(unit),x+4,y+4,60,AMBER);
+        int x=left?5:g.guiWidth()-61,y=g.guiHeight()/2-14;
+        rounded(g,x,y,56,28,7,HUD);
+        center(g,tr(label)+" "+tr(unit),x,y+3,56,AMBER);
         g.pose().pushPose();
-        g.pose().translate(x+34,y+16,0);
+        g.pose().translate(x+28,y+13,0);
         g.pose().scale(1.5f,1.5f,1);
         g.drawCenteredString(font(),Integer.toString(number),0,0,WHITE);
         g.pose().popPose();
     }
 
-    private static void gauge(GuiGraphics g,int x,String label,float fraction){
-        int y=g.guiHeight()-24;
-        rounded(g,x,y,78,19,6,HUD);
-        g.drawString(font(),tr(label),x+5,y+4,WHITE);
-        right(g,Math.round(fraction*100)+"%",x+73,y+4,WHITE);
-        for(int i=0;i<14;i++){
-            int u=x+5+i*5;
-            g.fill(u,y+14,u+4,y+16,i<Math.round(fraction*14)?AMBER:0xff555962);
-        }
+    // Leave the bottom centre clear for the vanilla nine-slot hotbar.
+    private static void engine(GuiGraphics g,Jet j){
+        int x=5,y=g.guiHeight()-39;
+        float fuel=j.systems.fuel;
+        panel(g,x,y,62,34);
+        text(g,tr(j.power>1?"burn":"power"),x+4,y+4,GREY);
+        right(g,Math.round(j.power*100)+"%",x+58,y+4,WHITE);
+        text(g,tr("fuel"),x+4,y+17,AMBER);
+        right(g,Math.round(fuel)+"%",x+58,y+17,fuel<10?RED:WHITE);
+        bar(g,x+4,y+28,54,fuel/100f,fuel<10?RED:AMBER);
     }
 
     private static void instruments(GuiGraphics g,Jet j){
         var s=j.systems;
-        int x=7,y=g.guiHeight()/2-94;
-        rounded(g,x,y,92,70,8,HUD);
-        center(g,tr("gforce"),x+2,y+6,44,GREY);
-        center(g,tr("bank"),x+46,y+6,44,GREY);
-        center(g,Math.round(j.load*10)/10f+" G",x+2,y+17,44,AMBER);
-        center(g,Math.round(j.roll)+"°",x+46,y+17,44,AMBER);
-        g.fill(x+46,y+7,x+47,y+24,0x45ffffff);
-        g.fill(x+7,y+29,x+85,y+30,0x45ffffff);
-        text(g,tr("gear"),x+7,y+34,GREY);
-        right(g,j.gear>=.99?tr("down"):j.gear<=.01?tr("up"):"…",x+85,y+34,WHITE);
-        text(g,tr("flares"),x+7,y+45,GREY);
-        right(g,""+s.flares,x+85,y+45,s.flares==0?AMBER:WHITE);
-        text(g,tr("heat"),x+7,y+56,GREY);
-        right(g,s.heat()+"°",x+85,y+56,s.hot()?RED:WHITE);
+        int x=5,y=4;
+        panel(g,x,y,74,51);
+        text(g,Math.round(j.load*10)/10f+" G",x+5,y+5,AMBER);
+        right(g,Math.round(j.roll)+"°",x+69,y+5,AMBER);
+        text(g,tr("gear"),x+5,y+17,GREY);
+        right(g,j.gear>=.99?tr("down"):j.gear<=.01?tr("up"):"…",x+69,y+17,WHITE);
+        text(g,tr("flares"),x+5,y+28,GREY);
+        right(g,""+s.flares,x+69,y+28,s.flares==0?AMBER:WHITE);
+        text(g,tr("heat"),x+5,y+39,GREY);
+        right(g,s.heat()+"°",x+69,y+39,s.hot()?RED:WHITE);
     }
 
     static void draw(GuiGraphics g,Jet j){
@@ -240,13 +230,12 @@ final class FlightHud {
         compass(g,j.getYRot()+180);
         dial(g,true,"speed","kmh",j.speed());
         dial(g,false,"alt","metres",j.getBlockY());
-        gauge(g,x-80,j.power>1?"burn":"power",j.power);
-        gauge(g,x+2,"fuel",s.fuel/100f);
+        engine(g,j);
         if(full){
             instruments(g,j);
             damage(g,j);
             minimap(g,j,ui);
-            stores(g,s,ui);
+            stores(g,s);
         }
         String warning=s.incoming>0?tr("incoming")+" [M]":s.hot()?tr("hot"):s.fuel<10?tr("fuel"):
             j.speed()<95&&!j.onGround()&&j.tickCount>15?tr("stall"):Math.abs(j.load)>6?tr("load"):"";
@@ -256,12 +245,13 @@ final class FlightHud {
             g.drawCenteredString(font(),warning,x,32,WHITE);
         }
         if(Tactical.armed)g.drawCenteredString(font(),tr("camera")+" ...",x,45,AMBER);
-        if(!full&&s.locked<0&&s.waypoint==null&&s.weapon()!=Weapon.STORM)return;
-        int room=s.locked>=0||s.waypoint!=null||s.weapon()==Weapon.STORM?Math.clamp(x-108,90,145):90;
-        panel(g,w-room-15,3,room+10,s.waypoint==null?41:53);
-        right(g,FlightBlocks.NAMES[j.variant],w-10,8,AMBER);
-        right(g,name(s.weapon())+"  ×"+s.ammo[s.selected],w-10,20,WHITE);
-        String status=s.weapon()==Weapon.STORM?"XYZ   "+Tactical.pos(s.target):"R   /   "+tr("noLock");
+        boolean storm=s.weapon()==Weapon.STORM;
+        boolean target=s.locked>=0||storm&&s.target!=null;
+        if(!target&&s.waypoint==null)return;
+        int room=Math.min(x-65,145),y=full?15+s.slots.length*11:4;
+        panel(g,w-room-15,y,room+10,target&&s.waypoint!=null?28:17);
+        y+=5;
+        String status=storm?"XYZ   "+Tactical.pos(s.target):"";
         if(s.weapon()!=Weapon.STORM&&s.locked>=0){
             status="#"+s.locked;
             for(var e:s.contacts)if(e.id()==s.locked){
@@ -273,13 +263,14 @@ final class FlightHud {
                 break;
             }
         }
-        status=fit(status,room);
-        g.drawString(font(),status,w-10-font().width(status),32,s.locked>=0?AMBER:GREY);
+        if(target){
+            right(g,fit(status,room),w-10,y,s.locked>=0?AMBER:GREY);
+            y+=11;
+        }
         if(s.waypoint!=null){
             String distance=(int)j.position().distanceTo(s.waypoint.getCenter())+" "+tr("metres");
             String nav="NAV   "+Tactical.pos(s.waypoint)+"   "+distance;
-            if(font().width(nav)>room)nav="NAV   "+distance;
-            g.drawString(font(),nav,w-10-font().width(nav),44,AMBER);
+            right(g,font().width(nav)>room?"NAV   "+distance:nav,w-10,y,AMBER);
         }
     }
 }
