@@ -21,14 +21,15 @@ public final class Jet extends Entity {
     // Short, non-persistent tickets keep a narrow path ticking as the aircraft crosses chunk borders.
     private static final TicketType<ChunkPos> AHEAD=TicketType.create("flightblocks_flight",
         java.util.Comparator.comparingLong(ChunkPos::toLong),32);
+    private static final EntityDataAccessor<Quaternionf> ATTITUDE=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.QUATERNION);
+    private static final EntityDataAccessor<Vector3f> VELOCITY=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
     final Dynamics flight;
+    final FlightPlayback playback=new FlightPlayback();
     final int variant;
-    float roll,oldRoll,gear=1,oldGear=1,hood,oldHood,power,wheel,oldWheel,load=1,x,y;
+    float roll,gear=1,oldGear=1,hood,oldHood,power,oldPower,wheel,oldWheel,load=1,x,y;
     boolean down=true,braking;
     private int keys,timeout;
-    private double tx,ty,tz;
-    private float heading,tilt;
-    private int lerp;
+
     Jet(EntityType<? extends Jet> type,Level level,int variant){
         super(type,level);
         this.variant=variant;
@@ -36,7 +37,8 @@ public final class Jet extends Entity {
         setNoGravity(true);
     }
     protected void defineSynchedData(SynchedEntityData.Builder b){
-        b.define(STATE,new Vector3f(0,1,0)).define(MOTION,new Vector3f(0,0,1)).define(STICK,new Vector3f());
+        b.define(ATTITUDE,attitude(0,0,0)).define(VELOCITY,new Vector3f());
+        b.define(STATE,new Vector3f(1,0,0)).define(MOTION,new Vector3f(0,0,1)).define(STICK,new Vector3f());
     }
     void control(FlightBlocks.Input input){
         x=Mth.clamp(input.x()/127f,-1,1);
@@ -47,20 +49,20 @@ public final class Jet extends Entity {
     }
     public void tick(){
         super.tick();
-        oldGear=gear; oldRoll=roll; oldHood=hood; oldWheel=wheel;
+        oldGear=gear; oldPower=power; oldHood=hood; oldWheel=wheel;
         if(level().isClientSide){
-            if(lerp>0){
-                setPos(getX()+(tx-getX())/lerp,getY()+(ty-getY())/lerp,getZ()+(tz-getZ())/lerp);
-                setRot(Mth.rotLerp(1f/lerp,getYRot(),heading),Mth.rotLerp(1f/lerp,getXRot(),tilt));
-                lerp--;
-            }
-            var a=entityData.get(STATE);
-            roll=Mth.rotLerp(.6f,roll,a.x); gear=a.y; hood=a.z;
-            var m=entityData.get(MOTION);
-            power=m.x; load=m.z;
-            var controls=entityData.get(STICK);
-            x=controls.x;y=controls.y;braking=controls.z>0;
-            if(gear>.95 && onGround())wheel+=m.y;
+            var pos=playback.position(getX(),getY(),getZ(),entityData.get(VELOCITY));
+            setPos(pos.x,pos.y,pos.z);
+            var state=entityData.get(STATE);
+            gear=state.x; hood=state.y; power=state.z;
+            var motion=entityData.get(MOTION);
+            load=motion.z;
+            playback.update(entityData.get(ATTITUDE),entityData.get(STICK),motion.y*72);
+            // Read angles back only for instruments. The model and camera share the quaternion.
+            var angles=playback.rotation(1).getEulerAnglesYXZ(new Vector3f());
+            setRot(Mth.wrapDegrees(180-angles.y*Mth.RAD_TO_DEG),-angles.x*Mth.RAD_TO_DEG);
+            roll=-angles.z*Mth.RAD_TO_DEG;
+            if(gear>.95 && onGround())wheel+=motion.y;
             return;
         }
         if(tickCount==1)flight.orient(getYRot(),getXRot(),roll);
@@ -88,13 +90,19 @@ public final class Jet extends Entity {
         setDeltaMovement(v.x,v.y,v.z);
         setRot((float)flight.yaw,(float)flight.pitch);
         roll=(float)flight.roll;
-        entityData.set(STATE,new Vector3f(roll,gear,hood));
-        entityData.set(MOTION,new Vector3f(power,(float)v.length(),(float)flight.load));
-        entityData.set(STICK,new Vector3f(x,y,braking?1:0));
+        entityData.set(ATTITUDE,attitude(getYRot(),getXRot(),roll));
+        entityData.set(VELOCITY,new Vector3f((float)v.x,(float)v.y,(float)v.z));
+        entityData.set(STATE,new Vector3f(gear,hood,power));
+        entityData.set(MOTION,new Vector3f((float)v.y,(float)v.length(),(float)flight.load));
+        entityData.set(STICK,new Vector3f(flight.aileron(),flight.elevator(),braking?1:0));
+    }
+    Vec3 flightVelocity(){
+        Vector3f v=entityData.get(VELOCITY);
+        return new Vec3(v.x,v.y,v.z);
     }
     int speed(){return Math.round(entityData.get(MOTION).y*72);}
     @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps){
-        tx=x;ty=y;tz=z;heading=yaw;tilt=pitch;lerp=2;
+        playback.receive(x,y,z);
     }
     @Override public boolean isPickable(){return true;}
     @Override public boolean canCollideWith(Entity e){return e instanceof Jet;}
@@ -123,14 +131,14 @@ public final class Jet extends Entity {
         return new Quaternionf().rotationYXZ((180-yaw)*Mth.DEG_TO_RAD,-pitch*Mth.DEG_TO_RAD,-roll*Mth.DEG_TO_RAD);
     }
     Quaternionf rotation(float t){
-        return attitude(yRotO,xRotO,oldRoll).slerp(attitude(getYRot(),getXRot(),roll),t);
+        return playback.rotation(t);
     }
     static Vec3 transform(Vec3 point,Quaternionf rotation){
         var v=rotation.transform(point.add(0,-AXIS,0).toVector3f());
         return new Vec3(v.x,v.y+AXIS,v.z);
     }
     @Override protected void positionRider(Entity passenger,MoveFunction move){
-        Vec3 p=position().add(transform(eye(passenger!=getFirstPassenger()),attitude(getYRot(),getXRot(),roll)));
+        Vec3 p=position().add(transform(eye(passenger!=getFirstPassenger()),level().isClientSide?rotation(1):attitude(getYRot(),getXRot(),roll)));
         move.accept(passenger,p.x,p.y-passenger.getEyeHeight(),p.z);
     }
     @Override protected void addAdditionalSaveData(CompoundTag t){

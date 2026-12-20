@@ -50,7 +50,7 @@ public final class Client {
             camYaw=j.getYRot();camPitch=j.getXRot();
         }
         prevYaw=camYaw;prevPitch=camPitch;
-        Vec3 v=j.getDeltaMovement();
+        Vec3 v=j.flightVelocity();
         float course=j.getYRot(),climb=j.getXRot();
         if(v.horizontalDistance()>.35){
             course=(float)Math.toDegrees(Math.atan2(-v.x,v.z));
@@ -68,17 +68,13 @@ public final class Client {
             // A spring-centred virtual stick. The mouse can roll past 90 degrees.
             stickX=Mth.clamp(stickX*.85f+dx/22f,-1,1);
             stickY=Mth.clamp(stickY*.87f+dy/18f,-1,1);
-            if(o.keyRight.isDown())stickX=1;
-            if(o.keyLeft.isDown())stickX=-1;
+            if(o.keyRight.isDown()!=o.keyLeft.isDown())stickX=o.keyRight.isDown()?1:-1;
             if(o.keyUp.isDown())keys|=1;
             if(o.keyDown.isDown())keys|=2;
             if(o.keyJump.isDown())keys|=4;
             if(GEAR.isDown())keys|=8;
         }else stickX=stickY=0;
-        float bank=stickX;
-        if(Math.abs(bank)<.04&&!j.onGround()&&Math.abs(j.roll)<80)
-            bank=Mth.clamp(-Mth.wrapDegrees(j.roll)*.017f,-.5f,.5f);
-        PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(bank*127),(byte)Math.round(stickY*127),(byte)keys));
+        PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(stickX*127),(byte)Math.round(stickY*127),(byte)keys));
     }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
         if(event.getEntity().getVehicle() instanceof Jet)event.setCanceled(true);

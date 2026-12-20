@@ -12,6 +12,16 @@ final class Dynamics {
     private final double agility,engine;
     double yaw,pitch,roll,load=1;
     private double bank,elevator;
+    float aileron(){return (float)bank;}
+    float elevator(){return (float)elevator;}
+    private static double ease(double x){
+        x=clamp(x,0.,1.);
+        return x*x*(3-2*x);
+    }
+    private static double servo(double current,double target){
+        // Limit travel on abrupt key reversals but keep small mouse corrections responsive.
+        return current+clamp(.31*(clamp(target,-1.,1.)-current),-.155,.155);
+    }
     Dynamics(int type){
         agility=switch(type){case 0,1->1.12;case 2,3->.74;case 4->1.04;case 5->.98;default->.85;};
         engine=.82+.18*agility;
@@ -47,8 +57,11 @@ final class Dynamics {
         return new Forces(force,torque);
     }
     void step(double x,double y,double throttle,boolean brake,double gear,boolean ground){
-        bank+=.32*(clamp(x,-1.,1.)-bank);
-        elevator+=.32*(clamp(y,-1.,1.)-elevator);
+        // Use the current server state to level the wings, avoiding feedback from the delayed camera.
+        double assist=ground?0:ease((.105-abs(x))/.09)*ease((85-abs(roll))/25)*ease((78-abs(pitch))/24);
+        double correction=clamp(-roll*.009-rates.z*2.35,-.42,.42);
+        bank=servo(bank,x+assist*correction);
+        elevator=servo(elevator,y);
         double power=clamp(throttle,0.,1.1);
         Vector3d v=pose.transformInverse(velocity,new Vector3d());
         Forces first=sample(v,rates,power,brake,gear);
@@ -56,16 +69,20 @@ final class Dynamics {
         Vector3d a=first.force.add(next.force).mul(.5);
         load+=.15*((a.y+G)/G-load);
         velocity.add(pose.transform(a));
-        if(!ground && abs(roll)<12 && abs(pitch)<10 && v.z>2.6 && abs(elevator)<.035)
-            velocity.y=copySign(max(0,abs(velocity.y)*.86-.025),velocity.y);
-        rates.fma(.5,first.torque.add(next.torque));
+        if(!ground){
+            double hold=ease((18-abs(roll))/10)*ease((13-abs(pitch))/7)
+                *ease((v.z-2.25)/.7)*ease((.08-abs(elevator))/.065);
+            velocity.y-=hold*clamp(velocity.y,-.038,.038);
+        }
+        Vector3d angular=first.torque.add(next.torque).mul(.5);
+        rates.add(clamp(angular.x,-.012,.012),clamp(angular.y,-.009,.009),clamp(angular.z,-.022,.022));
         rates.x=clamp(rates.x,-.093,.093);
         rates.y=clamp(rates.y,-.06,.06);
         rates.z=clamp(rates.z,-.17,.17);
         if(ground){
             double speed=velocity.length();
             yaw+=bank*min(speed*2,2);
-            pitch+=.2*((speed>1.15?min(0,elevator)*14:0)-pitch);
+            pitch+=.2*(ease((speed-.85)/.55)*min(0,elevator)*14-pitch);
             orient(yaw,pitch,roll*.7);
             rates.zero();
             Vector3d track=new Vector3d(-sin(toRadians(yaw)),0,cos(toRadians(yaw)));

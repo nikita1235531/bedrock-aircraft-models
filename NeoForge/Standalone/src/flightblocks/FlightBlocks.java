@@ -54,7 +54,7 @@ public final class FlightBlocks {
             if(e.getTabKey().location().toString().equals("minecraft:tools_and_utilities"))
                 items.getEntries().forEach(item->e.accept(item.get()));
         });
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight1").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight2").playToServer(
             Input.TYPE,Input.CODEC,(p,ctx)->{
                 if(ctx.player().getVehicle() instanceof Jet jet && jet.getFirstPassenger()==ctx.player())
                     jet.control(p);

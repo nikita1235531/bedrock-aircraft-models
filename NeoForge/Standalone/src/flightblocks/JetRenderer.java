@@ -56,7 +56,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         frame=j.tickCount;plane=j.getId();
         int knots=Math.round(j.speed()/1.852f);
         canvas.russian="ru_ru".equals(mc.getLanguageManager().getSelected());
-        canvas.draw(frame,j.getYRot()+180,j.getXRot(),j.roll,knots,(int)j.getY(),j.getDeltaMovement().y*20,
+        canvas.draw(frame,j.getYRot()+180,j.getXRot(),j.roll,knots,(int)j.getY(),j.flightVelocity().y*20,
             j.power,j.load,1-j.gear,500,false);
         canvas.instruments(j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:PanelPixels.Layout.FLANKER,
             knots,(int)j.getY(),j.power,0,false,false);
@@ -101,27 +101,27 @@ final class JetRenderer extends EntityRenderer<Jet> {
             float radius=flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_tail_")){
-            float angle=j.y*(j.variant==2||j.variant==3?.24f:.125f);
+            float angle=j.playback.elevator(time)*(j.variant==2||j.variant==3?.24f:.125f);
             if(j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
-        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(-side*j.x*.33f));
-        else if(n.startsWith("move_fb_flap_"))stack.mulPose(Axis.XP.rotation(.28f*j.gear));
-        else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.x*.23f));
+        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(-side*j.playback.bank(time)*.33f));
+        else if(n.startsWith("move_fb_flap_"))stack.mulPose(Axis.XP.rotation(.28f*(1-retract)));
+        else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
         else if(n.startsWith("move_fb_stick_")){
-            stack.mulPose(Axis.XP.rotation(-j.y*.24f));stack.mulPose(Axis.ZP.rotation(-j.x*.24f));
-        }else if(n.startsWith("move_fb_power_"))stack.mulPose(Axis.XP.rotation(-j.power*.52f));
-        else if(n.equals("move_fb_brake"))stack.mulPose(Axis.XP.rotation(j.braking?-.54f:0));
+            stack.mulPose(Axis.XP.rotation(-j.playback.elevator(time)*.24f));stack.mulPose(Axis.ZP.rotation(-j.playback.bank(time)*.24f));
+        }else if(n.startsWith("move_fb_power_"))stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldPower,j.power)*.52f));
+        else if(n.equals("move_fb_brake"))stack.mulPose(Axis.XP.rotation(-.54f*j.playback.brake(time)));
         else if(n.startsWith("move_fb_inner_")||n.startsWith("move_fb_mid_")||n.startsWith("move_fb_outer_")){
             // Move the three pylons along the swept edge while keeping each parallel to the body.
             Part root=parts.get(side==1?"move_fb_span_l":"move_fb_span_r");
             if(root!=null){
-                double a=.49*Math.clamp((j.speed()-230)/190.,0.,1.);
+                double a=.49*Math.clamp((j.playback.speed(time)-230)/190.,0.,1.);
                 double dx=p.x-root.x;
                 stack.translate(dx*(Math.cos(a)-.46*Math.sin(a)-1),0,-side*dx*(Math.sin(a)+.46*(Math.cos(a)-1)));
             }
         }else if(n.startsWith("move_fb_span_")||n.startsWith("move_fb_sweep_")){
-            double angle=.49*Math.clamp((j.speed()-230)/190.,0.,1.);
+            double angle=.49*Math.clamp((j.playback.speed(time)-230)/190.,0.,1.);
             if(angle>0){
                 double a=Math.cos(angle)-.46*Math.sin(angle), b=Math.sin(angle)+.46*(Math.cos(angle)-1);
                 boolean span=n.startsWith("move_fb_span_");

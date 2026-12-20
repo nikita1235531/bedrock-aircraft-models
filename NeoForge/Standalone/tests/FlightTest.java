@@ -1,8 +1,14 @@
 package flightblocks;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
+
 public final class FlightTest {
     public static void main(String[] args) {
+        packetGap();
         for(int type=0;type<7;type++){
+            reversal(type);
             Dynamics d=new Dynamics(type);
             boolean ground=true;
             double alt=0,cruise=0;
@@ -33,6 +39,69 @@ public final class FlightTest {
             for(int i=0;i<60;i++)d.step(0,0,0,true,1,true);
             assert Math.abs(d.velocity.z)<.01;
         }
+    }
+    static void reversal(int type){
+        var flight=new Dynamics(type);
+        var display=new FlightPlayback();
+        flight.velocity.z=Dynamics.MAX;
+        double maxStep=0;
+        float last=0;
+        for(int tick=0;tick<160;tick++){
+            float input=tick<5?0:tick<10?1:tick<15?-1:0;
+            float prior=flight.aileron();
+            double rate=flight.rates.z;
+            flight.step(input,0,1.1,false,0,false);
+            assert Math.abs(flight.aileron()-prior)<.15501;
+            assert Math.abs(flight.rates.z-rate)<.02201;
+            display.update(new Quaternionf(flight.pose),new Vector3f(flight.aileron(),flight.elevator(),0),450);
+            assert Math.abs(display.bank(0)-last)<1e-6;
+            for(int frame=1;frame<=6;frame++){
+                float value=display.bank(frame/6f);
+                maxStep=Math.max(maxStep,Math.abs(value-last));
+                assert Math.abs(value)<=1;
+                last=value;
+            }
+        }
+        assert maxStep<.026 && maxStep>.005;
+        assert Math.abs(flight.roll)<1 : "residual bank "+flight.roll;
+        assert Math.abs(last)<.01;
+    }
+    static void packetGap(){
+        var display=new FlightPlayback();
+        var motion=new Vector3f(0,0,6.25f);
+        var p=new Vector3d();
+        for(int tick=0;tick<45;tick++){
+            if(tick!=22 && tick!=23)display.receive(0,0,(tick+1)*6.25);
+            double previous=p.z;
+            p=display.position(p.x,p.y,p.z,motion);
+            display.update(new Quaternionf().rotateY((float)Math.toRadians(179+tick*.2)),new Vector3f(),450);
+            if(tick>16)assert Math.abs(p.z-previous-6.25)<.03;
+            assert display.rotation(0).difference(display.rotation(1)).angle()<.005;
+        }
+        // Two position updates arrive together, then one tick has no packet.
+        for(int tick=45;tick<55;tick++){
+            double previous=p.z;
+            if(tick!=46)display.receive(0,0,(tick+(tick==45?2:1))*6.25);
+            p=display.position(p.x,p.y,p.z,motion);
+            assert Math.abs(p.z-previous-6.25)<.14;
+        }
+        // A slow frame delivers five movement updates before the next five client ticks.
+        for(int tick=55;tick<60;tick++)display.receive(0,0,(tick+1)*6.25);
+        for(int tick=55;tick<60;tick++){
+            double previous=p.z;
+            p=display.position(p.x,p.y,p.z,motion);
+            assert Math.abs(p.z-previous-6.25)<.14;
+        }
+        // The network may skip intermediate servo samples during a reversal.
+        for(int tick=0;tick<36;tick++){
+            float value=tick<12?1:tick<24?-1:0;
+            display.update(new Quaternionf(),new Vector3f(value,-value,0),450);
+            assert Math.abs(display.bank(1)-display.bank(0))<=.14501;
+            assert Math.abs(display.elevator(1)-display.elevator(0))<=.14501;
+            assert Math.abs(display.bank(.5f)-(display.bank(0)+display.bank(1))*.5f)<1e-6;
+        }
+        display.receive(50,5,0);
+        assert display.position(p.x,p.y,p.z,motion).distance(50,5,0)<.001;
     }
     static void check(Dynamics d){
         assert d.pose.isFinite() && d.rates.isFinite() && d.velocity.isFinite();
