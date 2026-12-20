@@ -137,19 +137,20 @@ public final class Client {
             Vec3 center=pos.add(0,Jet.AXIS,0);
             Vec3 offset=Vec3.directionFromRotation(pitch,yaw).scale(j.variant<2?-17:-20);
             var hit=j.level().clip(new ClipContext(center,center.add(offset),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,j));
+            if(!front)pitch-=11; // Frame the aircraft below the aiming point in chase view.
             pos=hit.getType()==HitResult.Type.MISS?center.add(offset):hit.getLocation().subtract(offset.scale(.012));
         }
         return new View(pos,yaw,pitch,roll);
     }
+    @SubscribeEvent public static void projection(RenderLevelStageEvent event){
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES)HudContacts.frame(event,mount());
+    }
+    static float stickX(){return stickX;}
+    static float stickY(){return stickY;}
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
         Jet j=mount();
         if(j==null||Minecraft.getInstance().options.hideGui)return;
         var g=event.getGuiGraphics();
         Tactical.hud(g,j);
-        if(Minecraft.getInstance().screen!=null||Tactical.follow||j.systems.blackout()||
-                j.getFirstPassenger()!=Minecraft.getInstance().player)return;
-        int x=g.guiWidth()/2,y=g.guiHeight()/2;
-        int mx=x+Math.round(stickX*45),my=y+Math.round(stickY*45);
-        FlightHud.sight(g,mx,my);
     }
 }

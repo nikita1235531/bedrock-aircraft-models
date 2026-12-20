@@ -17,6 +17,7 @@ final class Deck {
     static Font font(){return Minecraft.getInstance().font;}
     static String tr(String name){return Component.translatable("flightblocks.ui."+name).getString();}
     static String name(Weapon weapon){return Component.translatable("entity.flightblocks."+weapon.id).getString();}
+    static String typed(Weapon w){return w==Weapon.STORM?name(w):name(w)+" "+w.mode;}
     static String fit(String text,int w){return font().plainSubstrByWidth(text,Math.max(0,w));}
     static void text(GuiGraphics g,String text,int x,int y,int c){g.drawString(font(),text,x,y,c,false);}
     static void right(GuiGraphics g,String text,int x,int y,int c){text(g,text,x-font().width(text),y,c);}
@@ -70,7 +71,7 @@ final class Deck {
         int accent=s.ammo[i]==0?RED:selected?ACCENT:GREY;
         box(g,x,y,w,h,hot?HOVER:selected?ACTIVE:GLASS,hot?WHITE:selected?ACCENT:SOFT);
         if(selected)rounded(g,x+1,y+4,3,h-8,1,accent);
-        String label=name(s.slots[i]);
+        String label=typed(s.slots[i]);
         if(s.slots[i]==Weapon.STORM && font().width(label)>w-42)label="Storm";
         int iw=Math.min(48,Math.min((h-4)*20/7,w-22-font().width(label)));
         if(iw>=20)icon(g,s.slots[i].id,x+5,y+(h-iw/4)/2,iw,iw/4);

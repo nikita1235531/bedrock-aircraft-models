@@ -7,6 +7,22 @@ public final class SystemsTest {
         PlaneCollisionCheck.main(args);
         MapRowsCheck.main(args);
         TabletLayoutCheck.run();
+        for(var w:Weapon.values()){
+            boolean ir=w==Weapon.R60||w==Weapon.R73;
+            assert w.mode==(ir?Weapon.Mode.IR:w==Weapon.STORM?Weapon.Mode.XYZ:Weapon.Mode.SARH);
+            assert !w.mode.lost(true,false);
+            assert w.mode.lost(true,true)==ir;
+            assert w.mode.lost(false,false)==(w.mode==Weapon.Mode.SARH);
+        }
+        var radio=new FlightAlerts();
+        assert radio.tick(false,false,false,false)==null;
+        assert radio.tick(false,false,false,true).equals("radio_g_limit");
+        assert radio.tick(true,true,true,true).equals("radio_threat");
+        for(int i=1;i<56;i++)assert radio.tick(true,true,true,true)==null;
+        assert radio.tick(true,true,true,true).equals("radio_decoy");
+        radio.reset();
+        assert radio.tick(false,false,true,true).equals("radio_overheat");
+        System.out.println("Radio priority and repeat timing OK");
         MapPinCheck.main(args);
         TimelineCheck.main(args);
         FlybyCheck.main(args);

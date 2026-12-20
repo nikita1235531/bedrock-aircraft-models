@@ -3,9 +3,23 @@ package flightblocks;
 import net.minecraft.world.phys.Vec3;
 
 enum Weapon {
-    R27("r27","Р-27"),R60("r60","Р-60"),R73("r73","Р-73"),R77("r77","Р-77"),STORM("storm_shadow","Storm Shadow");
+    // Keep ordinals stable for entity registrations, saves and map packets.
+    R27("r27","Р-27",Mode.SARH),R60("r60","Р-60",Mode.IR),R73("r73","Р-73",Mode.IR),
+    R77("r77","Р-77",Mode.SARH),STORM("storm_shadow","Storm Shadow",Mode.XYZ);
+
+    enum Mode {
+        IR, SARH, XYZ;
+        boolean lost(boolean sameLock,boolean flares){
+            return switch(this){
+                case IR -> flares;
+                case SARH -> !sameLock;
+                case XYZ -> false;
+            };
+        }
+    }
     final String id,label;
-    Weapon(String id,String label){this.id=id;this.label=label;}
+    final Mode mode;
+    Weapon(String id,String label,Mode mode){this.id=id;this.label=label;this.mode=mode;}
     // Stable identifiers shared by the SBW map, labels and camera.
     int mapCode(){
         return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;};

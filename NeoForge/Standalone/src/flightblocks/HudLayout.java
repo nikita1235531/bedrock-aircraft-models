@@ -1,17 +1,34 @@
 package flightblocks;
 
-/** Positions in scaled GUI pixels. Keep the centre free even at 320 x 240. */
-record HudLayout(int side,int cell,int slots,int width,int height) {
-    static HudLayout of(int w,int h,int n){
-        int side=Math.clamp(Math.min(h/4,w/5),60,106);
-        int cell=Math.min(62,(w-2*(side+13))/n);
-        return new HudLayout(side,cell,n,w,h);
+/** Design coordinates are independent of the Minecraft chat/inventory scale. */
+record HudLayout(int width,int height,int slots) {
+    static HudLayout of(int w,int h,int slots){
+        int height=Math.clamp((int)Math.round(540.0*h/Math.max(h,w*9./16)),400,540);
+        int width=Math.round((float)w*height/h);
+        // Keep the banks apart on portrait windows without stretching the rings.
+        if(width<540)return new HudLayout(540,Math.round(540f*h/w),slots);
+        return new HudLayout(width,height,slots);
     }
-    int mapX(){return width-side-7;}
-    int mapY(){return height-side-7;}
-    int stripX(){return (width-cell*slots)/2;}
-    int stripY(){return height-36;}
+    int side(){return Math.min(120,width/5);}
+    int mapX(){return 12;}
+    int mapY(){return 16;}
+    int dialRadius(){return Math.min(49,width/12);}
+    int stripX(){return width-150;}
+    int stripY(){return height-16-21*(slots+1);}
+    int compassHalf(){return Math.min(110,width/2-mapX()-side()-14);}
+    int telemetryWidth(){return width-2*Math.max(155,2*dialRadius()+20);}
     static int pixel(double offset,int side,int radius){
         return (int)Math.round(offset*side/(2.0*radius));
+    }
+    record Point(float x,float y){}
+    static Point within(double x,double y,double radius){
+        double scale=radius/Math.max(radius,Math.hypot(x,y));
+        return new Point((float)(x*scale),(float)(y*scale));
+    }
+    // Right and forward in aircraft coordinates, or east and north in north-up mode.
+    static Point radar(double x,double z,double yaw,boolean north){
+        if(north)return new Point((float)x,(float)z);
+        double a=Math.toRadians(yaw),c=Math.cos(a),s=Math.sin(a);
+        return new Point((float)(-x*c-z*s),(float)(x*s-z*c));
     }
 }

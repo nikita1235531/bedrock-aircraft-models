@@ -7,9 +7,14 @@ import flightblocks.TabletLayout.Rect;
 final class TabletLayoutCheck {
     private static void check(int w,int h,int slots){
         var hud=HudLayout.of(w,h,slots);
-        assert hud.stripX()>=64 && hud.stripX()+hud.cell()*slots<=hud.mapX()-3;
-        assert hud.cell()>=50 && hud.stripY()>h/2+60;
-        assert hud.mapY()-12>h/2 && hud.mapX()+hud.side()<w;
+        assert hud.mapX()+hud.side()<hud.width()/2-hud.compassHalf();
+        assert hud.stripY()>hud.height()/2 && hud.stripX()>2*hud.dialRadius()+25;
+        assert hud.mapY()+hud.side()+15<hud.height()-2*hud.dialRadius()-20;
+        var p=HudLayout.within(30,40,6);
+        assert Math.abs(Math.hypot(p.x(),p.y())-6)<.001;
+        assert HudLayout.radar(0,20,0,false).y()==-20;
+        assert HudLayout.radar(-20,0,90,false).y()==-20;
+        assert HudLayout.radar(0,20,90,true).y()==20;
         for(int range:new int[]{128,256,512,1024}){
             assert HudLayout.pixel(0,hud.side(),range)==0;
             assert HudLayout.pixel(range,hud.side(),range)==Math.round(hud.side()/2f);

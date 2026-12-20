@@ -1,0 +1,95 @@
+package flightblocks;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+import static flightblocks.Deck.*;
+
+/** Capture the actual world projection before Minecraft switches to orthographic GUI coordinates. */
+final class HudContacts {
+    private static final Matrix4f clip=new Matrix4f();
+    private static Vec3 eye;
+    private static float partial;
+    private static int carrier=-1;
+    static void frame(RenderLevelStageEvent event,Jet j){
+        carrier=j==null?-1:j.getId();
+        if(j==null)return;
+        clip.set(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
+        eye=event.getCamera().getPosition();
+        partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
+    }
+    private final HudInk ink;
+    private final HudLayout ui;
+    private final Jet jet;
+    private final float[] xs=new float[14],ys=new float[14];
+    private int used;
+    private HudLayout.Point locked;
+    private static final int HOSTILE=0xffff8070, FRIEND=0xff87d2ff;
+    private HudContacts(HudInk ink,HudLayout ui,Jet j){this.ink=ink;this.ui=ui;jet=j;}
+
+    static String distance(double d){
+        if(d<1000)return Math.round(d)+" m";
+        long n=Math.round(d/10);
+        return (n/100)+"."+(n%100<10?"0":"")+(n%100)+" km";
+    }
+    private void mark(Vec3 world,String name,String pilot,int color,boolean selected,boolean pin){
+        Vec3 delta=world.subtract(eye);
+        Vector4f p=clip.transform(new Vector4f((float)delta.x,(float)delta.y,(float)delta.z,1));
+        if(!p.isFinite())return;
+        int cx=ui.width()/2,cy=ui.height()/2;
+        float dx=p.x*cx,dy=-p.y*cy;
+        if(p.w>.01f){dx/=p.w;dy/=p.w;}
+        else if(selected){
+            if(Math.abs(dx)+Math.abs(dy)<.01f)dy=1;
+            float k=ui.width()/(float)Math.hypot(dx,dy);
+            dx*=k;dy*=k;
+        }else return;
+        if(selected){
+            locked=new HudLayout.Point(dx,dy);
+            if(p.w<=.01f||Math.abs(dx)>cx-22||Math.abs(dy)>cy-28)
+                ink.label(name+"  "+distance(world.distanceTo(jet.position())),ui.width()-85,ui.stripY()-14,.85f,HOSTILE);
+        }
+        float x=cx+dx,y=cy+dy;
+        if(p.w<=.01f||x<22||x>ui.width()-22||y<21||y>ui.height()-28)return;
+        if(x<ui.mapX()+ui.side()+10&&y<ui.mapY()+ui.side()+18 ||
+           x>ui.stripX()-10&&y>ui.stripY()-16 ||
+           x<ui.dialRadius()*2+30&&y>ui.height()-ui.dialRadius()*2-30)return;
+        if(pin)ink.box(x-3,y-3,6,6,color);
+        else if(!selected||Math.hypot(dx,dy)>12)ink.diamond(x,y,selected?5:3.5f,color);
+        if(used==xs.length)return;
+        for(int i=0;i<used;i++)if(Math.abs(xs[i]-x)<55&&Math.abs(ys[i]-y)<35)return;
+        xs[used]=x;ys[used++]=y;
+        float gap=Math.abs(dx)<32&&Math.abs(dy)<32?21:8;
+        if(!pin)gap=Math.max(gap,Math.min(34,1500/Math.max(1,p.w)));
+        if(y<46&&Math.abs(dx)<ui.compassHalf()+20)return;
+        if(!pilot.isEmpty())ink.label(pilot,x,y-gap-16,.78f,color);
+        ink.label(name,x,y-gap-7,.8f,color);
+        ink.label(distance(world.distanceTo(jet.position())),x,y+gap,.78f,color);
+    }
+    private void contact(Avionics.Echo e,boolean selected){
+        var entity=jet.level().getEntity(e.id());
+        if(entity!=null && (!entity.isAlive()||entity.isInvisibleTo(Minecraft.getInstance().player)))return;
+        Vec3 pos=entity==null?new Vec3(e.x(),e.y(),e.z()):entity.getPosition(partial);
+        String pilot="";
+        if(e.kind()>=0){
+            pos=pos.add(0,Jet.AXIS,0);
+            if(entity!=null && entity.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p
+                && !p.isInvisibleTo(Minecraft.getInstance().player))pilot=fit(p.getName().getString(),65);
+        }
+        mark(pos,e.label(),pilot,e.selectable()||selected?HOSTILE:FRIEND,selected,false);
+    }
+    static HudLayout.Point draw(HudInk ink,HudLayout ui,Jet jet){
+        if(carrier!=jet.getId()||eye==null)return null;
+        HudContacts view=new HudContacts(ink,ui,jet);
+        var s=jet.systems;
+        int lock=s.weapon()==Weapon.STORM?-1:s.locked;
+        for(var e:s.contacts)if(e.id()==lock){view.contact(e,true);break;}
+        if(s.target!=null&&s.weapon()==Weapon.STORM)view.mark(s.target.getCenter(),"XYZ","",GOLD,false,true);
+        if(s.waypoint!=null)view.mark(s.waypoint.getCenter(),"NAV","",GOLD,false,true);
+        for(var e:s.contacts)if(e.id()!=lock&&e.id()!=jet.getId()&&!e.own()&&e.kind()>=0)
+            view.contact(e,false);
+        return view.locked;
+    }
+}

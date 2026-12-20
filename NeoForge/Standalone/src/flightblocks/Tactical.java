@@ -25,7 +25,6 @@ public final class Tactical {
     static boolean armed;
     private static int cameraSide=1;
     private static int previousLock=-1,alarm,shot=-1;
-    private static Engine engine;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
         int[] codes={74,80,89,82,86,77,75,72,73,85,78,79,91,93,92};
@@ -130,6 +129,9 @@ public final class Tactical {
             HudTerrain.release(mc);
             FlightMap.forget();
             stop();mount=j;previousLock=-1;alarm=0;shot=-1;
+            stopVoice(mc);
+            alerts.reset();
+            previousFlares=j==null?0:j.systems.flares;
         }
         if(j!=null){
             if(armed&&j.systems.lastShot>=0&&j.systems.lastShot!=shot)watch(j,j.systems.lastShot);
@@ -164,36 +166,75 @@ public final class Tactical {
         }
     }
     private static String series(Jet j){return j.variant<2?"mig_29":j.variant<4?"su_24m":"su_33";}
-    private static void cue(Minecraft mc,String id){
-        if(!quiet)mc.getSoundManager().play(SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(id).get(),1,.55f));
+    private static void cue(Minecraft mc,String id,float volume){
+        if(!quiet)mc.getSoundManager().play(SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(id).get(),1,volume));
+    }
+    private static final FlightAlerts alerts=new FlightAlerts();
+    private static int previousFlares;
+    private static Loop turbine,roar,scan;
+    private static SoundInstance voice;
+    private static void stopVoice(Minecraft mc){
+        if(voice!=null)mc.getSoundManager().stop(voice);
+        voice=null;
+    }
+    private static Loop loop(Minecraft mc,Loop sound,Jet j,String name,float gain,float pitch){
+        if(sound!=null&&(sound.jet!=j||sound.isStopped()||
+                j.tickCount%40==0&&!mc.getSoundManager().isActive(sound)))sound=null;
+        if(sound==null&&gain>.001f){
+            sound=new Loop(j,name);
+            mc.getSoundManager().play(sound);
+        }
+        if(sound!=null){sound.gain=gain;sound.tone=pitch;}
+        return sound;
     }
     static void audio(Minecraft mc,Jet j){
         var s=j.systems;
-        if(j.power>.01f&&(engine==null||engine.isStopped()||engine.jet!=j)){
-            engine=new Engine(j);mc.getSoundManager().play(engine);
-            cue(mc,series(j)+"_start");
-        }
-        if(previousLock!=s.locked&&s.locked>=0)cue(mc,"su_33_lock");
+        boolean cabin=mc.options.getCameraType().isFirstPerson();
+        boolean air=s.weapon()!=Weapon.STORM&&s.ammo[s.selected]>0;
+        boolean threat=s.incoming>0;
+        boolean searching=air&&s.locked<0&&!threat&&!quiet&&!follow&&!j.onGround()&&mc.screen==null
+            &&s.contacts.stream().anyMatch(Avionics.Echo::selectable);
+        float power=j.power,flow=Math.clamp(j.speed()/450f,0f,1f);
+        float mix=follow?.08f:threat?.56f:1;
+        if(power>.01f&&(turbine==null||turbine.jet!=j||turbine.isStopped()))cue(mc,series(j)+"_start",.31f);
+        turbine=loop(mc,turbine,j,series(j)+"_engine",power>.01f?mix*(.055f+.14f*power):0,.73f+.42f*power);
+        float blast=.32f*power+.24f*flow+.21f*Throttle.burner(power);
+        roar=loop(mc,roar,j,"jet_roar",mix*blast*(cabin?.46f:1),.76f+.17f*power+.13f*flow);
+        scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,s.weapon().mode==Weapon.Mode.IR?1f:.76f);
+        if(air&&previousLock!=s.locked&&s.locked>=0)cue(mc,"seeker_lock",.36f);
         previousLock=s.locked;
+        if(s.flares<previousFlares)cue(mc,"flare_burst",.6f);
+        previousFlares=s.flares;
+        String signal=alerts.tick(threat,s.incomingIR>0,s.hot(),!j.onGround()&&Math.abs(j.load)>6);
+        if(quiet&&voice!=null)stopVoice(mc);
+        if(signal!=null&&!quiet){
+            if(threat)cue(mc,"threat_beep",.37f);
+            stopVoice(mc);
+            voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(signal).get(),1,.72f);
+            mc.getSoundManager().play(voice);
+        }
         if(alarm>0){alarm--;return;}
-        if(s.incoming>0)cue(mc,"su_33_incoming");
-        else if(s.hot()||s.fuel<10)cue(mc,series(j)+"_chime");
+        if(alerts.speaking()||threat)return;
+        if(s.fuel<10)cue(mc,series(j)+"_chime",.55f);
         else if(j.flightVelocity().y<-.5&&!j.onGround()&&j.level().hasChunkAt(j.blockPosition())){
             int height=j.getBlockY()-j.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,j.getBlockX(),j.getBlockZ());
             if(height>=36)return;
-            cue(mc,series(j)+(height<16?"_pull_up":j.gear<.1?"_too_low_gear":"_sink_rate"));
+            cue(mc,series(j)+(height<16?"_pull_up":j.gear<.1?"_too_low_gear":"_sink_rate"),.55f);
         }else return;
         alarm=50;
     }
-    static final class Engine extends AbstractTickableSoundInstance{
+    private static final class Loop extends AbstractTickableSoundInstance{
         final Jet jet;
-        Engine(Jet j){
-            super(FlightBlocks.AUDIO.get(series(j)+"_engine").get(),SoundSource.NEUTRAL,SoundInstance.createUnseededRandom());
-            jet=j;looping=true;relative=true;attenuation=SoundInstance.Attenuation.NONE;tick();
+        float gain,tone=1;
+        Loop(Jet j,String name){
+            super(FlightBlocks.AUDIO.get(name).get(),SoundSource.NEUTRAL,SoundInstance.createUnseededRandom());
+            jet=j;looping=true;relative=true;attenuation=SoundInstance.Attenuation.NONE;volume=.005f;
         }
-        public void tick(){
-            if(jet!=mount||!jet.isAlive()||jet.power<=.01f){stop();return;}
-            volume=follow?.025f:.08f+.23f*jet.power;pitch=.72f+.47f*jet.power;
+        @Override public void tick(){
+            if(jet!=mount||!jet.isAlive()){stop();return;}
+            volume+=(gain-volume)*.22f;
+            pitch+=(tone-pitch)*.16f;
+            if(gain==0&&volume<.004f)stop();
         }
     }
     static String pos(BlockPos p){return p==null?"—":p.getX()+" "+p.getY()+" "+p.getZ();}

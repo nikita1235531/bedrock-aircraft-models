@@ -89,7 +89,7 @@ final class Avionics {
     final Jet jet;
     final Weapon[] slots;
     final int[] ammo=new int[3], racks=new int[3];
-    int selected,locked=-1,flares=8,stress,incoming,flareTicks,cooldown,alarm,lastShot=-1,hitFlash;
+    int selected,locked=-1,flares=8,stress,incoming,incomingIR,flareTicks,cooldown,alarm,lastShot=-1,hitFlash;
     float fuel=100,hull=100,fold,oldFold;
     boolean folding;
     BlockPos target,waypoint;
@@ -130,6 +130,9 @@ final class Avionics {
     Entity current(){
         Entity e=locked<0?null:Missile.resolve((net.minecraft.server.level.ServerLevel)jet.level(),locked);
         return valid(e)&&e.getUUID().equals(lockId)?e:null;
+    }
+    boolean tracking(UUID contact,int id){
+        return locked>=0 && locked==id && lockId!=null && (contact==null || contact.equals(lockId));
     }
     void lock(Entity e){locked=e==null?-1:e.getId();lockId=e==null?null:e.getUUID();}
     static void note(ServerPlayer p,String text){p.displayClientMessage(Component.literal(text),true);}
@@ -229,7 +232,7 @@ final class Avionics {
         if(m==null){note(p,"AMW • пуск недоступен");return;}
         launches.add(m);
         lastShot=m.getId();cooldown=14;load(selected,racks[selected]&~(1<<station));
-        jet.playSound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH,.9f,.65f);
+        if(weapon()!=Weapon.STORM)jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
     }
     private Echo echo(Entity e){
         int kind=e instanceof Jet j?j.variant:Missile.tracked(e)?-1-Missile.store(e).ordinal():-6;
@@ -240,6 +243,7 @@ final class Avionics {
         if(jet.level().isClientSide)return;
         if(cooldown>0)cooldown--;
         if(incoming>0)incoming--;
+        if(incomingIR>0)incomingIR--;
         if(flareTicks>0)flareTicks--;
         if(hitFlash>0)hitFlash--;
         if(!jet.onGround()||jet.speed()>2)folding=false;
@@ -278,7 +282,7 @@ final class Avionics {
     CompoundTag save(){
         var t=new CompoundTag();
         t.putLong("wings",wings);t.putInt("modules",modules);t.putIntArray("ammo",ammo.clone());t.putIntArray("racks",racks.clone());t.putInt("slot",selected);t.putInt("lock",locked);t.putInt("shot",lastShot);
-        t.putInt("flares",flares);t.putInt("incoming",incoming);t.putInt("stress",stress);
+        t.putInt("flares",flares);t.putInt("incoming",incoming);t.putInt("incomingIR",incomingIR);t.putInt("stress",stress);
         t.putInt("cooldown",cooldown);t.putInt("hit",hitFlash);t.putFloat("fold",fold);t.putBoolean("folding",folding);
         t.putFloat("fuel",fuel);t.putFloat("hull",hull);
         if(target!=null)t.putLong("target",target.asLong());
@@ -297,7 +301,7 @@ final class Avionics {
         }
         selected=Math.clamp(t.getInt("slot"),0,slots.length-1);
         locked=saved?-1:t.getInt("lock");lastShot=saved?-1:t.getInt("shot");
-        modules=t.getInt("modules");flares=t.getInt("flares");stress=t.getInt("stress");incoming=t.getInt("incoming");
+        modules=t.getInt("modules");flares=t.getInt("flares");stress=t.getInt("stress");incoming=t.getInt("incoming");incomingIR=t.getInt("incomingIR");
         cooldown=t.getInt("cooldown");hitFlash=t.getInt("hit");fold=t.getFloat("fold");folding=t.getBoolean("folding");
         fuel=t.getFloat("fuel");hull=t.getFloat("hull");
         target=t.contains("target")?BlockPos.of(t.getLong("target")):null;

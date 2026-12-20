@@ -816,7 +816,7 @@ final class FlightMap extends Screen {
         if(font.width(stores)>ui.action(2).w()-4)stores="Y  "+(s.selected+1)+"/"+s.slots.length;
         key(g,ui.action(2),stores,false,pilot,mx,my);
         String reason=blocked();
-        String launch=tr("fire")+" / "+name(s.weapon());
+        String launch=tr("fire")+" / "+typed(s.weapon());
         Rect fire=ui.launch();
         if(reason==null){
             g.fill(fire.x(),fire.y(),fire.x()+fire.w(),fire.y()+fire.h(),
@@ -943,7 +943,7 @@ final class FlightMap extends Screen {
         }
         if(ui.tablet().hit(x,y)||ui.layer().hit(x,y))
             status=Component.translatable(ui.tablet().hit(x,y)?"flightblocks.map.tablet":"flightblocks.map.layer");
-        if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+name(plane.systems.weapon()));
+        if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+typed(plane.systems.weapon()));
         for(int i=0;i<plane.systems.slots.length;i++){
             if(ui.slot(i,plane.systems.slots.length).hit(x,y))
                 status=Component.literal(name(plane.systems.slots[i])+"   /   "+tr(plane.getFirstPassenger()==minecraft.player?"loadHint":"crew"));

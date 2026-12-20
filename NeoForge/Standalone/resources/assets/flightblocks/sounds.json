@@ -1,4 +1,14 @@
 {
+  "flare_burst": {"sounds":["flightblocks:flare_burst"]},
+  "jet_roar": {"sounds":["flightblocks:jet_roar"]},
+  "radio_decoy": {"sounds":["flightblocks:radio_decoy"]},
+  "radio_g_limit": {"sounds":["flightblocks:radio_g_limit"]},
+  "radio_overheat": {"sounds":["flightblocks:radio_overheat"]},
+  "radio_threat": {"sounds":["flightblocks:radio_threat"]},
+  "seeker_lock": {"sounds":["flightblocks:seeker_lock"]},
+  "seeker_scan": {"sounds":["flightblocks:seeker_scan"]},
+  "store_away": {"sounds":["flightblocks:store_away"]},
+  "threat_beep": {"sounds":["flightblocks:threat_beep"]},
   "aircraft_crash": {"sounds":["flightblocks:aircraft_crash"]},
   "mig_29_engine": {
     "sounds": [

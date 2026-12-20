@@ -15,7 +15,7 @@ import ru.player.cruisemissiles.entity.*;
 final class Missile extends Buk9M317MissileEntity {
     static final ResourceLocation STORM=ResourceLocation.fromNamespaceAndPath("cruisemissiles","missile_storm_shadow");
     final Weapon weapon;
-    private UUID carrier;
+    private UUID carrier,initialContact;
     private double travelled;
 
     Missile(EntityType<? extends Missile> type,Level world,Weapon weapon){
@@ -58,6 +58,7 @@ final class Missile extends Buk9M317MissileEntity {
         var m=FlightBlocks.MISSILES.get(w.ordinal()).get().create(level);
         if(m==null)return null;
         m.carrier=jet.getUUID();
+        m.initialContact=target.getUUID();
         m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
         m.setHomingTarget(target.getId());
         m.launchAlong(jet.getLookAngle());
@@ -66,9 +67,17 @@ final class Missile extends Buk9M317MissileEntity {
         m.discard();return null;
     }
     @Override public void drivenFlightTick(ServerLevel world){
-        if(world.getEntity(engagementTargetId()) instanceof Jet j){
-            if(j.systems.flareTicks>0){discard();return;}
-            j.systems.incoming=10;
+        Entity contact=world.getEntity(engagementTargetId());
+        boolean held=weapon.mode!=Weapon.Mode.SARH ||
+            carrier!=null && world.getEntity(carrier) instanceof Jet source && source.isAlive()
+            && source.systems.tracking(initialContact,engagementTargetId());
+        if(weapon.mode.lost(held,contact instanceof Jet target && target.systems.flareTicks>0)){
+            discard();
+            return;
+        }
+        if(contact instanceof Jet target){
+            target.systems.incoming=10;
+            if(weapon.mode==Weapon.Mode.IR)target.systems.incomingIR=10;
         }
         Vec3 before=position();
         super.drivenFlightTick(world);
@@ -78,11 +87,13 @@ final class Missile extends Buk9M317MissileEntity {
     @Override protected void addAdditionalSaveData(CompoundTag tag){
         super.addAdditionalSaveData(tag);
         if(carrier!=null)tag.putUUID("FlightBlocksCarrier",carrier);
+        if(initialContact!=null)tag.putUUID("FBContact",initialContact);
         tag.putDouble("FBTravel",travelled);
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag){
         super.readAdditionalSaveData(tag);
         if(tag.hasUUID("FlightBlocksCarrier"))carrier=tag.getUUID("FlightBlocksCarrier");
+        if(tag.hasUUID("FBContact"))initialContact=tag.getUUID("FBContact");
         travelled=tag.getDouble("FBTravel");
     }
 }
