@@ -126,7 +126,7 @@ final class FlightMap extends Screen {
         }
         if(!map(x,y))return super.mouseClicked(x,y,button);
         var e=nearest(x,y);
-        if(button==0&&e!=null)Tactical.send(LOCK,e.id(),0,0);
+        if(button==0&&e!=null&&s.weapon()!=Weapon.STORM)Tactical.send(LOCK,e.id(),0,0);
         else if(button==0||button==1)Tactical.send(button==0?MARK:WAYPOINT,Mth.floor(wx(x)),Integer.MIN_VALUE,Mth.floor(wz(y)));
         return true;
     }
@@ -171,7 +171,7 @@ final class FlightMap extends Screen {
         g.disableScissor();
         var e=nearest(mx,my);
         g.drawString(font,(e==null?"X "+Mth.floor(wx(mx))+"   Z "+Mth.floor(wz(my)):e.label()+"  Y "+(int)e.y())+"   Сетка "+grid,8,7,MINT);
-        g.drawString(font,"ЛКМ цель   ПКМ маршрут",8,height-21,DIM);
+        g.drawString(font,s.weapon()==Weapon.STORM?"ЛКМ XYZ   ПКМ маршрут":"ЛКМ цель   ПКМ маршрут",8,height-21,DIM);
         g.drawString(font,"СКМ сдвиг   Пробел центр",8,height-11,DIM);
     }
     public void render(GuiGraphics g,int mx,int my,float t){

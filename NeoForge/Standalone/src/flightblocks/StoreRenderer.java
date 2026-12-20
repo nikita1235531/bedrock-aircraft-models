@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-final class StoreRenderer extends EntityRenderer<Missile> {
+public final class StoreRenderer extends EntityRenderer<Missile> {
     private static final Map<Weapon,Collection<JetRenderer.Part>> MODELS=new EnumMap<>(Weapon.class);
     StoreRenderer(EntityRendererProvider.Context ctx){
         super(ctx);
@@ -21,9 +21,23 @@ final class StoreRenderer extends EntityRenderer<Missile> {
     public ResourceLocation getTextureLocation(Missile m){return texture(m.weapon);}
     public void render(Missile m,float yaw,float t,PoseStack stack,MultiBufferSource buffers,int light){
         stack.pushPose();
-        stack.mulPose(Jet.attitude(Mth.rotLerp(t,m.yRotO,m.getYRot()),Mth.lerp(t,m.xRotO,m.getXRot()),m.bank()));
-        draw(m.weapon,m.age(t),stack,buffers,light);
+        stack.mulPose(Jet.attitude(Mth.rotLerp(t,m.yRotO,m.getYRot()),Mth.lerp(t,m.xRotO,m.getXRot()),0));
+        draw(m.weapon,age(m,t),stack,buffers,light);
         stack.popPose();
+    }
+    public static boolean usesSkin(net.minecraft.world.entity.Entity e){
+        // AMW may recreate the client entity before its animation metadata arrives.
+        // Match the native type on the very first frame, as 0.5.30 did.
+        return Missile.storm(e);
+    }
+    static float age(net.minecraft.world.entity.Entity m,float t){
+        if(m instanceof AmwAnimation a&&a.flightblocks$frame()>=0)return a.flightblocks$frame()+t;
+        if(Missile.storm(m))return m.tickCount<=2?0:StormMotion.END_FRAME;
+        return m.tickCount+t;
+    }
+    public static void drawNative(net.minecraft.world.entity.Entity e,float t,PoseStack stack,MultiBufferSource buffers,int light){
+        stack.mulPose(Jet.attitude(Mth.rotLerp(t,e.yRotO,e.getYRot()),Mth.lerp(t,e.xRotO,e.getXRot()),0));
+        draw(Weapon.STORM,age(e,t),stack,buffers,light);
     }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
         var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());

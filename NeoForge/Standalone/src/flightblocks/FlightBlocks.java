@@ -51,8 +51,8 @@ public final class FlightBlocks {
             });
         }
         for(Weapon w:Weapon.values()){
-            MISSILES.add(entities.register(w.id,()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
-                .sized(.65f,.65f).clientTrackingRange(32).updateInterval(1).build(id(w.id).toString())));
+            if(w!=Weapon.STORM)MISSILES.add(entities.register(w.id+"_amw",()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
+                .sized(.75f,.75f).clientTrackingRange(32).updateInterval(1).build(id(w.id+"_amw").toString())));
             items.register(w.id,()->new Item(new Item.Properties()));
         }
         var audio=DeferredRegister.create(Registries.SOUND_EVENT,"flightblocks");
@@ -71,7 +71,7 @@ public final class FlightBlocks {
             if(e.getTabKey().location().toString().equals("minecraft:tools_and_utilities"))
                 items.getEntries().forEach(item->e.accept(item.get()));
         });
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight3").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight4").playToServer(
             Input.TYPE,Input.CODEC,(p,ctx)->{
                 if(ctx.player().getVehicle() instanceof Jet jet && jet.getFirstPassenger()==ctx.player())
                     jet.control(p);

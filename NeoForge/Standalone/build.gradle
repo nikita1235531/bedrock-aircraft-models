@@ -3,6 +3,14 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.141'
 }
 version = '0.6.2'
+def amwPath = 'META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar'
+def legacy = zipTree('../FlightBlocks-0.5.30-AMW.jar')
+repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
+dependencies {
+    compileOnly files(legacy.matching { include amwPath })
+    implementation 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.4'
+}
+jar { from(legacy) { include amwPath } }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.267' }
 sourceSets.main.java.srcDirs = ['src']

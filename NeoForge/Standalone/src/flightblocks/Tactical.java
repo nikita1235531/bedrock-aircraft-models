@@ -22,6 +22,7 @@ final class Tactical {
     }
     private static Jet mount;
     static boolean armed;
+    private static int cameraSide=1;
     private static int previousLock=-1,alarm,shot=-1;
     private static Engine engine;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
@@ -41,21 +42,26 @@ final class Tactical {
     static void track(Jet j){
         if(follow||armed){follow=armed=false;return;}
         shot=j.systems.lastShot;
-        follow=shot>=0&&j.level().getEntity(shot) instanceof Missile;
+        follow=shot>=0&&Missile.tracked(j.level().getEntity(shot));
         if(!follow)armed=true;
+        else cameraSide=(j.systems.ammo[0]&1)==1?-1:1;
     }
     static boolean obstructs(Jet j){
-        if(!follow||j!=mount||!(j.level().getEntity(shot) instanceof Missile m))return false;
-        return m.weapon!=Weapon.STORM&&j.distanceToSqr(m)<14*14;
+        var m=j.level().getEntity(shot);
+        if(!follow||j!=mount||!Missile.tracked(m))return false;
+        if(Missile.store(m)==Weapon.STORM)return false;
+        return j.distanceToSqr(m)<14*14;
     }
     static Client.View camera(Jet j,float t){
-        if(!follow||!(j.level().getEntity(shot) instanceof Missile m)||!m.isAlive())return null;
+        var m=j.level().getEntity(shot);
+        if(!follow||!Missile.tracked(m)||!m.isAlive())return null;
         float yaw=Mth.rotLerp(t,m.yRotO,m.getYRot()),pitch=Mth.lerp(t,m.xRotO,m.getXRot())+10;
-        if(m.weapon==Weapon.STORM){
-            float blend=Mth.clamp(m.age(t)/45,0,1);
-            yaw+=65*(1-blend*blend*(3-2*blend));
+        if(Missile.store(m)==Weapon.STORM){
+            float blend=Mth.clamp(StoreRenderer.age(m,t)/45,0,1);
+            yaw+=cameraSide*65*(1-blend*blend*(3-2*blend));
         }
-        Vec3 pos=m.getPosition(t).subtract(Vec3.directionFromRotation(pitch,yaw).scale(m.weapon==Weapon.STORM?8:6));
+        else yaw+=32;
+        Vec3 pos=m.getPosition(t).subtract(Vec3.directionFromRotation(pitch,yaw).scale(Missile.store(m)==Weapon.STORM?8:6));
         return new Client.View(pos,yaw,pitch,0);
     }
     static void tick(Minecraft mc,Jet j){
@@ -64,8 +70,9 @@ final class Tactical {
             mount=j;follow=armed=false;previousLock=-1;alarm=0;shot=-1;
         }
         if(j!=null){
-            if(armed&&j.systems.lastShot!=shot&&j.level().getEntity(j.systems.lastShot) instanceof Missile){
+            if(armed&&j.systems.lastShot!=shot&&Missile.tracked(j.level().getEntity(j.systems.lastShot))){
                 shot=j.systems.lastShot;armed=false;follow=true;
+                cameraSide=(j.systems.ammo[0]&1)==1?-1:1;
             }
             if(follow&&camera(j,1)==null){
                 follow=false;
@@ -140,8 +147,9 @@ final class Tactical {
         var font=mc.font;
         int w=g.guiWidth(),h=g.guiHeight(),x=w/2,y=h/2,mint=0xff91f9db,orange=0xffffbf63,red=0xffff6760;
         var s=j.systems;
-        if(follow&&j.level().getEntity(shot) instanceof Missile m){
-            g.drawCenteredString(font,m.weapon.label+"  •  Y "+m.getBlockY()+"  [\\]",x,12,mint);
+        var m=j.level().getEntity(shot);
+        if(follow&&Missile.tracked(m)){
+            g.drawCenteredString(font,Missile.store(m).label+"  •  Y "+m.getBlockY()+"  [\\]",x,12,mint);
             return true;
         }
         if(mc.screen instanceof FlightMap||mc.screen instanceof Hangar)return true;

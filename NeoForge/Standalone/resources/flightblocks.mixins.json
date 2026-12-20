@@ -3,5 +3,6 @@
   "minVersion": "0.8",
   "package": "flightblocks.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CameraAccess","JetVisibility"]
+  "mixins": ["AmwAnimationMixin","AmwRadarGuidanceMixin","AmwRadarInterceptMixin"],
+  "client": ["CameraAccess","JetVisibility","AmwRendererMixin","AmwDistantMixin"]
 }

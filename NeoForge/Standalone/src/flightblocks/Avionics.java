@@ -24,7 +24,7 @@ final class Avionics {
         public Type<Order> type(){return TYPE;}
     }
     record Echo(int id,int kind,double x,double y,double z,float heading,boolean selectable,boolean own){
-        String label(){return kind>=0?FlightBlocks.NAMES[kind]:Weapon.values()[-kind-1].label;}
+        String label(){return kind==-6?"AMW":kind>=0?FlightBlocks.NAMES[kind]:Weapon.values()[-kind-1].label;}
     }
     record Sweep(int jet,List<Echo> contacts) implements CustomPacketPayload{
         static final Type<Sweep> TYPE=new Type<>(FlightBlocks.id("sweep"));
@@ -43,7 +43,7 @@ final class Avionics {
         public Type<Sweep> type(){return TYPE;}
     }
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("flight3");
+        var r=event.registrar("flight4");
         r.playToServer(Order.TYPE,Order.CODEC,(o,c)->{
             if(!(c.player() instanceof ServerPlayer p))return;
             if(o.action==KIT){
@@ -75,7 +75,7 @@ final class Avionics {
     private UUID lockId;
     private long orderTick=-1;
     private int orders;
-    final Set<Missile> launches=new HashSet<>();
+    final Set<Entity> launches=new HashSet<>();
     Avionics(Jet j){
         jet=j; slots=Weapon.layout(j.variant);
         for(int i=0;i<slots.length;i++)ammo[i]=Weapon.capacity(j.variant,i);
@@ -86,13 +86,15 @@ final class Avionics {
     boolean hot(){return (stress&65536)!=0;}
     boolean valid(Entity e){
         if(e==null||e==jet||!e.isAlive()||jet.distanceToSqr(e)>1024*1024)return false;
-        if(e instanceof Missile m)return m.weapon==Weapon.STORM && !m.from(jet);
+        if(e instanceof ru.player.cruisemissiles.entity.MissileEntity m)
+            return !m.isSamDisabled()&&!Missile.own(m,jet);
+        if(e instanceof Missile m)return !Missile.own(m,jet);
         if(!(e instanceof Jet other)||other.onGround())return false;
         Entity pilot=jet.getFirstPassenger(),crew=other.getFirstPassenger();
         return pilot==null||crew==null||!pilot.isAlliedTo(crew);
     }
     Entity current(){
-        Entity e=locked<0?null:jet.level().getEntity(locked);
+        Entity e=locked<0?null:Missile.resolve((net.minecraft.server.level.ServerLevel)jet.level(),locked);
         return valid(e)&&e.getUUID().equals(lockId)?e:null;
     }
     void lock(Entity e){locked=e==null?-1:e.getId();lockId=e==null?null:e.getUUID();}
@@ -105,7 +107,7 @@ final class Avionics {
             case CYCLE -> selected=(selected+1)%slots.length;
             case SLOT -> {if(o.a>=0&&o.a<slots.length)selected=o.a;}
             case LOCK -> {
-                Entity e=jet.level().getEntity(o.a);
+                Entity e=Missile.resolve(p.serverLevel(),o.a);
                 if(locked==o.a)lock(null);
                 else if(valid(e))lock(e);
                 else note(p,"Цель недоступна");
@@ -134,7 +136,7 @@ final class Avionics {
                 }
                 if(jet.level().isOutsideBuildHeight(y)){note(p,"Проверьте высоту Y");return;}
                 BlockPos pos=new BlockPos(x,y,z);
-                if(o.action==MARK){target=pos;if(slots[0]==Weapon.STORM)selected=0;}
+                if(o.action==MARK){target=pos;if(slots[0]==Weapon.STORM){selected=0;lock(null);}}
                 else waypoint=pos;
             }
             case CLEAR -> {target=waypoint=null;lock(null);}
@@ -178,17 +180,15 @@ final class Avionics {
             var h=jet.level().getHeight(Heightmap.Types.WORLD_SURFACE,jet.getBlockX(),jet.getBlockZ());
             if(jet.getY()-h<80){note(p,"Для сброса нужно 80 блоков над землёй");return;}
         }else if(e==null){note(p,"Нет воздушной цели");return;}
-        var m=FlightBlocks.MISSILES.get(weapon().ordinal()).get().create(jet.level());
-        if(m==null)return;
-        m.release(jet,selected,ammo[selected]-1,e,target);
-        if(!jet.level().addFreshEntity(m))return;
+        Entity m=Missile.launch(jet,selected,ammo[selected]-1,e,target);
+        if(m==null){note(p,"AMW • пуск недоступен");return;}
         launches.add(m);
         lastShot=m.getId();cooldown=14;ammo[selected]--;
         jet.playSound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH,.9f,.65f);
     }
     private Echo echo(Entity e){
-        int kind=e instanceof Jet j?j.variant:-1-((Missile)e).weapon.ordinal();
-        return new Echo(e.getId(),kind,e.getX(),e.getY(),e.getZ(),e.getYRot(),valid(e),e instanceof Missile m&&m.from(jet));
+        int kind=e instanceof Jet j?j.variant:Missile.tracked(e)?-1-Missile.store(e).ordinal():-6;
+        return new Echo(e.getId(),kind,e.getX(),e.getY(),e.getZ(),e.getYRot(),valid(e),Missile.own(e,jet));
     }
     void tick(){
         oldFold=fold;
@@ -210,10 +210,15 @@ final class Avionics {
         if(!jet.isVehicle())return;
         if(jet.tickCount%5==0){
             List<Echo> blips=new ArrayList<>();
-            for(var m:launches)blips.add(echo(m));
-            for(var e:jet.level().getEntities(jet,jet.getBoundingBox().inflate(1024),a->a instanceof Jet||a instanceof Missile)){
+            for(var m:launches)if(blips.size()<128)blips.add(echo(m));
+            for(var m:ru.player.cruisemissiles.entity.MissileChunkKeeper.activeMissiles()){
                 if(blips.size()>=128)break;
-                if(!launches.contains(e)&&jet.distanceToSqr(e)<=1024*1024)blips.add(echo(e));
+                if(m.level()==jet.level()&&m.isAlive()&&!launches.contains(m)&&jet.distanceToSqr(m)<=1024*1024)
+                    blips.add(echo(m));
+            }
+            for(var e:jet.level().getEntities(jet,jet.getBoundingBox().inflate(1024),a->a instanceof Jet||a instanceof Missile||a instanceof ru.player.cruisemissiles.entity.MissileEntity)){
+                if(blips.size()>=128)break;
+                if(!launches.contains(e)&&jet.distanceToSqr(e)<=1024*1024&&blips.stream().noneMatch(b->b.id()==e.getId()))blips.add(echo(e));
             }
             for(Entity e:jet.getPassengers())if(e instanceof ServerPlayer p)
                 PacketDistributor.sendToPlayer(p,new Sweep(jet.getId(),blips));

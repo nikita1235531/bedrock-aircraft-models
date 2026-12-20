@@ -1,0 +1,16 @@
+{
+  "jars": [
+    {
+      "identifier": {
+        "group": "ru.player",
+        "artifact": "cruisemissiles"
+      },
+      "version": {
+        "range": "[1.0.5]",
+        "artifactVersion": "1.0.5"
+      },
+      "path": "META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar",
+      "isObfuscated": false
+    }
+  ]
+}
