@@ -16,22 +16,23 @@ final class FlightMotion {
     }
 
     float aileron;
-    private double bankTime=Double.NaN;
-    private float lastBank;
+    private double controlTime=Double.NaN;
 
-    void bank(double time,float degrees){
-        double dt=time-bankTime;
+    // Mirror the pilot axes before the flight controller adds inertia or trim.
+    void updateAilerons(double time,boolean left,boolean right,float mouseX){
+        double dt=time-controlTime;
+        controlTime=time;
         if(dt==0)return;
-        if(!(dt>0 && dt<=4))aileron=0;
-        else {
-            double rate=Math.IEEEremainder(degrees-lastBank,360)/dt;
-            float target=Math.abs(rate)<.08?0:Math.clamp((float)rate/3,-1f,1f);
-            float change=(target-aileron)*(float)-Math.expm1(-dt*.38);
-            aileron+=Math.clamp(change,(float)(-dt*.18),(float)(dt*.18));
-            if(target==0 && Math.abs(aileron)<.001f)aileron=0;
+        if(!(dt>0 && dt<=4)){
+            aileron=0;
+            return;
         }
-        bankTime=time;
-        lastBank=degrees;
+        float keys=(right?1:0)-(left?1:0);
+        float command=Math.clamp(keys+mouseX*.25f,-1f,1f);
+        float change=(command-aileron)*(float)-Math.expm1(-dt*.44);
+        float travel=(float)(dt*.20);
+        aileron+=Math.clamp(change,-travel,travel);
+        if(command==0 && Math.abs(aileron)<.001f)aileron=0;
     }
 
     float fold,turn,pitch,flaps,brake,compression;
