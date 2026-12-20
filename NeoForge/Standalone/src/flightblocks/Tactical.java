@@ -27,8 +27,8 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,66,71,90,75,72,73,85,78,79,91,93,92};
-        String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Крыло Су-33","Ангар",
+        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,75,72,73,85,78,79,91,93,92};
+        String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Крыло Су-33","Ангар",
             "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
@@ -148,6 +148,10 @@ public final class Tactical {
             if(follow&&stream.lost(false,j.level().getGameTime()))stop();
             audio(mc,j);
         }
+        var cannon=bindings.get(67);
+        boolean shotRequested=cannon.consumeClick();
+        if(j!=null&&mc.player!=null&&j.getFirstPassenger()==mc.player&&mc.screen==null&&!follow
+                &&(shotRequested||cannon.isDown()&&mc.isWindowActive()&&j.tickCount%2==0))order(GUN);
         for(var entry:bindings.entrySet()){
             while(entry.getValue().consumeClick()){
                 if(mc.screen!=null||mc.player==null)continue;

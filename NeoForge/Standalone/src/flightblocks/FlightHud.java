@@ -145,6 +145,13 @@ final class FlightHud {
 
     private static void stores(HudInk p,HudLayout ui,Avionics s){
         int x=ui.stripX(),y=ui.stripY();
+        int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
+        String keyName=Tactical.keyLabel(67);
+        if(keyName.length()<=2)p.label(keyName,x-9,y+5,.85f,GREY);
+        p.label("GUN",x+26,y+4,1.16f,gun);
+        String rounds=Integer.toString(s.rounds);
+        p.label(rounds,x+125-font().width(rounds)*.58f,y+4,1.16f,gun);
+        y+=21;
         for(int i=0;i<=s.slots.length;i++,y+=21){
             boolean flares=i==s.slots.length;
             int count=flares?s.flares:s.ammo[i];
@@ -212,6 +219,10 @@ final class FlightHud {
             p.line(x-r,76,x+r,76,1,WHITE);
             p.label(warning,x,60,Math.min(1.24f,(2*r-8f)/font().width(warning)),start?WHITE:GOLD);
         }
+        if(WingDamage.missing(s.wings,0)||WingDamage.missing(s.wings,1)){
+            String side=WingDamage.missing(s.wings,0)?(WingDamage.missing(s.wings,1)?"L+R":"L"):"R";
+            p.label(tr("wing_lost")+" "+side,15+ui.dialRadius(),ui.height()-2*ui.dialRadius()-49,.85f,RED);
+        }
         if(s.tracked>0||s.incoming>0){
             int left=15+ui.dialRadius(),top=ui.height()-2*ui.dialRadius()-35;
             p.g.fill(left-28,top,left+28,top+14,0x99061217);
@@ -238,7 +249,10 @@ final class FlightHud {
             data(p,ui,j);
             stores(p,ui,j.systems);
             messages(p,ui,j);
-            if(j.getFirstPassenger()==net.minecraft.client.Minecraft.getInstance().player)sight(p,ui,j,lock);
+            if(j.getFirstPassenger()==net.minecraft.client.Minecraft.getInstance().player){
+                sight(p,ui,j,lock);
+                HudContacts.gunSight(p,ui,j);
+            }
         }finally{g.pose().popPose();}
     }
 }

@@ -94,7 +94,15 @@ public final class SystemsTest {
                 assert WingDamage.worst(damage,1-side)==0;
                 assert WingDamage.repair(damage,60)==0;
             }
-            long broken=WingDamage.hit(0,side*3+2,100);
+            long heavy=WingDamage.impact(0,side*3+1,30);
+            assert WingDamage.missing(heavy,side)&&!WingDamage.missing(heavy,1-side);
+            assert !WingDamage.visible("move_fb_flex"+suffix,heavy,true);
+            assert WingDamage.control(heavy,side)==0;
+            long bursts=0;
+            for(int i=0;i<8;i++)bursts=WingDamage.impact(bursts,side*3+1,8);
+            assert WingDamage.missing(bursts,side);
+            assert !WingDamage.missing(WingDamage.impact(0,side*3+2,40),side);
+            long broken=WingDamage.impact(0,side*3+2,40);
             assert !WingDamage.visible("move_fb_fold"+suffix,broken,true);
             assert !WingDamage.visible("move_fb_break"+suffix,broken,false);
             assert WingDamage.visible("move_fb_breakcap"+suffix,broken,false);

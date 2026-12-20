@@ -15,6 +15,15 @@ public final class PlaneCollisionCheck {
             assert clean.size()==n-3;
             var broken=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.hit(0,2,100));
             assert broken.size()==n-1;
+            for(int side=0;side<2;side++){
+                var site=model.get(n-6-side).center();
+                var start=new net.minecraft.world.phys.Vec3(site.x,site.y,site.z-1);
+                var end=new net.minecraft.world.phys.Vec3(site.x,site.y,site.z+1);
+                assert Double.isFinite(model.get(n-6-side).entry(start,end));
+                var cut=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.impact(0,3*side+1,36));
+                assert cut.size()==model.size()-(variant<2?4:3);
+                assert cut.stream().noneMatch(part->Double.isFinite(part.entry(start,end))):variant;
+            }
             var tip=model.get(n-5).center();
             var moved=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,1,420,0).get(n-5).center();
             if(variant==5)assert moved.y>tip.y && moved.x<tip.x;

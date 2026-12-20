@@ -34,6 +34,17 @@ final class HudContacts {
         long n=Math.round(d/10);
         return (n/100)+"."+(n%100<10?"0":"")+(n%100)+" km";
     }
+    static void gunSight(HudInk ink,HudLayout ui,Jet j){
+        if(carrier!=j.getId()||eye==null||j.systems.rounds==0)return;
+        Vec3 aim=j.getPosition(partial).add(Jet.transform(new Vec3(0,Jet.AXIS,-64),j.rotation(partial))).subtract(eye);
+        var p=clip.transform(new Vector4f((float)aim.x,(float)aim.y,(float)aim.z,1));
+        if(p.w<.01f||!p.isFinite())return;
+        float x=(1+p.x/p.w)*ui.width()/2,y=(1-p.y/p.w)*ui.height()/2;
+        if(x<12||x>ui.width()-12||y<44||y>ui.height()-44)return;
+        ink.line(x-1,y,x+1,y,2,WHITE);
+        if(j.systems.gunHit>0)for(int dx:new int[]{-1,1})for(int dy:new int[]{-1,1})
+            ink.stroke(x+3*dx,y+3*dy,x+6*dx,y+6*dy,GOLD);
+    }
     private void mark(Vec3 world,String name,String pilot,int color,boolean selected,boolean pin){
         Vec3 delta=world.subtract(eye);
         Vector4f p=clip.transform(new Vector4f((float)delta.x,(float)delta.y,(float)delta.z,1));

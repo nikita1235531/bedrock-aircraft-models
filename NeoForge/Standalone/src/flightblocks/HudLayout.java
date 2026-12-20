@@ -14,7 +14,7 @@ record HudLayout(int width,int height,int slots) {
     int mapY(){return 16;}
     int dialRadius(){return Math.min(49,width/12);}
     int stripX(){return width-150;}
-    int stripY(){return height-16-21*(slots+1);}
+    int stripY(){return height-16-21*(slots+2);}
     int compassHalf(){return Math.min(110,width/2-mapX()-side()-14);}
     int telemetryWidth(){return width-2*Math.max(155,2*dialRadius()+20);}
     static int pixel(double offset,int side,int radius){

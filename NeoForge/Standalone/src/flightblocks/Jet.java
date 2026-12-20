@@ -85,6 +85,10 @@ public final class Jet extends Entity {
                 server.getChunkSource().addRegionTicket(AHEAD,chunk,2,chunk);
             }
         }
+        if(!onGround()&&v.lengthSquared()>2.25&&isVehicle()){
+            checkWingStrikes(new Vec3(v.x,v.y,v.z));
+            if(isRemoved())return;
+        }
         setDeltaMovement(v.x,v.y,v.z);
         move(MoverType.SELF,getDeltaMovement());
         if(bot!=null&&(horizontalCollision||verticalCollision)){discard();return;}
@@ -127,21 +131,73 @@ public final class Jet extends Entity {
     void syncSystems(){entityData.set(SYSTEMS,systems.save());}
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource damage,float value){
         if(level().isClientSide||isRemoved()||value<=0||isInvulnerableTo(damage))return false;
-        Vec3 hit=damage.getSourcePosition();
+        impact(damage.getSourcePosition(),value);
+        return true;
+    }
+    private void checkWingStrikes(Vec3 motion){
+        var layout=WingDamage.layout(variant);
+        var pose=attitude(getYRot(),getXRot(),roll);
+        double sweep=layout==WingDamage.FENCER?.49*Math.clamp((speed()-230)/190.,0.,1.):0;
+        for(int side=0;side<2;side++){
+            if(WingDamage.missing(systems.wings,side))continue;
+            for(int panel=0;panel<3;panel++){
+                if(panel==2&&WingDamage.broken(systems.wings,side))break;
+                double r=switch(panel){
+                    case 0->(layout.root+layout.mid)/2;
+                    case 1->(layout.mid+layout.cut)/2;
+                    default->(layout.cut+layout.span)/2;
+                };
+                double z=switch(layout){
+                    case MIG->.48*r+.22;
+                    case FLANKER->.42*r+.52;
+                    case FENCER->.38*r+1.85;
+                };
+                z+=(r-layout.root)*(Math.sin(sweep)+.46*(Math.cos(sweep)-1));
+                r=layout.root+(r-layout.root)*(Math.cos(sweep)-.46*Math.sin(sweep));
+                Vec3 from=position().add(transform(new Vec3(side==0?-r:r,layout.height,z),pose));
+                Vec3 end=from.add(motion);
+                if(!level().hasChunkAt(net.minecraft.core.BlockPos.containing(end)))continue;
+                var hit=level().clip(new net.minecraft.world.level.ClipContext(from,end,
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this));
+                if(hit.getType()==HitResult.Type.MISS)continue;
+                float force=(float)Math.min(40,8*motion.length());
+                strikeWing(side*3+panel,force,hit.getLocation());
+                damageHull(force*.35f);
+                if(isRemoved())return;
+                break;
+            }
+        }
+    }
+    private void strikeWing(int zone,float value,Vec3 contact){
+        int side=zone/3;
+        long before=systems.wings;
+        systems.wings=WingDamage.impact(before,zone,value);
+        boolean gone=WingDamage.missing(systems.wings,side)&&!WingDamage.missing(before,side);
+        if(!gone&&(!WingDamage.broken(systems.wings,side)||WingDamage.broken(before,side)))return;
+        systems.loseStores();
+        if(level() instanceof ServerLevel server){
+            var chips=new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
+            server.sendParticles(chips,contact.x,contact.y,contact.z,gone?46:20,.7,.25,.7,.28);
+            playSound(net.minecraft.sounds.SoundEvents.ANVIL_BREAK,1.3f,.77f);
+        }
+    }
+    void impact(Vec3 hit,float value){
+        if(level().isClientSide||isRemoved()||value<=0||!Float.isFinite(value))return;
         if(hit!=null){
             var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).add(0,-AXIS,0).toVector3f());
             float sweep=(float)Math.clamp((speed()-230)/190.,0.,1.);
             int zone=WingDamage.layout(variant).zone(-local.x,local.y+AXIS,-local.z,sweep,systems.fold);
-            systems.wings=WingDamage.hit(systems.wings,zone,Math.round(value*1.6f));
-            systems.loseStores();
-            if(local.z>2&&Math.abs(local.x)<2.6)
+            if(zone>=0){
+                strikeWing(zone,value,hit);
+                value=Math.min(28,value*.45f);
+            }else if(local.z>2&&Math.abs(local.x)<2.6)
                 systems.engines.hit(local.x>0?1:0,value,systems.fuel>0);
             int part=AirframeHealth.section(local.x,-local.z);
             systems.modules=AirframeHealth.hit(systems.modules,part,Math.round(value*1.6f));
         }
         systems.hitFlash=12;
         damageHull(value);
-        return true;
     }
     void damageHull(float value){
         systems.hull=Math.max(0,systems.hull-value);

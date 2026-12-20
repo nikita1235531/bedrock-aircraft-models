@@ -13,6 +13,23 @@ public final class PlaneCollision {
     private PlaneCollision(){}
 
     record OBB(Vector3d center,Vector3d extents,Quaterniond rotation){
+        // Intersect a world-space segment with the same animated box players walk on.
+        double entry(Vec3 from,Vec3 to){
+            var origin=rotation.transformInverse(new Vector3d(from.x,from.y,from.z).sub(center));
+            var delta=rotation.transformInverse(new Vector3d(to.x-from.x,to.y-from.y,to.z-from.z));
+            double lo=0,hi=1;
+            for(int i=0;i<3;i++){
+                double p=origin.get(i),v=delta.get(i),half=extents.get(i);
+                if(Math.abs(v)<1e-8){
+                    if(Math.abs(p)>half)return Double.POSITIVE_INFINITY;
+                    continue;
+                }
+                double a=(-half-p)/v,b=(half-p)/v;
+                lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+                if(lo>hi)return Double.POSITIVE_INFINITY;
+            }
+            return lo;
+        }
         Vector3d[] getAxes(){
             return new Vector3d[]{rotation.transformPositiveX(new Vector3d()),
                 rotation.transformPositiveY(new Vector3d()),rotation.transformPositiveZ(new Vector3d())};
@@ -36,6 +53,7 @@ public final class PlaneCollision {
             var c=new Vector3d(-b[0],b[1],-b[2]);
             var h=new Vector3d(b[3],b[4],b[5]);
             var rotation=new Quaterniond(pose);
+            if(layout==WingDamage.MIG&&i>=n-11&&i<n-9&&WingDamage.missing(damage,c.x<0?0:1))continue;
             if(i>=n-3){
                 if(gear<=.001f)continue;
                 c.y+=h.y*(1-gear);

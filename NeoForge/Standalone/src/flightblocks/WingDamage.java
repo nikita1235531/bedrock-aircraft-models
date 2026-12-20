@@ -62,6 +62,16 @@ enum WingDamage {
         int shift=8*zone;
         return (damage & ~(255L<<shift)) | ((long)Math.clamp(lost(damage,zone)+amount,0,100)<<shift);
     }
+    static long impact(long damage,int zone,float points){
+        if(zone<0||zone>=6||points<=0||!Float.isFinite(points))return damage;
+        int base=zone/3*3;
+        if(missing(damage,zone/3))return damage;
+        long next=hit(damage,zone,Math.round(Math.min(points,100)*1.6f));
+        // A heavy strike at the tip sheds the end panel. A broken spar drops the wing.
+        if(zone==base+2)return points>=22?hit(next,zone,100):next;
+        if(points>=28||lost(next,zone)>=100)return hit(next,base,100);
+        return next;
+    }
     static long repair(long damage,int amount){
         for(int i=0;i<6;i++)damage=hit(damage,i,-amount);
         return damage;
@@ -79,6 +89,7 @@ enum WingDamage {
     }
     static float pull(long damage){
         // Positive roll banks right. Symmetric damage cancels.
-        return (worst(damage,1)-worst(damage,0))*.0015f;
+        float bias=(missing(damage,1)?.40f:0)-(missing(damage,0)?.40f:0);
+        return bias+(worst(damage,1)-worst(damage,0))*.0015f;
     }
 }

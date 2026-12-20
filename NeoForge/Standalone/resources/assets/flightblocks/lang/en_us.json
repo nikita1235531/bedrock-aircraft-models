@@ -92,6 +92,7 @@
   "flightblocks.ui.flares": "CM",
   "flightblocks.ui.heat": "TEMP",
   "flightblocks.ui.engine_fire": "ENGINE FIRE",
+  "flightblocks.ui.wing_lost": "WING LOST",
   "flightblocks.ui.hot": "OVERHEAT",
   "flightblocks.ui.incoming": "MISSILE",
   "flightblocks.ui.stall": "STALL",
