@@ -4,6 +4,7 @@ import java.util.*;
 
 public final class SystemsTest {
     public static void main(String[] args) throws Exception {
+        PlaneCollisionCheck.main(args);
         MapRowsCheck.main(args);
         TabletLayoutCheck.run();
         MapPinCheck.main(args);

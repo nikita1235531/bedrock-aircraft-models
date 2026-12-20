@@ -56,7 +56,7 @@ public final class FlightBlocks {
             items.register(w.id,()->new Item(new Item.Properties()));
         }
         var audio=DeferredRegister.create(Registries.SOUND_EVENT,"flightblocks");
-        for(String k:"mig_29_engine mig_29_start su_33_engine su_33_start su_24m_engine su_24m_start mig_29_too_low_terrain mig_29_too_low_gear mig_29_terrain mig_29_terrain_ahead mig_29_sink_rate mig_29_pull_up su_33_too_low_terrain su_33_too_low_gear su_33_terrain su_33_terrain_ahead su_33_sink_rate su_33_pull_up su_24m_too_low_terrain su_24m_too_low_gear su_24m_terrain su_24m_terrain_ahead su_24m_sink_rate su_24m_pull_up mig_29_chime su_33_chime su_24m_chime su_33_incoming su_33_lock mig_29_flyby su_33_flyby su_24m_flyby sonic_boom airflow".split(" "))
+        for(String k:"mig_29_engine mig_29_start su_33_engine su_33_start su_24m_engine su_24m_start mig_29_too_low_terrain mig_29_too_low_gear mig_29_terrain mig_29_terrain_ahead mig_29_sink_rate mig_29_pull_up su_33_too_low_terrain su_33_too_low_gear su_33_terrain su_33_terrain_ahead su_33_sink_rate su_33_pull_up su_24m_too_low_terrain su_24m_too_low_gear su_24m_terrain su_24m_terrain_ahead su_24m_sink_rate su_24m_pull_up mig_29_chime su_33_chime su_24m_chime su_33_incoming su_33_lock mig_29_flyby su_33_flyby su_24m_flyby sonic_boom airflow aircraft_crash".split(" "))
             AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");

@@ -157,6 +157,18 @@ final class JetRenderer extends EntityRenderer<Jet> {
     @Override public void render(Jet j,float yaw,float time,PoseStack stack,MultiBufferSource buffers,int light){
         if(Tactical.obstructs(j))return;
         stack.pushPose();
+        if(entityRenderDispatcher.shouldRenderHitBoxes()){
+            var lines=buffers.getBuffer(RenderType.lines());
+            for(var box:PlaneCollision.partsOf(j)){
+                var c=box.center();
+                var h=box.extents();
+                stack.pushPose();
+                stack.translate(c.x-j.getX(),c.y-j.getY(),c.z-j.getZ());
+                stack.mulPose(new org.joml.Quaternionf(box.rotation()));
+                LevelRenderer.renderLineBox(stack,lines,-h.x,-h.y,-h.z,h.x,h.y,h.z,0,1,0,1);
+                stack.popPose();
+            }
+        }
         stack.translate(0,Jet.AXIS,0);
         stack.mulPose(j.rotation(time));
         stack.translate(0,-Jet.AXIS,0);

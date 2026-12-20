@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "flightblocks.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["AmwAnimationMixin","AmwRadarGuidanceMixin","AmwRadarInterceptMixin"],
+  "mixins": ["PlaneCollisionMixin","AmwAnimationMixin","AmwRadarGuidanceMixin","AmwRadarInterceptMixin"],
   "client": ["CacheMixin","CameraAccess","JetVisibility","AmwRendererMixin","AmwDistantMixin"]
 }

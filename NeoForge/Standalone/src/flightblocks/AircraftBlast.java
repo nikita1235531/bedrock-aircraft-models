@@ -17,6 +17,9 @@ final class AircraftBlast {
     static void detonate(ServerLevel level,Jet plane){
         float power=2.5f;
         Vec3 center=plane.position().add(0,Math.min(1,plane.getBbHeight()*.4),0);
+        // Jet.hurt discards the aircraft before this one-shot detonation.
+        level.playSound(null,center.x,center.y,center.z,FlightBlocks.AUDIO.get("aircraft_crash").get(),
+            net.minecraft.sounds.SoundSource.NEUTRAL,2.4f,1f);
         boolean terrain=MissileDamageConfig.breaksBlocks();
         float crater=terrain?MissileDamageConfig.craterPower(power):0;
         byte flags=(byte)(ExplosionFxPayload.FLAG_PHYSICAL_DEBRIS |
