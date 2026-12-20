@@ -70,7 +70,10 @@ public final class Client {
             // A spring-centred virtual stick. The mouse can roll past 90 degrees.
             stickX=Mth.clamp(stickX*.85f+dx/22f,-1,1);
             stickY=Mth.clamp(stickY*.87f+dy/18f,-1,1);
-            if(o.keyRight.isDown()!=o.keyLeft.isDown())stickX=o.keyRight.isDown()?1:-1;
+            boolean keyboard=o.keyRight.isDown()!=o.keyLeft.isDown();
+            if(keyboard)stickX=o.keyRight.isDown()?1:-1;
+            // Keep the spring stick for physics, but release the surfaces independently.
+            keys|=FlightPlayback.encodeRoll(keyboard?stickX:dx/22f);
             if(o.keyUp.isDown())keys|=1;
             if(o.keyDown.isDown())keys|=2;
             if(o.keyJump.isDown())keys|=4;

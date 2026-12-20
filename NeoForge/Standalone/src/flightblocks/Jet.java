@@ -32,6 +32,7 @@ public final class Jet extends Entity {
     float roll,gear=1,oldGear=1,hood,oldHood,power,oldPower,wheel,oldWheel,load=1,x,y;
     boolean down=true,braking;
     private int keys,timeout;
+    private float rollCommand;
 
     Jet(EntityType<? extends Jet> type,Level level,int variant){
         super(type,level);
@@ -48,7 +49,8 @@ public final class Jet extends Entity {
         x=Mth.clamp(input.x()/127f,-1,1);
         y=Mth.clamp(input.y()/127f,-1,1);
         if((input.buttons()&8)!=0 && (keys&8)==0 && !onGround())down=!down;
-        keys=input.buttons();
+        keys=input.buttons() & 31;
+        rollCommand=FlightPlayback.decodeRoll(input.buttons());
         timeout=8;
     }
     public void tick(){
@@ -61,6 +63,8 @@ public final class Jet extends Entity {
             var state=entityData.get(STATE);
             gear=state.x; hood=state.y; power=state.z;
             var motion=entityData.get(MOTION);
+            // MOTION.x carries the visual roll command. Velocity already travels in VELOCITY.
+            playback.aileronStep(motion.x);
             load=motion.z;
             playback.update(entityData.get(ATTITUDE),entityData.get(STICK),motion.y*72);
             // Read angles back only for instruments. The model and camera share the quaternion.
@@ -107,7 +111,7 @@ public final class Jet extends Entity {
         entityData.set(ATTITUDE,attitude(getYRot(),getXRot(),roll));
         entityData.set(VELOCITY,new Vector3f((float)v.x,(float)v.y,(float)v.z));
         entityData.set(STATE,new Vector3f(gear,hood,power));
-        entityData.set(MOTION,new Vector3f((float)v.y,(float)v.length(),(float)flight.load));
+        entityData.set(MOTION,new Vector3f(timeout<0||!isVehicle()||systems.blackout()?0:rollCommand,(float)v.length(),(float)flight.load));
         entityData.set(STICK,new Vector3f(flight.aileron(),flight.elevator(),braking?1:0));
     }
     void syncSystems(){entityData.set(SYSTEMS,systems.save());}

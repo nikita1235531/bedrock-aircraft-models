@@ -7,6 +7,20 @@ import org.joml.Vector3f;
 public final class FlightTest {
     public static void main(String[] args) {
         packetGap();
+        var surfaces=new FlightPlayback();
+        for(int key:new int[]{-1,1,0}){
+            byte buttons=(byte)(31|FlightPlayback.encodeRoll(key));
+            assert (buttons&31)==31 && FlightPlayback.decodeRoll(buttons)==key;
+            for(int i=0;i<24;i++){
+                float prior=surfaces.aileronAngle(1,1);
+                surfaces.update(new Quaternionf().rotateZ(i*.1f),new Vector3f(1,1,0),350);
+                surfaces.aileronStep(key);
+                assert Math.abs(surfaces.aileronAngle(1,0)-prior)<1e-6;
+                assert Math.abs(surfaces.aileronAngle(1,1)-prior)<.06001f;
+                assert surfaces.aileronAngle(1,.5f)==-surfaces.aileronAngle(-1,.5f);
+            }
+            assert Math.abs(surfaces.aileronAngle(1,1)-key*.30f)<.001f;
+        }
         for(int type=0;type<7;type++){
             reversal(type);
             Dynamics d=new Dynamics(type);

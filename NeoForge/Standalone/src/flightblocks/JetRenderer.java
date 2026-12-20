@@ -124,7 +124,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
-        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(-side*j.playback.bank(time)*.33f*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
+        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(j.playback.aileronAngle(side,time)*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
         else if(n.startsWith("move_fb_flap_"))stack.mulPose(Axis.XP.rotation(.28f*(1-retract)));
         else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
         else if(n.startsWith("move_fb_stick_")){
