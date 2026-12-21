@@ -271,7 +271,7 @@ final class PanelPixels {
             }else if(page==7){
                 text(x+4,4,"LOAD",1,MINT);
                 for(int k=0;k<s.slots.length;k++)
-                    text(x+4,15+k*14,s.slots[k].shortName()+" "+s.ammo[k],2,s.selected==k?AMBER:ICE);
+                    text(x+4,15+k*14,s.slots[k].shortName()+" "+s.ammo[k],2,!s.gunMode&&s.selected==k?AMBER:ICE);
             }else{
                 for(int y=0;y<104;y++)System.arraycopy(pixels,(128+y)*SIZE+64,pixels,(y+12)*SIZE+2*x,128);
             }

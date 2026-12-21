@@ -87,6 +87,7 @@ final class HudContacts {
            x>ui.stripX()-10&&y>ui.stripY()-16 ||
            x<ui.dialRadius()*2+30&&y>ui.height()-ui.dialRadius()*2-30)return;
         if(pin)ink.box(x-3,y-3,6,6,color);
+        else if(selected&&jet.systems.locked<0)ink.box(x-12,y-12,24,24,GOLD);
         else if(selected&&jet.systems.weapon().mode==Weapon.Mode.SARH)ink.box(x-10,y-10,20,20,FlightHud.GREEN);
         else if(selected&&jet.systems.weapon().mode==Weapon.Mode.IR)ink.ring(x,y,10,RED);
         else ink.diamond(x,y,3.5f,color);
@@ -119,7 +120,7 @@ final class HudContacts {
         if(carrier!=jet.getId()||eye==null)return null;
         HudContacts view=new HudContacts(ink,ui,jet);
         var s=jet.systems;
-        int lock=s.weapon().cruise()?-1:s.locked;
+        int lock=s.airSelected()?(s.locked>=0?s.locked:s.seeker.candidate):-1;
         for(var e:s.contacts)if(e.id()==lock){view.contact(e,true);break;}
         if(s.target!=null&&s.weapon().cruise())view.mark(s.target.getCenter(),"XYZ","",GOLD,false,true);
         if(s.waypoint!=null)view.mark(s.waypoint.getCenter(),"NAV","",GOLD,false,true);

@@ -32,7 +32,7 @@ public final class Tactical {
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
         int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,72,73,85,78,79,91,93,92,342,268};
-        String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor","Р-73 / Р-60 / MICA IR","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Ангар",
+        String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor / AIM-120C","Р-73 / Р-60 / MICA IR / AIM-9","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Ангар",
             "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
@@ -182,7 +182,7 @@ public final class Tactical {
         var cannon=bindings.get(67);
         boolean shotRequested=cannon.consumeClick();
         if(j!=null&&mc.player!=null&&j.getFirstPassenger()==mc.player&&mc.screen==null&&!follow
-                &&(shotRequested||cannon.isDown()&&mc.isWindowActive()&&j.tickCount%2==0))order(GUN);
+                &&(shotRequested||j.systems.gunMode&&bindings.get(86).isDown()&&mc.isWindowActive()&&j.tickCount%2==0||cannon.isDown()&&mc.isWindowActive()&&j.tickCount%2==0))order(GUN);
         for(var entry:bindings.entrySet()){
             while(entry.getValue().consumeClick()){
                 if(mc.screen!=null||mc.player==null)continue;
@@ -250,7 +250,7 @@ public final class Tactical {
     }
     static void audio(Minecraft mc,Jet j){
         var s=j.systems;
-        boolean air=!s.weapon().cruise()&&s.ammo[s.selected]>0;
+        boolean air=!s.gunMode&&!s.weapon().cruise()&&s.ammo[s.selected]>0;
         boolean threat=s.incoming>0;
         boolean searching=air&&s.locked<0&&!threat&&!quiet&&!follow&&!j.onGround()&&mc.screen==null
             &&s.contacts.stream().anyMatch(Avionics.Echo::selectable);
@@ -260,7 +260,7 @@ public final class Tactical {
         turbine=loop(mc,turbine,j,(j.variant==FlightBlocks.RAFALE?"rafale_c":series(j))+"_engine",power>.01f?mix*(.04f+.08f*power):0,.73f+.42f*power);
         float blast=.32f*power+.24f*flow+.21f*Throttle.burner(power);
         roar=loop(mc,roar,j,"jet_roar",mix*blast,1f);
-        scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,1f);
+        scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,s.seeker.candidate>=0?1.18f:s.weapon().mode==Weapon.Mode.IR?1f:.79f);
         float strain=FlightAlerts.strain(j.load,!j.onGround()&&!quiet&&!follow&&!j.isInWater());
         float gain=strain*(alerts.speaking()||threat?.33f:1f);
         breath=loop(mc,breath,j,"strain_air",gain*.53f,.91f+strain*.24f);
@@ -289,10 +289,11 @@ public final class Tactical {
             if(height>=36)return;
             warning=height<16?"pull_up":j.gear<.1?"too_low_gear":"sink_rate";
         }else return;
-        if(j.variant==FlightBlocks.RAFALE){
+        String pack=FlightAlerts.voice(j.variant);
+        if(pack!=null){
             if(!quiet){
                 stopVoice(mc);
-                voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get("rafale_"+warning).get(),1,.68f);
+                voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(pack+warning).get(),1,.68f);
                 mc.getSoundManager().play(voice);
                 alerts.reserve(39);
             }

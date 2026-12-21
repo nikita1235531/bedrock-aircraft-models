@@ -105,8 +105,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
         float seconds=1.65f*retract;
         boolean raptor=j.variant==FlightBlocks.F22;
         if(raptor&&n.startsWith("move_bay_")){
-            float travel=ease(Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening));
-            stack.mulPose(Axis.ZP.rotationDegrees(-side*96*travel));
+            float travel=n.charAt(9)-'0'!=j.systems.bay.display?0:ease(Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening));
+            stack.mulPose(Axis.ZP.rotationDegrees(-side*89*travel));
         }else if(falcon&&n.startsWith("move_gear_")){
             if(side!=0)stack.translate(-side*8.75/16*ease((seconds-.05f)/.74f),0,0);
             stack.mulPose(Axis.XP.rotationDegrees((side==0?-90:90)*ease((seconds-.1f)/1.1f)));
@@ -265,6 +265,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         boolean internal=j.variant==FlightBlocks.F22;
         float opening=Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening);
         for(int slot=0;(!internal||opening>0)&&slot<j.systems.slots.length;slot++){
+            if(internal&&j.systems.bay.display!=slot)continue;
             for(int i=0;i<Weapon.capacity(j.variant,slot);i++){
                 if((j.systems.racks[slot]&(1<<i))==0)continue;
                 var at=Weapon.mount(j.variant,slot,i,j.playback.speed(time));

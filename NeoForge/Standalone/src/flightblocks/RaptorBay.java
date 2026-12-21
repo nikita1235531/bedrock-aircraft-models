@@ -9,11 +9,15 @@ final class RaptorBay {
     private record Request(int slot, UUID pilot, UUID target) {}
     private Request pending;
     private int hold;
-    int position;
+    int position,active,display;
+    static double center(int slot){return slot==0?0:slot==1?-.91:.91;}
+    static int legacyMask(int slot,int longRange,int ir){
+        return (slot==1?ir:slot==0?longRange:longRange>>2)&3;
+    }
     float previous,opening;
 
     boolean queue(int slot, UUID pilot, UUID target){
-        if(pending!=null||pilot==null||target==null)return false;
+        if(slot<0||slot>=3||pending!=null||pilot==null||target==null)return false;
         pending=new Request(slot,pilot,target);
         return true;
     }
@@ -22,6 +26,8 @@ final class RaptorBay {
     boolean tick(int slot, UUID pilot, UUID target){
         if(pending!=null&&(!pending.pilot.equals(pilot)||!pending.target.equals(target)||pending.slot!=slot))cancel();
         if(pending!=null){
+            if(active!=slot&&position>0){hold=0;position--;return false;}
+            active=slot;
             if(position<TRAVEL){position++;return false;}
             cancel();
             hold=DWELL;
@@ -30,6 +36,13 @@ final class RaptorBay {
         if(hold>0)hold--;
         else if(position>0)position--;
         return false;
+    }
+    void animate(int slot,int step){
+        if(display!=slot){
+            if(opening>0||previous>0){animate(0);return;}
+            display=slot;
+        }
+        animate(step);
     }
     void animate(int step){
         previous=opening;

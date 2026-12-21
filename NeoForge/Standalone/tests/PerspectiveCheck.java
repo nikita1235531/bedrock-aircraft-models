@@ -31,6 +31,6 @@ final class PerspectiveCheck {
             assert candidate(12,false,contacts)==12;
             assert candidate(99,false,contacts)==17;
         }
-        System.out.println("F5 perspective cycle, skip, manual return and eight missile variants OK");
+        System.out.println("F5 perspective cycle, skip, manual return and eleven missile variants OK");
     }
 }

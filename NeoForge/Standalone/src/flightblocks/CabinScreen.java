@@ -38,7 +38,7 @@ final class CabinScreen extends Screen {
             for(int i=0;jet.variant!=FlightBlocks.F16C&&i<s.slots.length;i++){
                 int slot=i;
                 addRenderableWidget(new Deck.Key(x,top+61+i*20,120,17,typed(s.slots[i]),
-                    ()->Tactical.send(SLOT,slot,0,0),()->s.selected==slot)).active=pilot;
+                    ()->Tactical.send(SLOT,slot,0,0),()->!s.gunMode&&s.selected==slot)).active=pilot;
             }
             button(x,top+125,120,tr("maintain"),()->Tactical.order(SERVICE)).active=pilot;
             if(jet.variant==5)button(x+130,top+125,120,tr("wings"),()->Tactical.order(FOLD)).active=pilot;
@@ -83,7 +83,7 @@ final class CabinScreen extends Screen {
             for(int i=0;jet.variant!=FlightBlocks.F16C&&i<s.slots.length;i++){
                 rounded(g,x+122,top+61+i*20,128,17,5,FIELD);
                 icon(g,s.slots[i].id,x+134,top+62+i*20,44,15);
-                right(g,s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+245,top+66+i*20,i==s.selected?ACCENT:WHITE);
+                right(g,s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+245,top+66+i*20,!s.gunMode&&i==s.selected?ACCENT:WHITE);
             }
             g.drawString(font,tr("stationary"),x,top+150,GOLD);
             g.drawString(font,tr("supplies"),x,top+163,GREY);

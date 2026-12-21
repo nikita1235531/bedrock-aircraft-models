@@ -92,11 +92,15 @@ public final class Jet extends Entity {
             checkWingStrikes(new Vec3(v.x,v.y,v.z));
             if(isRemoved())return;
         }
+        boolean grounded=onGround();
         setDeltaMovement(v.x,v.y,v.z);
         move(MoverType.SELF,getDeltaMovement());
+        if(Dynamics.groundCrash(grounded,verticalCollision,v.y,gear,flight.pitch,flight.roll)){
+            damageHull(systems.hull,true);
+            return;
+        }
         if(bot!=null&&(horizontalCollision||verticalCollision)){discard();return;}
         if(horizontalCollision&&v.length()>1.5)hurt(damageSources().flyIntoWall(),(float)v.length()*6);
-        if(verticalCollision&&v.y<-.65)hurt(damageSources().fall(),(float)-v.y*12);
         if(horizontalCollision){v.x=v.z=0;power=0;}
         if(verticalCollision)v.y=0;
         setDeltaMovement(v.x,v.y,v.z);
@@ -257,7 +261,9 @@ public final class Jet extends Entity {
         systems.hitFlash=12;
         damageHull(value);
     }
-    void damageHull(float value){
+    void damageHull(float value){damageHull(value,false);}
+    private void damageHull(float value,boolean crash){
+        if(isRemoved())return;
         systems.hull=Math.max(0,systems.hull-value);
         syncSystems();
         if(systems.hull==0 && level() instanceof ServerLevel world){
@@ -270,7 +276,7 @@ public final class Jet extends Entity {
             // Remove first so the same blast cannot destroy the jet recursively.
             ejectPassengers();
             discard();
-            if(bot==null)AircraftBlast.detonate(world,this);
+            if(bot==null||crash)AircraftBlast.detonate(world,this);
         }
     }
     @Override public void handleEntityEvent(byte event){

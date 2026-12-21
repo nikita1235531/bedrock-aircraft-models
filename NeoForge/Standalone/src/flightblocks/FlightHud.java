@@ -50,7 +50,25 @@ final class FlightHud {
 
     private static void sight(HudInk p,HudLayout ui,Jet j,HudLayout.Point lock){
         int x=ui.width()/2,y=ui.height()/2;
-        boolean tracking=lock!=null&&!j.systems.weapon().cruise();
+        boolean tracking=!j.systems.gunMode&&lock!=null&&!j.systems.weapon().cruise();
+        var s=j.systems;
+        if(s.airSelected()){
+            boolean ir=s.weapon().mode==Weapon.Mode.IR;
+            int color=s.seeker.lost>0?RED:s.locked>=0?GREEN:GOLD;
+            int required=s.seeker.duration(s.weapon().mode);
+            String state=s.ammo[s.selected]==0?"noAmmo":s.seeker.lost>0?"lost":s.locked>=0?"locked":s.seeker.candidate>=0?"acquiring":"search";
+            int bar=y+39;
+            p.g.fill(x-56,bar-3,x+56,bar+12,0xb0111b24);
+            p.label((ir?"IR":"RAD")+"  "+s.weapon().shortName()+"  "+tr(state),x,bar,.86f,color);
+            if(s.seeker.progress>0)p.line(x-54,bar+10,x-54+108f*s.seeker.progress/required,bar+10,1.5f,color);
+            if(s.locked<0&&s.ammo[s.selected]>0){
+                if(ir)p.ring(x,y,27,color);
+                else for(int i:new int[]{-1,1})for(int k:new int[]{-1,1}){
+                    p.stroke(x+26*i,y+12*k,x+26*i,y+19*k,color);
+                    p.stroke(x+26*i,y+19*k,x+18*i,y+19*k,color);
+                }
+            }
+        }
         if(Pursuit.enabled){
             if(tracking&&Math.hypot(lock.x(),lock.y())>40){
                 var tip=HudLayout.within(lock.x(),lock.y(),34);
@@ -155,9 +173,10 @@ final class FlightHud {
     }
 
     private static void stores(HudInk p,HudLayout ui,Avionics s){
-        if(s.jet.variant==FlightBlocks.F16C)return;
+
         int x=ui.stripX(),y=ui.stripY();
         if(s.bay.opening>0)p.label("BAY "+Math.round(100*s.bay.opening)+"%",x+70,y+4,.85f,AMBER);
+        if(s.gunMode)p.box(x,y,130,17,WHITE);
         int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
         String keyName=Tactical.keyLabel(67);
         if(keyName.length()<=2)p.label(keyName,x-9,y+5,.85f,GREY);
@@ -167,9 +186,10 @@ final class FlightHud {
         y+=21;
         for(int i=0;i<=s.slots.length;i++,y+=21){
             boolean flares=i==s.slots.length;
+            if(s.jet.variant==FlightBlocks.F16C&&!flares)continue;
             int count=flares?s.flares:s.ammo[i];
             int color=count==0?RED:WHITE;
-            if(i==s.selected){
+            if(!s.gunMode&&i==s.selected){
                 p.g.fill(x,y,x+130,y+17,0x241c2a35);
                 p.box(x,y,130,17,WHITE);
                 for(int k=0;k<4;k++)p.line(x+6+k,y+5+k,x+6+k,y+12-k,1,WHITE);
@@ -178,12 +198,12 @@ final class FlightHud {
             int key=flares?77:Weapon.shortcut(s.jet.variant,82)==i?82:s.slots[i].mode==Weapon.Mode.IR?84:0;
             if(key!=0){
                 String hint=Tactical.keyLabel(key);
-                if(hint.length()<=2)p.label(hint,x-9,y+5,.85f,i==s.selected?WHITE:GREY);
+                if(hint.length()<=2)p.label(hint,x-9,y+5,.85f,!s.gunMode&&i==s.selected?WHITE:GREY);
             }
             String label=flares?"FLR":name(s.slots[i]);
             p.label(label,x+16+font().width(label)*.51f,y+4,1.02f,color);
             if(!flares && !s.slots[i].cruise()&&s.slots[i]!=Weapon.MICA)
-                p.label(s.slots[i].mode.name(),x+73,y+5,.84f,i==s.selected?WHITE:GREY);
+                p.label(s.slots[i].mode.name(),x+73,y+5,.84f,!s.gunMode&&i==s.selected?WHITE:GREY);
             String n=""+count;
             p.label(n,x+125-font().width(n)*.58f,y+4,1.16f,color);
         }
@@ -271,7 +291,7 @@ final class FlightHud {
                 p.label("PRESS "+Tactical.keyLabel(77)+" TO FLARE",x,ui.height()/2+47,1.08f,AMBER);
         }
         if(Tactical.armed)p.label(tr("camera")+" ...",x,82,1,AMBER);
-        if(s.weapon().cruise()&&s.target!=null)p.label("XYZ   "+Tactical.pos(s.target),ui.width()-85,ui.stripY()-14,.85f,GOLD);
+        if(!s.gunMode&&s.weapon().cruise()&&s.target!=null)p.label("XYZ   "+Tactical.pos(s.target),ui.width()-85,ui.stripY()-14,.85f,GOLD);
         if(s.waypoint!=null)p.label("NAV   "+HudContacts.distance(j.position().distanceTo(s.waypoint.getCenter())),ui.width()-85,ui.stripY()-27,.85f,GOLD);
     }
 

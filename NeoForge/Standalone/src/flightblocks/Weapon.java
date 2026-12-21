@@ -7,14 +7,15 @@ enum Weapon {
     R27("r27","Р-27",Mode.SARH),R60("r60","Р-60",Mode.IR),R73("r73","Р-73",Mode.IR),
     R77("r77","Р-77",Mode.SARH),STORM("storm_shadow","Storm Shadow",Mode.XYZ),
     SCALP("scalp_eg","SCALP EG",Mode.XYZ),METEOR("meteor","Meteor",Mode.SARH),
-    MICA("mica_ir","MICA IR",Mode.IR);
+    MICA("mica_ir","MICA IR",Mode.IR),
+    AIM120C("aim120c","AIM-120C",Mode.SARH),AIM9("aim9","AIM-9",Mode.IR),RAVEN("raven","Raven",Mode.SARH);
 
     boolean cruise(){return mode==Mode.XYZ;}
     // -6 is the pre-existing generic AMW contact, never a weapon ordinal.
     int echo(){return ordinal()<5?-1-ordinal():-2-ordinal();}
     static Weapon fromEcho(int kind){return values()[kind < -6 ? -2-kind : -1-kind];}
-    String shortName(){return this==SCALP?"EG":this==METEOR?"MET":this==MICA?"IR":this==STORM?"SS":id.toUpperCase(java.util.Locale.ROOT);}
-    static final Weapon[] RAPTOR={R77,R73};
+    String shortName(){return this==AIM120C?"120C":this==AIM9?"A9":this==RAVEN?"RVN":this==SCALP?"EG":this==METEOR?"MET":this==MICA?"IR":this==STORM?"SS":id.toUpperCase(java.util.Locale.ROOT);}
+    static final Weapon[] RAPTOR={AIM120C,AIM9,RAVEN};
     static final Weapon[] RAFALE={SCALP,METEOR,MICA};
 
     enum Mode {
@@ -32,7 +33,7 @@ enum Weapon {
     Weapon(String id,String label,Mode mode){this.id=id;this.label=label;this.mode=mode;}
     // Stable identifiers shared by the SBW map, labels and camera.
     int mapCode(){
-        return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;};
+        return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;case AIM120C->10;case AIM9->11;case RAVEN->12;};
     }
     static final Weapon[] MIG={R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77};
     static Weapon[] layout(int v){return v==FlightBlocks.F22?RAPTOR:v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v<4?FENCER:FLANKER;}
@@ -47,7 +48,7 @@ enum Weapon {
         // Older saves only stored counts and consumed the highest station first.
         return saved.length==3?saved[slot]:(1<<Math.clamp(ammo,0,capacity(variant,slot)))-1;
     }
-    static int capacity(int v,int slot){return (v<2||v==FlightBlocks.F22)&&slot==0?4:2;}
+    static int capacity(int v,int slot){return v<2&&slot==0?4:2;}
     // Even stations belong to the left wing, odd stations to the right.
     static boolean validStation(int variant,int slot,int station,long wings){
         return slot>=0&&slot<layout(variant).length&&station>=0&&station<capacity(variant,slot)
@@ -67,7 +68,7 @@ enum Weapon {
     }
     static Vec3 mount(int v,int slot,int n,double speed){
         double side=n%2==0?-1:1;
-        if(v==FlightBlocks.F22)return new Vec3(side*(slot==1?1.10:n>=2?.66:.22),2.02,-.20);
+        if(v==FlightBlocks.F22)return new Vec3(RaptorBay.center(slot)+side*.22,2.035,-.15);
         if(v==FlightBlocks.RAFALE)return new Vec3(side*(slot==0?2.16:slot==1?3.5:5.562),
             slot==0?1.54:slot==1?1.82:2.41,slot==0?.92:slot==1?1.76:2.95);
         if(v<2){

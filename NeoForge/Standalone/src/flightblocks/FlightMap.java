@@ -203,7 +203,7 @@ final class FlightMap extends Screen {
         if(player==null || !(player.getVehicle() instanceof Jet plane) || plane.getId()!=response.plane()
                 || !plane.getUUID().equals(markedPlane) || pin==null || navPin!=(plane.getFirstPassenger()!=player)
                 || !pin.matches(pinSerial,response.serial(),response.x(),response.z()))return;
-        if(plane.level().isOutsideBuildHeight(response.y()) || !FlightScale.visible(1,pin.x()-plane.getX(),pin.z()-plane.getZ())){
+        if(plane.level().isOutsideBuildHeight(response.y()) || !FlightScale.pin(plane.variant,pin.x()-plane.getX(),pin.z()-plane.getZ())){
             heightFailed=true;
             player.displayClientMessage(Component.translatable("flightblocks.map.no_height"),true);
             return;
@@ -220,7 +220,7 @@ final class FlightMap extends Screen {
     private boolean validPin(MapPin point) {
         var level = Minecraft.getInstance().level;
         if (level == null || !level.getWorldBorder().isWithinBounds(new BlockPos(point.x(),0,point.z()))) return false;
-        if(!FlightScale.visible(1,point.x()-plane.getX(),point.z()-plane.getZ()))return false;
+        if(!FlightScale.pin(plane.variant,point.x()-plane.getX(),point.z()-plane.getZ()))return false;
         return point.y() == null || (point.y() >= level.getMinBuildHeight() && point.y() < level.getMaxBuildHeight());
     }
 
@@ -303,7 +303,7 @@ final class FlightMap extends Screen {
     }
     private void sample(){
         var state=plane.systems;
-        selectedContactId=state.locked;
+        selectedContactId=state.locked>=0?state.locked:state.seeker.candidate;
         selectedContact=plane.level().getEntity(selectedContactId);
         contacts.clear();
         hostile.clear();
@@ -555,7 +555,7 @@ final class FlightMap extends Screen {
             return true;
         }
         if(!inside(x,y))return false;
-        double next=Math.clamp(goal*Math.pow(.8,Math.clamp(dy,-6.,6.)),32,FlightScale.STORES);
+        double next=Math.clamp(goal*Math.pow(.8,Math.clamp(dy,-6.,6.)),32,FlightScale.pinRange(plane.variant));
         if (!followingContact()) {
             dragX+=(x-left-size*.5)*2*(goal-next)/size;
             dragZ+=(y-top-size*.5)*2*(goal-next)/size;
@@ -569,10 +569,11 @@ final class FlightMap extends Screen {
         if(minecraft.player==null||plane.getFirstPassenger()!=minecraft.player)return "crew";
         if(!plane.isAlive()||s.cooldown>0||s.blackout())return "wait";
         if(s.fold>.01f)return "fold";
+        if(s.gunMode)return s.rounds>0?null:"noAmmo";
         if(s.ammo[s.selected]<=0)return "noAmmo";
-        if(!s.weapon().cruise())return s.locked<0?"noLock":null;
+        if(!s.weapon().cruise())return s.locked>=0?null:s.seeker.candidate>=0?"acquiring":s.seeker.lost>0?"lost":"noLock";
         if(pin!=null&&pin.y()==null&&!heightFailed)return "checkY";
-        if(navPin||pin==null||pin.y()==null||s.target==null||
+        if(navPin||pin==null||!FlightScale.pin(plane.variant,pin.x()-plane.getX(),pin.z()-plane.getZ())||pin.y()==null||s.target==null||
                 !s.target.equals(new BlockPos(pin.x(),pin.y(),pin.z())))return "noMark";
         var level=plane.level();
         if(level.hasChunkAt(plane.blockPosition())&&
@@ -636,7 +637,7 @@ final class FlightMap extends Screen {
             if(ui.layer().hit(x,y)){toggleSurface();return true;}
             for(int i=0;i<3;i++)if(ui.zoom(i).hit(x,y)){
                 if(i==2)recenter();
-                else goal=Math.clamp(goal*(i==0?.8:1.25),32,FlightScale.STORES);
+                else goal=Math.clamp(goal*(i==0?.8:1.25),32,FlightScale.pinRange(plane.variant));
                 return true;
             }
             for(int i=0;i<plane.systems.slots.length;i++){
@@ -780,7 +781,7 @@ final class FlightMap extends Screen {
             bar(g,x+6,y+42,w-12,s.fuel/100,s.fuel<15?RED:ACCENT);
             if(top+size-y>84){
                 text(g,tr("target"),x+6,y+54,CYAN);
-                String coords=s.weapon().cruise()?Tactical.pos(s.target):s.locked<0?"—":"#"+s.locked;
+                String coords=s.gunMode?"GUN":s.weapon().cruise()?Tactical.pos(s.target):s.locked<0?"—":"#"+s.locked;
                 text(g,fit(coords,w-12),x+6,y+67,GOLD);
             }
             if(top+size-y>114){
@@ -796,11 +797,11 @@ final class FlightMap extends Screen {
         key(g,ui.layer(),"B  "+tr(flat?"surface":"terrain"),flat,true,mx,my);
         key(g,ui.action(0),"C  XYZ",false,true,mx,my);
         key(g,ui.action(1),"Del  "+tr("clear"),false,true,mx,my);
-        String stores="Y  "+tr("stores");
+        String stores="Y  "+(s.gunMode?"GUN":s.weapon().shortName()+" ×"+s.ammo[s.selected]);
         if(font.width(stores)>ui.action(2).w()-4)stores="Y  "+(s.selected+1)+"/"+s.slots.length;
         key(g,ui.action(2),stores,false,pilot,mx,my);
         String reason=blocked();
-        String launch=tr("fire")+" / "+typed(s.weapon());
+        String launch=tr("fire")+" / "+(s.gunMode?"GUN":typed(s.weapon()));
         Rect fire=ui.launch();
         if(reason==null){
             g.fill(fire.x(),fire.y(),fire.x()+fire.w(),fire.y()+fire.h(),
@@ -926,7 +927,7 @@ final class FlightMap extends Screen {
             status = Component.translatable(hint);
         }
         if(ui.layer().hit(x,y))status=Component.translatable("flightblocks.map.layer");
-        if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+typed(plane.systems.weapon()));
+        if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+(plane.systems.gunMode?"GUN":typed(plane.systems.weapon())));
         for(int i=0;i<plane.systems.slots.length;i++){
             if(ui.slot(i,plane.systems.slots.length).hit(x,y))
                 status=Component.literal(name(plane.systems.slots[i])+"   /   "+tr(plane.getFirstPassenger()==minecraft.player?"loadHint":"crew"));

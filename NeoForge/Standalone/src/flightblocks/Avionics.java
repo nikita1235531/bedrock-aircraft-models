@@ -94,6 +94,21 @@ final class Avionics {
     final FlightMission mission=new FlightMission();
     final SystemFaults faults=new SystemFaults();
     final WarningScope scope=new WarningScope();
+    final Acquisition seeker=new Acquisition();
+    private UUID acquiring;
+    boolean gunMode=true;
+    boolean airSelected(){return !gunMode&&!weapon().cruise();}
+    private void acquire(Entity e){
+        lock(null);
+        if(e==null||!airSelected()||ammo[selected]==0)return;
+        acquiring=e.getUUID();
+        seeker.begin(e.getId());
+    }
+    private void choose(int slot){
+        if(gunMode||slot!=selected)lock(null);
+        selected=slot;
+        gunMode=false;
+    }
     int selected,locked=-1,flares=8,stress,tracked,incoming,incomingIR,flareTicks,cooldown,alarm,lastShot=-1,hitFlash;
     float fuel=100,hull=100,fold,oldFold;
     boolean folding,flapsDown;
@@ -171,14 +186,17 @@ final class Avionics {
         Entity pilot=jet.getFirstPassenger(),crew=other.getFirstPassenger();
         return pilot==null||crew==null||!pilot.isAlliedTo(crew);
     }
+    private boolean signal(Entity e){
+        return valid(e)&&!weapon().mode.lost(true,e instanceof Jet other&&other.systems.flareTicks>0);
+    }
     Entity current(){
         Entity e=locked<0?null:Missile.resolve((net.minecraft.server.level.ServerLevel)jet.level(),locked);
-        return valid(e)&&e.getUUID().equals(lockId)?e:null;
+        return signal(e)&&e.getUUID().equals(lockId)?e:null;
     }
     boolean tracking(UUID contact,int id){
         return locked>=0 && locked==id && lockId!=null && (contact==null || contact.equals(lockId));
     }
-    void lock(Entity e){bay.cancel();locked=e==null?-1:e.getId();lockId=e==null?null:e.getUUID();}
+    void lock(Entity e){seeker.clear();acquiring=null;bay.cancel();locked=e==null?-1:e.getId();lockId=e==null?null:e.getUUID();}
     static void note(ServerPlayer p,String text){p.displayClientMessage(Component.literal(text),true);}
     void action(ServerPlayer p,Order o){
         if(orderTick!=jet.level().getGameTime()){orderTick=jet.level().getGameTime();orders=0;}
@@ -206,22 +224,28 @@ final class Avionics {
                 load(slot,install?racks[slot]|bit:racks[slot]&~bit);
             }
             case SORTIE -> mission.request(p,o.a);
-            case CYCLE -> selected=(selected+1)%slots.length;
-            case SLOT -> {if(o.a>=0&&o.a<slots.length)selected=o.a;}
+            case CYCLE -> {
+                if(jet.variant==FlightBlocks.F16C)break;
+                if(gunMode)choose(0);
+                else if(selected+1<slots.length)choose(selected+1);
+                else{gunMode=true;lock(null);}
+            }
+            case SLOT -> {if(jet.variant!=FlightBlocks.F16C&&o.a>=0&&o.a<slots.length)choose(o.a);}
             case LOCK -> {
                 Entity e=Missile.resolve(p.serverLevel(),o.a);
-                if(locked==o.a)lock(null);
-                else if(valid(e))lock(e);
+                if(!airSelected()){note(p,"R / T");break;}
+                if(locked==o.a||seeker.candidate==o.a)lock(null);
+                else if(valid(e))acquire(e);
                 else note(p,"Цель недоступна");
             }
             case AUTO,QUICK -> {
-                int prior=selected;
+                if(!airSelected()&&o.action==AUTO){note(p,"R / T");break;}
                 if(o.action==QUICK){
                     int slot=Weapon.shortcut(jet.variant,o.a);
-                    if(slot<0)break;
-                    selected=slot;
+                    if(slot<0||jet.variant==FlightBlocks.F16C)break;
+                    choose(slot);
                 }
-                if(locked>=0){if(prior==selected)lock(null);break;}
+                if(locked>=0||seeker.candidate>=0){lock(null);break;}
                 Vec3 look=Vec3.directionFromRotation(jet.getXRot(),jet.getYRot());
                 var list=nearby();
                 Entity best=null;
@@ -231,12 +255,12 @@ final class Avionics {
                     double x=e.position().subtract(jet.position()).normalize().dot(look);
                     if(x>score){best=e;score=x;}
                 }
-                lock(best);
+                acquire(best);
                 if(best==null)note(p,"Нет воздушной цели");
             }
             case MARK,WAYPOINT -> {
                 int x=o.a,y=o.b,z=o.c;
-                if(!FlightScale.visible(1,x-jet.getX(),z-jet.getZ())||!jet.level().getWorldBorder().isWithinBounds(new BlockPos(x,0,z)))return;
+                if(!(o.action==MARK?FlightScale.pin(jet.variant,x-jet.getX(),z-jet.getZ()):FlightScale.visible(1,x-jet.getX(),z-jet.getZ()))||!jet.level().getWorldBorder().isWithinBounds(new BlockPos(x,0,z)))return;
                 if(y==Integer.MIN_VALUE){
                     if(!jet.level().hasChunk(x>>4,z>>4)){
                         if(o.action==MARK){note(p,"Неизвестна высота. Введите Y на карте");return;}
@@ -245,7 +269,7 @@ final class Avionics {
                 }
                 if(jet.level().isOutsideBuildHeight(y)){note(p,"Проверьте высоту Y");return;}
                 BlockPos pos=new BlockPos(x,y,z);
-                if(o.action==MARK){target=pos;if(slots[0].cruise()){selected=0;lock(null);}}
+                if(o.action==MARK){target=pos;if(slots[0].cruise()){selected=0;gunMode=false;lock(null);}}
                 else waypoint=pos;
             }
             case CLEAR_MARK -> target=null;
@@ -253,7 +277,7 @@ final class Avionics {
                 if(jet.getFirstPassenger()==p){target=null;lock(null);}
                 waypoint=null;
             }
-            case FIRE -> fire(p);
+            case FIRE -> {if(gunMode)Cannon.fire(jet,p);else fire(p);}
             case FLARE -> flare();
             case EXTINGUISH -> {
                 if(engines.extinguish()){
@@ -310,7 +334,7 @@ final class Avionics {
         if(cooldown>0||fold>.01||ammo[selected]<=0){note(p,"Проверьте подвески");return;}
         Entity e=current();
         if(weapon().cruise()){
-            if(target==null){note(p,"Укажите координаты на J");return;}
+            if(target==null||!FlightScale.pin(jet.variant,target.getX()-jet.getX(),target.getZ()-jet.getZ())){note(p,"Укажите координаты на J");return;}
             var h=jet.level().getHeight(Heightmap.Types.WORLD_SURFACE,jet.getBlockX(),jet.getBlockZ());
             if(jet.getY()-h<80){note(p,"Для сброса нужно 80 блоков над землёй");return;}
         }else if(e==null){note(p,"Нет воздушной цели");return;}
@@ -365,9 +389,14 @@ final class Avionics {
         fold=net.minecraft.util.Mth.approach(fold,folding?1:0,.03f);
         if(tracked>0)tracked--;
         if(!jet.isVehicle()&&jet.bot==null)lock(null);
+        Entity candidate=seeker.candidate<0?null:Missile.resolve((net.minecraft.server.level.ServerLevel)jet.level(),seeker.candidate);
+        if(seeker.advance(weapon().mode,airSelected()&&!blackout()&&ammo[selected]>0
+                &&candidate!=null&&candidate.getUUID().equals(acquiring)&&signal(candidate))){
+            lock(candidate);
+        }
         if(locked>=0){
             Entity contact=current();
-            if(contact==null)lock(null);
+            if(contact==null){lock(null);seeker.miss();}
             else if(contact instanceof Jet other&&weapon().mode==Weapon.Mode.SARH){
                 other.systems.tracked=10;
                 other.systems.scope.ping(jet.getX()-other.getX(),jet.getZ()-other.getZ(),other.getYRot(),false);
@@ -376,6 +405,7 @@ final class Avionics {
         var pilot=jet.getFirstPassenger();
         stress=loads.tick(pilot==null?-1:pilot.getId(),!jet.onGround(),(float)jet.flight.load,jet.power);
         if(jet.variant==FlightBlocks.F22){
+            if(gunMode)bay.cancel();
             Entity contact=bay.busy()&&!blackout()?current():null;
             if(bay.tick(selected,controller(),contact==null?null:contact.getUUID()))
                 releaseNow(contact);
@@ -403,7 +433,9 @@ final class Avionics {
     }
     CompoundTag save(){
         var t=new CompoundTag();
-        if(jet.variant==FlightBlocks.F22)t.putInt("bay",bay.position);
+        t.putBoolean("gunMode",gunMode);
+        t.putInt("candidate",seeker.candidate);t.putInt("progress",seeker.progress);t.putInt("lost",seeker.lost);
+        if(jet.variant==FlightBlocks.F22){t.putInt("bay",bay.position);t.putInt("baySlot",bay.active);}
         mission.write(t);
         damage.save(t);
         t.putInt("faults",faults.state);t.putInt("scope",scope.mask);
@@ -420,14 +452,22 @@ final class Avionics {
     void read(CompoundTag t,boolean saved){
         int[] a=t.getIntArray("ammo");
         if(a.length!=3)return;
-        if(!saved&&jet.variant==FlightBlocks.F22)bay.animate(t.getInt("bay"));
+        if(!saved&&jet.variant==FlightBlocks.F22)bay.animate(t.getInt("baySlot"),t.getInt("bay"));
         if(!saved)mission.read(t);
         damage.read(t);
         faults.state=t.getInt("faults");scope.mask=saved?0:t.getInt("scope");
         wings=t.getLong("wings");
         int[] savedRacks=t.getIntArray("racks");
+        if(!saved){
+            seeker.candidate=t.contains("candidate")?t.getInt("candidate"):-1;
+            seeker.progress=t.getInt("progress");seeker.lost=t.getInt("lost");
+        }
+        gunMode=jet.variant==FlightBlocks.F16C||!t.contains("gunMode")||t.getBoolean("gunMode");
+        boolean legacy=jet.variant==FlightBlocks.F22&&!t.contains("baySlot");
         for(int i=0;i<slots.length;i++){
-            load(i,Weapon.restoredMask(jet.variant,i,a[i],savedRacks));
+            int old=savedRacks.length==3?savedRacks[0]:(1<<Math.clamp(a[0],0,4))-1;
+            int mask=Weapon.restoredMask(jet.variant,i,a[i],savedRacks);
+            load(i,legacy?RaptorBay.legacyMask(i,old,mask):mask);
         }
         selected=Math.clamp(t.getInt("slot"),0,slots.length-1);
         locked=saved?-1:t.getInt("lock");lastShot=saved?-1:t.getInt("shot");

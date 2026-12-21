@@ -20,7 +20,7 @@ import net.neoforged.neoforge.registries.*;
 @Mod("flightblocks")
 public final class FlightBlocks {
     static final int RAFALE=7, F16C=8, F22=9;
-    static final String PROTOCOL="flight10";
+    static final String PROTOCOL="flight11";
     static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22"};
     static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C","F-16C","F-22 Raptor"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
@@ -61,7 +61,7 @@ public final class FlightBlocks {
             items.register(w.id,()->new Item(new Item.Properties()));
         }
         var audio=DeferredRegister.create(Registries.SOUND_EVENT,"flightblocks");
-        for(String k:"rafale_attack rafale_decoy rafale_engine rafale_fuel rafale_g_limit rafale_hot rafale_pull_up rafale_sink_rate rafale_threat rafale_too_low_gear strain_air strain_hull rafale_c_start rafale_c_engine rafale_c_flyby mig_29_engine mig_29_start su_33_engine su_33_start su_24m_engine su_24m_start mig_29_too_low_terrain mig_29_too_low_gear mig_29_terrain mig_29_terrain_ahead mig_29_sink_rate mig_29_pull_up su_33_too_low_terrain su_33_too_low_gear su_33_terrain su_33_terrain_ahead su_33_sink_rate su_33_pull_up su_24m_too_low_terrain su_24m_too_low_gear su_24m_terrain su_24m_terrain_ahead su_24m_sink_rate su_24m_pull_up mig_29_chime su_33_chime su_24m_chime su_33_incoming su_33_lock mig_29_flyby su_33_flyby su_24m_flyby sonic_boom airflow aircraft_crash flare_burst jet_roar radio_decoy radio_g_limit radio_attack radio_threat seeker_lock seeker_scan store_away threat_beep".split(" "))
+        for(String k:"us_attack us_decoy us_engine us_fuel us_g_limit us_hot us_pull_up us_sink_rate us_threat us_too_low_gear rafale_attack rafale_decoy rafale_engine rafale_fuel rafale_g_limit rafale_hot rafale_pull_up rafale_sink_rate rafale_threat rafale_too_low_gear strain_air strain_hull rafale_c_start rafale_c_engine rafale_c_flyby mig_29_engine mig_29_start su_33_engine su_33_start su_24m_engine su_24m_start mig_29_too_low_terrain mig_29_too_low_gear mig_29_terrain mig_29_terrain_ahead mig_29_sink_rate mig_29_pull_up su_33_too_low_terrain su_33_too_low_gear su_33_terrain su_33_terrain_ahead su_33_sink_rate su_33_pull_up su_24m_too_low_terrain su_24m_too_low_gear su_24m_terrain su_24m_terrain_ahead su_24m_sink_rate su_24m_pull_up mig_29_chime su_33_chime su_24m_chime su_33_incoming su_33_lock mig_29_flyby su_33_flyby su_24m_flyby sonic_boom airflow aircraft_crash flare_burst jet_roar radio_decoy radio_g_limit radio_attack radio_threat seeker_lock seeker_scan store_away threat_beep".split(" "))
             AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");

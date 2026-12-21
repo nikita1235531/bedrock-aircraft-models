@@ -71,6 +71,11 @@ final class Dynamics {
         if(abs(roll)>90||abs(pitch)>75)return pointer;
         return (float)clamp((pointer*68-roll)*.023-rates.z*3.1,-1.,1.);
     }
+    static boolean groundCrash(boolean grounded,boolean collision,double vy,double gear,double pitch,double roll){
+        if(grounded||!collision||vy>=0)return false;
+        return vy<-.65||gear<.95||abs(pitch)>25||abs(roll)>30;
+    }
+
     void step(double x,double y,double throttle,boolean brake,double gear,boolean ground){
         // Use the current server state to level the wings, avoiding feedback from the delayed camera.
         double assist=ground?0:ease((.105-abs(x))/.09)*ease((85-abs(roll))/25)*ease((78-abs(pitch))/24);

@@ -36,10 +36,11 @@ final class PresentationCheck {
             assert ports==(variant==FlightBlocks.F16C?1:2)&&metal>=ports&&painted>0:id;
             for(String cue:List.of("radio_threat","radio_decoy","radio_attack","radio_g_limit")){
                 String voice=FlightAlerts.radio(variant,cue);
-                assert voice.startsWith(variant==7?"rafale_":"radio_");
+                assert voice.startsWith(variant==7?"rafale_":variant==8||variant==9?"us_":"radio_");
                 sound(voice);
             }
         }
+        for(String cue:List.of("engine","fuel","hot","pull_up","sink_rate","too_low_gear"))sound("us_"+cue);
         assert FlightAlerts.strain(8,false)==0&&FlightAlerts.strain(1,true)==0;
         assert FlightAlerts.strain(7,true)>FlightAlerts.strain(4,true);
         assert AircraftEffects.mist(1,9,true)==0;

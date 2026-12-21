@@ -2,6 +2,14 @@ package flightblocks;
 
 final class FlightScale {
     static final int AIR=18_000, STORES=AIR;
+    static final int MARK=40_000;
+    static int pinRange(int variant){
+        return Weapon.layout(variant)[0].cruise()?MARK:STORES;
+    }
+    static boolean pin(int variant,double dx,double dz){
+        double r=pinRange(variant);
+        return dx*dx+dz*dz<=r*r;
+    }
     static final int HUD_RANGE = 2000;
 
     static boolean hudRange(double distanceSquared) {
@@ -22,6 +30,6 @@ final class FlightScale {
         return dx*dx+dz*dz<=max*(double)max;
     }
     static String label(int kind){
-        return switch(Math.abs(kind)){case 1->"r27";case 2->"r73";case 5->"r77";case 6->"r60";case 7->"scalp_eg";case 8->"meteor";case 9->"mica_ir";case 4->"amw_missile";default->"storm_shadow";};
+        return switch(Math.abs(kind)){case 1->"r27";case 2->"r73";case 5->"r77";case 6->"r60";case 7->"scalp_eg";case 8->"meteor";case 9->"mica_ir";case 10->"aim120c";case 11->"aim9";case 12->"raven";case 4->"amw_missile";default->"storm_shadow";};
     }
 }

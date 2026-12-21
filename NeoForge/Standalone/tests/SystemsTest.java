@@ -5,6 +5,14 @@ import java.util.*;
 public final class SystemsTest {
     public static void main(String[] args) throws Exception {
         PlaneCollisionCheck.main(args);
+        assert Dynamics.groundCrash(false,true,-.66,1,0,0);
+        assert Dynamics.groundCrash(false,true,-.1,0,0,0);
+        assert Dynamics.groundCrash(false,true,-.1,1,40,0);
+        assert Dynamics.groundCrash(false,true,-.1,1,0,-80);
+        assert !Dynamics.groundCrash(false,true,-.15,1,-5,2);
+        assert !Dynamics.groundCrash(true,true,-.01,0,0,0);
+        assert !Dynamics.groundCrash(false,false,-2,0,0,0);
+        assert !Dynamics.groundCrash(false,true,.1,0,0,0);
         for(int kind:new int[]{0,1,-1}){
             assert FlightScale.visible(kind,18_000,0);
             assert FlightScale.visible(kind,-10_800,14_400);
@@ -16,7 +24,7 @@ public final class SystemsTest {
         MapRowsCheck.main(args);
         TabletLayoutCheck.run();
         for(var w:Weapon.values()){
-            boolean ir=w==Weapon.R60||w==Weapon.R73||w==Weapon.MICA;
+            boolean ir=w==Weapon.R60||w==Weapon.R73||w==Weapon.MICA||w==Weapon.AIM9;
             assert w.mode==(ir?Weapon.Mode.IR:(w==Weapon.STORM||w==Weapon.SCALP)?Weapon.Mode.XYZ:Weapon.Mode.SARH);
             assert !w.mode.lost(true,false);
             assert w.mode.lost(true,true)==ir;
@@ -86,8 +94,8 @@ public final class SystemsTest {
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
             if(variant==FlightBlocks.F16C)continue;
             var layout=Weapon.layout(variant);
-            assert layout[Weapon.shortcut(variant,82)]==(variant==7?Weapon.METEOR:variant==FlightBlocks.F22?Weapon.R77:Weapon.R27);
-            assert layout[Weapon.shortcut(variant,84)]==(variant==7?Weapon.MICA:variant<4?Weapon.R60:Weapon.R73);
+            assert layout[Weapon.shortcut(variant,82)]==(variant==7?Weapon.METEOR:variant==FlightBlocks.F22?Weapon.AIM120C:Weapon.R27);
+            assert layout[Weapon.shortcut(variant,84)]==(variant==7?Weapon.MICA:variant==FlightBlocks.F22?Weapon.AIM9:variant<4?Weapon.R60:Weapon.R73);
             assert Weapon.shortcut(variant,0)==-1;
             for(int i=0;i<layout.length;i++){
                 var w=layout[i];
@@ -107,12 +115,13 @@ public final class SystemsTest {
                     for(int n=0;n<Weapon.capacity(variant,i);n+=2){
                         var left=Weapon.mount(variant,i,n,speed);
                         var right=Weapon.mount(variant,i,n+1,speed);
-                        assert left.x<0&&left.x==-right.x&&left.y==right.y&&left.z==right.z;
+                        double center=variant==FlightBlocks.F22?RaptorBay.center(i):0;
+                        assert left.x<center&&Math.abs(left.x+right.x-2*center)<1e-6&&left.y==right.y&&left.z==right.z;
                     }
                 }
             }
         }
-        assert stores.size()==8;
+        assert stores.size()==11;
         RaptorCheck.run();
         RafaleCheck.run();
         PresentationCheck.run();
@@ -148,6 +157,6 @@ public final class SystemsTest {
             assert WingDamage.visible("move_fb_breakcap"+suffix,broken,false);
             assert !WingDamage.visible("move_fb_breakcap"+suffix,0,false);
         }
-        System.out.println("9 armed layouts, 8 AMW stores, six independent wing sections OK");
+        System.out.println("9 armed layouts, 11 AMW stores, six independent wing sections OK");
     }
 }

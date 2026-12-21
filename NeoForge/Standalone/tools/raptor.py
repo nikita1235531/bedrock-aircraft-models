@@ -31,6 +31,12 @@ sections=[
     (3.64,2.155,2.69,3.142,1.742,1.30),(4.79,2.1,2.63,3.008,1.84,1.19),
     (5.84,1.93,2.58,2.908,1.93,1.09),(6.34,1.70,2.55,2.846,1.99,1.06)]
 def section(z,w,y,h,b,k):
+    # Reduce the crown behind the cockpit, retain the belly opening.
+    if z< -2.35:
+        w=max(k+.01,w*(.88 if z<=-4.05 else .94))
+    elif z<4.8:
+        w*=.93
+        h-=.145 if z<2.1 else .08
     side=[(0,h),(.24*w,h-.045*(h-y)),(.46*w,h-.18*(h-y)),(.66*w,h-.425*(h-y)),
           (.83*w,h-.745*(h-y)),(w,y),(.95*w,y-.16*(y-b)),((w+k)/2,b+.26*(y-b)),(k,b)]
     return [A([x,a,z]) for x,a in side]+[A([-x,a,z]) for x,a in side[:0:-1]]
@@ -79,27 +85,32 @@ for a in [arcs[0],arcs[-1]]:
 part('glass',hinge,'move_fb_canopy',1)
 for a,b in zip(arcs,arcs[1:]):bridge(a,b,paint,glass,False)
 parts['glass'][3]=smooth_shell(parts['glass'][3])
-# Recessed racks. The door axes sit at the two outer lips of the cutout.
+# Separate wells and door pivots. Slot order matches RaptorBay.center.
 part('weapons_well')
-box(0,2.366,-.15,2.75,.058,4.4,dark)
-for z in [-2.354,2.054]:box(0,2.02,z,2.743,.68,.028,steel)
-for x in [-1.368,1.368]:box(x,2.02,-.15,.028,.68,4.4,edge)
-for x in [-1.1,-.66,-.22,.22,.66,1.1]:
-    box(x,2.27,-.15,.107,.177,2.61,steel)
-    for z in [-.81,.32]:box(x,2.2,z,.177,.09,.19,trim)
+box(0,2.38,-.15,2.74,.048,4.4,dark)
+for z in [-2.345,2.045]:box(0,2.035,z,2.738,.69,.024,steel)
+for x in [-1.359,-.455,.455,1.359]:
+    box(x,2.04,-.15,.019,.7,4.36,edge)
+for slot,cx in enumerate([0,-.91,.91]):
+    for s,side in [(-1,'l'),(1,'r')]:
+        part('weapons_well')
+        x=cx+s*.22
+        box(x,2.307,-.15,.093,.106,3.12,steel)
+        for z in [-.81,.32]:box(x,2.193,z,.112,.128,.16,trim)
+        part('move_bay_'+str(slot)+'_'+side,(cx+s*.449,1.68,-.15))
+        x=cx+s*.226
+        box(x,1.699,-.15,.445,.038,4.36,0xd4d8dc,uv)
+        box(x,1.731,-.15,.366,.026,4.21,edge)
+        for z in [-1.96,-1.02,-.08,.86,1.64]:box(x,1.752,z,.333,.016,.051,trim)
 
 def foil(s,profile,y,thick,c=paint,texture=uv):
     v=[(s*x,y,z) for x,z in profile]
     plate(v,(0,-thick,0),c,texture)
 for s,side in [(-1,'l'),(1,'r')]:
-    part('move_bay_'+side,(s*1.37,1.68,-.15))
-    box(s*.687,1.706,-.15,1.366,.052,4.39,0xd4d8dc,uv)
-    box(s*.69,1.743,-.15,1.21,.026,4.22,edge)
-    for z in [-1.96,-1.02,-.08,.86,1.64]:box(s*.69,1.764,z,1.15,.018,.051,trim)
     # Faceted intake lip with its own deep shadow, then two rising engine shoulders.
     part('duct_'+side)
     def inlet(scale,dz):
-        pts=[(.87,2.896),(1.294,2.929),(2.248,2.749),(2.069,2.33),(1.735,1.756),(1.149,1.756),(.947,1.842),(.843,2.382)]
+        pts=[(.87,2.896),(1.24,2.886),(2.044,2.729),(1.913,2.33),(1.65,1.836),(1.12,1.82),(.947,1.842),(.843,2.382)]
         row=[A([s*(1.45+scale*(x-1.45)),2.35+scale*(y-2.35),-3.605-.825*(y-2.35)+.14*(x-1.4)+dz]) for x,y in pts]
         return row if s<0 else row[::-1]
     lip=inlet(1,0);throat=inlet(.884,.05);inner=inlet(.708,.626)
@@ -107,6 +118,8 @@ for s,side in [(-1,'l'),(1,'r')]:
     last=lip
     for z,w,h,b in [(-2.61,2.36,3.092,1.704),(-1.51,2.56,3.194,1.694),(.16,2.72,3.224,1.708),
                     (2.12,2.70,3.235,1.742),(4.32,2.54,3.22,1.77),(5.52,2.265,3.14,1.81),(6.31,1.834,3.042,1.855)]:
+        w-=.26*min(1,(6.31-z)/1.8)
+        h-=.115*min(1,(6.31-z)/1.8)
         pts=[(.735,h-.092),(1.166,h),(w,2.682),(w*.905,2.241),(1.617,b),(1.384,b+.055),(1.38,1.98),(1.38,2.442)]
         row=[A([x*s,y,z]) for x,y in pts]
         if s>0:row.reverse()
@@ -116,6 +129,8 @@ for s,side in [(-1,'l'),(1,'r')]:
     # Blended faceted engine covers sweep down to rectangular outlets.
     cowl=[]
     for z,h,w in [(-.6,3.218,1.32),(.62,3.405,1.48),(2.4,3.408,1.4),(4.42,3.355,1.29),(5.85,3.208,1.065),(6.44,3.063,.92)]:
+        w*=.9 if z<5 else 1
+        h-=.124 if z<5 else 0
         cowl.append([(s*(1.01+t*w),2.68+(h-2.68)*f,z) for t,f in [(-.93,.36),(-.56,.84),(-.198,1),(.26,.961),(.61,.714),(1,0)]])
     for a,b in zip(cowl,cowl[1:]):
         bridge(a if s<0 else b,b if s<0 else a,paint,uv,False)

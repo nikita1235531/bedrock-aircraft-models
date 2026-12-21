@@ -24,7 +24,7 @@ final class Hangar extends Screen {
         super(Component.literal("Flight Blocks"));
         mount=jet;this.rack=rack;
         variant=jet==null?0:jet.variant;
-        if(rack&&variant!=FlightBlocks.F16C)slot=jet.systems.selected;
+        if(rack&&variant!=FlightBlocks.F16C)slot=jet.systems.gunMode?-1:jet.systems.selected;
     }
     private boolean mounted(){return mount!=null&&mount.variant==variant;}
     private boolean pilot(){return mounted()&&mount.getFirstPassenger()==minecraft.player;}
@@ -122,7 +122,7 @@ final class Hangar extends Screen {
     void reset(){yaw=47;pitch=23;zoom=1;spin=true;view=0;}
     public boolean isPauseScreen(){return false;}
     public void tick(){
-        if(variant==FlightBlocks.F22)preview.systems.bay.animate(slot>=0?RaptorBay.TRAVEL:0);
+        if(variant==FlightBlocks.F22)preview.systems.bay.animate(Math.max(0,slot),slot>=0?RaptorBay.TRAVEL:0);
         if(mount!=null&&minecraft.player.getVehicle()!=mount)onClose();
         if(spin)yaw=(yaw+.62f)%360;
     }

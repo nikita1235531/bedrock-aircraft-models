@@ -205,5 +205,18 @@
   "entity.flightblocks.mica_ir_amw": "MICA IR",
   "item.flightblocks.scalp_eg": "SCALP EG",
   "entity.flightblocks.scalp_eg": "SCALP EG",
-  "flightblocks.ui.rafale_gun": "Nexter 30 M 791 · 125 rounds"
+  "flightblocks.ui.rafale_gun": "Nexter 30 M 791 · 125 rounds",
+  "item.flightblocks.aim120c": "AIM-120C",
+  "entity.flightblocks.aim120c": "AIM-120C",
+  "entity.flightblocks.aim120c_amw": "AIM-120C",
+  "item.flightblocks.aim9": "AIM-9",
+  "entity.flightblocks.aim9": "AIM-9",
+  "entity.flightblocks.aim9_amw": "AIM-9",
+  "item.flightblocks.raven": "Raven",
+  "entity.flightblocks.raven": "Raven",
+  "entity.flightblocks.raven_amw": "Raven",
+  "flightblocks.ui.lost": "LOST",
+  "flightblocks.ui.locked": "LOCK",
+  "flightblocks.ui.search": "SCAN",
+  "flightblocks.ui.acquiring": "TRACK"
 }

@@ -82,7 +82,7 @@ public final class AssetTest {
             }
             if(id.equals("f22")){
                 assert crowns[0]>10&&crowns[0]==crowns[1];
-                assert parents.containsKey("move_bay_l")&&parents.containsKey("move_bay_r");
+                for(int i=0;i<3;i++)for(String side:List.of("l","r"))assert parents.containsKey("move_bay_"+i+"_"+side);
                 assert "move_fb_canopy".equals(parents.get("glass"));
             }
             if(id.equals("f16c")){
@@ -97,7 +97,7 @@ public final class AssetTest {
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
-        for(String id:List.of("r27","r60","r73","r77","storm_shadow","scalp_eg","meteor","mica_ir")){
+        for(String id:List.of("r27","r60","r73","r77","storm_shadow","scalp_eg","meteor","mica_ir","raven","aim120c","aim9")){
             for(String file:List.of("bedrock/projectile/","item/","overlay/")){
                 try(var in=resource("textures/"+file+id+".png")){
                     var img=ImageIO.read(in);

@@ -29,7 +29,7 @@ public final class MapSurface {
         var world=player.serverLevel();
         var pos=new BlockPos(msg.x(),0,msg.z());
         if(!world.getWorldBorder().isWithinBounds(pos) ||
-            !FlightScale.visible(1,plane.getX()-msg.x(),plane.getZ()-msg.z())){
+            !FlightScale.pin(plane.variant,plane.getX()-msg.x(),plane.getZ()-msg.z())){
             answer(player,msg,UNKNOWN);
             return;
         }

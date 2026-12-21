@@ -67,7 +67,7 @@ final class Deck {
         g.blit(FlightBlocks.id("textures/overlay/"+id+".png"),x,y,w,h,27,5,160,41,300,64);
     }
     static void store(GuiGraphics g,Avionics s,int i,int x,int y,int w,int h,boolean hot){
-        boolean selected=s.selected==i;
+        boolean selected=!s.gunMode&&s.selected==i;
         int accent=s.ammo[i]==0?RED:selected?ACCENT:GREY;
         box(g,x,y,w,h,hot?HOVER:selected?ACTIVE:GLASS,hot?WHITE:selected?ACCENT:SOFT);
         if(selected)rounded(g,x+1,y+4,3,h-8,1,accent);

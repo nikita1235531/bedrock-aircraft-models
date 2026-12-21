@@ -98,6 +98,7 @@ public final class TrainingBot {
         j.down=false;j.gear=j.oldGear=0;
         j.flight.velocity.set(leader.flight.velocity);
         j.setCustomName(Component.literal("BOT "+role));
+        if(role!=Role.TARGET)j.systems.gunMode=false;
         if(role!=Role.TARGET)j.systems.selected=Weapon.shortcut(variant,role==Role.IR?84:82);
         if(!mission)clear(p,role);
         if(!level.addFreshEntity(j))return null;

@@ -10,7 +10,15 @@ final class FlightAlerts {
         return airborne?EngineLights.ease((Math.abs(load)-2.9f)/4.3f):0;
     }
     static String radio(int variant,String id){
-        return variant==FlightBlocks.RAFALE&&id.startsWith("radio_")?"rafale_"+id.substring(6):id;
+        String pack=voice(variant);
+        return pack!=null&&id.startsWith("radio_")?pack+id.substring(6):id;
+    }
+    static String voice(int variant){
+        return switch(variant){
+            case FlightBlocks.F22,FlightBlocks.F16C->"us_";
+            case FlightBlocks.RAFALE->"rafale_";
+            default->null;
+        };
     }
     boolean speaking(){return busy>0;}
     String tick(boolean incoming,boolean infrared,boolean tracked,boolean loaded){
