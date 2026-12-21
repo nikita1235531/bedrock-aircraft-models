@@ -191,7 +191,9 @@ def atlas(size,name,base):
             d.rectangle((5*k+i*85,k,5*k+i*85+84,k*2-1),color)
     img.save(root/'textures/bedrock'/('vehicle' if size==2048 else 'projectile')/(name+'.png'))
 white=0xffffff;skin=0x93a4b7;edge=0x788b9f;dark=0x293340;black=0x111921;steel=0x647180
-atlas(2048,'rafale_c','#ffffff')
+# Leave the checked-in 1024x1024 factory atlas intact when rebuilding the mesh.
+if '--source-atlas' in sys.argv:
+    atlas(2048,'rafale_c','#ffffff')
 def panel_uv(x,y,z):
     return ((1016+66*(z+7.65))/2048,((1640 if y<2.35 else 1300)+min(306,max(3,151+(2.6-y)*155)))/2048)
 def duct_uv(x,y,z):

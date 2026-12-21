@@ -21,6 +21,18 @@ final class AircraftEffects {
         float end=variant==FlightBlocks.RAFALE?0:variant==2||variant==3?.34f:variant<2?.32f:.30f;
         return EngineLights.ease(1+(z-pivot-end)/.64f);
     }
+    static boolean exterior(String n){
+        return n.equals("airframe")||n.equals("pilot_shell_body")||n.equals("pilot_spine")
+            ||n.startsWith("pilot_wing_")||n.startsWith("pilot_intake_")||n.startsWith("pilot_fairing_")
+            ||n.startsWith("duct_")||n.startsWith("pilot_fin_")||n.startsWith("move_fb_tail_")
+            ||n.startsWith("move_fb_rudder_")||n.startsWith("move_fb_ail")||n.startsWith("move_fb_flap_")
+            ||n.startsWith("move_fb_canard_")||n.startsWith("move_fb_break_")||n.startsWith("move_fb_tip_")
+            ||n.startsWith("move_fb_flex_")||n.startsWith("move_fb_midwing_")||n.startsWith("move_fb_sweep_")
+            ||n.startsWith("move_fb_fold_")||n.equals("move_fb_brake")
+            ||n.startsWith("leading_edge_")||n.startsWith("aft_fairing_")||n.startsWith("strake_")
+            ||n.equals("turtledeck")||n.equals("intake");
+    }
+
     static boolean nozzle(String n){
         return n.startsWith("pilot_rim_")||n.startsWith("detail_pilot_rim_")||
             n.startsWith("move_fb_jet_")||n.startsWith("rim_");

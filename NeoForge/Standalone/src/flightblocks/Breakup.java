@@ -66,7 +66,6 @@ final class Breakup extends Particle {
             if(!renderer.apply(stack,part,jet,1,0))continue;
             float[] data=part.vertices().clone();
             for(int i=0;i<data.length;i+=9){
-                data[i+8]=renderer.pigment(part,jet.systems.paint,i);
                 v.set(data[i],data[i+1],data[i+2]).mulPosition(stack.last().pose());
                 lo.min(v);hi.max(v);
                 data[i]=v.x;data[i+1]=v.y;data[i+2]=v.z;

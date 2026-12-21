@@ -29,7 +29,7 @@ final class PresentationCheck {
                     int material=in.readInt(),count=in.readInt();
                     if(name.startsWith("move_fb_jet_"))ports++;
                     if(count>0&&AircraftEffects.nozzle(name))metal++;
-                    if(material==0&&Livery.painted(name))painted+=count;
+                    if(material==0&&AircraftEffects.exterior(name))painted+=count;
                     in.skipNBytes(36L*count);
                 }
             }
@@ -44,10 +44,7 @@ final class PresentationCheck {
         assert FlightAlerts.strain(7,true)>FlightAlerts.strain(4,true);
         assert AircraftEffects.mist(1,9,true)==0;
         assert AircraftEffects.mist(3,3,true)>AircraftEffects.mist(3,3,false);
-        assert !Livery.painted("pilot_seat")&&!Livery.painted("glass")&&!Livery.painted("move_fb_dials");
-        assert Livery.valid(-1)==0&&Livery.valid(3)==0;
-        assert Livery.tint(0,0xa9d2fa,1,1,1)==0xa9d2fa;
-        assert Livery.tint(1,0xffffff,1,1,1)!=Livery.tint(2,0xffffff,1,1,1);
+        assert !AircraftEffects.exterior("pilot_seat")&&!AircraftEffects.exterior("glass")&&!AircraftEffects.exterior("move_fb_dials");
         assert !Weapon.validStation(7,2,0,WingDamage.impact(0,2,40));
         var state=new AirframeDamage();
         state.mark(7,2.5f,3,14);state.mark(0,6,6,9);
@@ -57,7 +54,7 @@ final class PresentationCheck {
         loaded.repair(100);assert loaded.marks.length==0;
         for(String s:List.of("strain_air","strain_hull","rafale_pull_up","rafale_sink_rate","rafale_too_low_gear",
                 "rafale_hot","rafale_engine","rafale_fuel"))sound(s);
-        System.out.println(FlightBlocks.IDS.length+" aircraft: nozzle meshes, paint, stores, damage, vapor and radio checks OK");
+        System.out.println(FlightBlocks.IDS.length+" aircraft: nozzle meshes, exterior, stores, damage, vapor and radio checks OK");
     }
     private static void sound(String id) throws Exception {
         try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/sounds/"+id+".ogg")){

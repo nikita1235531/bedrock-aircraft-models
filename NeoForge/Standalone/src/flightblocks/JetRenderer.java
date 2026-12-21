@@ -17,22 +17,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
     record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
-    private final Map<Part,int[][]> paintCache=new IdentityHashMap<>();
-    private int[] pigments(Part part,int paint){
-        if(paint==0||part.material!=0||!Livery.painted(part.name))return null;
-        int[][] cache=paintCache.computeIfAbsent(part,k->new int[Livery.COUNT][]);
-        if(cache[paint]==null){
-            float[] v=part.vertices;
-            int[] tint=new int[v.length/9];
-            for(int i=0;i<v.length;i+=9)tint[i/9]=Livery.tint(paint,(int)v[i+8],v[i],v[i+1],v[i+2]);
-            cache[paint]=tint;
-        }
-        return cache[paint];
-    }
-    int pigment(Part part,int paint,int i){
-        var palette=pigments(part,paint);
-        return palette==null?(int)part.vertices[i+8]:palette[i/9];
-    }
     private final Scorch scorch=new Scorch();
     final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
@@ -242,11 +226,10 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 if(apply(stack,p,j,time,0)){
                     int packed=mat==2||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;
                     float[] v=p.vertices;
-                    int[] palette=pigments(p,j.systems.paint);
                     boolean bell=AircraftEffects.nozzle(p.name);
-                    boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||Livery.painted(p.name));
+                    boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||AircraftEffects.exterior(p.name));
                     for(int i=0;i<v.length;i+=9){
-                        int color=mat==1?0x84ffffff:0xff000000|(palette==null?(int)v[i+8]:palette[i/9]);
+                        int color=mat==1?0x84ffffff:0xff000000|(int)v[i+8];
                         int vertexLight=packed;
                         float x=v[i],y=v[i+1],z=v[i+2];
                         if(bell||wash){

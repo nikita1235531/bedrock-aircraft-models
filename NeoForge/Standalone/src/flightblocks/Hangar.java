@@ -13,18 +13,17 @@ import net.minecraft.util.Mth;
 final class Hangar extends Screen {
     final Jet mount;
     final boolean rack;
-    int variant,slot=-1,paint,view;
+    int variant,slot=-1,view;
     Jet preview;
     float yaw=47,pitch=23,zoom=1;
     boolean spin=true,inspect;
-    private Button coat,apply,select;
+    private Button select;
     private final Button[] stations=new Button[4];
 
     Hangar(Jet jet,boolean rack){
         super(Component.literal("Flight Blocks"));
         mount=jet;this.rack=rack;
         variant=jet==null?0:jet.variant;
-        paint=jet==null?0:jet.systems.paint;
         if(rack&&variant!=FlightBlocks.F16C)slot=jet.systems.selected;
     }
     private boolean mounted(){return mount!=null&&mount.variant==variant;}
@@ -36,7 +35,6 @@ final class Hangar extends Screen {
     private void switchTo(int id){
         if(variant==id)return;
         variant=id;slot=-1;inspect=false;
-        paint=mounted()?mount.systems.paint:0;
         reset();rebuildWidgets();
     }
     private void toggle(int n){
@@ -81,13 +79,6 @@ final class Hangar extends Screen {
                 }
             });
         }
-        coat=button(105,28,72,"",()->{
-            paint=(paint+1)%Livery.COUNT;
-            if(inspect){inspect=false;reset();}
-        });
-        apply=button(180,28,62,tr("apply"),()->{
-            if(parked())Tactical.send(Avionics.PAINT,paint,0,0);
-        });
         button(width-64,28,54,tr("bayView"),()->{
             view=(view+1)%4;spin=view==0;zoom=1;
             yaw=switch(view){case 1->90;case 2,3->0;default->47;};
@@ -119,10 +110,6 @@ final class Hangar extends Screen {
             s.damage.marks=actual.damage.marks;
             s.fold=s.oldFold=actual.fold;
         }
-        s.paint=paint;
-        coat.setMessage(Component.literal(tr("paint"+paint)));
-        apply.visible=mounted();
-        apply.active=parked()&&paint!=mount.systems.paint;
         if(select!=null)select.active=slot>=0&&pilot();
         for(int i=0;i<stations.length;i++){
             var b=stations[i];

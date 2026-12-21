@@ -23,7 +23,7 @@ final class Scorch {
         float min=5;
         for(var part:skin){
             String name=part.name();
-            if(!Livery.painted(name)||name.contains("breakcap")||part.material()!=0)continue;
+            if(!AircraftEffects.exterior(name)||name.contains("breakcap")||part.material()!=0)continue;
             float[] data=part.vertices();
             for(int i=0;i<data.length;i+=36){
                 get(data,i,a);
