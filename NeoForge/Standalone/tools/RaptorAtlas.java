@@ -112,11 +112,11 @@ class RaptorAtlas {
     }
     public static void main(String[] args)throws Exception{
         coat();g.dispose();
-        // Preserve the artwork's UV grid and align each 2x2 fastener to one texel.
-        var skin=new BufferedImage(512,512,BufferedImage.TYPE_INT_RGB);
+        // Preserve hard edges and the native 2x2 fasteners on the 1028 atlas.
+        var skin=new BufferedImage(1028,1028,BufferedImage.TYPE_INT_RGB);
         var painter=skin.createGraphics();
-        painter.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        painter.drawImage(atlas,0,0,512,512,null);
+        painter.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        painter.drawImage(atlas,0,0,1028,1028,null);
         painter.dispose();
         ImageIO.write(skin,"png",new File(path+"bedrock/vehicle/f22.png"));
         if(args.length==1 && "--skin-only".equals(args[0]))return;

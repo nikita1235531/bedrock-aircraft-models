@@ -75,8 +75,9 @@ def bake(name):
     with Image.open(io.BytesIO(source)) as im:
         if im.size != (1024, 1024):
             raise ValueError(f"Unexpected source dimensions for {name}")
-        # Box filtering averages each 2x2 area without introducing coloured halos.
-        out = im.convert("RGBA").resize((512, 512), Image.Resampling.BOX)
+        # Retain the native paint and stencil detail. Only the rivet layout
+        # uses the 512 grid, with each fastener covering a 2x2 source area.
+        out = im.convert("RGBA")
     pixels = out.load()
     occupied = set()
     # Low-density islands on the Fencer and Fulcrum magnify a single texel.
@@ -88,16 +89,20 @@ def bake(name):
             x, y = (math.floor(u+(v-u)*i/n) for u, v in zip(a, b))
             if not (1 <= x < 511 and 1 <= y < 511) or (x, y) in occupied:
                 continue
-            r, g, b0, alpha = pixels[x, y]
+            r, g, b0, alpha = pixels[2*x, 2*y]
             # Preserve translucent borders, unit insignia and dark recesses.
             if alpha < 250 or r > g+30 or max(r, g, b0) < 56 or min(r, g, b0) > 226:
                 continue
-            pixels[x, y] = tuple(round(v*scale) for v in (r, g, b0)) + (alpha,)
+            for u in (2*x, 2*x+1):
+                for v in (2*y, 2*y+1):
+                    colour = pixels[u, v]
+                    if colour[3] >= 250:
+                        pixels[u, v] = tuple(round(c*scale) for c in colour[:3]) + (colour[3],)
             occupied.update((x+dx, y+dy) for dx in range(-2, 3) for dy in range(-2, 3))
             count += 1
     if not count:
         raise ValueError(f"No usable panel edges for {name}")
-    out.save(path, optimize=True)
+    out.resize((1028, 1028), Image.Resampling.NEAREST).save(path, optimize=True)
     print(name, count, "rivets")
 
 

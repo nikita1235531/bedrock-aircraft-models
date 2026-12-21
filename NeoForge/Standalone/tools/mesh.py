@@ -15,7 +15,7 @@ names=['MiG-29','MiG-29 UA','Su-24M','Su-24M UA','Su-30SM','Su-33','Su-34']
 with zipfile.ZipFile('../FlightBlocks-0.5.30-AMW.jar') as jar:
     save('textures/gui/storm_sequence.png',jar.read('assets/flightblocks/textures/gui/storm_sequence.png'))
     for name in ids:
-        # Vehicle atlases are maintained separately at 512x512 in tools/fleet_skins.py.
+        # Vehicle atlases are maintained separately at 1028x1028 in tools/fleet_skins.py.
         for path in ('textures/item/'+name+'.png','models/item/'+name+'.json'):
             data=jar.read('assets/flightblocks/'+path)
             if path.endswith('.png'):Image.open(io.BytesIO(data)).verify()

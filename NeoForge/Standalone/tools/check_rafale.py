@@ -68,20 +68,6 @@ def check(label, a, obstacles):
 def main():
     parts = mesh("rafale_c")
     body = {k: v for k, (_, v) in parts.items() if not any(w in k for w in ("scar", "breakcap", "door_", "gear_", "wheel_"))}
-    # The complete inlet, including its recessed back, ends ahead of the wing.
-    # Check only the open end. Farther aft the nacelle blends into the body.
-    openings = []
-    for side in ("l", "r"):
-        duct = body["duct_" + side]
-        mouth = duct[duct[:, :, 2].max(1) < -2.31]
-        assert len(mouth), "missing inlet"
-        check("inlet " + side, mouth, {"liner": mouth, "airframe": body["airframe"],
-                                      "wing": body["move_fb_flex_" + side]})
-        points = mouth.reshape(-1, 3).copy()
-        points[:, 0] = abs(points[:, 0])
-        openings.append(np.unique(points, axis=0))
-    np.testing.assert_allclose(*openings, atol=1e-5)
-
     stores = {}
     # Paired with Weapon.mount in RafaleCheck. Folded tail scale from StoreRenderer.
     for model, x, y, z in [("scalp_eg", 2.16, 1.54, .92), ("meteor", 3.5, 1.82, 1.76), ("mica_ir", 5.562, 2.41, 2.95)]:
@@ -128,6 +114,21 @@ def main():
             posed = rotate(gear, origin, 0, np.radians(-88*fraction)) + offset
             check(f"gear {side} {fraction}", posed, stores | doors)
     print("Rafale: six stores, canopy, controls and gear pose checks passed")
+
+    # Run the stricter inlet checks last so the restored 0.9.8 geometry
+    # still gets a full animation pass before its known overlaps are reported.
+    openings = []
+    for side in ("l", "r"):
+        duct = body["duct_" + side]
+        mouth = duct[duct[:, :, 2].max(1) < -2.31]
+        assert len(mouth), "missing inlet"
+        check("inlet " + side, mouth, {"liner": mouth, "airframe": body["airframe"],
+                                      "wing": body["move_fb_flex_" + side]})
+        points = mouth.reshape(-1, 3).copy()
+        points[:, 0] = abs(points[:, 0])
+        openings.append(np.unique(points, axis=0))
+    np.testing.assert_allclose(*openings, atol=1e-5)
+
 
 
 if __name__ == "__main__":
