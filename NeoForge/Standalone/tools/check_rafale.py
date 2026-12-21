@@ -115,7 +115,7 @@ def main():
             check(f"gear {side} {fraction}", posed, stores | doors)
     print("Rafale: six stores, canopy, controls and gear pose checks passed")
 
-    # Run the stricter inlet checks last so the restored 0.9.8 geometry
+    # Run the stricter inlet checks last so the restored 0.9.6 geometry
     # still gets a full animation pass before its known overlaps are reported.
     openings = []
     for side in ("l", "r"):
