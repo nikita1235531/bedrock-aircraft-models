@@ -11,129 +11,82 @@ def delta_uv(x,y,z):
     return ((32+210*(abs(x)-1))/2048,(560+200*(z+2.8))/2048)
 def fin_uv(x,y,z):
     return ((1024+(z-2.8)*102.5+(512 if x>0 else 0))/2048,(1250-(y-3)*220)/2048)
-def livery(d):
-    seam='#b3bfca'
-    rivet='#8c9daa'
-    def joint(a,b,w=2):
-        d.line([a,b],seam,w)
-        dx,dy=b[0]-a[0],b[1]-a[1]
-        l=math.hypot(dx,dy)
-        for t in range(10,int(l)-4,19):
-            x,y=round(a[0]+(dx*t-dy*5)/l),round(a[1]+(dy*t+dx*5)/l)
-            d.rectangle((x,y,x+2,y+2),rivet)
-    def hatch(x,y,w,h):
-        d.rounded_rectangle((x,y,x+w,y+h),8,fill='#f2f6f9',outline=seam,width=2)
-        for i in [x+6,x+w-8]:
-            for j in [y+6,y+h-8]:d.rectangle((i,j,i+2,j+2),rivet)
-    def wing(x,z):
-        return tuple(round(v*2048) for v in delta_uv(x,0,z))
-    def lead(x):return x*1.32-4.1
-    # Continuous low-contrast paint fields across the delta, including the elevons.
-    d.rectangle((0,517,998,2047),'#f1f5fa')
-    for points,color in [
-        ([(1,-2.5),(2.6,-.68),(2.12,1.51),(1.26,2.1)],'#e4ebf2'),
-        ([(2.6,-.68),(4.65,2.03),(3.75,1.65),(2.12,1.51)],'#e9eff4'),
-        ([(1,3.55),(3.37,2.74),(4.2,3.2),(5.35,3.06),(5.35,4.4),(1,4.4)],'#e4ebf0')]:
-        d.polygon([wing(x,z) for x,z in points],color)
-    for x in (1.72,2.13,3.04,3.45,3.98,4.51,4.95):
-        joint(wing(x,3.72),wing(x,4.36-x*.076))
-    for z in [3.69,3.73,3.82]:
-        joint(wing(1.48,z),wing(5.2,z))
-    for x in [1.71,2.55,3.1,4.06,4.85]:
-        u,v=wing(x,3.68)
-        d.rounded_rectangle((u-6,v-13,u+6,v+21),3,'#c0cbd2',seam,2)
-    d.polygon([wing(x,lead(x)+dz) for x,dz in [(1,0),(5.34,0),(5.34,.115),(1,.115)]],fill='#cedae4')
-    for dz in [.12,.42]:
-        joint(wing(1,lead(1)+dz),wing(5.34,lead(5.34)+dz),3)
-    for x in [1.61,2.5,3.32,4.2,4.96]:
-        joint(wing(x,lead(x)+.12),wing(x,3.69))
-    for z in [1.14,2.82,3.53]:
-        joint(wing(1,z),wing(min(5.34,(z+3.68)/1.32),z))
-    for x,z in [(1.86,.42),(2.77,1.66),(3.56,3.01),(4.38,2.86)]:
-        hatch(*wing(x,z),72,64)
-    for x,z in [(2.14,2.08),(2.84,2.35),(4.56,3.4)]:
-        u,v=wing(x,z)
-        d.ellipse((u-19,v-19,u+19,v+19),outline=seam,width=3)
-        d.line((u-7,v,u+7,v),rivet,3)
-    # Two dedicated fuselage strips. Offset grey plates, flush inspection covers and fasteners.
-    for y in (1300,1640):
-        d.rectangle((1000,y,2047,y+310),'#f3f6fa' if y==1300 else '#e2e8ef')
-        for u in [1045,1118,1159,1209,1256,1318,1362,1468,1580,1684,1764,1842,1938,1998]:
-            joint((u,y),(u,y+310))
-            d.line((u+2,y,u+2,y+310),'#fcfdff')
-        for off in (38,224,284):joint((1007,y+off),(2045,y+off))
-        for u,w in [(1077,24),(1270,31),(1410,37),(1501,32),(1734,22),(1820,40),(1948,28)]:
-            hatch(u,y+130,w,74)
-        for u in (1380,1610,1780,1901):
-            for i in range(5):d.line((u+i*5,y+54,u+i*5-3,y+99),'#8f9daa',2)
-        for u in (1134,1546,1713,1880):
-            d.ellipse((u-7,y+180,u+7,y+195),outline=seam,width=2)
-    # Fin leading edge, rudder seam, dielectric cap and inspection panels.
-    d.polygon([(1032,1250),(1700,638),(1774,635),(1098,1250)],fill='#ced7e1')
-    d.rectangle((1020,575,2010,698),fill='#aab8ca')
-    joint((1020,700),(2010,700),4)
-    joint((1070,1170),(1690,1170),3)
-    joint((1715,1250),(1908,655),4)
-    hatch(1515,1065,103,63)
-    for i in range(6):d.line((1420+10*i,1126,1426+10*i,1087),rivet,4)
-    # Petal shading and overlapping strips in atlas cell 14.
-    for y in range(256):
-        c=int(250-42*(y/255)**2)
-        d.line((1536,256+y,1791,256+y),(c,c,min(255,c+4)))
-    for x in [1544,1570,1757,1783]:d.line((x,256,x,511),'#8998a9',5)
-    for y in [276,481]:joint((1543,y),(1783,y),4)
-    # Stencils below the cockpit, in a separate panel before the unit code.
-    d.rectangle((1792,256,2047,511),fill='white')
-    d.polygon([(1830,325),(1888,304),(1888,317),(1998,317),(1998,334),(1888,334),(1888,346)],fill='#f3cb58')
-    hatch(1844,387,123,71)
-    for i in range(3):d.line((1870,410+i*8,1939-i*8,410+i*8),rivet,3)
+def rafale_skin():
+    # Paint on a 256 grid, then expand to the common 1024 vehicle atlas.
+    # The mesh already tints each face, so these are light modulation colours.
+    img=Image.new('RGB',(256,256),'#ffffff')
+    d=ImageDraw.Draw(img)
+    main='#f2f6fa'
+    shade='#dce6ef'
+    trim='#c1cfdc'
+    blue,white,red='#264878','#ffffff','#cc3944'
 
-def atlas(size,name,base):
-    img=Image.new('RGBA',(size,size),base)
-    d=ImageDraw.Draw(img);k=size//8
-    for i in range(1,9):
-        x=i%8*k;y=i//8*k
-        for off,color in [(3,'#b1bcc8'),(5,'#dae5ed')]:
-            d.line((x+off,y+3,x+off,y+k-4),color)
-            if i%2:d.line((x+4,y+off,x+k-4,y+off),color)
-        for t in range(11,k-6,19):
-            d.rectangle((x+8,y+t,x+11,y+t+3),'#929eaa')
-            if i%2:d.point((x+t,y+8),'#85919f')
-    if size==2048:
-        livery(d)
-        # ID and tricolour are painted on both sides of the actual fin.
-        code=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',57)
-        d.text((1634,925),'144',font=code,fill='#536273',anchor='mm')
-        for i,col in enumerate(('#254d80','#ffffff','#b4404b')):
-            d.rectangle((1690+35*i,732,1724+35*i,775),col)
-        for r,col in [(48,'#d7bc82'),(45,'#bc3b46'),(31,'#f3f4ed'),(16,'#264e7a')]:
-            d.ellipse((1655-r,1044-r,1655+r,1044+r),fill=col)
-        # Reserve one UV island per side. Only the lettering needs reversing.
-        tail=img.crop((1024,560,2048,1278))
-        img.paste(tail.resize((512,718),Image.Resampling.LANCZOS),(1024,560))
-        glyphs=tail.crop((538,328,682,403))
-        tail.paste(glyphs.transpose(Image.Transpose.FLIP_LEFT_RIGHT),(538,328))
-        img.paste(tail.resize((512,718),Image.Resampling.LANCZOS),(1536,560))
-        # Paint into the wing surface so the roundel follows damage and flex.
-        x,y=[round(v*size) for v in delta_uv(3.76,0,2.14)]
-        for r,color in [(59,'#e1c481'),(55,'#c73c44'),(38,'#fbfcfa'),(20,'#234978')]:
-            d.ellipse((x-r,y-r,x+r,y+r),color)
-        # Canard leading edge and removable root cover.
-        d.rectangle((256,256,511,273),fill='#c1ced9')
-        d.line((256,285,511,285),'#8fa2b1',4)
-        d.line((310,285,310,510),'#9dabb8',3)
-        d.rounded_rectangle((329,315,367,433),6,outline='#97adbd',width=3)
-        font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',79)
-        for i,label in [(11,'4-GU'),(12,'144')]:
-            x=k*(i%8)
-            d.text((x+128,k+125),label,font=font,fill='#374457',anchor='mm')
-        for i,color in enumerate(['#244673','#e6eaed','#b63c48']):
-            d.rectangle((5*k+i*85,k,5*k+i*85+84,k*2-1),color)
-    img.save(root/'textures/bedrock'/('vehicle' if size==2048 else 'projectile')/(name+'.png'))
+    def roundel(x,y,fin=False):
+        for r,c in [(8,'#efd28c'),(7,red),(5,white),(3,blue)]:
+            # Fin UVs cover roughly twice as many pixels vertically as horizontally.
+            rx,ry=(round(r*.625),round(r*1.35)) if fin else (r,r)
+            d.ellipse((x-rx,y-ry,x+rx,y+ry),fill=c)
+
+    # Squared lettering uses fixed pixels and does not depend on host fonts.
+    glyph={'4':[2,6,10,18,31,2,2],'-':[0,0,0,31,0,0,0],
+           'G':[15,16,16,23,17,17,15],'U':[17,17,17,17,17,17,14],
+           '1':[4,12,4,4,4,4,14]}
+    def code(x,y,text,colour,height=7):
+        for letter in text:
+            for j in range(height):
+                row=glyph[letter][j*7//height]
+                for i in range(5):
+                    if row & (16>>i):d.point((x+i,y+j),colour)
+            x+=6
+
+    # Small islands shared by the external fittings, canards and exhaust.
+    d.rectangle((32,32,63,34),fill=shade)
+    d.line((32,35,63,35),trim)
+    code(100,44,'4-GU','#354659')
+    for x,c in enumerate((blue,white,red)):
+        d.rectangle((160+10*x,32,169+10*x,63),fill=c)
+    for x,w,c in [(192,3,trim),(195,23,main),(218,4,shade),(222,2,trim)]:
+        d.rectangle((x,32,x+w-1,63),fill=c)
+    d.polygon([(229,41),(235,38),(235,40),(249,40),(249,42),(235,42),(235,44)],'#f5cd55')
+
+    # Large swept blocks run across the wing cuts without outlines or rivets.
+    def wing(x,z):
+        return tuple(round(t*256) for t in delta_uv(x,0,z))
+    d.rectangle((0,65,123,255),fill=main)
+    for colour,points in [
+        (shade,[(1,-2.8),(2.18,-1.23),(2.18,.65),(1,1.55)]),
+        ('#e7eef5',[(2.18,-1.23),(4.87,2.32),(4.1,2.32),(2.18,.65)]),
+        (shade,[(1,3.54),(3.1,2.84),(4.35,3.54),(5.5,3.54),(5.5,4.5),(1,4.5)])]:
+        d.polygon([wing(x,z) for x,z in points],fill=colour)
+    d.line((wing(1.48,3.69),wing(5.24,3.69)),trim)
+    roundel(*wing(3.76,2.14))
+
+    # Mirrored UV islands on the fin need opposite lettering.
+    for x in (128,192):
+        d.rectangle((x,70,x+63,159),fill=main)
+        d.rectangle((x,70,x+63,86),fill=trim)
+        d.polygon([(x,156),(x+40,80),(x+46,80),(x+6,156)],fill=shade)
+        for i,c in enumerate((blue,white,red)):
+            d.rectangle((x+40+3*i,91,x+42+3*i,99),fill=c)
+        code(x+30,106,'144','#445971',12)
+        roundel(x+39,132,fin=True)
+    digits=img.crop((222,106,239,118))
+    img.paste(digits.transpose(Image.Transpose.FLIP_LEFT_RIGHT),(222,106))
+
+    # Keep the upper and lower hull seams aligned across the intake shoulders.
+    for y in (162,205):
+        d.rectangle((125,y,255,y+39),fill=main if y==162 else '#eaf0f6')
+        for u in (152,183,213,235):
+            d.line((u,y,u,y+39),fill='#d4dfe8')
+        d.rectangle((236,y,255,y+39),fill=shade)
+    img.resize((1024,1024),Image.Resampling.NEAREST).save(
+        root/'textures/bedrock/vehicle/rafale_c.png')
+
+if '--skin-only' in sys.argv or '--source-atlas' in sys.argv:
+    rafale_skin()
+    if '--skin-only' in sys.argv:sys.exit(0)
+
 white=0xffffff;skin=0x93a4b7;edge=0x788b9f;dark=0x293340;black=0x111921;steel=0x647180
-# Leave the checked-in 1024x1024 factory atlas intact when rebuilding the mesh.
-if '--source-atlas' in sys.argv:
-    atlas(2048,'rafale_c','#ffffff')
 def panel_uv(x,y,z):
     return ((1016+66*(z+7.65))/2048,((1640 if y<2.35 else 1300)+min(306,max(3,151+(2.6-y)*155)))/2048)
 def duct_uv(x,y,z):
@@ -141,8 +94,8 @@ def duct_uv(x,y,z):
 part('airframe')
 # Cross sections follow the canopy sill on both sides. A separate crown
 # closes the radome and spine, leaving the seat opening under the glazing.
-body=[(-7.82,2.24,.014,.014),(-7.52,2.30,.117,.112),(-7.14,2.37,.243,.238),
-      (-6.65,2.45,.393,.384),(-6.19,2.51,.501,.481),(-5.65,2.56,.59,.56),
+body=[(-7.82,2.24,.014,.014),(-7.52,2.31,.127,.121),(-7.14,2.385,.265,.255),
+      (-6.65,2.47,.423,.405),(-6.19,2.52,.523,.497),(-5.65,2.56,.59,.56),
       (-5,2.56,.68,.62),(-4.2,2.57,.72,.69),(-3.35,2.59,.77,.71),(-2.8,2.61,.8,.76),
       (-1.6,2.62,.91,.76),(.25,2.61,1.08,.72),(2.6,2.56,1.04,.68),(4.5,2.52,.88,.57),
       (5.73,2.59,.262,.38),(6.16,2.64,.173,.282),(6.88,2.68,.145,.19),(7.13,2.7,.115,.126)]
@@ -173,7 +126,7 @@ for k,(a,b) in enumerate(zip(loops,loops[1:])):
             def uv(x,y,z):
                 t=(z-body[k][0])/(body[k+1][0]-body[k][0])
                 v=(2.93-y)/(.98 if k==5 else 1.01)
-                return ((tile%8+.01+.98*(1-t if x>0 else t))/8,(1+.01+.98*np.clip(v,0,1))/8)
+                return ((tile%8+.01+.98*(1-t if tile==11 and x>0 else t))/8,(1+.01+.98*np.clip(v,0,1))/8)
         face(f,color,uv)
 cap(loops[0],steel);cap(loops[-1][::-1],dark)
 for k in (5,9):
@@ -193,55 +146,89 @@ for x,r in [(-.16,.104),(.143,.079)]:
 part('pilot_fin_r')
 fairing(0,[(1.97,3.27,.125,.076),(3.36,3.224,.28,.218),(5.15,3.062,.232,.264),(6.1,2.97,.115,.15)],2)
 plate([(-.085,3.05,2.75),(-.085,5.71,5.97),(-.085,5.75,7.17),(-.085,3.05,6.29)],(.17,0,0),skin,fin_uv)
-box(0,5.723,6.655,.208,.218,1.58,edge,2)
+# Faceted RWR fairing and the small rear lens at the tip of the fin.
+loft(0,[(5.73,5.663,.033,.039),(5.986,5.71,.12,.119),(7.215,5.71,.12,.119),
+        (7.41,5.746,.084,.085)],edge,2,8)
 loft(0,[(6.30,5.838,.059,.03),(6.67,5.862,.093,.132),(7.02,5.846,.077,.089),(7.32,5.826,.034,.02)],skin,2,12)
 for side in [-1,1]:
-    tube(.105*side,5.72,6.56,.059,.013*side,black,0,10)
+    tube(.118*side,5.72,6.56,.055,.009*side,black,0,10)
 loft(0,[(5.5,2.955,.172,.12),(6.28,2.787,.179,.172),(6.95,2.69,.164,.17),(7.17,2.674,.107,.116)],edge,2,16)
-tube(0,5.76,7.41,.079,.03,dark,2,10)
+tube(0,5.746,7.41,.079,.03,dark,2,10)
+for s in (-1,1):
+    # Paired rear sensor blisters blended into the fin root, clear of the rudder.
+    loft(.178*s,[(4.56,3.105,.056,.055),(4.97,3.126,.123,.124),
+                 (5.82,3.114,.114,.117),(6.21,3.092,.079,.083)],skin,2,10)
+    tube(s*.178,3.092,6.21,.074,.052,steel,n=10)
+    tube(s*.178,3.092,6.262,.055,.014,0x24303b,n=10)
 part('move_fb_rudder_r',(0,3.1,6.32),'pilot_fin_r')
 plate([(-.058,3.13,6.38),(-.058,5.551,7.153),(-.058,5.544,7.54),(-.058,3.21,7.12)],(.116,0,0),edge,2)
 for s in [-1,1]:
     side='l' if s<0 else 'r'
     part('duct_'+side)
     x=s*.703
-    # Match the arched inlet to the narrowing nacelle with a rolled lip.
+    # Front silhouette, from the outboard cheek counterclockwise. The swept
+    # splitter projects ahead of the cowl and follows the sloping fuselage.
+    # Deliberately keep straight facets, like the Su-33 intake bevels.
+    outline=[
+        (1.514,2.24,-2.62),(1.503,2.50,-2.62),(1.46,2.60,-2.65),
+        (1.33,2.55,-2.704),(1.12,2.46,-2.825),(.936,2.375,-2.969),
+        (.847,2.29,-3.054),(.674,1.98,-3.071),(.481,1.654,-3.07),
+        (.546,1.641,-2.814),(.871,1.604,-2.60),(1.168,1.663,-2.571),
+        (1.355,1.806,-2.573),(1.465,2.01,-2.596)]
     def inlet(scale,depth):
-        curve=[]
-        for i in range(28):
-            a=tau*i/28
-            u,v=cos(a),sin(a)
-            r=1.006+.435*u*(1-.12*v)-.049*v
-            if u<0:r=max(.717,r)
-            y=2.245+.472*v+.115*u
-            z=-3.29+.21*(r-.76)-.54*(y-2.27)
-            curve.append(A([s*(1.027+(r-1.027)*scale),2.245+(y-2.245)*scale,z+depth]))
-        return curve if s>0 else curve[::-1]
+        pts=[A([s*(1.051+(r-1.051)*scale),2.073+(y-2.073)*scale,z+depth])
+             for r,y,z in outline]
+        return pts if s>0 else pts[::-1]
     lip=inlet(1,0)
-    throat=inlet(.905,.043)
-    outer=[lip,inlet(1.015,.103)]
-    for z,y,dx,w,h in [(-2.53,2.27,.854,.623,.555),(-1.85,2.28,.79,.744,.64),
-                       (-.15,2.32,.743,.81,.725),(1.6,2.39,.721,.829,.764),
+    throat=inlet(.91,.029)
+    bevel=[(a+b)*.5-[0,0,.024] for a,b in zip(lip,throat)]
+    bridge(bevel,lip,0x9caebd)
+    bridge(throat,bevel,steel)
+    # The channel ends just ahead of the wing. A lighter inner wall makes
+    # the depth visible in a three-quarter view without a grille or decal.
+    back=inlet(.77,0)
+    for p in back:p[2]=-2.32
+    for i in range(len(back)):
+        j=(i+1)%len(back)
+        k=i if s>0 else (len(back)-2-i)%len(back)
+        color=0x53606e if k in (5,6,7) else 0x384554 if 8<=k<=10 else 0x202c38
+        face([back[i],back[j],throat[j],throat[i]],color)
+    cap(back[::-1],0x0d1520)
+    # Share vertices with the engine shell. Subdivide only the last row
+    # at the transition to the 28-sided nacelle.
+    def nacelle(z,y,dx,w,h,n):
+        row=ring(s*dx,y,z,w,h,n)
+        for p in row:p[0]=s*max(.026,s*p[0])
+        if s<0:row=row[n//2+1:]+row[:n//2+1]
+        return row
+    collar=inlet(1.035,.112)
+    outer=nacelle(-1.78,2.205,.933,.716,.645,28)
+    def cheek_uv(x,y,z):
+        # The top of the cheek uses a plain panel, avoiding the spine vents.
+        u,v=duct_uv(x,y,z)
+        return u,v if v>=.87 else .87+(v-.87)*.32
+    bridge(lip,collar,skin,cheek_uv)
+    # A one-to-two join avoids T-junctions at the change in resolution.
+    for i,a in enumerate(collar):
+        b=collar[(i+1)%len(collar)]
+        j=2*i+(s<0)
+        left,mid,right=[outer[(j+k)%len(outer)] for k in range(3)]
+        for tri in ([a,b,mid],[b,right,mid],[a,mid,left]):
+            face(tri,skin,cheek_uv)
+    for z,y,dx,w,h in [(-.15,2.32,.77,.825,.712),(1.6,2.39,.735,.824,.745),
                        (3.53,2.4,.697,.791,.777),(4.79,2.385,.689,.735,.71),
                        (5.53,2.362,.692,.669,.668),(5.99,2.35,.703,.613,.613)]:
-        row=ring(s*dx,y,z,w,h,28)
-        for p in row:p[0]=s*max(.026,s*p[0])
-        if s<0:row=row[15:]+row[:15]
-        outer.append(row)
-    for a,b in zip(outer,outer[1:]):bridge(a,b,skin,duct_uv)
-    back=inlet(.73,.75)
-    for p in back:p[2]=-2.48
-    bridge(throat,lip,0xb4bdc4)
-    bridge(back,throat,0x293340)
-    cap(back[::-1],0x101823)
+        row=nacelle(z,y,dx,w,h,28)
+        bridge(outer,row,skin,cheek_uv if z<0 else duct_uv)
+        outer=row
     # Wing shoulder flowing down from the engine casing.
     chine=[]
-    for z,a,b,h in [(-2.55,.65,1.19,2.785),(-1.73,.69,1.60,2.884),(-.74,.72,1.945,3.015),
+    for z,a,b,h in [(-2.24,.65,1.19,2.785),(-1.73,.69,1.60,2.884),(-.74,.72,1.945,3.015),
                     (.35,.75,2.12,3.045),(1.54,.764,2.195,3.08),(3.54,.72,1.88,3.115),(3.66,.72,1.5,3.107),
                     (4.39,.72,1.46,3.012),(5.33,.72,1.35,2.863)]:
         chine.append([(s*(a+(b-a)*t),2.465+(h-2.465)*(1-t)**1.85,z) for t in (0,.18,.36,.56,.78,1)])
     for a,b in zip(chine,chine[1:]):
-        bridge(b if s>0 else a,a if s>0 else b,skin,duct_uv,close=False)
+        bridge(b if s>0 else a,a if s>0 else b,skin,cheek_uv,close=False)
     cap(chine[0],edge);cap(chine[-1],edge)
     part('move_fb_jet_' +side,(x,2.35,7.04))
     for z,r,l,c in [(5.99,.613,.168,steel),(6.158,.602,.055,dark),(6.213,.605,.278,0x4c5662)]:
@@ -267,23 +254,41 @@ for s in [-1,1]:
         if depth!=7.04:bridge(previous,hoop(depth,radius),color)
         previous=hoop(depth,radius)
     part('canard_pivot_'+side)
-    tube(s*.704,3.081,-2.67,.096,.264*s,steel,axis=0,n=12)
-    part('move_fb_canard_'+side,(s*.968,3.081,-2.67))
-    plate([(s*r,3.044,z) for r,z in [(.968,-3.26),(2.59,-2.03),(2.48,-1.58),(.968,-2.38)]],(0,.075,0),skin,9)
+    # Fixed shoulder with a narrow bearing at the rear canopy frame.
+    loft(s*.747,[(-3.29,2.998,.054,.047),(-3.09,3.015,.17,.108),
+                 (-2.72,3.019,.19,.132),(-2.15,2.994,.147,.089),(-1.68,2.95,.067,.04)],skin,panel_uv,12)
+    tube(s*.914,3.025,-2.61,.083,.054*s,steel,axis=0,n=12)
+    part('move_fb_canard_'+side,(s*.968,3.025,-2.61))
+    # Bevelled, tapered airfoil. Map the original canard tile once per side.
+    def fore_rib(r,lead,rear,h):
+        return [A([s*r,3.025+h*dy,z]) for z,dy in
+                [(lead,0),(lead+.083,1),(rear-.075,.65),(rear,.12),
+                 (rear,-.12),(rear-.075,-.65),(lead+.083,-1)]]
+    inner=fore_rib(.968,-3.295,-2.129,.065)
+    outer_tip=fore_rib(2.694,-1.98,-1.536,.029)
+    for j,c in enumerate([0xb0becc,skin,edge,steel,edge,skin,0xa0adbc]):
+        k=(j+1)%len(inner)
+        quad=[inner[j],inner[k],outer_tip[k],outer_tip[j]]
+        face(quad if s>0 else quad[::-1],c,9 if j in (1,5) else None)
+    cap(inner if s>0 else inner[::-1],steel)
+    cap(outer_tip[::-1] if s>0 else outer_tip,edge)
     wing='move_fb_flex_'+side
-    def front(r):return max(-2.49,1.32*r-4.1)
+    def front(r):return max(-2.20,1.32*r-4.1)
     def rib(r):
         # The bevel, skin and trailing edge share the same vertices at each span cut.
         lead=front(r)
+        # Slat seam is part of the top skin, without a second coplanar surface.
+        seam=lead+.16+.22*(5.34-r)/4.34
         return [(s*r,y,z) for z,y in [(lead,2.38),(lead,2.436),(lead+.088,2.50),
+                   (seam,2.50),(seam+.017,2.50),
                    (3.60,2.50),(3.666,2.454),(3.666,2.366),(3.60,2.32),(lead+.102,2.32)]]
     for i,(l,r) in enumerate([(1,2.5),(2.5,4.2),(4.2,5.34)]):
         part(wing if not i else 'move_fb_'+('break_' if i==2 else 'midwing_')+side,parent=wing if i else '')
-        stations=[l,r] if i else [l,1.22,r]
+        stations=[l,r] if i else [l,1.44,r]
         for a,b in zip(stations,stations[1:]):
             rings=rib(a),rib(b)
-            for k,colour in enumerate([edge,0xa7b7c8,skin,skin,edge,edge,0xb1bdc8,0x98a9ba]):
-                j=(k+1)%8
+            for k,colour in enumerate([edge,0xa7b7c8,0x98a9bb,0x6e8295,skin,skin,edge,edge,0xb1bdc8,0x98a9ba]):
+                j=(k+1)%len(rings[0])
                 corners=[rings[0][k],rings[0][j],rings[1][j],rings[1][k]]
                 face(corners if s>0 else corners[::-1],colour,delta_uv)
         if i==0:cap(rib(l),edge)
@@ -431,6 +436,16 @@ for s in [0,-1,1]:
     for i in range(4):tube(x-s*.45*(.46+i*.07)/(1.94-r),r+.46+i*.07,z,.092,.03,dark,1)
     beam((x,r+.18,z+.08),(x-s*.18,r+.41,z+.26),.029,dark)
     beam((x-s*.18,r+.41,z+.26),(x-s*.19,r+.68,z),.029,steel)
+    if not s:
+        # Forks on the outside of the twin nose wheels and paired landing lights.
+        for sign in (-1,1):
+            beam((sign*.22,r,z),(sign*.22,.576,z+.06),.033,edge)
+            beam((sign*.22,.576,z+.06),(0,.75,z),.037,steel)
+            tube(sign*.079,1.12,z-.112,.078,.115,steel,n=12)
+            tube(sign*.079,1.12,z-.121,.061,.009,0xe5edeb,n=12)
+    else:
+        beam((x,.748,z),(s*.94,1.63,z-.25),.048,steel)
+        beam((s*.94,1.63,z-.25),(s*.87,1.94,z),.051,edge)
     for t in [-1,1]:
         # Doors use their own hinges. A deployed leg has room between them.
         bottom=1.927 if s==0 else 1.77
@@ -442,8 +457,12 @@ for s in [0,-1,1]:
         width=.216 if s else .138
         wheel(cx,r,z,width,steel)
     if not s:tube(-.124,r,z,.064,.248,steel,0)
-for name in ['airframe','duct_l','duct_r']:
-    parts[name][3]=smooth_shell(parts[name][3])
+parts['airframe'][3]=smooth_shell(parts['airframe'][3])
+for name in ['duct_l','duct_r']:
+    verts=A(parts[name][3])
+    aft=verts[:,2]>-1.79
+    verts[aft,5:8]=smooth_shell(verts)[aft,5:8]
+    parts[name][3]=verts
 save('rafale_c')
 if '--airframe-only' in sys.argv:sys.exit(0)
 
