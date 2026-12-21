@@ -199,40 +199,52 @@ def panel_uv(x,y,z):
 def duct_uv(x,y,z):
     return ((1016+66*(z+7.65))/2048,(1640+min(306,max(3,151+(2.41-y)*172)))/2048)
 part('airframe')
-# Station loops stop at cockpit sills, leaving a clear opening around the seat.
-# Broad side panels and clipped shoulders like the Flanker meshes.
-# The same sill vertices carry the canopy rails and the forward bulkhead.
-def section(x,z,y,w,h,top=.52,side=.48):
-    return [A([x+w*i,y+h*j,z]) for i,j in
-            [(top,1),(1,side),(1,-side),(top,-1),(-top,-1),(-1,-side),(-1,side),(-top,1)]]
-body=[(-7.65,2.46,.032,.029),(-7.03,2.50,.245,.224),(-6.24,2.55,.47,.45),(-5.65,2.58,.59,.56),(-5,2.56,.68,.62),(-4.2,2.57,.72,.69),(-3.35,2.59,.77,.71),(-2.8,2.61,.8,.76),(-1.6,2.65,.91,.81),(.25,2.65,1.08,.76),(2.6,2.59,1.04,.68),(4.5,2.59,.93,.58),(5.73,2.6,.244,.33),(5.986,2.62,.083,.194),(6.86,2.64,.078,.152)]
-loops=[section(0,*st,.415 if k<=3 else .57,.415 if k<=3 else .52) for k,st in enumerate(body)]
-for k in range(3,8):
-    for i in [1,6]:loops[k][i][1]=2.93
+# Cross sections follow the canopy sill on both sides. A separate crown
+# closes the radome and spine, leaving the seat opening under the glazing.
+body=[(-7.82,2.24,.014,.014),(-7.52,2.30,.117,.112),(-7.14,2.37,.243,.238),
+      (-6.65,2.45,.393,.384),(-6.19,2.51,.501,.481),(-5.65,2.56,.59,.56),
+      (-5,2.56,.68,.62),(-4.2,2.57,.72,.69),(-3.35,2.59,.77,.71),(-2.8,2.61,.8,.76),
+      (-1.6,2.62,.91,.76),(.25,2.61,1.08,.72),(2.6,2.56,1.04,.68),(4.5,2.52,.88,.57),
+      (5.73,2.59,.262,.38),(6.16,2.64,.173,.282),(6.88,2.68,.145,.19),(7.13,2.7,.115,.126)]
+loops=[]
+for k,(z,y,w,h) in enumerate(body):
+    cut=5<=k<=9
+    start=math.asin((2.93-y)/h) if cut else .61
+    # Roll the cheek into the rail without making the lower hull square.
+    arc=[]
+    for j in range(25):
+        t=start-(pi+2*start)*j/24
+        u=cos(t)
+        if cut:u*=1+(1/cos(start)-1)*max(0,sin(t)/sin(start))**2
+        arc.append(A([w*u,y+h*sin(t),z]))
+    for j in range(1,12):
+        t=pi*j/12
+        arc.append(A([-arc[0][0]*cos(t),arc[0][1]+(y+h-arc[0][1])*sin(t),z]))
+    loops.append(arc)
 for k,(a,b) in enumerate(zip(loops,loops[1:])):
-    for i in range(8):
-        if 3<=k<7 and i in (0,6,7):continue
-        j=(i+1)%8
-        side=i in (1,5)
-        uv=(.499,.126,.376,.249) if k==4 and side else panel_uv if side and k>2 else None if k<3 else 2
-        if k==3 and side:uv=(.999,.126,.876,.249)
-        color=0x758190 if k<3 else 0x9caec0 if i in (2,3,4) else skin
+    for i in range(24 if 5<=k<9 else 36):
+        j=(i+1)%36
         f=[a[i],b[i],b[j],a[j]]
-        if side:
-            f=[a[1],b[1],b[2],a[2]] if i==1 else [b[6],a[6],a[5],b[5]]
+        color=0x808995 if k<5 else 0xa5b0bc if 7<=i<=16 else 0x929eac
+        uv=panel_uv if k>=5 else None
+        if k in (5,6) and (i<6 or 18<=i<24):
+            # One uninterrupted stencil across the rounded cheek.
+            tile=11 if k==6 else 15
+            def uv(x,y,z):
+                t=(z-body[k][0])/(body[k+1][0]-body[k][0])
+                v=(2.93-y)/(.98 if k==5 else 1.01)
+                return ((tile%8+.01+.98*(1-t if x>0 else t))/8,(1+.01+.98*np.clip(v,0,1))/8)
         face(f,color,uv)
-cap(loops[0],dark);cap(loops[-1][::-1],steel)
-# Radome seam is a narrow inset strip at the colour boundary.
-bridge([p*[1.005,1,1]+[0,(p[1]-2.58)*.006,0] for p in loops[3]],
-       [p*.962+q*.038 for p,q in zip(loops[3],loops[2])],steel)
-for k in [3,7]:
-    cap([loops[k][i] for i in [6,7,0,1]],dark)
+cap(loops[0],steel);cap(loops[-1][::-1],dark)
+for k in (5,9):
+    cap(loops[k][24:]+loops[k][:1],dark)
+bridge([p*[1.008,1,1]+[0,(p[1]-2.56)*.009,0] for p in loops[5]],
+       [p*.943+q*.057 for p,q in zip(loops[5],loops[4])],steel)
 def fairing(x,stations,uv):
-    rings=[section(x,*st) for st in stations]
-    for a,b in zip(rings,rings[1:]):bridge(b,a,skin,uv)
-    cap(rings[0],skin);cap(rings[-1][::-1],skin)
+    loft(x,stations,skin,uv,24)
 # coaming, seat tub and the spine
 box(0,2.84,-4.21,1.04,.1,2.78,dark)
+plate([(-.028,3.36,-1.9),(-.028,3.76,-1.58),(-.028,3.76,-1.45),(-.028,3.37,-1.61)],(.056,0,0),skin)
 fairing(0,[(-2.80,3.06,.54,.38),(-2.68,3.08,.61,.504),(-2.12,3.17,.57,.42),(-.74,3.21,.49,.30),(1.6,3.17,.39,.245),(4.7,3.05,.26,.12)],2)
 # Optical fairings and the blended base of the single fin.
 for x,r in [(-.16,.104),(.143,.079)]:
@@ -240,9 +252,12 @@ for x,r in [(-.16,.104),(.143,.079)]:
     tube(x,3.081,-5.924,r*.59,.018,0x263843,2,10)
 part('pilot_fin_r')
 fairing(0,[(1.97,3.27,.125,.076),(3.36,3.224,.28,.218),(5.15,3.062,.232,.264),(6.1,2.97,.115,.15)],2)
-plate([(-.085,3,2.86),(-.085,5.75,6.12),(-.085,5.85,7.18),(-.085,3,6.29)],(.17,0,0),skin,fin_uv)
-beam((0,5.76,6.02),(0,5.86,7.27),.106,steel)
-loft(0,[(5.73,5.63,.036,.038),(6.08,5.69,.13,.135),(6.91,5.74,.139,.137),(7.41,5.76,.083,.086)],edge,2,10)
+plate([(-.085,3.05,2.75),(-.085,5.71,5.97),(-.085,5.75,7.17),(-.085,3.05,6.29)],(.17,0,0),skin,fin_uv)
+box(0,5.723,6.655,.208,.218,1.58,edge,2)
+loft(0,[(6.30,5.838,.059,.03),(6.67,5.862,.093,.132),(7.02,5.846,.077,.089),(7.32,5.826,.034,.02)],skin,2,12)
+for side in [-1,1]:
+    tube(.105*side,5.72,6.56,.059,.013*side,black,0,10)
+loft(0,[(5.5,2.955,.172,.12),(6.28,2.787,.179,.172),(6.95,2.69,.164,.17),(7.17,2.674,.107,.116)],edge,2,16)
 tube(0,5.76,7.41,.079,.03,dark,2,10)
 part('move_fb_rudder_r',(0,3.1,6.32),'pilot_fin_r')
 plate([(-.058,3.13,6.38),(-.058,5.551,7.153),(-.058,5.544,7.54),(-.058,3.21,7.12)],(.116,0,0),edge,2)
@@ -250,63 +265,71 @@ for s in [-1,1]:
     side='l' if s<0 else 'r'
     part('duct_'+side)
     x=s*.703
-    # Recessed intake. Keep the entire back wall behind the swept lip.
-    duct=[(-2.66,2.3,.53,.52),(-2.22,2.29,.62,.585),(-1.1,2.31,.75,.66),(1.5,2.38,.8,.69),(4.8,2.5,.72,.64),(5.76,2.53,.633,.606)]
-    # Leave the mouth open and keep the two independent ducts on their own sides.
-    outer=[section(x,*st) for st in duct]
-    for ring8 in outer:
-        for p in ring8:p[0]=s*max(.036,s*p[0])
-    for a,b in zip(outer,outer[1:]):bridge(b,a,skin,duct_uv)
-    aft=ring(x,2.53,5.99,.613,.613,16)
-    shoulders=outer[-1]
-    for i,a in enumerate(shoulders):
-        b=shoulders[(i+1)%8]
-        u,v,w=[aft[(3-i*2-j)%16] for j in range(3)]
-        face([a,u,v],steel);face([a,v,b],steel);face([b,v,w],steel)
-    # Faceted half-oval mouth with a straight inner divider.
-    lip=section(x,-3.18,2.30,.57,.535,.47,.47)
-    for p in lip:
-        if s*p[0]<.72:p[0]=s*.69
-        elif s*p[0]<1.1:p[0]=s*1.04
-        p[2]+=(s*p[0]-.69)*.31
-    for p in lip:p[2]-=(p[1]-2.3)*.51
-    inner=[(p-[s*.93,2.3,0])*[.84,.87,1]+[s*.93,2.3,.026] for p in lip]
-    back=section(s*1.011,-2.61,2.30,.205,.405,.62,.56)
-    bridge(outer[0],lip,skin,2)
-    bridge(lip,inner,edge);bridge(inner,back,dark);cap(back,black)
-    for k in range(-3,4):
-        box(s*1.013,2.3+k*.094,-2.627,.313,.018,.022,0x354351)
-    # Narrow swept shoulders stop at the wing skin.
+    # Match the arched inlet to the narrowing nacelle with a rolled lip.
+    def inlet(scale,depth):
+        curve=[]
+        for i in range(28):
+            a=tau*i/28
+            u,v=cos(a),sin(a)
+            r=1.006+.435*u*(1-.12*v)-.049*v
+            if u<0:r=max(.717,r)
+            y=2.245+.472*v+.115*u
+            z=-3.29+.21*(r-.76)-.54*(y-2.27)
+            curve.append(A([s*(1.027+(r-1.027)*scale),2.245+(y-2.245)*scale,z+depth]))
+        return curve if s>0 else curve[::-1]
+    lip=inlet(1,0)
+    throat=inlet(.905,.043)
+    outer=[lip,inlet(1.015,.103)]
+    for z,y,dx,w,h in [(-2.53,2.27,.854,.623,.555),(-1.85,2.28,.79,.744,.64),
+                       (-.15,2.32,.743,.81,.725),(1.6,2.39,.721,.829,.764),
+                       (3.53,2.4,.697,.791,.777),(4.79,2.385,.689,.735,.71),
+                       (5.53,2.362,.692,.669,.668),(5.99,2.35,.703,.613,.613)]:
+        row=ring(s*dx,y,z,w,h,28)
+        for p in row:p[0]=s*max(.026,s*p[0])
+        if s<0:row=row[15:]+row[:15]
+        outer.append(row)
+    for a,b in zip(outer,outer[1:]):bridge(a,b,skin,duct_uv)
+    back=inlet(.73,.75)
+    for p in back:p[2]=-2.48
+    bridge(throat,lip,0xb4bdc4)
+    bridge(back,throat,0x293340)
+    cap(back[::-1],0x101823)
+    # Wing shoulder flowing down from the engine casing.
     chine=[]
-    for z,a,b,h in [(-2.58,.81,1.11,2.884),(-1.72,.87,1.65,2.778),(-.74,.94,1.98,2.67),(.19,1.06,2.16,2.58),(1.68,1.10,2.25,2.503)]:
-        chine.append([(s*a,h+.08,z),(s*b,h,z),(s*b,2.5,z),(s*a,2.5,z)])
+    for z,a,b,h in [(-2.55,.65,1.19,2.785),(-1.73,.69,1.60,2.884),(-.74,.72,1.945,3.015),
+                    (.35,.75,2.12,3.045),(1.54,.764,2.195,3.08),(3.54,.72,1.88,3.115),(3.66,.72,1.5,3.107),
+                    (4.39,.72,1.46,3.012),(5.33,.72,1.35,2.863)]:
+        chine.append([(s*(a+(b-a)*t),2.465+(h-2.465)*(1-t)**1.85,z) for t in (0,.18,.36,.56,.78,1)])
     for a,b in zip(chine,chine[1:]):
-        # No bottom face buried coplanar with the wing skin.
-        bridge((b if s>0 else a)[:3],(a if s>0 else b)[:3],skin,duct_uv,close=False)
+        bridge(b if s>0 else a,a if s>0 else b,skin,duct_uv,close=False)
     cap(chine[0],edge);cap(chine[-1],edge)
-    part('move_fb_jet_' +side,(x,2.53,7.04))
-    for z,r,l,c in [(5.99,.613,.25,steel),(6.24,.594,.13,dark),(6.37,.58,.15,steel)]:
-        tube(x,2.53,z,r,l,c)
-    r1=ring(x,2.53,6.52,.582,.582);r2=ring(x,2.53,7.04,.489,.489)
-    for i in range(20):
-        j=(i+1)%20
-        face([r1[i],r1[j],r2[j],r2[i]],0x586371 if i%2 else 0x788291,14)
-    tube(x,2.53,6.53,.47,.02,black)
-    # The in-game exhaust glow appears over a detailed cold engine disc.
+    part('move_fb_jet_' +side,(x,2.35,7.04))
+    for z,r,l,c in [(5.99,.613,.168,steel),(6.158,.602,.055,dark),(6.213,.605,.278,0x4c5662)]:
+        tube(x,2.35,z,r,l,c,n=28)
+    def hoop(z,r):return ring(x,2.35,z,r,r,32)
+    r1,r2=hoop(6.49,.602),hoop(7.04,.534)
+    for i in range(32):
+        j=(i+1)%32
+        face([r1[i],r1[j],r2[j],r2[i]],0x434d58 if i%2 else 0x66707b,14)
+    # Recessed centre and concentric vane rings remain visible at idle.
+    tube(x,2.35,6.50,.505,.01,black,n=32)
     for i in range(24):
         a=tau*i/24
         def blade(rad,angle):
-            return [x+rad*cos(angle),2.53+rad*sin(angle),6.558]
-        face([blade(.134,a),blade(.453,a+.103),blade(.453,a+.31),blade(.134,a+.213)],0x3c4650)
-    tube(x,2.53,6.552,.14,.037,steel)
-    tube(x,2.53,6.589,.116,.016,0x263344)
-    part('rim_'+side,(x,2.53,7.04),mat=3)
-    bridge(r2,ring(x,2.53,7.04,.438,.438),0xadb7bf)
-    bridge(ring(x,2.53,7.04,.438,.438),ring(x,2.53,6.55,.47,.47),dark)
+            return [x+rad*cos(angle),2.35+rad*sin(angle),6.535]
+        face([blade(.134,a),blade(.453,a+.103),blade(.453,a+.31),blade(.134,a+.213)],0x37414b)
+    tube(x,2.35,6.54,.14,.037,steel)
+    tube(x,2.35,6.579,.116,.016,0x263344)
+    part('rim_'+side,(x,2.35,7.04),mat=3)
+    bridge(r2,hoop(7.04,.492),0x9ca5ab)
+    for depth,radius,color in [(7.04,.492,dark),(6.98,.49,0x72787b),(6.955,.49,black),
+                               (6.73,.47,0x565052),(6.70,.47,black),(6.55,.45,steel)]:
+        if depth!=7.04:bridge(previous,hoop(depth,radius),color)
+        previous=hoop(depth,radius)
     part('canard_pivot_'+side)
     tube(s*.704,3.081,-2.67,.096,.264*s,steel,axis=0,n=12)
     part('move_fb_canard_'+side,(s*.968,3.081,-2.67))
-    plate([(s*r,3.044,z) for r,z in [(.968,-3.23),(2.54,-1.98),(2.43,-1.55),(.968,-2.43)]],(0,.075,0),skin,9)
+    plate([(s*r,3.044,z) for r,z in [(.968,-3.26),(2.59,-2.03),(2.48,-1.58),(.968,-2.38)]],(0,.075,0),skin,9)
     wing='move_fb_flex_'+side
     def front(r):return max(-2.49,1.32*r-4.1)
     def rib(r):
@@ -359,26 +382,26 @@ for s in [-1,1]:
         else:
             box(s*r,1.937,1.82,.129,.024,1.10,steel)
     part('rails_'+side)
-    idx=1 if s>0 else 6
-    for a,b in zip(loops[3:7],loops[4:8]):
+    idx=0 if s>0 else 24
+    for a,b in zip(loops[5:9],loops[6:10]):
         u,v=a[idx],b[idx]
         plate([u+[0,-.106,0],v+[0,-.106,0],v,u],(.046*s,0,0),edge,2)
     # Formation lights.
     part('winglamp_'+side,parent='move_fb_tip_'+side)
     box(5.295*s,2.512,3.24,.083,.024,.295,0xb44142 if s<0 else 0x46b591)
     part('sill_'+side)
-    for k in range(3,7):
+    for k in range(5,9):
         a,b=loops[k][idx],loops[k+1][idx]
         face([a,b,(b[0]*.78,2.9,b[2]),(a[0]*.78,2.9,a[2])],dark)
     for i in range(5):
         box(s*.4,3.11,-4.87+i*.137,.024,.045,.02,0xc3cfda)
 part('probe')
-beam((.407,2.835,-5.80),(.87,3.28,-5.73),.061,edge)
-beam((.87,3.28,-5.73),(.87,3.45,-6.27),.051,steel)
+beam((.387,2.836,-5.80),(.87,3.45,-6.26),.061,edge)
+beam((.87,3.45,-6.26),(.87,3.45,-6.45),.051,steel)
 tube(.87,3.45,-6.39,.072,.16,dark)
 tube(.87,3.45,-6.43,.054,.04,steel)
 tube(.87,3.45,-6.36,.075,.025,0xb7bdc2)
-for z in [-6.19,-5.81]:tube(.87,3.45-(z+6.27)*.17/.54,z,.059,.033,edge)
+tube(.87,3.45,-6.456,.059,.042,edge)
 # Cockpit glazing and separate side hinges.
 hinge=(-.799,2.93,-4.2)
 part('move_fb_canopy',hinge)
@@ -477,9 +500,32 @@ for s in [0,-1,1]:
     part('move_fb_wheel_'+str(s),(x,r,z),key,3)
     for cx in ([x] if s else [-.124,.124]):
         width=.216 if s else .138
-        for radius,overhang,paint in [(1,0,0x202327),(.7,.003,0x393e43),(.58,.006,0xc0c7ca),(.35,.009,steel),(.19,.012,edge)]:
-            tube(cx-width/2-overhang,r,z,r*radius,width+2*overhang,paint,0,20)
+        # Rounded tyre shoulders, separate bright rim and inset holes.
+        profile=[(-.50,.62),(-.49,.87),(-.36,.975),(-.22,1),(.22,1),(.36,.975),(.49,.87),(.50,.62)]
+        rows=[ring(cx+width*u,r,z,r*v,r*v,24,0) for u,v in profile]
+        for j,(a,b) in enumerate(zip(rows,rows[1:])):
+            bridge(a,b,0x1d2126 if j in (2,4) else 0x26292f)
+        for t in [-1,1]:
+            for rad,dist,col in [(.65,.502,0x596068),(.582,.525,0xc0c6c7),(.476,.533,0x848d94),(.25,.554,0xc3c9c7),(.123,.591,steel)]:
+                tube(cx+t*width*(dist-.026),r,z,r*rad,t*.026*width,col,0,20)
+            for i in range(8):
+                a=tau*i/8
+                tube(cx+t*width*.528,r+r*.364*cos(a),z+r*.364*sin(a),r*.069,t*.009*width,0x292f33,0,7)
     if not s:tube(-.124,r,z,.064,.248,steel,0)
+def smooth_shell(verts):
+    # Average normals only where adjacent skin panels meet at a shallow angle.
+    v=A(verts)
+    _,idx=np.unique(np.round(v[:,:3],5),axis=0,return_inverse=True)
+    idx=idx.ravel()
+    total=np.zeros((idx.max()+1,3))
+    np.add.at(total,idx,v[:,5:8])
+    mean=total[idx]
+    mean/=np.maximum(np.linalg.norm(mean,axis=1,keepdims=True),1e-8)
+    keep=np.sum(mean*v[:,5:8],axis=1)>.91
+    v[keep,5:8]=mean[keep]
+    return v
+for name in ['airframe','duct_l','duct_r']:
+    parts[name][3]=smooth_shell(parts[name][3])
 save('rafale_c')
 
 # SCALP shares Storm's animation pivots and folded silhouette.

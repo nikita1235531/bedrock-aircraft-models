@@ -1,5 +1,5 @@
-> **Flight Blocks Standalone 0.9.6**
-> [Установка и управление](Standalone/README.md) · [Скачать JAR](Standalone/FlightBlocks-Standalone-0.9.6.jar). Сборка находится в каталоге `NeoForge/Standalone`. Ниже сохранена документация старой версии с SBW.
+> **Flight Blocks Standalone 0.9.7**
+> [Установка и управление](Standalone/README.md) · [Скачать JAR](Standalone/FlightBlocks-Standalone-0.9.7.jar). Сборка находится в каталоге `NeoForge/Standalone`. Ниже сохранена документация старой версии с SBW.
 
 # Flight Blocks 0.5.30 · тестовая сборка с AMW
 
