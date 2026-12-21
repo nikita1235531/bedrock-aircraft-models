@@ -74,6 +74,7 @@ public final class SystemsTest {
         CameraStreamCheck.main(args);
         PerspectiveCheck.run();
         UpgradeCheck.run();
+        SortieCheck.run();
         var stores=EnumSet.noneOf(Weapon.class);
         for(int variant=0;variant<7;variant++){
             var layout=Weapon.layout(variant);

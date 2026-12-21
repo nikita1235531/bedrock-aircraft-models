@@ -43,6 +43,10 @@ final class CabinScreen extends Screen {
             button(x,top+125,120,tr("maintain"),()->Tactical.order(SERVICE)).active=pilot;
             if(jet.variant==5)button(x+130,top+125,120,tr("wings"),()->Tactical.order(FOLD)).active=pilot;
         }else{
+            button(x,top+144,120,tr(Pursuit.enabled?"chase":"classic"),()->{
+                Pursuit.enabled=!Pursuit.enabled;rebuildWidgets();
+            });
+            button(x+130,top+144,120,tr("sorties"),()->minecraft.setScreen(new Briefing(jet)));
             button(x,top+40,120,tr("gauges"),()->Tactical.analog=!Tactical.analog);
             button(x,top+60,120,tr("light"),()->Tactical.night=!Tactical.night);
             button(x,top+80,120,tr("range"),()->Tactical.range=FlightScale.next(Tactical.range));
@@ -90,8 +94,8 @@ final class CabinScreen extends Screen {
                 rounded(g,x+122,y,128,17,5,FIELD);
                 text(g,info[i],x+130,y+5,ACCENT);
             }
-            g.drawString(font,tr("quick"),x,top+150,GREY);
-            text(g,fit(net.minecraft.client.Minecraft.getInstance().options.keyTogglePerspective.getTranslatedKeyMessage().getString()+"  "+tr("view_modes"),250),x,top+163,ACCENT);
+            g.drawString(font,tr("quick"),x,top+164,GREY);
+            text(g,fit(net.minecraft.client.Minecraft.getInstance().options.keyTogglePerspective.getTranslatedKeyMessage().getString()+"  "+tr("view_modes"),250),x,top+176,ACCENT);
         }
         super.render(g,mx,my,t);
     }

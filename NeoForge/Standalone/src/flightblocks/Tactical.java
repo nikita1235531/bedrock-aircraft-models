@@ -27,9 +27,9 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,72,73,85,78,79,91,93,92};
+        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,72,73,85,78,79,91,93,92,342,268};
         String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Ангар",
-            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты"};
+            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
             bindings.put(codes[i],k);e.register(k);
@@ -46,6 +46,7 @@ public final class Tactical {
             return Character.toString((char)code);
         return binding.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
     }
+    static boolean looking(){return bindings.get(342).isDown();}
     static boolean flightKey(KeyMapping chat){
         return bindings.get(84).getKey().equals(chat.getKey())||bindings.get(82).getKey().equals(chat.getKey());
     }
@@ -189,6 +190,7 @@ public final class Tactical {
                         if(follow){stop();break;}
                         mc.setScreen(key==80?new MapCoordinates(new FlightMap(j),j.systems.target==null?"":Tactical.pos(j.systems.target)):new FlightMap(j));
                     }
+                    case 268 -> {if(!follow)mc.setScreen(new Briefing(j));}
                     case 79 -> mc.setScreen(new CabinScreen(j,3));
                     case 91 -> mc.setScreen(new CabinScreen(j,4));
                     case 93 -> mc.setScreen(new Hangar(j,true));

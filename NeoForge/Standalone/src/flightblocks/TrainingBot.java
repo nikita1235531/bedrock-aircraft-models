@@ -19,6 +19,7 @@ public final class TrainingBot {
     private final Jet leader;
     private final Role role;
     private int ready;
+    private boolean mission;
     private TrainingBot(ServerPlayer pilot,Jet leader,Role role){
         this.owner=pilot.getUUID();
         this.leader=leader;
@@ -54,7 +55,7 @@ public final class TrainingBot {
         int count=0;
         for(var level:p.serverLevel().getServer().getAllLevels()){
             var bots=level.getEntitiesOfClass(Jet.class,p.getBoundingBox().inflate(512),
-                j->j.bot!=null&&j.bot.owner.equals(p.getUUID())&&(role==null||j.bot.role==role));
+                j->j.bot!=null&&!j.bot.mission&&j.bot.owner.equals(p.getUUID())&&(role==null||j.bot.role==role));
             for(Jet j:bots){j.discard();count++;}
         }
         if(role==null)Avionics.note(p,"Удалено ботов: "+count);
@@ -64,6 +65,10 @@ public final class TrainingBot {
     private Vec3 offset(int tick){
         double ahead=role==Role.TARGET?39:role==Role.IR?-37:-42;
         double side=role==Role.TARGET?11*Math.sin(tick*.044):role==Role.IR?-16:16;
+        if(mission&&role==Role.TARGET){
+            side=19*Math.sin(tick*.031)+5*Math.sin(tick*.073);
+            ahead=60+17*Math.cos(tick*.021);
+        }
         return new Vec3(side,5+2*Math.sin(tick*.026),ahead).yRot(-leader.getYRot()*Mth.DEG_TO_RAD);
     }
     private static int spawn(ServerPlayer p,Role role,int variant){
@@ -71,32 +76,40 @@ public final class TrainingBot {
             p.sendSystemMessage(Component.literal("Для тренировки взлетите за пилота."));
             return 0;
         }
+        return create(p,leader,role,variant,false)==null?0:1;
+    }
+    static Jet partner(ServerPlayer p,Jet leader,boolean chase,int variant){
+        return create(p,leader,chase?Role.IR:Role.TARGET,variant,true);
+    }
+    void destroyed(Jet jet){if(mission)leader.systems.mission.destroyed(jet);}
+    private static Jet create(ServerPlayer p,Jet leader,Role role,int variant,boolean mission){
         var level=p.serverLevel();
         Jet j=FlightBlocks.types.get(variant).get().create(level);
-        if(j==null)return 0;
+        if(j==null)return null;
         j.bot=new TrainingBot(p,leader,role);
+        j.bot.mission=mission;
         Vec3 pos=leader.position().add(j.bot.offset(0));
         j.moveTo(pos.x,pos.y,pos.z,leader.getYRot(),0);
         if(!level.hasChunkAt(j.blockPosition())||!level.getWorldBorder().isWithinBounds(j.blockPosition())
                 ||!level.noCollision(j,j.getBoundingBox().inflate(4))){
-            p.sendSystemMessage(Component.literal("Нет места для бота. Наберите высоту и повторите."));
-            return 0;
+            if(!mission)p.sendSystemMessage(Component.literal("Нет места для бота. Наберите высоту и повторите."));
+            return null;
         }
         j.down=false;j.gear=j.oldGear=0;
         j.flight.velocity.set(leader.flight.velocity);
         j.setCustomName(Component.literal("BOT "+role));
         if(role!=Role.TARGET)j.systems.selected=Weapon.shortcut(variant,role==Role.IR?84:82);
-        clear(p,role);
-        if(!level.addFreshEntity(j))return 0;
-        Avionics.note(p,"BOT "+role+" • "+FlightBlocks.NAMES[variant]+" • /fbtest clear");
-        return 1;
+        if(!mission)clear(p,role);
+        if(!level.addFreshEntity(j))return null;
+        if(!mission)Avionics.note(p,"BOT "+role+" • "+FlightBlocks.NAMES[variant]+" • /fbtest clear");
+        return j;
     }
 
     boolean active(){
         return leader.isAlive()&&leader.getFirstPassenger() instanceof ServerPlayer pilot&&pilot.getUUID().equals(owner);
     }
     boolean fly(Jet jet){
-        if(!active()||jet.tickCount>2400||jet.distanceToSqr(leader)>156*156||jet.onGround()
+        if(!active()||jet.tickCount>(mission?3200:2400)||jet.distanceToSqr(leader)>156*156||jet.onGround()
                 ||jet.level()!=leader.level()||leader.onGround()){
             jet.discard();return false;
         }

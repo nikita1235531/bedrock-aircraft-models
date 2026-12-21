@@ -51,6 +51,15 @@ final class FlightHud {
     private static void sight(HudInk p,HudLayout ui,Jet j,HudLayout.Point lock){
         int x=ui.width()/2,y=ui.height()/2;
         boolean tracking=lock!=null&&j.systems.weapon()!=Weapon.STORM;
+        if(Pursuit.enabled){
+            if(tracking&&Math.hypot(lock.x(),lock.y())>40){
+                var tip=HudLayout.within(lock.x(),lock.y(),34);
+                float dx=tip.x()/34,dy=tip.y()/34;
+                for(int sign:new int[]{-1,1})
+                    p.stroke(x+tip.x(),y+tip.y(),x+26*dx+5*sign*dy,y+26*dy-5*sign*dx,GOLD);
+            }
+            return;
+        }
         var offset=tracking?HudLayout.within(lock.x(),lock.y(),6):
             HudLayout.within(Client.stickX()*7,4+Client.stickY()*7,6);
         float a=x+offset.x(),b=y+offset.y();
@@ -177,12 +186,33 @@ final class FlightHud {
             p.label(n,x+125-font().width(n)*.58f,y+4,1.16f,color);
         }
     }
+    private static void tape(HudInk p,int x,int y,int sign,int value,int step,String unit){
+        int base=Math.floorDiv(value,step);
+        for(int i=base-4;i<=base+4;i++){
+            int dy=Math.round(12f*(value-i*step)/step);
+            if(Math.abs(dy)<11||Math.abs(dy)>44)continue;
+            int n=(i&1)==0?9:5;
+            p.stroke(x,y+dy,x+sign*n,y+dy,WHITE);
+            if(n==9)p.label(""+(i*step),x+sign*25,y+dy-3,.74f,WHITE);
+        }
+        int cx=x+sign*21;
+        p.g.fill(cx-21,y-9,cx+21,y+9,0xc0081620);
+        p.box(cx-21,y-9,42,18,CYAN);
+        p.label(""+value,cx,y-5,1.15f,WHITE);
+        p.label(unit,cx,y+51,.77f,CYAN);
+    }
     private static void data(HudInk p,HudLayout ui,Jet j){
         var s=j.systems;
         var v=Jet.attitude(j.getYRot(),j.getXRot(),j.roll).transformInverse(j.flightVelocity().toVector3f());
         int aoa=v.length()<.05f?0:Math.round((float)Math.toDegrees(Math.atan2(-v.y,-v.z)));
         String line="SPD "+j.speed()+"   ALT "+j.getBlockY()+"   G "+(Math.round(j.load*10)/10f)
             +"   AOA "+aoa+"°   THR "+Math.round(j.power*100)+"%   FUEL "+Math.round(s.fuel)+"%";
+        if(Pursuit.enabled){
+            int span=Math.min(ui.width()/5,157);
+            tape(p,ui.width()/2-span,ui.height()/2,-1,j.speed(),10,"KM/H");
+            tape(p,ui.width()/2+span,ui.height()/2,1,j.getBlockY(),20,"ALT M");
+            line=line.substring(line.indexOf("G "));
+        }
         float scale=Math.min(1.17f,ui.telemetryWidth()/(float)font().width(line));
         int x=ui.width()/2,y=ui.height()-24;
         if(scale<.9f){
@@ -257,6 +287,7 @@ final class FlightHud {
             data(p,ui,j);
             stores(p,ui,j.systems);
             messages(p,ui,j);
+            Briefing.status(p,ui,j.systems.mission.run);
             if(j.getFirstPassenger()==net.minecraft.client.Minecraft.getInstance().player){
                 sight(p,ui,j,lock);
                 HudContacts.gunSight(p,ui,j);

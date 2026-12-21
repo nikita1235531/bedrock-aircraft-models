@@ -16,6 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
 public final class Client {
+    private static final Pursuit camera=new Pursuit();
     private static CameraType previousView;
     private static void externalView(Minecraft mc,Jet jet){
         if(jet==null){
@@ -67,6 +68,7 @@ public final class Client {
         var player=mc.player;
         if(active!=j.getId()){
             active=j.getId();
+            camera.reset();
             lastYaw=player.getYRot();
             player.setXRot(0);
             stickX=stickY=0;
@@ -81,16 +83,18 @@ public final class Client {
         }
         camYaw=Mth.rotLerp(.19f,camYaw,course);
         camPitch=Mth.rotLerp(.17f,camPitch,Mth.clamp(climb,-68,68));
-        if(j.getFirstPassenger()!=player)return;
         float dx=Mth.wrapDegrees(player.getYRot()-lastYaw),dy=player.getXRot();
         lastYaw=player.getYRot();
         player.setXRot(0);player.xRotO=0;
         var o=mc.options;
+        boolean look=mc.screen==null&&mc.isWindowActive()&&!Tactical.follow&&Tactical.looking();
+        camera.update(look,dx,dy,j.roll,j.speed());
+        if(j.getFirstPassenger()!=player)return;
         int keys=0;
         if(mc.screen==null&&mc.isWindowActive()&&!Tactical.follow){
             // Mouse steers towards a bank angle. A/D bypass that limit for full rolls.
-            stickX=Mth.clamp(stickX*.90f+dx/19f,-1,1);
-            stickY=Mth.clamp(stickY*.87f+dy/18f,-1,1);
+            stickX=Pursuit.input(stickX,look?0:dx,true);
+            stickY=Pursuit.input(stickY,look?0:dy,false);
             boolean keyboard=o.keyRight.isDown()!=o.keyLeft.isDown();
             if(keyboard)stickX=o.keyRight.isDown()?1:-1;
             if(keyboard)keys|=32;
@@ -137,19 +141,26 @@ public final class Client {
         if(follow!=null)return follow;
         float yaw,pitch,roll;
         Vec3 pos=j.getPosition(t);
+        float orbit=Mth.lerp(t,camera.oldOrbit,camera.orbit),tilt=Mth.lerp(t,camera.oldTilt,camera.tilt);
         if(!detached){
             var rotation=j.rotation(t);
             pos=pos.add(Jet.transform(j.eye(j.getFirstPassenger()!=mc.player),rotation));
-            var angles=rotation.rotateX(-7*Mth.DEG_TO_RAD).getEulerAnglesYXZ(new org.joml.Vector3f());
+            var angles=rotation.rotateY(-orbit*Mth.DEG_TO_RAD).rotateX((-7-tilt)*Mth.DEG_TO_RAD).getEulerAnglesYXZ(new org.joml.Vector3f());
             return new View(pos,180-angles.y*Mth.RAD_TO_DEG,-angles.x*Mth.RAD_TO_DEG,-angles.z*Mth.RAD_TO_DEG);
         }
         yaw=Mth.rotLerp(t,prevYaw,camYaw)+(front?180:0);
         pitch=Mth.rotLerp(t,prevPitch,camPitch)*(front?-1:1)+16;
-        roll=0;
+        yaw+=orbit;
+        pitch=Mth.clamp(pitch+tilt,-84,84);
+        boolean chase=Pursuit.enabled&&!front;
+        float zoom=Mth.lerp(t,camera.oldZoom,camera.zoom);
+        roll=chase?Mth.lerp(t,camera.oldBank,camera.bank):0;
+        float distance=front?(j.variant<2?17:20):(j.variant<2?23:26);
+        if(chase)distance+=5*zoom-3;
         Vec3 center=pos.add(0,Jet.AXIS,0);
-        Vec3 offset=Vec3.directionFromRotation(pitch,yaw).scale(front?(j.variant<2?-17:-20):(j.variant<2?-23:-26));
+        Vec3 offset=Vec3.directionFromRotation(pitch,yaw).scale(-distance);
         var hit=j.level().clip(new ClipContext(center,center.add(offset),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,j));
-        if(!front)pitch-=11; // Frame the aircraft below the aiming point in chase view.
+        if(!front)pitch=Math.max(-89,pitch-(chase?12:11)); // Frame the aircraft below the aiming point in chase view.
         pos=hit.getType()==HitResult.Type.MISS?center.add(offset):hit.getLocation().subtract(offset.scale(.012));
         return new View(pos,yaw,pitch,roll);
     }

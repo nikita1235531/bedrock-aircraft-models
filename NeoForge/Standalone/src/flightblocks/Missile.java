@@ -42,6 +42,7 @@ final class Missile extends Buk9M317MissileEntity {
         setDeltaMovement(next.subtract(position()));
         setPos(next);
         if(tickCount>=90){
+            target.systems.mission.practiceHit(source);
             if(target.getFirstPassenger() instanceof net.minecraft.server.level.ServerPlayer p)
                 Avionics.note(p,"Учебное попадание • "+weapon.label);
             discard();

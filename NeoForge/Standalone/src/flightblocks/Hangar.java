@@ -43,6 +43,7 @@ final class Hangar extends Screen {
         }
         if(!rack)button(6,height-23,89,tr("kit"),()->Tactical.send(Avionics.KIT,variant,0,0)).active=minecraft.player.isCreative();
         if(mount!=null){
+            button(width-87,5,81,tr("sorties"),()->minecraft.setScreen(new Briefing(mount)));
             button(6,height-45,89,tr("service"),()->minecraft.setScreen(new CabinScreen(mount,2)));
             addRenderableWidget(new Deck.Key(width-92,height-23,84,17,tr("select"),()->{
                 if(slot<0||variant!=mount.variant||mount.getFirstPassenger()!=minecraft.player)return;
@@ -92,7 +93,7 @@ final class Hangar extends Screen {
         }
         Weapon store=slot<0?null:s.slots[slot];
         text(g,rack?tr("stores"):tr("hangar"),10,9,ACCENT);
-        center(g,FlightBlocks.NAMES[variant]+(store==null?"":"   /   "+name(store)+"   ×"+s.ammo[slot]),100,9,w-4,WHITE);
+        center(g,FlightBlocks.NAMES[variant]+(store==null?"":"   /   "+name(store)+"   ×"+s.ammo[slot]),100,9,w-(mount==null?4:88),WHITE);
         int hintWidth=w-(mount!=null?98:7);
         String hint=tr("rotate");
         center(g,font.width(hint)>hintWidth-4?tr("rotateShort"):hint,101,height-18,hintWidth,CYAN);

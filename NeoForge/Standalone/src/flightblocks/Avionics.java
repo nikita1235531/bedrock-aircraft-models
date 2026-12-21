@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -89,6 +89,7 @@ final class Avionics {
     final Jet jet;
     final Weapon[] slots;
     final int[] ammo=new int[3], racks=new int[3];
+    final FlightMission mission=new FlightMission();
     final SystemFaults faults=new SystemFaults();
     final WarningScope scope=new WarningScope();
     int selected,locked=-1,flares=8,stress,tracked,incoming,incomingIR,flareTicks,cooldown,alarm,lastShot=-1,hitFlash;
@@ -181,6 +182,7 @@ final class Avionics {
         if(blackout())return;
         if(p!=jet.getFirstPassenger() && o.action!=WAYPOINT && o.action!=CLEAR)return;
         switch(o.action){
+            case SORTIE -> mission.request(p,o.a);
             case CYCLE -> selected=(selected+1)%slots.length;
             case SLOT -> {if(o.a>=0&&o.a<slots.length)selected=o.a;}
             case LOCK -> {
@@ -309,6 +311,7 @@ final class Avionics {
         oldFlaps=flaps;
         flaps=net.minecraft.util.Mth.approach(flaps,flapsDown?1:0,.05f*faults.pressure());
         if(jet.level().isClientSide)return;
+        mission.tick(jet);
         scope.tick();
         fuel=Math.max(0,fuel-faults.leak());
         if(jet.isInWater()||fuel<=0)engines.putOut();
@@ -361,6 +364,7 @@ final class Avionics {
     }
     CompoundTag save(){
         var t=new CompoundTag();
+        mission.write(t);
         damage.save(t);
         t.putInt("faults",faults.state);t.putInt("scope",scope.mask);
         t.putInt("rounds",rounds);t.putInt("gunHit",gunHit);
@@ -376,6 +380,7 @@ final class Avionics {
     void read(CompoundTag t,boolean saved){
         int[] a=t.getIntArray("ammo");
         if(a.length!=3)return;
+        if(!saved)mission.read(t);
         damage.read(t);
         faults.state=t.getInt("faults");scope.mask=saved?0:t.getInt("scope");
         wings=t.getLong("wings");

@@ -34,13 +34,32 @@ final class HudContacts {
         long n=Math.round(d/10);
         return (n/100)+"."+(n%100<10?"0":"")+(n%100)+" km";
     }
-    static void gunSight(HudInk ink,HudLayout ui,Jet j){
-        if(carrier!=j.getId()||eye==null||j.systems.rounds==0)return;
-        Vec3 aim=j.getPosition(partial).add(Jet.transform(new Vec3(0,Jet.AXIS,-64),j.rotation(partial))).subtract(eye);
-        var p=clip.transform(new Vector4f((float)aim.x,(float)aim.y,(float)aim.z,1));
-        if(p.w<.01f||!p.isFinite())return;
+    private static HudLayout.Point project(Vec3 vector,HudLayout ui){
+        var p=clip.transform(new Vector4f((float)vector.x,(float)vector.y,(float)vector.z,1));
+        if(p.w<.01f||!p.isFinite())return null;
         float x=(1+p.x/p.w)*ui.width()/2,y=(1-p.y/p.w)*ui.height()/2;
-        if(x<12||x>ui.width()-12||y<44||y>ui.height()-44)return;
+        return x<12||x>ui.width()-12||y<44||y>ui.height()-44?null:new HudLayout.Point(x,y);
+    }
+    static void gunSight(HudInk ink,HudLayout ui,Jet j){
+        if(carrier!=j.getId()||eye==null)return;
+        Vec3 aim=j.getPosition(partial).add(Jet.transform(new Vec3(0,Jet.AXIS,-64),j.rotation(partial))).subtract(eye);
+        var nose=project(aim,ui);
+        if(Pursuit.enabled&&j.flightVelocity().lengthSqr()>.2){
+            var vector=project(j.flightVelocity().normalize().scale(256),ui);
+            if(vector!=null&&(nose==null||Math.hypot(nose.x()-vector.x(),nose.y()-vector.y())>14)){
+                float x=vector.x(),y=vector.y();
+                ink.ring(x,y,4,ACCENT);
+                ink.stroke(x-11,y,x-4,y,ACCENT);ink.stroke(x+4,y,x+11,y,ACCENT);
+                ink.stroke(x,y-4,x,y-9,ACCENT);
+            }
+        }
+        if(nose==null||j.systems.rounds==0)return;
+        float x=nose.x(),y=nose.y();
+        if(Pursuit.enabled){
+            ink.ring(x,y,7,WHITE);
+            ink.stroke(x-12,y,x-7,y,WHITE);ink.stroke(x+7,y,x+12,y,WHITE);
+            ink.stroke(x,y+7,x,y+11,WHITE);
+        }
         ink.line(x-1,y,x+1,y,2,WHITE);
         if(j.systems.gunHit>0)for(int dx:new int[]{-1,1})for(int dy:new int[]{-1,1})
             ink.stroke(x+3*dx,y+3*dy,x+6*dx,y+6*dy,GOLD);
@@ -93,7 +112,8 @@ final class HudContacts {
             if(entity!=null && entity.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p
                 && !p.isInvisibleTo(Minecraft.getInstance().player))pilot=fit(p.getName().getString(),65);
         }
-        mark(pos,e.label(),pilot,e.selectable()||selected?HOSTILE:FRIEND,selected,false);
+        boolean objective=e.id()==jet.systems.mission.contact;
+        mark(pos,e.label(),objective?tr("objective"):pilot,objective?GOLD:e.selectable()||selected?HOSTILE:FRIEND,selected,false);
     }
     static HudLayout.Point draw(HudInk ink,HudLayout ui,Jet jet){
         if(carrier!=jet.getId()||eye==null)return null;

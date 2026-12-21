@@ -241,6 +241,7 @@ public final class Jet extends Entity {
         systems.hull=Math.max(0,systems.hull-value);
         syncSystems();
         if(systems.hull==0 && level() instanceof ServerLevel world){
+            if(bot!=null)bot.destroyed(this);
             history.finish(this,world);
             for(int side=0;side<2;side++)if(!WingDamage.missing(systems.wings,side))
                 world.broadcastEntityEvent(this,(byte)(90+side));
