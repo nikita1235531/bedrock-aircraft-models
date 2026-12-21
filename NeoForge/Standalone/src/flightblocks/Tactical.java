@@ -32,7 +32,7 @@ public final class Tactical {
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
         int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,72,73,85,78,79,91,93,92,342,268};
-        String[] names={"Карта","Координаты","Подвеска","Р-27","Р-73 / Р-60","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Ангар",
+        String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor","Р-73 / Р-60 / MICA IR","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Ангар",
             "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");

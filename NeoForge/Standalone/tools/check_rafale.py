@@ -1,0 +1,120 @@
+"""Sample the actual Flight Blocks mesh poses. Run from Standalone with NumPy."""
+import gzip
+import struct
+from pathlib import Path
+
+import numpy as np
+
+
+def mesh(name):
+    parts = {}
+    with gzip.open(Path("resources/assets/flightblocks/aircraft") / (name + ".mesh")) as f:
+        def unpack(fmt):
+            return struct.unpack(fmt, f.read(struct.calcsize(fmt)))
+
+        def string():
+            return f.read(unpack(">H")[0]).decode()
+
+        for _ in range(unpack(">i")[0]):
+            key, parent = string(), string()
+            *pivot, material, count = unpack(">fffii")
+            q = np.frombuffer(f.read(count * 36), ">f4").reshape(-1, 4, 9)
+            # Same quad diagonal as the game renderer.
+            tri = q[:, (0, 1, 2, 0, 2, 3), :3].reshape(-1, 3, 3).astype(float)
+            parts[key] = (np.array(pivot), tri)
+    return parts
+
+
+def rotate(tri, origin, axis, angle):
+    c, s = np.cos(angle), np.sin(angle)
+    matrix = np.eye(3)
+    plane = [(axis+1) % 3, (axis+2) % 3]
+    matrix[np.ix_(plane, plane)] = [[c, -s], [s, c]]
+    return (tri - origin) @ matrix.T + origin
+
+
+def pierces(a, b):
+    """Test directed edges against triangle interiors. Shared seams are allowed."""
+    def dot(u, v):
+        return (u * v).sum(-1)
+
+    ray = np.roll(a, -1, axis=1) - a
+    x = b[:, :1]
+    u, v = b[:, 1:2] - x, b[:, 2:3] - x
+    h = np.cross(ray, v)
+    det = dot(u, h)
+    valid = abs(det) > 1e-10
+    d = np.where(valid, det, 1)
+    q = np.cross(a - x, u)
+    r, t, z = dot(a - x, h) / d, dot(ray, q) / d, dot(v, q) / d
+    eps = 1e-4
+    return np.any(valid & (r > eps) & (t > eps) & (r + t < 1-eps) & (z > eps) & (z < 1-eps))
+
+
+def check(label, a, obstacles):
+    lo, hi = a.min(1), a.max(1)
+    for name, b in obstacles.items():
+        if not len(b) or (hi.max(0) < b.min((0, 1))).any() or (b.max((0, 1)) < lo.min(0)).any():
+            continue
+        low, high = b.min(1), b.max(1)
+        mask = np.ones((len(a), len(b)), bool)
+        for k in range(3):
+            mask &= (lo[:, k, None] <= high[None, :, k]) & (hi[:, k, None] >= low[None, :, k])
+        i, j = mask.nonzero()
+        if pierces(a[i], b[j]) or pierces(b[j], a[i]):
+            raise AssertionError(f"{label} crosses {name}")
+
+
+def main():
+    parts = mesh("rafale_c")
+    body = {k: v for k, (_, v) in parts.items() if not any(w in k for w in ("scar", "breakcap", "door_", "gear_", "wheel_"))}
+    stores = {}
+    # Paired with Weapon.mount in RafaleCheck. Folded tail scale from StoreRenderer.
+    for model, x, y, z in [("scalp_eg", 2.16, 1.54, .92), ("meteor", 3.5, 1.82, 1.76), ("mica_ir", 5.562, 2.41, 2.95)]:
+        missile = mesh(model)
+        for key, (_, tri) in missile.items():
+            if key.startswith("move_tail_"):
+                tri[:, :, :2] *= .55
+        for sign in (-1, 1):
+            key = model + str(sign)
+            stores[key] = np.concatenate([v for _, v in missile.values()]) + [sign*x, y, z]
+            check(key, stores[key], body)
+
+    moving = ("move_fb_canopy", "glass")
+    canopy = np.concatenate([body[k] for k in moving])
+    for angle in np.linspace(0, 76, 21):
+        check(f"canopy {angle}", rotate(canopy, parts[moving[0]][0], 2, np.radians(angle)),
+              {k: v for k, v in body.items() if k not in moving})
+
+    for suffix in ("_l", "_r"):
+        for stem, axis, start, end in [("canard", 0, -.31, .31), ("ail", 0, -.48, .48), ("flap", 0, 0, .28), ("rudder", 1, -.23, .23)]:
+            key = "move_fb_" + stem + suffix
+            if key not in body and stem == "rudder":
+                continue  # Single vertical stabilizer
+            origin, tri = parts[key]
+            group = [key]
+            if stem == "ail":
+                group.append("move_fb_ailbreak" + suffix)
+                tri = np.concatenate([body[k] for k in group])
+            obstacles = {k: v for k, v in body.items() if k not in group and k != "canard_pivot"+suffix}
+            for angle in np.linspace(start, end, 9):
+                check(f"{key} {angle}", rotate(tri, origin, axis, angle), obstacles | stores)
+
+    for side in (-1, 0, 1):
+        origin, leg = parts[f"move_gear_{side}"]
+        gear = np.concatenate([leg, parts[f"move_fb_wheel_{side}"][1]])
+        doors = {}
+        for direction in (-1, 1):
+            key = f"move_fb_door_{side}_{direction}"
+            hinge, door = parts[key]
+            doors[key] = rotate(door, hinge, 2, np.radians(direction * 88))
+            check(key, doors[key], stores)
+        for fraction in np.linspace(0, 1, 21):
+            offset = np.array([0, .43, 0]) * fraction
+            posed = rotate(gear, origin, 0, np.radians(-88*fraction)) + offset
+            check(f"gear {side} {fraction}", posed, stores | doors)
+    print("Rafale: six stores, canopy, controls and gear pose checks passed")
+
+
+if __name__ == "__main__":
+    main()

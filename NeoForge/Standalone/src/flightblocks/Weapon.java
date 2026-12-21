@@ -60,7 +60,7 @@ enum Weapon {
     }
     static Vec3 mount(int v,int slot,int n,double speed){
         double side=n%2==0?-1:1;
-        if(v==FlightBlocks.RAFALE)return new Vec3(side*(slot==0?2.16:slot==1?3.5:5.47),
+        if(v==FlightBlocks.RAFALE)return new Vec3(side*(slot==0?2.16:slot==1?3.5:5.562),
             slot==0?1.54:slot==1?1.82:2.41,slot==0?.92:slot==1?1.76:2.95);
         if(v<2){
             double x=slot==1?3.49:n>=2?2.23:2.86;

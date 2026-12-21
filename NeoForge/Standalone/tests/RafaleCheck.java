@@ -12,7 +12,19 @@ final class RafaleCheck {
             assert old[i].equals(w.id)&&w.echo()==-1-i;
         }
         assert Arrays.equals(Weapon.layout(7),new Weapon[]{Weapon.SCALP,Weapon.METEOR,Weapon.MICA});
+        assert Weapon.shortcut(7,82)==1&&Weapon.shortcut(7,84)==2;
+        assert RafalePose.fold(0)==0&&RafalePose.fold(1)==1;
+        assert RafalePose.door(0)==1&&RafalePose.door(1)==0;
+        for(int tick=0;tick<=100;tick++){
+            float t=tick/100f;
+            assert RafalePose.door(t)==1||RafalePose.fold(t)>.999f;
+        }
+        double[][] mounts={{2.16,1.54,.92},{3.5,1.82,1.76},{5.562,2.41,2.95}};
         for(int slot=0;slot<3;slot++){
+            var left=Weapon.mount(7,slot,0,0);
+            var right=Weapon.mount(7,slot,1,0);
+            assert left.x==-right.x&&left.y==right.y&&left.z==right.z;
+            assert right.x==mounts[slot][0]&&right.y==mounts[slot][1]&&right.z==mounts[slot][2];
             assert Weapon.capacity(7,slot)==2;
             assert Weapon.restoredMask(7,slot,1,new int[0])==1;
         }
@@ -27,6 +39,10 @@ final class RafaleCheck {
         assert Weapon.restoredMask(7,0,1,previous.getIntArray("racks"))==2;
         long clipped=WingDamage.impact(0,2,40);
         assert Weapon.available(7,2,clipped)==2&&Weapon.available(7,0,clipped)==3;
+        assert WingDamage.visible("move_fb_ail_l",clipped,false);
+        assert !WingDamage.visible("move_fb_ailbreak_l",clipped,false);
+        assert WingDamage.visible("move_fb_ailbreakcap_l",clipped,false);
+        assert WingDamage.visible("move_fb_ailbreak_r",clipped,false);
         assert AirframeDamage.section(7,0,4,5)==3;
         for(String event:List.of("engine","start","flyby")){
             assert RafaleCheck.class.getResource("/assets/flightblocks/sounds/rafale_c_"+event+".ogg")!=null;

@@ -94,7 +94,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         String n=p.name;
         if(j.systems.damage.gone(Breakup.tailPart(n)))return false;
         if(!n.startsWith("move_"))return true;
-        if(!WingDamage.visible(n,j.systems.wings,j.variant>=4))return false;
+        if(!WingDamage.visible(n,j.systems.wings,j.variant>=4&&j.variant!=FlightBlocks.RAFALE))return false;
         float retract=1-Mth.lerp(time,j.oldGear,j.gear);
         boolean flanker=j.variant==4||j.variant==5;
         int side=n.endsWith("-1")||n.endsWith("_r")?-1:n.endsWith("0")?0:1;
@@ -104,6 +104,15 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(n.equals("move_fb_canopy")){
             float angle=j.variant==4?34:j.variant==5?48:45;
             stack.mulPose((j.variant==FlightBlocks.RAFALE?Axis.ZP:Axis.XP).rotationDegrees((j.variant==FlightBlocks.RAFALE?76:angle)*ease(Mth.lerp(time,j.oldHood,j.hood))));
+        }else if(j.variant==FlightBlocks.RAFALE&&n.startsWith("move_gear_")){
+            float fold=RafalePose.fold(retract);
+            if(fold>=.999f)return false;
+            stack.translate(0,.43*fold,0);
+            stack.mulPose(Axis.XP.rotationDegrees(-88*fold));
+        }else if(j.variant==FlightBlocks.RAFALE&&n.startsWith("move_fb_door_")){
+            float open=RafalePose.door(retract);
+            if(open<=.001f)return false;
+            stack.mulPose(Axis.ZP.rotationDegrees(side*88*open));
         }else if(n.startsWith("move_gear_")){
             float t=flanker?Math.min(1,retract/.7f):ease((retract-.2f)/.6f);
             if(!flanker&&(j.variant<2||j.variant==6))stack.translate(0,.35*t,0);
