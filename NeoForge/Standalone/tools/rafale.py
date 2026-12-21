@@ -149,7 +149,7 @@ def atlas(size,name,base):
         for i,color in enumerate(['#244673','#e6eaed','#b63c48']):
             d.rectangle((5*k+i*85,k,5*k+i*85+84,k*2-1),color)
     img.save(root/'textures/bedrock'/('vehicle' if size==2048 else 'projectile')/(name+'.png'))
-white=0xffffff;skin=0x91a6bb;edge=0x758ba3;dark=0x293340;black=0x111921;steel=0x647180
+white=0xffffff;skin=0x96a6b5;edge=0x7d8f9e;dark=0x293340;black=0x111921;steel=0x647180
 atlas(2048,'rafale_c','#ffffff')
 part('airframe')
 # Station loops stop at cockpit sills, leaving a clear opening around the seat.
@@ -158,7 +158,7 @@ part('airframe')
 def section(x,z,y,w,h,top=.52,side=.48):
     return [A([x+w*i,y+h*j,z]) for i,j in
             [(top,1),(1,side),(1,-side),(top,-1),(-top,-1),(-1,-side),(-1,side),(-top,1)]]
-body=[(-7.65,2.46,.036,.03),(-7,2.51,.285,.255),(-6.19,2.56,.48,.44),(-5.65,2.58,.59,.56),(-5,2.56,.68,.62),(-4.2,2.57,.72,.69),(-3.35,2.59,.77,.71),(-2.8,2.61,.8,.76),(-1.6,2.65,.91,.81),(.25,2.65,1.08,.76),(2.6,2.59,1.04,.68),(4.5,2.59,.93,.58),(5.9,2.6,.46,.39),(6.86,2.64,.18,.23)]
+body=[(-7.65,2.48,.018,.016),(-7.03,2.52,.213,.212),(-6.24,2.56,.445,.425),(-5.65,2.58,.59,.56),(-5,2.56,.68,.62),(-4.2,2.57,.72,.69),(-3.35,2.59,.77,.71),(-2.8,2.61,.8,.76),(-1.6,2.65,.91,.81),(.25,2.65,1.08,.76),(2.6,2.59,1.04,.68),(4.5,2.59,.93,.58),(5.9,2.6,.46,.39),(6.86,2.64,.18,.23)]
 loops=[section(0,*st,.415 if k<=3 else .57,.415 if k<=3 else .52) for k,st in enumerate(body)]
 for k in range(3,8):
     for i in [1,6]:loops[k][i][1]=2.93
@@ -169,7 +169,7 @@ for k,(a,b) in enumerate(zip(loops,loops[1:])):
         side=i in (1,5)
         uv=(.499,.126,.376,.249) if k==4 and side else 1 if side else 2
         if k==3 and side:uv=(.999,.126,.876,.249)
-        color=0x8995a2 if k<3 else edge if i in (2,3,4) else skin
+        color=0x818e98 if k<3 else edge if i in (2,3,4) else skin
         f=[a[i],b[i],b[j],a[j]]
         if side:
             f=[a[1],b[1],b[2],a[2]] if i==1 else [b[6],a[6],a[5],b[5]]
@@ -183,10 +183,17 @@ def fairing(x,stations,uv):
     cap(rings[0],skin);cap(rings[-1][::-1],skin)
 # coaming, seat tub and the spine
 box(0,2.84,-4.21,1.04,.1,2.78,dark)
-fairing(0,[(-3.1,3.02,.54,.38),(-1.95,3.19,.53,.45),(1.6,3.19,.45,.28),(4.7,3.05,.26,.12)],2)
+fairing(0,[(-3.05,3.01,.54,.34),(-2.78,3.08,.61,.504),(-2.12,3.17,.57,.42),(-.74,3.21,.49,.30),(1.6,3.17,.39,.245),(4.7,3.05,.26,.12)],2)
+# Optical fairings and the blended base of the single fin.
+for x,r in [(-.16,.104),(.143,.079)]:
+    loft(x,[(-5.91,3.081,r*.64,r*.67),(-5.79,3.09,r,r),(-5.56,3.08,r*1.12,r*.74)],edge,2,10)
+    tube(x,3.081,-5.924,r*.59,.018,0x263843,2,10)
 part('pilot_fin_r')
+fairing(0,[(1.97,3.27,.125,.076),(3.36,3.224,.28,.218),(5.15,3.062,.232,.264),(6.1,2.97,.115,.15)],2)
 plate([(-.085,3,2.86),(-.085,5.75,6.12),(-.085,5.85,7.18),(-.085,3,6.29)],(.17,0,0),skin,fin_uv)
 beam((0,5.76,6.02),(0,5.86,7.27),.106,steel)
+loft(0,[(5.73,5.63,.036,.038),(6.08,5.69,.13,.135),(6.91,5.74,.139,.137),(7.41,5.76,.083,.086)],edge,2,10)
+tube(0,5.76,7.41,.079,.03,dark,2,10)
 part('move_fb_rudder_r',(0,3.1,6.32),'pilot_fin_r')
 plate([(-.058,3.13,6.38),(-.058,5.69,7.19),(-.058,5.65,7.54),(-.058,3.21,7.12)],(.116,0,0),edge,2)
 for s in [-1,1]:
@@ -205,13 +212,25 @@ for s in [-1,1]:
         b=shoulders[(i+1)%8]
         u,v,w=[aft[(3-i*2-j)%16] for j in range(3)]
         face([a,u,v],steel);face([a,v,b],steel);face([b,v,w],steel)
-    lip=section(x,-3.18,2.30,.56,.52,.65,.59)
+    # Faceted half-oval mouth with a straight inner divider.
+    lip=section(x,-3.18,2.30,.57,.535,.47,.47)
+    for p in lip:
+        if s*p[0]<.72:p[0]=s*.69
+        elif s*p[0]<1.1:p[0]=s*1.04
+        p[2]+=(s*p[0]-.69)*.31
     for p in lip:p[2]-=(p[1]-2.3)*.51
-    inner=[(p-[x,2.3,0])*[.88,.86,1]+[x,2.3,.026] for p in lip]
+    inner=[(p-[s*.93,2.3,0])*[.84,.87,1]+[s*.93,2.3,.026] for p in lip]
     back=section(x,-2.69,2.3,.45,.424,.65,.59)
     bridge(section(x,*duct[0]),lip,skin,2)
     bridge(lip,inner,edge);bridge(inner,back,dark);cap(back,black)
-    part('move_fb_jet_'+side,(x,2.53,7.04))
+    # Shoulder chines sweep into the upper surface of the delta.
+    chine=[]
+    for z,a,b,h in [(-2.62,.76,1.14,2.87),(-1.82,.81,1.62,2.82),(-1.09,.86,2.18,2.71),(.19,1.01,2.64,2.56),(1.94,1.07,2.58,2.505)]:
+        chine.append([(s*a,h+.09,z),(s*b,h-.085,z),(s*b,h-.145,z),(s*a,h-.23,z)])
+    for a,b in zip(chine,chine[1:]):
+        bridge(b if s>0 else a,a if s>0 else b,skin,2)
+    cap(chine[0],edge);cap(chine[-1],edge)
+    part('move_fb_jet_' +side,(x,2.53,7.04))
     for z,r,l,c in [(5.99,.613,.25,steel),(6.24,.594,.13,dark),(6.37,.58,.15,steel)]:
         tube(x,2.53,z,r,l,c)
     r1=ring(x,2.53,6.52,.582,.582);r2=ring(x,2.53,7.04,.489,.489)
@@ -225,7 +244,7 @@ for s in [-1,1]:
     part('move_fb_canard_'+side,(s*.75,2.99,-2.67))
     plate([(s*r,2.965,z) for r,z in [(.65,-3.53),(2.55,-1.98),(2.47,-1.5),(.68,-2.13)]],(0,.075,0),skin,9)
     wing='move_fb_flex_'+side
-    def front(r):return 1.32*r-4.1
+    def front(r):return max(-2.49,1.32*r-4.1)
     for i,(l,r) in enumerate([(1,2.5),(2.5,4.2),(4.2,5.34)]):
         part(wing if not i else 'move_fb_'+('break_' if i==2 else 'midwing_')+side,parent=wing if i else '')
         for a,b in zip(np.linspace(l,r,5)[:-1],np.linspace(l,r,5)[1:]):
@@ -260,12 +279,14 @@ part('probe')
 beam((.48,2.96,-5.47),(.87,3.28,-5.73),.061,edge)
 beam((.87,3.28,-5.73),(.87,3.45,-6.27),.051,steel)
 tube(.87,3.45,-6.39,.072,.16,dark)
-tube(.89,2.52,-3.16,.069,.29,dark)
+tube(.87,3.45,-6.43,.054,.04,steel)
+tube(.87,3.45,-6.36,.075,.025,0xb7bdc2)
+for z in [-6.19,-5.81]:tube(.87,3.45-(z+6.27)*.17/.54,z,.059,.033,edge)
 # Cockpit glazing and separate side hinges.
 hinge=(-.72,2.96,-4.2)
 part('move_fb_canopy',hinge)
 arches=[]
-for z,h in [(-5.65,.21),(-5.25,.57),(-4.85,.88),(-4.37,.99),(-3.93,.98),(-3.36,.8),(-2.80,.66)]:
+for z,h in [(-5.65,.21),(-5.25,.53),(-4.85,.795),(-4.37,.93),(-3.93,.94),(-3.36,.85),(-2.80,.66)]:
     w=np.interp(z,[st[0] for st in body],[st[2] for st in body])
     arches.append([(w*i,2.93+h*j,z) for i,j in
                    [(1,0),(.86,.56),(.52,.9),(.21,1),(-.21,1),(-.52,.9),(-.86,.56),(-1,0)]])
@@ -322,9 +343,11 @@ for s in [0,-1,1]:
         part('move_fb_door_%s_%s'%(s,t),(x+t*.26,1.91,z))
         box(x+t*.129,1.91,z,.256,.04,1.03,skin)
     part('move_fb_wheel_'+str(s),(x,r,z),key,3)
-    tube(x-.108,r,z,r,.216,0x202327,0,24)
-    tube(x-.113,r,z,r*.59,.226,0xc0c7ca,0)
-    tube(x-.119,r,z,r*.27,.238,steel,0)
+    for cx in ([x] if s else [-.124,.124]):
+        width=.216 if s else .138
+        for radius,overhang,paint in [(1,0,0x202327),(.7,.003,0x393e43),(.58,.006,0xc0c7ca),(.35,.009,steel),(.19,.012,edge)]:
+            tube(cx-width/2-overhang,r,z,r*radius,width+2*overhang,paint,0,20)
+    if not s:tube(-.124,r,z,.064,.248,steel,0)
 save('rafale_c')
 
 # SCALP shares Storm's animation pivots and folded silhouette.
@@ -335,36 +358,118 @@ with gzip.open(root/'aircraft/storm_shadow.mesh') as f:
     for _ in range(unpack('>i')[0]):
         name,parent=[f.read(unpack('>H')[0]).decode() for i in range(2)]
         x,y,z,mat,n=unpack('>3fii')
-        parts[name]=[parent,(x,y,z),mat,list(np.frombuffer(f.read(n*36),'>f4').reshape(-1,9))]
-part('french_flash')
-for side in [-1,1]:
-    for k,color in enumerate([0x315eae,0xffffff,0xe04447]):
-        z=-1.24+.099*k
-        face([(side*.273,y,z+d) for y,d in [(.085,0),(.085,.099),(-.035,.099),(-.035,0)]],color,(.003,.787,.003,.787))
-save('scalp_eg')
+        parts[name]=[parent,(x,y,z),mat,list(np.frombuffer(f.read(n*36),'>f4').reshape(-1,9).copy())]
 proj=root/'textures/bedrock/projectile'
-subprocess.run(['convert',proj/'storm_shadow.png','-modulate','94,38,100','-fill','#4c7197','-colorize','13%',proj/'scalp_eg.png'],check=True)
+font_path='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+def stencil(draw,x,y,label,size):
+    draw.text((x,y),label,font=ImageFont.truetype(font_path,size),anchor='lm',fill='#354759')
+def flag(draw,x,y,w,h):
+    for i,c in enumerate(['#204d90','#f7f8fa','#d34247']):
+        draw.rectangle((x+w*i,y,x+w*(i+1)-1,y+h),c)
+# Retain the source atlas in one quadrant, leaving the other UVs for French markings.
+im=Image.new('RGBA',(512,512),'white')
+base=Image.open(proj/'storm_shadow.png').convert('RGB').resize((256,256),Image.Resampling.NEAREST)
+im.paste(Image.blend(base,Image.new('RGB',base.size,'#748ca1'),.23))
+for bone in parts.values():
+    for v in bone[3]:v[3:5]*=.5
+d=ImageDraw.Draw(im)
+d.rectangle((0,264,511,450),(0,0,0,0))
+for u in [4,505]:
+    d.line((u,270,u,445),'#647282',3)
+    for y in range(276,446,19):d.rectangle((u+2,y,u+4,y+2),'#454f60')
+flag(d,30,330,24,52)
+stencil(d,129,356,'SCALP EG',59)
+im.save(proj/'scalp_eg.png')
+part('french_flash')
+blank=(.75,.2,.76,.21)
+for side in [-1,1]:
+    face([(side*.2735,y,-.55-side*t) for y,t in [(.127,-.36),(.127,.36),(-.117,.36),(-.117,-.36)]],white,(.001,.53,.998,.866))
+    # Flush side access panels and a bevelled rear collar.
+    def cover(z,h,w,c):
+        face([(side*.2736,y,z+dz) for y,dz in [(h,-w),(h,w),(-h,w),(-h,-w)]],c,blank)
+    cover(.96,.074,.154,0x596c7a)
+    face([(side*.2745,y,.96+dz) for y,dz in [(.065,-.145),(.065,.145),(-.065,.145),(-.065,-.145)]],0x8e9ba8,blank)
+def collar(w,h,z):
+    return [(w*i,.051+h*j,z) for i,j in [(-.8,1),(.8,1),(1,.82),(1,-.82),(.8,-1),(-.8,-1),(-1,-.82),(-1,.82)]]
+bridge(collar(.112,.109,2.619),collar(.101,.101,2.666),steel,blank)
+bridge(collar(.101,.101,2.666),collar(.087,.087,2.666),0xb2bdc7,blank)
+bridge(collar(.087,.087,2.666),collar(.079,.079,2.641),dark,blank)
+for side in [-1,1]:
+    # Raised sides of the dark recessed intake.
+    plate([(side*.235,-.219,-.157),(side*.207,-.369,-.105),(side*.192,-.387,.18),(side*.236,-.229,.19)],(side*.014,0,0),0x7d8b99,blank)
+save('scalp_eg')
+
+def store_skin(id,mica):
+    im=Image.new('RGB',(512,512),'white')
+    d=ImageDraw.Draw(im)
+    d.rectangle((0,32,511,191),'#e1e6e9' if mica else '#c1cbd3')
+    for u in [9,157,338,487]:
+        d.line((u,32,u,191),'#798796',2)
+        d.line((u+2,32,u+2,191),'#eff2f5')
+        for y in range(39,191,16):d.rectangle((u+6,y,u+7,y+1),'#778490')
+    flag(d,28,101,10,21)
+    stencil(d,67,111,'MICA IR' if mica else 'METEOR',18)
+    d.rounded_rectangle((350,81,431,143),7,outline='#8494a2',width=2)
+    for i in range(4):d.line((362,98+i*8,413-i*5,98+i*8),'#647786',3)
+    d.rectangle((0,225,255,480),'#eef1f3')
+    d.line([(6,472),(6,232),(244,232),(244,472)],'#8d9ba4',5)
+    d.line((33,232,33,475),'#b2bcc3',3)
+    for x in range(46,235,21):d.rectangle((x,246,x+4,250),'#7a8796')
+    im.save(proj/(id+'.png'))
+
 for id,mica in [('meteor',False),('mica_ir',True)]:
-    atlas(256,id,'#ffffff')
+    store_skin(id,mica)
     part('body')
     length=1.54 if mica else 1.83
     paint=0xe0e4e6 if mica else 0xc3cdd5
-    loft(0,[(-length,0,.033,.033),(-length+.13,0,.085,.085),(-length+.29,0,.105,.105)],0x292f39 if mica else 0x8795a1)
-    z=-length+.29
-    for end,color in [(z+.08,0x354555),(z+.124,0xe6bc57),(0,paint),(.05,0x395875),(length-.41,paint),(length-.38,0x9a6547),(length-.05,paint),(length,steel)]:
-        tube(0,0,z,.105,end-z,color);z=end
-    tube(0,0,z,.076,.008,black)
+    tip=[(0,.026),(.019,.053),(.053,.074),(.105,.081),(.15,.081)] if mica else [(0,.011),(.087,.045),(.219,.081),(.34,.101),(.46,.105)]
+    loft(0,[(-length+t,0,r,r) for t,r in tip],0x202e3b if mica else 0xb9c0c6)
+    z=-length+tip[-1][0]
+    if mica:
+        tube(0,0,-length-.002,.022,.004,0x537283)
+        loft(0,[(z,0,.082,.082),(z+.044,0,.09,.09),(z+.131,0,.105,.105)],steel)
+        z+=.131
+    for end,color in [(z+.028,steel),(z+.067,paint),(z+.091,0xd3ad4e),(z+.101,dark)]:
+        bridge(ring(0,0,z,.105,.105),ring(0,0,end,.105,.105),color);z=end
+    # Map the markings directly to both sides, with no floating decal planes.
+    end=length-.14
+    for i in range(20):
+        def row(j,t):
+            angle=tau*(j+(10 if forward else 0))/20
+            return [.105*cos(angle),.105*sin(angle),t]
+        u=i if i<5 else i-10 if i<15 else i-20
+        forward=5<=i<15
+        a,b=(z,end) if forward else (end,z)
+        top,bottom=(u,u+1) if forward else (u+1,u)
+        v=lambda j:(112+(1 if forward else -1)*j*15.8)/512
+        face([row(top,b),row(top,a),row(bottom,a),row(bottom,b)],white,(.999,v(top),.001,v(bottom)))
+    for start,width,c in [(-.04,.031,0x405e78),(length-.51,.026,0x93654d),(length-.475,.009,steel)]:
+        bridge(ring(0,0,start,.106,.106),ring(0,0,start+width,.106,.106),c)
+    # Tapered rear housing, bright metal rim and inset dark exhaust.
+    bridge(ring(0,0,end,.105,.105),ring(0,0,length-.03,.091,.091),paint)
+    bridge(ring(0,0,length-.03,.091,.091),ring(0,0,length,.09,.09),steel)
+    bridge(ring(0,0,length,.09,.09),ring(0,0,length,.074,.074),0xaeb8be)
+    bridge(ring(0,0,length,.074,.074),ring(0,0,length-.07,.059,.059),dark)
+    cap(ring(0,0,length-.07,.059,.059),black)
     for i in range(4):
         a=i*pi/2+pi/4
-        def fin(z,r,sweep,chord):
-            x=A([cos(a),sin(a),0]);y=A([-sin(a),cos(a),0])
-            plate([x*t-y*.011+[0,0,f] for t,f in [(.102,z),(r,z+sweep),(r,z+chord),(.102,z+chord+.037)]],y*.022,paint,1)
-        fin(length-.53,.31 if mica else .345,.29,.45)
-        if mica:fin(-.96,.167,.43,1.79)
+        x=A([cos(a),sin(a),0]);y=A([-sin(a),cos(a),0])
+        def fin(outline,thick,c,uv=None):
+            plate([x*t-y*thick/2+[0,0,f] for t,f in outline],y*thick,c,uv)
+        fin([(.097,length-.51),(.297 if mica else .335,length-.26),(.282 if mica else .318,length-.089),(.096,length-.107)],.019,paint,(.002,.443,.493,.935))
+        fin([(.093,length-.45),(.121,length-.392),(.121,length-.15),(.093,length-.114)],.032,steel)
+        if mica:
+            fin([(.101,-.95),(.18,-.411),(.18,.65),(.101,.893)],.014,paint,(.002,.443,.493,.935))
+        else:
+            fin([(.103,.367),(.172,.556),(.158,.836),(.102,.916)],.018,paint)
     if not mica:
         for x in [-.101,.101]:
             loft(x,[(-.61,-.08,.063,.071),(-.39,-.08,.087,.089),(.85,-.075,.068,.071),(1.29,-.044,.03,.033)],paint,2,8)
-            tube(x,-.08,-.616,.052,.009,dark,2,8)
+            front=ring(x,-.08,-.668,.072,.077,8)
+            for p in front:p[2]+=(p[1]+.08)*.47
+            bridge(front,ring(x,-.08,-.61,.063,.071,8),paint)
+            bridge(front,[(p-[x,-.08,0])*[.8,.8,1]+[x,-.08,0] for p in front],steel)
+            cap(ring(x,-.08,-.622,.059,.062,8),black)
     save(id)
 
 # Project the actual mesh for inventory and tablet sprites.
