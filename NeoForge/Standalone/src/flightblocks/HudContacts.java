@@ -119,9 +119,9 @@ final class HudContacts {
         if(carrier!=jet.getId()||eye==null)return null;
         HudContacts view=new HudContacts(ink,ui,jet);
         var s=jet.systems;
-        int lock=s.weapon()==Weapon.STORM?-1:s.locked;
+        int lock=s.weapon().cruise()?-1:s.locked;
         for(var e:s.contacts)if(e.id()==lock){view.contact(e,true);break;}
-        if(s.target!=null&&s.weapon()==Weapon.STORM)view.mark(s.target.getCenter(),"XYZ","",GOLD,false,true);
+        if(s.target!=null&&s.weapon().cruise())view.mark(s.target.getCenter(),"XYZ","",GOLD,false,true);
         if(s.waypoint!=null)view.mark(s.waypoint.getCenter(),"NAV","",GOLD,false,true);
         for(var e:s.contacts)if(e.id()!=lock&&e.id()!=jet.getId()&&!e.own()&&e.kind()>=0)
             view.contact(e,false);

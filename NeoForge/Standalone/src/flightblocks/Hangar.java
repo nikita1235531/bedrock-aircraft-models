@@ -30,7 +30,7 @@ final class Hangar extends Screen {
         preview=FlightBlocks.types.get(variant).get().create(minecraft.level);
         for(int i=0;i<FlightBlocks.IDS.length;i++){
             int id=i;
-            var b=addRenderableWidget(new Deck.Key(6,26+19*i,89,17,FlightBlocks.NAMES[i],
+            var b=addRenderableWidget(new Deck.Key(6,26+Math.min(19,(height-72)/FlightBlocks.IDS.length)*i,89,Math.min(17,(height-72)/FlightBlocks.IDS.length-1),FlightBlocks.NAMES[i],
                 ()->{variant=id;slot=-1;reset();rebuildWidgets();},()->variant==id));
             b.active=!rack||id==variant;
         }
@@ -102,7 +102,7 @@ final class Hangar extends Screen {
         var p=g.pose();
         p.pushPose();
         p.translate(cx,cy,160);
-        float factor=zoom*Math.min(w/1.35f,h)/(store==null?17:store==Weapon.STORM?5:3.5f);
+        float factor=zoom*Math.min(w/1.35f,h)/(store==null?17:store.cruise()?5:3.5f);
         p.scale(factor,-factor,factor);
         p.mulPose(Axis.XP.rotationDegrees(pitch));
         p.mulPose(Axis.YP.rotationDegrees(yaw+(spin?(minecraft.player.tickCount+t)*.62f:0)));
@@ -113,6 +113,8 @@ final class Hangar extends Screen {
         g.flush();
         p.popPose();
         g.disableScissor();
+        if(variant==FlightBlocks.RAFALE&&store==null)
+            center(g,tr("rafale_gun"),103,height-68,w-6,GREY);
         super.render(g,mx,my,t);
     }
 }

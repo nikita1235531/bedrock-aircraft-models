@@ -10,10 +10,13 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
-        for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34")){
+        for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c")){
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
                 try(var in=resource("textures/"+file+".png")){
-                    assert ImageIO.read(in)!=null : file;
+                    var image=ImageIO.read(in);
+                    assert image!=null:file;
+                    if(file.equals("bedrock/vehicle/rafale_c"))
+                        assert image.getWidth()==2048&&image.getHeight()==2048;
                 }
             }
             String model=id.replace("_ua","");
@@ -62,7 +65,7 @@ public final class AssetTest {
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
-        for(String id:List.of("r27","r60","r73","r77","storm_shadow")){
+        for(String id:List.of("r27","r60","r73","r77","storm_shadow","scalp_eg","meteor","mica_ir")){
             for(String file:List.of("bedrock/projectile/","item/","overlay/")){
                 try(var in=resource("textures/"+file+id+".png")){
                     var img=ImageIO.read(in);
@@ -93,7 +96,7 @@ public final class AssetTest {
                 }
                 assert total>0&&in.read()==-1;
             }
-            if(id.equals("storm_shadow"))assert bones.containsAll(List.of("move_panel_-1","move_panel_1","move_tail_upper","move_tail_lower"));
+            if(id.equals("storm_shadow")||id.equals("scalp_eg"))assert bones.containsAll(List.of("move_panel_-1","move_panel_1","move_tail_upper","move_tail_lower"));
             System.out.printf("%s: %d vertices, UV, textures OK%n",id,total);
         }
     }

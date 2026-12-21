@@ -32,7 +32,7 @@ final class CabinScreen extends Screen {
         button(x,top+188,120,tr("map")+"  J",()->change(0));
         button(x+130,top+188,120,page==2?tr("settings"):tr("service"),()->change(page==2?3:2));
         if(page==4){
-            button(x,top+146,120,tr("reset"),()->Arrays.fill(Tactical.pages(jet),0));
+            button(x,top+146,120,tr("reset"),()->Tactical.resetPages(jet));
         }else if(page==2){
             boolean pilot=jet.getFirstPassenger()==minecraft.player;
             for(int i=0;i<s.slots.length;i++){
@@ -55,7 +55,7 @@ final class CabinScreen extends Screen {
         }
     }
     public boolean mouseClicked(double x,double y,int button){
-        if(page==4&&x>=width/2-125&&x<width/2+125&&y>=top+40&&y<top+136){
+        if(page==4&&x>=width/2-125&&x<width/2+125&&y>=top+40&&y<top+(jet.variant==FlightBlocks.RAFALE?112:136)){
             int i=(int)(y-top-40)/24;
             int[] layout=Tactical.pages(jet);
             layout[i]=Math.floorMod(layout[i]+(button==1?-1:1),PAGES.length);
@@ -71,7 +71,7 @@ final class CabinScreen extends Screen {
         g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,ACCENT);
         if(page==4){
             int[] layout=Tactical.pages(jet);
-            for(int i=0;i<4;i++){
+            for(int i=0;i<(jet.variant==FlightBlocks.RAFALE?3:4);i++){
                 int y=top+40+i*24;
                 rounded(g,x,y,250,22,5,mx>=x&&mx<x+250&&my>=y&&my<y+22?HOVER:FIELD);
                 g.drawString(font,tr("screen")+" "+(i+1),x+6,y+7,CYAN);

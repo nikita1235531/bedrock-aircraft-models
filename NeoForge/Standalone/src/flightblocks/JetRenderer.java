@@ -74,9 +74,10 @@ final class JetRenderer extends EntityRenderer<Jet> {
             e.id()==j.systems.locked?-1:e.own()?0:1);
         canvas.remember();
         canvas.custom(j.variant,j.systems,knots,(int)j.getY(),j.power,Tactical.analog);
-        canvas.instruments(j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:j.variant==5?PanelPixels.Layout.NAVY:j.variant==6?PanelPixels.Layout.FULLBACK:PanelPixels.Layout.FLANKER,
-            knots,(int)j.getY(),j.power,j.systems.fuel/100,Tactical.analog^(j.variant==0||j.variant==2),Tactical.night);
+        canvas.instruments(j.variant==FlightBlocks.RAFALE?PanelPixels.Layout.RAFALE:j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:j.variant==5?PanelPixels.Layout.NAVY:j.variant==6?PanelPixels.Layout.FULLBACK:PanelPixels.Layout.FLANKER,
+            knots,(int)j.getY(),j.power,j.systems.fuel/100,Tactical.analog^(j.variant==0||j.variant==2),Tactical.night&&j.variant!=7);
         canvas.pages(j,Tactical.pages(j));
+        if(j.variant==FlightBlocks.RAFALE)canvas.rafale(j.systems,Tactical.night);
         var pixels=display.getPixels();
         for(int i=0;i<canvas.pixels.length;i++){
             int c=canvas.pixels[i];
@@ -102,7 +103,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             stack.mulPose(Axis.ZP.rotation(-side*1.57f*Mth.lerp(time,j.systems.oldFold,j.systems.fold)));
         }else if(n.equals("move_fb_canopy")){
             float angle=j.variant==4?34:j.variant==5?48:45;
-            stack.mulPose(Axis.XP.rotationDegrees(angle*ease(Mth.lerp(time,j.oldHood,j.hood))));
+            stack.mulPose((j.variant==FlightBlocks.RAFALE?Axis.ZP:Axis.XP).rotationDegrees((j.variant==FlightBlocks.RAFALE?76:angle)*ease(Mth.lerp(time,j.oldHood,j.hood))));
         }else if(n.startsWith("move_gear_")){
             float t=flanker?Math.min(1,retract/.7f):ease((retract-.2f)/.6f);
             if(!flanker&&(j.variant<2||j.variant==6))stack.translate(0,.35*t,0);
@@ -121,12 +122,14 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(n.contains("wheel_")){
             float radius=flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
+        }else if(n.startsWith("move_fb_canard_")){
+            stack.mulPose(Axis.XP.rotation(-.31f*j.playback.elevator(time)));
         }else if(n.startsWith("move_fb_tail_")){
             float angle=j.playback.elevator(time)*(j.variant==2||j.variant==3?.24f:.125f)+.30f*j.playback.aileronAngle(side,time);
             if(j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
-        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(j.playback.aileronAngle(side,time)*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
+        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
         else if(n.startsWith("move_fb_flap_"))stack.mulPose(Axis.XP.rotation(.28f*ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps))));
         else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
         else if(n.startsWith("move_fb_stick_")){
@@ -175,7 +178,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         stack.mulPose(j.rotation(time));
         stack.translate(0,-Jet.AXIS,0);
         var mc=Minecraft.getInstance();
-        boolean near=entityRenderDispatcher.distanceToSqr(j)<2304;
+        boolean near=j.tickCount==0||entityRenderDispatcher.distanceToSqr(j)<2304;
         if(near)for(var rider:j.getPassengers()){
             if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person.isInvisible())continue;
             if(rider==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow)continue;
@@ -188,7 +191,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             stack.popPose();
         }
         for(int mat:new int[]{0,3,2,1}){
-            if(!near&&(mat==2||mat==3))continue;
+            if(!near&&(mat==2||mat==3&&j.variant!=7))continue;
             var texture=mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
@@ -229,7 +232,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             EngineLights lights=Atmosphere.lights(j);
             float clock=j.tickCount+time;
             if(near)AircraftLights.beacon(j,stack,buffers,EngineLights.flash(clock)*ease(lights.electrical(time)/6));
-            var plume=j.variant<2?Afterburner.Plume.MIG:j.variant<4?Afterburner.Plume.FENCER:Afterburner.Plume.FLANKER;
+            var plume=j.variant==FlightBlocks.RAFALE?Afterburner.Plume.M88:j.variant<2?Afterburner.Plume.MIG:j.variant<4?Afterburner.Plume.FENCER:Afterburner.Plume.FLANKER;
             var out=buffers.getBuffer(RenderType.lightning());
             var delta=entityRenderDispatcher.camera.getPosition().subtract(j.getPosition(time)).add(0,-Jet.AXIS,0);
             var view=j.rotation(time).transformInverse(delta.toVector3f());

@@ -21,6 +21,11 @@ abstract class AmwAnimationMixin implements AmwAnimation {
         SynchedEntityData.defineId(ru.player.cruisemissiles.entity.MissileEntity.class, EntityDataSerializers.INT);
     @Unique private static final EntityDataAccessor<Float> flightblocks$releaseY =
         SynchedEntityData.defineId(ru.player.cruisemissiles.entity.MissileEntity.class, EntityDataSerializers.FLOAT);
+    @Unique private static final EntityDataAccessor<Boolean> flightblocks$scalp =
+        SynchedEntityData.defineId(ru.player.cruisemissiles.entity.MissileEntity.class, EntityDataSerializers.BOOLEAN);
+    @Override public boolean flightblocks$french(){
+        return ((Entity)(Object)this).getEntityData().get(flightblocks$scalp);
+    }
     @Unique private double flightblocks$origin;
     @Unique private int flightblocks$life;
 
@@ -35,6 +40,7 @@ abstract class AmwAnimationMixin implements AmwAnimation {
 
     @Inject(method="defineSynchedData", at=@At("TAIL"), require=1)
     private void flightblocks$define(SynchedEntityData.Builder builder, CallbackInfo ci) {
+        builder.define(flightblocks$scalp,false);
         builder.define(flightblocks$animation, -1);
         builder.define(flightblocks$releaseY, Float.NaN);
     }
@@ -51,6 +57,7 @@ abstract class AmwAnimationMixin implements AmwAnimation {
     private void flightblocks$begin(CallbackInfo ci) {
         Entity e = (Entity)(Object)this;
         if (e.getTags().stream().anyMatch(k->k.startsWith("flightblocks/")) && "cruisemissiles:missile_storm_shadow".equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString())) {
+            e.getEntityData().set(flightblocks$scalp,e.getTags().contains("flightblocks_scalp"));
             flightblocks$origin = e.getY();
             e.getEntityData().set(flightblocks$releaseY, (float) flightblocks$origin);
             e.getEntityData().set(flightblocks$animation, 0);

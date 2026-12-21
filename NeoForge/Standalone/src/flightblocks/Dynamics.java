@@ -9,6 +9,8 @@ final class Dynamics {
     final Quaterniond pose=new Quaterniond();
     final Vector3d velocity=new Vector3d(),rates=new Vector3d();
     final AeroSurface left,right,tail,fin;
+    private final boolean delta;
+    int stores;
     private final double agility,engine;
     double yaw,pitch,roll,load=1;
     private double bank,elevator,asymmetry;
@@ -28,8 +30,9 @@ final class Dynamics {
         return current+clamp(.31*(clamp(target,-1.,1.)-current),-.155,.155);
     }
     Dynamics(int type){
-        agility=switch(type){case 0,1->1.12;case 2,3->.74;case 4->1.04;case 5->.98;default->.85;};
-        engine=.82+.18*agility;
+        delta=type==FlightBlocks.RAFALE;
+        agility=switch(type){case 0,1->1.12;case 2,3->.74;case 4->1.04;case 5->.98;case 7->1.19;default->.85;};
+        engine=delta?1.11:.82+.18*agility;
         double wing=(type==2||type==3)?.014:.016;
         left=new AeroSurface(1.45,.045,wing,4,.28,false);
         right=new AeroSurface(-1.45,.045,wing,4,.28,false);
@@ -44,14 +47,14 @@ final class Dynamics {
     private Forces sample(Vector3d v,Vector3d w,double power,boolean braking,double gear){
         Vector3d force=new Vector3d(), torque=new Vector3d();
         double trim=clamp(G/(.059*max(3,v.z*v.z)),.018,.16);
-        double authority=agility/(1+.075*v.lengthSquared());
+        double authority=agility/(1+stores*.018+.075*v.lengthSquared());
         double aileron=bank*.45*authority;
         left.add(v,w,aileron,trim,force,torque);
         right.add(v,w,-aileron,trim,force,torque);
         tail.add(v,w,elevator*.64*authority,0,force,torque);
         fin.add(v,w,0,0,force,torque);
         force.z+=engine*(.078*min(power,1)+.022*clamp((power-1)*10,0.,1.));
-        force.fma(-(.0011+.0016*gear+(braking?.004:0))*v.length(),v);
+        force.fma(-(.0011+.0016*gear+stores*.000055+(delta?.00032*abs(elevator):0)+(braking?(delta?.005:.004):0))*v.length(),v);
         force.add(pose.transformInverse(new Vector3d(0,-G,0)));
         // Assist control at low dynamic pressure, damp rates as speed builds.
         double flow=clamp(v.length()/1.25,0.,1.);
@@ -100,7 +103,7 @@ final class Dynamics {
             orient(yaw,pitch,roll*.7);
             rates.zero();
             Vector3d track=new Vector3d(-sin(toRadians(yaw)),0,cos(toRadians(yaw)));
-            double drive=max(0,track.dot(velocity)-(brake?.095:.009));
+            double drive=max(0,track.dot(velocity)-(brake?(delta?.115:.095):.009));
             velocity.set(track.x*drive,speed>1.15 && pitch< -2?max(.2,velocity.y):min(velocity.y,-.01),track.z*drive);
         }else{
             pose.rotateXYZ(rates.x,rates.y,rates.z).normalize();

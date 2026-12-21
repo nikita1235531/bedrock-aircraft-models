@@ -19,7 +19,15 @@ public final class FlightTest {
             }
             assert Math.abs(surfaces.aileronAngle(1,1)-key*.30f)<.001f;
         }
-        for(int type=0;type<7;type++){
+        var cleanJet=new Dynamics(7);
+        var loadedJet=new Dynamics(7);
+        loadedJet.stores=8;
+        for(int t=0;t<45;t++){
+            cleanJet.step(0,0,1,false,0,true);
+            loadedJet.step(0,0,1,false,0,true);
+        }
+        assert loadedJet.velocity.length()<cleanJet.velocity.length();
+        for(int type=0;type<8;type++){
             reversal(type);
             double sum=0;
             for(int side=0;side<2;side++){

@@ -50,7 +50,7 @@ final class FlightHud {
 
     private static void sight(HudInk p,HudLayout ui,Jet j,HudLayout.Point lock){
         int x=ui.width()/2,y=ui.height()/2;
-        boolean tracking=lock!=null&&j.systems.weapon()!=Weapon.STORM;
+        boolean tracking=lock!=null&&!j.systems.weapon().cruise();
         if(Pursuit.enabled){
             if(tracking&&Math.hypot(lock.x(),lock.y())>40){
                 var tip=HudLayout.within(lock.x(),lock.y(),34);
@@ -159,7 +159,7 @@ final class FlightHud {
         int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
         String keyName=Tactical.keyLabel(67);
         if(keyName.length()<=2)p.label(keyName,x-9,y+5,.85f,GREY);
-        p.label("GUN",x+26,y+4,1.16f,gun);
+        p.label(s.slots==Weapon.RAFALE?"30 M 791":"GUN",x+(s.slots==Weapon.RAFALE?43:26),y+4,1f,gun);
         String rounds=Integer.toString(s.rounds);
         p.label(rounds,x+125-font().width(rounds)*.58f,y+4,1.16f,gun);
         y+=21;
@@ -173,14 +173,14 @@ final class FlightHud {
                 for(int k=0;k<4;k++)p.line(x+6+k,y+5+k,x+6+k,y+12-k,1,WHITE);
                 if(s.cooldown>0)p.line(x,y+17,x+130*(1-s.cooldown/14f),y+17,2,AMBER);
             }
-            int key=flares?77:s.slots[i]==Weapon.R27?82:s.slots[i].mode==Weapon.Mode.IR?84:0;
+            int key=flares?77:(s.slots[i]==Weapon.R27||s.slots[i]==Weapon.METEOR)?82:s.slots[i].mode==Weapon.Mode.IR?84:0;
             if(key!=0){
                 String hint=Tactical.keyLabel(key);
                 if(hint.length()<=2)p.label(hint,x-9,y+5,.85f,i==s.selected?WHITE:GREY);
             }
             String label=flares?"FLR":name(s.slots[i]);
-            p.label(label,x+16+font().width(label)*.58f,y+4,1.16f,color);
-            if(!flares && s.slots[i].mode!=Weapon.Mode.XYZ)
+            p.label(label,x+16+font().width(label)*.51f,y+4,1.02f,color);
+            if(!flares && !s.slots[i].cruise()&&s.slots[i]!=Weapon.MICA)
                 p.label(s.slots[i].mode.name(),x+73,y+5,.84f,i==s.selected?WHITE:GREY);
             String n=""+count;
             p.label(n,x+125-font().width(n)*.58f,y+4,1.16f,color);
@@ -269,7 +269,7 @@ final class FlightHud {
                 p.label("PRESS "+Tactical.keyLabel(77)+" TO FLARE",x,ui.height()/2+47,1.08f,AMBER);
         }
         if(Tactical.armed)p.label(tr("camera")+" ...",x,82,1,AMBER);
-        if(s.weapon()==Weapon.STORM&&s.target!=null)p.label("XYZ   "+Tactical.pos(s.target),ui.width()-85,ui.stripY()-14,.85f,GOLD);
+        if(s.weapon().cruise()&&s.target!=null)p.label("XYZ   "+Tactical.pos(s.target),ui.width()-85,ui.stripY()-14,.85f,GOLD);
         if(s.waypoint!=null)p.label("NAV   "+HudContacts.distance(j.position().distanceTo(s.waypoint.getCenter())),ui.width()-85,ui.stripY()-27,.85f,GOLD);
     }
 

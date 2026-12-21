@@ -10,12 +10,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class StoreRenderer extends EntityRenderer<Missile> {
+    private static final Map<net.minecraft.world.entity.Entity,Weapon> skins=new WeakHashMap<>();
     private static final Map<Weapon,Collection<JetRenderer.Part>> MODELS=new EnumMap<>(Weapon.class);
     private static final Map<net.minecraft.world.entity.Entity,VisualTimeline> clocks=new WeakHashMap<>();
     private static final Map<net.minecraft.world.entity.Entity,Integer> proxyFrames=new WeakHashMap<>();
 
     // AMW sets the dummy's tickCount to the player's age. Preserve the actual wing pose.
     public static void proxyFrame(net.minecraft.world.entity.Entity dummy,net.minecraft.world.entity.Entity source){
+        skins.put(dummy,Missile.store(source));
         if(source instanceof AmwAnimation a && a.flightblocks$frame()>=0)
             proxyFrames.put(dummy,a.flightblocks$frame());
         else proxyFrames.remove(dummy);
@@ -50,13 +52,13 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
     }
     public static void drawNative(net.minecraft.world.entity.Entity e,float t,PoseStack stack,MultiBufferSource buffers,int light){
         stack.mulPose(Jet.attitude(Mth.rotLerp(t,e.yRotO,e.getYRot()),Mth.lerp(t,e.xRotO,e.getXRot()),0));
-        draw(Weapon.STORM,age(e,t),stack,buffers,light);
+        draw(skins.getOrDefault(e,Missile.store(e)),age(e,t),stack,buffers,light);
     }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
         var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture(w)));
         stack.pushPose();
-        if(w==Weapon.STORM)stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
+        if(w.cruise())stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
         for(var part:model){
             stack.pushPose();
             String name=part.name();

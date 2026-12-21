@@ -36,10 +36,10 @@ final class Avionics {
     record Echo(int id,int kind,double x,double y,double z,float heading,boolean selectable,boolean own){
         int mapKind(){
             if(kind>=0)return 0;
-            int code=kind==-6?4:Weapon.values()[-kind-1].mapCode();
+            int code=kind==-6?4:Weapon.fromEcho(kind).mapCode();
             return own?-code:code;
         }
-        String label(){return kind==-6?"AMW":kind>=0?FlightBlocks.NAMES[kind]:Weapon.values()[-kind-1].label;}
+        String label(){return kind==-6?"AMW":kind>=0?FlightBlocks.NAMES[kind]:Weapon.fromEcho(kind).label;}
     }
     record Sweep(int jet,List<Echo> contacts) implements CustomPacketPayload{
         static final Type<Sweep> TYPE=new Type<>(FlightBlocks.id("sweep"));
@@ -98,7 +98,7 @@ final class Avionics {
     float oldFlaps,flaps;
     BlockPos target,waypoint;
     List<Echo> contacts=List.of();
-    int rounds=Cannon.CAPACITY,gunDelay,gunHit;
+    int rounds,gunDelay,gunHit;
     final AirframeDamage damage=new AirframeDamage();
     final EngineDamage engines=new EngineDamage();
     final FlightStress loads=new FlightStress();
@@ -107,7 +107,7 @@ final class Avionics {
     private int orders;
     final Set<Entity> launches=new HashSet<>();
     Avionics(Jet j){
-        jet=j; slots=Weapon.layout(j.variant);
+        jet=j; rounds=Cannon.capacity(j.variant); slots=Weapon.layout(j.variant);
         refill();
     }
     private void load(int slot,int mask){
@@ -222,7 +222,7 @@ final class Avionics {
                 }
                 if(jet.level().isOutsideBuildHeight(y)){note(p,"Проверьте высоту Y");return;}
                 BlockPos pos=new BlockPos(x,y,z);
-                if(o.action==MARK){target=pos;if(slots[0]==Weapon.STORM){selected=0;lock(null);}}
+                if(o.action==MARK){target=pos;if(slots[0].cruise()){selected=0;lock(null);}}
                 else waypoint=pos;
             }
             case CLEAR_MARK -> target=null;
@@ -245,7 +245,7 @@ final class Avionics {
             case SERVICE -> {
                 if(!jet.onGround()||jet.speed()>2||jet.power>.01){note(p,"Остановитесь и уберите тягу");return;}
                 if(p.isCreative()){
-                    rounds=Cannon.CAPACITY;
+                    rounds=Cannon.capacity(jet.variant);
                     faults.repair(100);damage.repair(100);engines.service(100);
                     hull=fuel=100;modules=0;wings=0;flares=8;
                     refill();
@@ -257,7 +257,7 @@ final class Avionics {
                         modules=AirframeHealth.repair(modules,25);
                         wings=WingDamage.repair(wings,25);
                     }
-                    if(rounds<Cannon.CAPACITY&&take(p,net.minecraft.world.item.Items.GUNPOWDER))rounds=Math.min(Cannon.CAPACITY,rounds+50);
+                    if(rounds<Cannon.capacity(jet.variant)&&take(p,net.minecraft.world.item.Items.GUNPOWDER))rounds=Math.min(Cannon.capacity(jet.variant),rounds+50);
                     if(flares<8&&take(p,net.minecraft.world.item.Items.FIREWORK_ROCKET))flares=Math.min(8,flares+2);
                     for(int i=0;i<slots.length;i++){
                         int empty=Weapon.available(jet.variant,i,wings)&~racks[i];
@@ -285,7 +285,7 @@ final class Avionics {
     void fire(ServerPlayer p){
         if(cooldown>0||fold>.01||ammo[selected]<=0){note(p,"Проверьте подвески");return;}
         Entity e=current();
-        if(weapon()==Weapon.STORM){
+        if(weapon().cruise()){
             if(target==null){note(p,"Укажите координаты на J");return;}
             var h=jet.level().getHeight(Heightmap.Types.WORLD_SURFACE,jet.getBlockX(),jet.getBlockZ());
             if(jet.getY()-h<80){note(p,"Для сброса нужно 80 блоков над землёй");return;}
@@ -299,11 +299,11 @@ final class Avionics {
         if(m==null)return false;
         launches.add(m);
         lastShot=m.getId();cooldown=14;load(selected,racks[selected]&~(1<<station));
-        if(weapon()!=Weapon.STORM)jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
+        if(!weapon().cruise())jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
         return true;
     }
     private Echo echo(Entity e){
-        int kind=e instanceof Jet j?j.variant:Missile.tracked(e)?-1-Missile.store(e).ordinal():-6;
+        int kind=e instanceof Jet j?j.variant:Missile.tracked(e)?Missile.store(e).echo():-6;
         return new Echo(e.getId(),kind,e.getX(),e.getY(),e.getZ(),e.getYRot(),valid(e),Missile.own(e,jet));
     }
     void tick(){
@@ -386,13 +386,11 @@ final class Avionics {
         wings=t.getLong("wings");
         int[] savedRacks=t.getIntArray("racks");
         for(int i=0;i<slots.length;i++){
-            // 0.6.2 fired stations from the highest index down.
-            int legacy=(1<<Math.clamp(a[i],0,Weapon.capacity(jet.variant,i)))-1;
-            load(i,savedRacks.length==3?savedRacks[i]:legacy);
+            load(i,Weapon.restoredMask(jet.variant,i,a[i],savedRacks));
         }
         selected=Math.clamp(t.getInt("slot"),0,slots.length-1);
         locked=saved?-1:t.getInt("lock");lastShot=saved?-1:t.getInt("shot");
-        rounds=t.contains("rounds")?Math.clamp(t.getInt("rounds"),0,Cannon.CAPACITY):Cannon.CAPACITY;
+        rounds=t.contains("rounds")?Math.clamp(t.getInt("rounds"),0,Cannon.capacity(jet.variant)):Cannon.capacity(jet.variant);
         gunHit=saved?0:t.getInt("gunHit");
         engines.restore(0,t.getInt("engineL"));engines.restore(1,t.getInt("engineR"));
         engines.charges=t.contains("bottle")?Math.clamp(t.getInt("bottle"),0,1):1;

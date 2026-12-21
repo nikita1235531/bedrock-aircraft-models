@@ -16,7 +16,11 @@ import java.util.*;
 public final class Tactical {
     static boolean follow,north,analog,night,quiet;
     static int range=512;
-    static final int[][] layouts=new int[14][4];
+    static final int[][] layouts=new int[FlightBlocks.IDS.length*2][4];
+    static { layouts[FlightBlocks.RAFALE*2]=new int[]{7,1,5,0}; };
+    static void resetPages(Jet jet){
+        System.arraycopy(jet.variant==FlightBlocks.RAFALE?new int[]{7,1,5,0}:new int[4],0,pages(jet),0,4);
+    }
     static int[] pages(Jet jet){
         var player=Minecraft.getInstance().player;
         return layouts[jet.variant*2+(player!=null&&player.getVehicle()==jet&&jet.getFirstPassenger()!=player?1:0)];
@@ -82,7 +86,7 @@ public final class Tactical {
         var local=mc.level.getEntity(shot);
         // Render the tracked Storm from the same sample as its camera. AMW may
         // suppress the world entity while handing off to its distant proxy.
-        if(Weapon.values()[frame.kind()]==Weapon.STORM||!Missile.tracked(local)
+        if(Weapon.values()[frame.kind()].cruise()||!Missile.tracked(local)
                 ||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
             remote=true;
     }
@@ -138,7 +142,7 @@ public final class Tactical {
     static boolean obstructs(Jet j){
         var m=j.level().getEntity(shot);
         if(!follow||j!=mount||!Missile.tracked(m))return false;
-        if(Missile.store(m)==Weapon.STORM)return false;
+        if(Missile.store(m).cruise())return false;
         return j.distanceToSqr(m)<14*14;
     }
     static Client.View camera(Jet j,float t){
@@ -151,11 +155,11 @@ public final class Tactical {
         var weapon=remote?Weapon.values()[latest.kind()]:Missile.store(m);
         float yaw=remote?yaw(t):Mth.rotLerp(t,m.yRotO,m.getYRot());
         float pitch=(remote?pitch(t):Mth.lerp(t,m.xRotO,m.getXRot()))+10;
-        if(weapon==Weapon.STORM){
+        if(weapon.cruise()){
             float blend=Mth.clamp((remote?age(t):StoreRenderer.age(m,t))/45,0,1);
             yaw+=cameraSide*65*(1-blend*blend*(3-2*blend));
         }else yaw+=32;
-        Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(weapon==Weapon.STORM?8:6));
+        Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(weapon.cruise()?8:6));
         return new Client.View(pos,yaw,pitch,0);
     }
     private static int ejectUntil=-1;
@@ -246,14 +250,14 @@ public final class Tactical {
     }
     static void audio(Minecraft mc,Jet j){
         var s=j.systems;
-        boolean air=s.weapon()!=Weapon.STORM&&s.ammo[s.selected]>0;
+        boolean air=!s.weapon().cruise()&&s.ammo[s.selected]>0;
         boolean threat=s.incoming>0;
         boolean searching=air&&s.locked<0&&!threat&&!quiet&&!follow&&!j.onGround()&&mc.screen==null
             &&s.contacts.stream().anyMatch(Avionics.Echo::selectable);
         float power=j.power,flow=Math.clamp(j.speed()/450f,0f,1f);
         float mix=follow?.08f:threat||alerts.speaking()?.44f:1;
-        if(power>.01f&&(turbine==null||turbine.jet!=j||turbine.isStopped()))cue(mc,series(j)+"_start",.31f);
-        turbine=loop(mc,turbine,j,series(j)+"_engine",power>.01f?mix*(.04f+.08f*power):0,.73f+.42f*power);
+        if(power>.01f&&(turbine==null||turbine.jet!=j||turbine.isStopped()))cue(mc,(j.variant==FlightBlocks.RAFALE?"rafale_c":series(j))+"_start",.31f);
+        turbine=loop(mc,turbine,j,(j.variant==FlightBlocks.RAFALE?"rafale_c":series(j))+"_engine",power>.01f?mix*(.04f+.08f*power):0,.73f+.42f*power);
         float blast=.32f*power+.24f*flow+.21f*Throttle.burner(power);
         roar=loop(mc,roar,j,"jet_roar",mix*blast,1f);
         scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,1f);

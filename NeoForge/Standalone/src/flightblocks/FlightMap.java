@@ -478,7 +478,7 @@ final class FlightMap extends Screen {
         }
         Entity shown=cardEntity;
         boolean storm = id.equals("storm_shadow");
-        float pose=shown==null || !storm ? 70f : StoreRenderer.age(shown,partialFrame);
+        float pose=shown==null || !(storm||id.equals("scalp_eg")) ? 70f : StoreRenderer.age(shown,partialFrame);
         int cell=MapPanel.sprite(pose);
         int accent=enemyTab?RED:CYAN;
         boolean rendered = preview.render(g,panel+4,top+14,panelWidth-8,layout.card()-16,pose,id);
@@ -570,7 +570,7 @@ final class FlightMap extends Screen {
         if(!plane.isAlive()||s.cooldown>0||s.blackout())return "wait";
         if(s.fold>.01f)return "fold";
         if(s.ammo[s.selected]<=0)return "noAmmo";
-        if(s.weapon()!=Weapon.STORM)return s.locked<0?"noLock":null;
+        if(!s.weapon().cruise())return s.locked<0?"noLock":null;
         if(pin!=null&&pin.y()==null&&!heightFailed)return "checkY";
         if(navPin||pin==null||pin.y()==null||s.target==null||
                 !s.target.equals(new BlockPos(pin.x(),pin.y(),pin.z())))return "noMark";
@@ -780,7 +780,7 @@ final class FlightMap extends Screen {
             bar(g,x+6,y+42,w-12,s.fuel/100,s.fuel<15?RED:ACCENT);
             if(top+size-y>84){
                 text(g,tr("target"),x+6,y+54,CYAN);
-                String coords=s.weapon()==Weapon.STORM?Tactical.pos(s.target):s.locked<0?"—":"#"+s.locked;
+                String coords=s.weapon().cruise()?Tactical.pos(s.target):s.locked<0?"—":"#"+s.locked;
                 text(g,fit(coords,w-12),x+6,y+67,GOLD);
             }
             if(top+size-y>114){

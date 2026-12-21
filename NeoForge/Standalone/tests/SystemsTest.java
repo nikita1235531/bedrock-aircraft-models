@@ -16,8 +16,8 @@ public final class SystemsTest {
         MapRowsCheck.main(args);
         TabletLayoutCheck.run();
         for(var w:Weapon.values()){
-            boolean ir=w==Weapon.R60||w==Weapon.R73;
-            assert w.mode==(ir?Weapon.Mode.IR:w==Weapon.STORM?Weapon.Mode.XYZ:Weapon.Mode.SARH);
+            boolean ir=w==Weapon.R60||w==Weapon.R73||w==Weapon.MICA;
+            assert w.mode==(ir?Weapon.Mode.IR:(w==Weapon.STORM||w==Weapon.SCALP)?Weapon.Mode.XYZ:Weapon.Mode.SARH);
             assert !w.mode.lost(true,false);
             assert w.mode.lost(true,true)==ir;
             assert w.mode.lost(false,false)==(w.mode==Weapon.Mode.SARH);
@@ -76,10 +76,10 @@ public final class SystemsTest {
         UpgradeCheck.run();
         SortieCheck.run();
         var stores=EnumSet.noneOf(Weapon.class);
-        for(int variant=0;variant<7;variant++){
+        for(int variant=0;variant<8;variant++){
             var layout=Weapon.layout(variant);
-            assert layout[Weapon.shortcut(variant,82)]==Weapon.R27;
-            assert layout[Weapon.shortcut(variant,84)]==(variant<4?Weapon.R60:Weapon.R73);
+            assert layout[Weapon.shortcut(variant,82)]==(variant==7?Weapon.METEOR:Weapon.R27);
+            assert layout[Weapon.shortcut(variant,84)]==(variant==7?Weapon.MICA:variant<4?Weapon.R60:Weapon.R73);
             assert Weapon.shortcut(variant,0)==-1;
             for(int i=0;i<layout.length;i++){
                 var w=layout[i];
@@ -91,7 +91,7 @@ public final class SystemsTest {
                 assert Weapon.available(variant,i,rightGone)==(all&5);
                 assert Weapon.available(variant,i,leftGone|rightGone)==0;
                 for(boolean own:new boolean[]{true,false}){
-                    var echo=new Avionics.Echo(2,-1-w.ordinal(),0,0,0,0,!own,own);
+                    var echo=new Avionics.Echo(2,w.echo(),0,0,0,0,!own,own);
                     assert FlightScale.label(echo.mapKind()).equals(w.id);
                     assert (echo.mapKind()<0)==own;
                 }
@@ -104,7 +104,11 @@ public final class SystemsTest {
                 }
             }
         }
-        assert stores.size()==5;
+        assert stores.size()==8;
+        RafaleCheck.run();
+        assert Weapon.STORM.ordinal()==4 && Weapon.R27.ordinal()==0;
+        assert Cannon.capacity(7)==125&&Cannon.capacity(6)==150;
+        for(var w:stores)assert w.echo()!=-6&&Weapon.fromEcho(w.echo())==w;
         assert FlightScale.label(new Avionics.Echo(12,-6,0,0,0,0,false,false).mapKind()).equals("amw_missile");
         for(int side=0;side<2;side++){
             String suffix=side==0?"_l":"_r";
@@ -134,6 +138,6 @@ public final class SystemsTest {
             assert WingDamage.visible("move_fb_breakcap"+suffix,broken,false);
             assert !WingDamage.visible("move_fb_breakcap"+suffix,0,false);
         }
-        System.out.println("7 layouts, 5 AMW stores, six independent wing sections OK");
+        System.out.println("8 layouts, 8 AMW stores, six independent wing sections OK");
     }
 }

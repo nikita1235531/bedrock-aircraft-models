@@ -184,5 +184,16 @@
   "flightblocks.ui.cooldown_op": "Повтор через",
   "flightblocks.ui.join": "Войти в звено",
   "flightblocks.ui.wing": "Ведомый",
-  "flightblocks.ui.no_flight": "Нет вылета рядом. Вступите в одну команду и присоединитесь до старта или в первые 10 секунд полёта."
+  "flightblocks.ui.no_flight": "Нет вылета рядом. Вступите в одну команду и присоединитесь до старта или в первые 10 секунд полёта.",
+  "item.flightblocks.rafale_c": "Dassault Rafale C",
+  "entity.flightblocks.rafale_c": "Dassault Rafale C",
+  "item.flightblocks.meteor": "Meteor",
+  "entity.flightblocks.meteor": "Meteor",
+  "entity.flightblocks.meteor_amw": "Meteor",
+  "item.flightblocks.mica_ir": "MICA IR",
+  "entity.flightblocks.mica_ir": "MICA IR",
+  "entity.flightblocks.mica_ir_amw": "MICA IR",
+  "item.flightblocks.scalp_eg": "SCALP EG",
+  "entity.flightblocks.scalp_eg": "SCALP EG",
+  "flightblocks.ui.rafale_gun": "Nexter 30 M 791 · 125 выстрелов"
 }

@@ -129,6 +129,7 @@ public final class Jet extends Entity {
         float bank=AirframeHealth.authority(systems.modules,steering);
         bank*=systems.faults.pressure()*WingDamage.control(systems.wings,bank<0?0:1);
         flight.damage(systems.engines.imbalance(power),systems.damage.yawScale(variant));
+        if(variant==FlightBlocks.RAFALE)flight.stores=systems.ammo[0]*2+systems.ammo[1]+systems.ammo[2];
         flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*systems.faults.elevator()*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
     }
     @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}
@@ -153,6 +154,7 @@ public final class Jet extends Entity {
         var layout=WingDamage.layout(variant);
         double sweep=layout==WingDamage.FENCER?.49*Math.clamp((speed()-230)/190.,0.,1.):0;
         double z=switch(layout){
+            case DELTA->.83*r-1.22;
             case MIG->.48*r+.22;
             case FLANKER->.42*r+.52;
             case FENCER->.38*r+1.85;
@@ -284,6 +286,7 @@ public final class Jet extends Entity {
             case 0,1->new Vec3(0,3.478,-4.418);
             case 2,3->new Vec3(second?.338:-.338,3.572,-5.54);
             case 4->second?new Vec3(0,4.035,-3.06):new Vec3(0,3.91,-4.935);
+            case 7->new Vec3(0,3.54,-4.42);
             case 5->new Vec3(0,3.91,-4.935);
             default->new Vec3(second?.20:-.20,3.47,-4.62);
         };

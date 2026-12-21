@@ -15,9 +15,11 @@ import net.minecraft.world.phys.Vec3;
 final class Cannon {
     static final int CAPACITY=150;
     private static final int RANGE=160;
+    static int capacity(int variant){return variant==FlightBlocks.RAFALE?125:CAPACITY;}
     private Cannon(){}
 
     static Vec3 muzzle(int variant){
+        if(variant==FlightBlocks.RAFALE)return new Vec3(.89,2.52,-3.15);
         return new Vec3(0,Jet.AXIS,variant==2||variant==3?-12.1:-10.1);
     }
     private static boolean eligible(ServerPlayer pilot,Jet source,Entity other){

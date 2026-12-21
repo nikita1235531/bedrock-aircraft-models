@@ -17,7 +17,7 @@ final class Deck {
     static Font font(){return Minecraft.getInstance().font;}
     static String tr(String name){return Component.translatable("flightblocks.ui."+name).getString();}
     static String name(Weapon weapon){return Component.translatable("entity.flightblocks."+weapon.id).getString();}
-    static String typed(Weapon w){return w==Weapon.STORM?name(w):name(w)+" "+w.mode;}
+    static String typed(Weapon w){return w.cruise()||w==Weapon.MICA?name(w):name(w)+" "+w.mode;}
     static String fit(String text,int w){return font().plainSubstrByWidth(text,Math.max(0,w));}
     static void text(GuiGraphics g,String text,int x,int y,int c){g.drawString(font(),text,x,y,c,false);}
     static void right(GuiGraphics g,String text,int x,int y,int c){text(g,text,x-font().width(text),y,c);}

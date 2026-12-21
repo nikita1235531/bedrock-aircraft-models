@@ -41,6 +41,7 @@ final class PanelPixels {
             case 'N' -> 0x7f0408107fL;
             case 'O','О' -> 0x3e4141413eL;
             case 'P','Р' -> 0x7f09090906L;
+            case 'Q' -> 0x3e4151215eL;
             case 'R' -> 0x7f09192946L;
             case 'S' -> 0x2649494932L;
             case 'T','Т' -> 0x01017f0101L;
@@ -199,7 +200,7 @@ final class PanelPixels {
     }
 
     enum Layout {
-        NAVY(0x8bf6e2), FULLBACK(0xb7dcff), MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79);
+        RAFALE(0x77ffd8), NAVY(0x8bf6e2), FULLBACK(0xb7dcff), MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79);
         final int accent;
         Layout(int color){accent=color;}
     }
@@ -270,10 +271,27 @@ final class PanelPixels {
             }else if(page==7){
                 text(x+4,4,"LOAD",1,MINT);
                 for(int k=0;k<s.slots.length;k++)
-                    text(x+4,15+k*14,(s.slots[k]==Weapon.STORM?"SS":s.slots[k].id.toUpperCase(Locale.ROOT))+" "+s.ammo[k],2,s.selected==k?AMBER:ICE);
+                    text(x+4,15+k*14,s.slots[k].shortName()+" "+s.ammo[k],2,s.selected==k?AMBER:ICE);
             }else{
                 for(int y=0;y<104;y++)System.arraycopy(pixels,(128+y)*SIZE+64,pixels,(y+12)*SIZE+2*x,128);
             }
+        }
+    }
+
+    void rafale(Avionics systems,boolean night){
+        boolean danger=systems.incoming>0||systems.tracked>0;
+        int accent=danger?AMBER:MINT;
+        rect(192,0,64,64,DARK);
+        text(195,3,"SPECTRA",1,accent);
+        text(195,15,systems.incoming>0?"MISSILE":systems.tracked>0?"LOCK":"CLEAR",1,accent);
+        text(195,35,"M88",1,MINT);
+        for(int i=0;i<2;i++){
+            int health=systems.engines.health(i);
+            bar(195,46+i*10,health<40?AMBER:MINT,health/100.);
+        }
+        if(night)for(int y=0;y<128;y++)for(int x=0;x<512;x++){
+            int i=y*SIZE+x;
+            pixels[i]=nightColor(pixels[i]);
         }
     }
 

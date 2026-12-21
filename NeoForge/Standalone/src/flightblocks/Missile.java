@@ -58,7 +58,7 @@ final class Missile extends Buk9M317MissileEntity {
     }
     static boolean storm(Entity e){return e instanceof MissileEntity&&STORM.equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()));}
     static boolean tracked(Entity e){return e instanceof Missile||storm(e);}
-    static Weapon store(Entity e){return e instanceof Missile m?m.weapon:Weapon.STORM;}
+    static Weapon store(Entity e){return e instanceof Missile m?m.weapon:e!=null&&(e.getTags().contains("flightblocks_scalp")||e instanceof AmwAnimation a&&a.flightblocks$french())?Weapon.SCALP:Weapon.STORM;}
     static boolean own(Entity e,Jet j){
         if(e instanceof Missile m)return j.getUUID().equals(m.carrier);
         return e instanceof MissileEntity&&e.getTags().contains("flightblocks/"+j.getUUID());
@@ -78,10 +78,11 @@ final class Missile extends Buk9M317MissileEntity {
         var w=jet.systems.slots[slot];
         var pos=jet.position().add(Jet.transform(Weapon.mount(jet.variant,slot,index,jet.speed()),
             Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)));
-        if(w==Weapon.STORM){
+        if(w.cruise()){
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(STORM).orElseThrow();
             if(!(type.create(level) instanceof MissileEntity m))return null;
             m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
+            if(w==Weapon.SCALP)m.addTag("flightblocks_scalp");
             m.addTag("flightblocks/"+jet.getUUID());
             rememberPilot(m,jet);
             if(!level.addFreshEntity(m))return null;
@@ -95,7 +96,7 @@ final class Missile extends Buk9M317MissileEntity {
                 return null;
             }
         }
-        var m=FlightBlocks.MISSILES.get(w.ordinal()).get().create(level);
+        var m=FlightBlocks.MISSILES.get(w).get().create(level);
         if(m==null)return null;
         rememberPilot(m,jet);
         m.carrier=jet.getUUID();

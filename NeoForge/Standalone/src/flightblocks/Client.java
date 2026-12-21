@@ -37,7 +37,7 @@ public final class Client {
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){Tactical.register(event);}
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
             event.registerEntityRenderer(FlightBlocks.PARACHUTE.get(),ParachuteRenderer::new);
-            for(var type:FlightBlocks.MISSILES)event.registerEntityRenderer(type.get(),StoreRenderer::new);
+            for(var type:FlightBlocks.MISSILES.values())event.registerEntityRenderer(type.get(),StoreRenderer::new);
             for(int i=0;i<FlightBlocks.types.size();i++){
                 int variant=i;
                 event.registerEntityRenderer(FlightBlocks.types.get(i).get(),ctx->new JetRenderer(ctx,variant));

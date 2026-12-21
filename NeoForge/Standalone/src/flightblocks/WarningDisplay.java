@@ -11,7 +11,7 @@ final class WarningDisplay {
         if(f.loss(SystemFaults.GLASS)>0&&Minecraft.getInstance().options.getCameraType().isFirstPerson())
             cracks(p,ui,f.loss(SystemFaults.GLASS));
         p.g.fill(x-48,y-53,x+48,y+47,0x85101e29);
-        p.label(tr("scope"),x,y-50,.79f,INK);
+        p.label(j.variant==FlightBlocks.RAFALE?"SPECTRA":tr("scope"),x,y-50,.79f,INK);
         p.ring(x,y,33,0x99449398);
         p.ring(x,y,21,0x8854828b);
         for(int i=0;i<12;i++){

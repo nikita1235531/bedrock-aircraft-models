@@ -184,5 +184,16 @@
   "flightblocks.ui.cooldown_op": "Ready in",
   "flightblocks.ui.join": "Join flight",
   "flightblocks.ui.wing": "Wingman",
-  "flightblocks.ui.no_flight": "No sortie nearby. Join the same team before takeoff or within the first 10 seconds of flight."
+  "flightblocks.ui.no_flight": "No sortie nearby. Join the same team before takeoff or within the first 10 seconds of flight.",
+  "item.flightblocks.rafale_c": "Dassault Rafale C",
+  "entity.flightblocks.rafale_c": "Dassault Rafale C",
+  "item.flightblocks.meteor": "Meteor",
+  "entity.flightblocks.meteor": "Meteor",
+  "entity.flightblocks.meteor_amw": "Meteor",
+  "item.flightblocks.mica_ir": "MICA IR",
+  "entity.flightblocks.mica_ir": "MICA IR",
+  "entity.flightblocks.mica_ir_amw": "MICA IR",
+  "item.flightblocks.scalp_eg": "SCALP EG",
+  "entity.flightblocks.scalp_eg": "SCALP EG",
+  "flightblocks.ui.rafale_gun": "Nexter 30 M 791 · 125 rounds"
 }

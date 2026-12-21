@@ -5,7 +5,16 @@ import net.minecraft.world.phys.Vec3;
 enum Weapon {
     // Keep ordinals stable for entity registrations, saves and map packets.
     R27("r27","Р-27",Mode.SARH),R60("r60","Р-60",Mode.IR),R73("r73","Р-73",Mode.IR),
-    R77("r77","Р-77",Mode.SARH),STORM("storm_shadow","Storm Shadow",Mode.XYZ);
+    R77("r77","Р-77",Mode.SARH),STORM("storm_shadow","Storm Shadow",Mode.XYZ),
+    SCALP("scalp_eg","SCALP EG",Mode.XYZ),METEOR("meteor","Meteor",Mode.SARH),
+    MICA("mica_ir","MICA IR",Mode.IR);
+
+    boolean cruise(){return mode==Mode.XYZ;}
+    // -6 is the pre-existing generic AMW contact, never a weapon ordinal.
+    int echo(){return ordinal()<5?-1-ordinal():-2-ordinal();}
+    static Weapon fromEcho(int kind){return values()[kind < -6 ? -2-kind : -1-kind];}
+    String shortName(){return this==SCALP?"EG":this==METEOR?"MET":this==MICA?"IR":this==STORM?"SS":id.toUpperCase(java.util.Locale.ROOT);}
+    static final Weapon[] RAFALE={SCALP,METEOR,MICA};
 
     enum Mode {
         IR, SARH, XYZ;
@@ -22,27 +31,37 @@ enum Weapon {
     Weapon(String id,String label,Mode mode){this.id=id;this.label=label;this.mode=mode;}
     // Stable identifiers shared by the SBW map, labels and camera.
     int mapCode(){
-        return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;};
+        return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;};
     }
     static final Weapon[] MIG={R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77};
-    static Weapon[] layout(int v){return v<2?MIG:v<4?FENCER:FLANKER;}
+    static Weapon[] layout(int v){return v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v<4?FENCER:FLANKER;}
     static int shortcut(int variant,int key){
         Weapon[] slots=layout(variant);
         for(int i=0;i<slots.length;i++){
-            if(key==82&&slots[i]==R27||key==84&&slots[i].mode==Mode.IR)return i;
+            if(key==82&&slots[i].mode==Mode.SARH||key==84&&slots[i].mode==Mode.IR)return i;
         }
         return -1;
+    }
+    static int restoredMask(int variant,int slot,int ammo,int[] saved){
+        // Older saves only stored counts and consumed the highest station first.
+        return saved.length==3?saved[slot]:(1<<Math.clamp(ammo,0,capacity(variant,slot)))-1;
     }
     static int capacity(int v,int slot){return v<2&&slot==0?4:2;}
     // Even stations belong to the left wing, odd stations to the right.
     static int available(int variant,int slot,long wings){
         int all=(1<<capacity(variant,slot))-1;
+        if(variant==FlightBlocks.RAFALE&&slot==2){
+            if(WingDamage.broken(wings,0))all&=~1;
+            if(WingDamage.broken(wings,1))all&=~2;
+        }
         if(WingDamage.missing(wings,0))all&=0b1010;
         if(WingDamage.missing(wings,1))all&=0b0101;
         return all;
     }
     static Vec3 mount(int v,int slot,int n,double speed){
         double side=n%2==0?-1:1;
+        if(v==FlightBlocks.RAFALE)return new Vec3(side*(slot==0?2.16:slot==1?3.5:5.47),
+            slot==0?1.54:slot==1?1.82:2.41,slot==0?.92:slot==1?1.76:2.95);
         if(v<2){
             double x=slot==1?3.49:n>=2?2.23:2.86;
             return new Vec3(x*side,slot==1?1.91:1.86,1.18+(x-2.86)*.7);

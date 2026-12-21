@@ -4,6 +4,7 @@ package flightblocks;
 final class Afterburner {
     private static float ease(float t){t=Math.clamp(t,0f,1f);return t*t*(3-2*t);}
     enum Plume {
+        M88(3.65f,.78f,32f,1.18f,18),
         MIG(3.85f, 1f, 35f, 1f, 0),
         FLANKER(4.55f, 1.09f, 29f, .86f, 28),
         FENCER(3.18f, .93f, 39f, 1.14f, -23);

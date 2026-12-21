@@ -19,12 +19,13 @@ import net.neoforged.neoforge.registries.*;
 
 @Mod("flightblocks")
 public final class FlightBlocks {
-    static final String PROTOCOL="flight8";
-    static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34"};
-    static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34"};
+    static final int RAFALE=7;
+    static final String PROTOCOL="flight9";
+    static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c"};
+    static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
     static final List<DeferredHolder<EntityType<?>,EntityType<Jet>>> types=new ArrayList<>();
-    static final List<DeferredHolder<EntityType<?>,EntityType<Missile>>> MISSILES=new ArrayList<>();
+    static final java.util.Map<Weapon,DeferredHolder<EntityType<?>,EntityType<Missile>>> MISSILES=new java.util.EnumMap<>(Weapon.class);
     static final java.util.Map<String,java.util.function.Supplier<net.minecraft.sounds.SoundEvent>> AUDIO=new java.util.HashMap<>();
     static DeferredHolder<EntityType<?>,EntityType<Parachute>> PARACHUTE;
     public FlightBlocks(IEventBus bus){
@@ -55,12 +56,12 @@ public final class FlightBlocks {
             });
         }
         for(Weapon w:Weapon.values()){
-            if(w!=Weapon.STORM)MISSILES.add(entities.register(w.id+"_amw",()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
+            if(!w.cruise())MISSILES.put(w,entities.register(w.id+"_amw",()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
                 .sized(.75f,.75f).clientTrackingRange(32).updateInterval(1).build(id(w.id+"_amw").toString())));
             items.register(w.id,()->new Item(new Item.Properties()));
         }
         var audio=DeferredRegister.create(Registries.SOUND_EVENT,"flightblocks");
-        for(String k:"mig_29_engine mig_29_start su_33_engine su_33_start su_24m_engine su_24m_start mig_29_too_low_terrain mig_29_too_low_gear mig_29_terrain mig_29_terrain_ahead mig_29_sink_rate mig_29_pull_up su_33_too_low_terrain su_33_too_low_gear su_33_terrain su_33_terrain_ahead su_33_sink_rate su_33_pull_up su_24m_too_low_terrain su_24m_too_low_gear su_24m_terrain su_24m_terrain_ahead su_24m_sink_rate su_24m_pull_up mig_29_chime su_33_chime su_24m_chime su_33_incoming su_33_lock mig_29_flyby su_33_flyby su_24m_flyby sonic_boom airflow aircraft_crash flare_burst jet_roar radio_decoy radio_g_limit radio_attack radio_threat seeker_lock seeker_scan store_away threat_beep".split(" "))
+        for(String k:"rafale_c_start rafale_c_engine rafale_c_flyby mig_29_engine mig_29_start su_33_engine su_33_start su_24m_engine su_24m_start mig_29_too_low_terrain mig_29_too_low_gear mig_29_terrain mig_29_terrain_ahead mig_29_sink_rate mig_29_pull_up su_33_too_low_terrain su_33_too_low_gear su_33_terrain su_33_terrain_ahead su_33_sink_rate su_33_pull_up su_24m_too_low_terrain su_24m_too_low_gear su_24m_terrain su_24m_terrain_ahead su_24m_sink_rate su_24m_pull_up mig_29_chime su_33_chime su_24m_chime su_33_incoming su_33_lock mig_29_flyby su_33_flyby su_24m_flyby sonic_boom airflow aircraft_crash flare_burst jet_roar radio_decoy radio_g_limit radio_attack radio_threat seeker_lock seeker_scan store_away threat_beep".split(" "))
             AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");

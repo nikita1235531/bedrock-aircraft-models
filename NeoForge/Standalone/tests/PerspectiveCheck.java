@@ -26,11 +26,11 @@ final class PerspectiveCheck {
         assert candidate(-1,false,List.of())==-1;
         assert candidate(42,false,List.of(echo(42,-3,false),echo(22,0,true),echo(37,-6,true)))==-1;
         for(var store:Weapon.values()){
-            int kind=-1-store.ordinal();
+            int kind=store.echo();
             var contacts=List.of(echo(12,kind,true),echo(17,-2,true),echo(29,kind,false));
             assert candidate(12,false,contacts)==12;
             assert candidate(99,false,contacts)==17;
         }
-        System.out.println("F5 perspective cycle, skip, manual return and five missile variants OK");
+        System.out.println("F5 perspective cycle, skip, manual return and eight missile variants OK");
     }
 }

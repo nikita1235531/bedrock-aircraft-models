@@ -78,7 +78,7 @@ public final class Atmosphere {
         }
         var manager=mc.getSoundManager();
         if(flyby==null || flyby.isStopped() || (p.tickCount%20==0 && !manager.isActive(flyby))){
-            String id=p.variant<2?"mig_29":p.variant>=4?"su_33":"su_24m";
+            String id=p.variant==FlightBlocks.RAFALE?"rafale_c":p.variant<2?"mig_29":p.variant>=4?"su_33":"su_24m";
             flyby=new FlybySound(id);
             flyby.follow(pos,mix);
             manager.play(flyby);

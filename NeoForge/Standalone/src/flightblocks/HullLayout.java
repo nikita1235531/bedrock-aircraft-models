@@ -4,8 +4,19 @@ package flightblocks;
 // Final nine entries are three wing pairs followed by three landing gear boxes.
 final class HullLayout {
     static double[][] forModel(WingDamage layout){
-        return switch(layout){case MIG->MIG; case FENCER->FENCER; case FLANKER->FLANKER;};
+        return switch(layout){case DELTA->DELTA;case MIG->MIG; case FENCER->FENCER; case FLANKER->FLANKER;};
     }
+    private static final double[][] DELTA={
+        {0,2.49,6.51,.34,.36,1.19},{0,2.62,4.63,.65,.66,.72},{0,3.39,4.3,.49,.59,1.14},
+        {0,2.56,2.82,.91,.72,1.12},{0,2.52,0,1.42,.78,1.9},{0,2.59,-3.57,1.32,.71,1.7},
+        {-.68,2.55,-6.15,.59,.56,.89},{.68,2.55,-6.15,.59,.56,.89},
+        {-1.65,2.96,2.52,.83,.09,.55},{1.65,2.96,2.52,.83,.09,.55},
+        {0,4.12,-5.58,.13,1.25,1.26},{0,5.32,-6.46,.1,.51,.73},
+        {-1.84,2.41,-.68,.7,.13,3.37},{1.84,2.41,-.68,.7,.13,3.37},
+        {-3.36,2.41,-1.92,.84,.12,2.09},{3.36,2.41,-1.92,.84,.12,2.09},
+        {-4.78,2.41,-3.08,.58,.1,.91},{4.78,2.41,-3.08,.58,.1,.91},
+        {0,.85,4.12,.28,.85,.39},{-1.32,.86,-.84,.26,.86,.46},{1.32,.86,-.84,.26,.86,.46}
+    };
     private static final double[][] MIG={
         {0, 2.52, 0, 0.8, 0.67, 3.55},
         {0, 2.54, 4.79, 0.65, 0.63, 1.56},

@@ -197,5 +197,20 @@
     "sounds": [
       "flightblocks:airflow"
     ]
+  },
+  "rafale_c_engine": {
+    "sounds": [
+      "flightblocks:rafale_c_engine"
+    ]
+  },
+  "rafale_c_start": {
+    "sounds": [
+      "flightblocks:rafale_c_start"
+    ]
+  },
+  "rafale_c_flyby": {
+    "sounds": [
+      "flightblocks:rafale_c_flyby"
+    ]
   }
 }
