@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, KIT=12, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, PAINT=21, STATION=22;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -88,6 +88,7 @@ final class Avionics {
     int health(int part){return AirframeHealth.health(modules,part);}
     final Jet jet;
     final Weapon[] slots;
+    int paint;
     final int[] ammo=new int[3], racks=new int[3];
     final FlightMission mission=new FlightMission();
     final SystemFaults faults=new SystemFaults();
@@ -182,6 +183,29 @@ final class Avionics {
         if(blackout())return;
         if(p!=jet.getFirstPassenger() && o.action!=WAYPOINT && o.action!=CLEAR)return;
         switch(o.action){
+            case PAINT, STATION -> {
+                if(!jet.onGround()||jet.speed()>2||jet.power>.01f){
+                    note(p,"Остановитесь и уберите тягу");return;
+                }
+                if(o.action==PAINT){
+                    if(o.a<0||o.a>=Livery.COUNT)return;
+                    paint=o.a;
+                }else{
+                    int slot=o.a,station=o.b;
+                    if(!Weapon.validStation(jet.variant,slot,station,wings)||fold>.01f||folding||o.c<0||o.c>1)return;
+                    int bit=1<<station;
+                    boolean install=o.c==1;
+                    if(install==((racks[slot]&bit)!=0))return;
+                    var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(FlightBlocks.id(slots[slot].id));
+                    if(!p.isCreative()){
+                        if(install&&!take(p,item)){note(p,"Нет в инвентаре: "+slots[slot].label);return;}
+                        if(!install&&!p.addItem(new net.minecraft.world.item.ItemStack(item,1))){
+                            note(p,"Нет места в инвентаре");return;
+                        }
+                    }
+                    load(slot,install?racks[slot]|bit:racks[slot]&~bit);
+                }
+            }
             case SORTIE -> mission.request(p,o.a);
             case CYCLE -> selected=(selected+1)%slots.length;
             case SLOT -> {if(o.a>=0&&o.a<slots.length)selected=o.a;}
@@ -369,6 +393,7 @@ final class Avionics {
         t.putInt("faults",faults.state);t.putInt("scope",scope.mask);
         t.putInt("rounds",rounds);t.putInt("gunHit",gunHit);
         t.putInt("engineL",engines.pack(0));t.putInt("engineR",engines.pack(1));t.putInt("bottle",engines.charges);
+        t.putInt("livery",paint);
         t.putLong("wings",wings);t.putInt("modules",modules);t.putIntArray("ammo",ammo.clone());t.putIntArray("racks",racks.clone());t.putInt("slot",selected);t.putInt("lock",locked);t.putInt("shot",lastShot);
         t.putInt("flares",flares);t.putInt("tracked",tracked);t.putInt("incoming",incoming);t.putInt("incomingIR",incomingIR);t.putInt("stress",stress);
         t.putInt("cooldown",cooldown);t.putInt("hit",hitFlash);t.putFloat("fold",fold);t.putBoolean("folding",folding);t.putBoolean("flapsDown",flapsDown);
@@ -383,6 +408,7 @@ final class Avionics {
         if(!saved)mission.read(t);
         damage.read(t);
         faults.state=t.getInt("faults");scope.mask=saved?0:t.getInt("scope");
+        paint=Livery.valid(t.getInt("livery"));
         wings=t.getLong("wings");
         int[] savedRacks=t.getIntArray("racks");
         for(int i=0;i<slots.length;i++){

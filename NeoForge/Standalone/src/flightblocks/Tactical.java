@@ -232,7 +232,7 @@ public final class Tactical {
     }
     private static final FlightAlerts alerts=new FlightAlerts();
     private static int previousFlares;
-    private static Loop turbine,roar,scan;
+    private static Loop turbine,roar,scan,breath,creak;
     private static SoundInstance voice;
     private static void stopVoice(Minecraft mc){
         if(voice!=null)mc.getSoundManager().stop(voice);
@@ -261,6 +261,10 @@ public final class Tactical {
         float blast=.32f*power+.24f*flow+.21f*Throttle.burner(power);
         roar=loop(mc,roar,j,"jet_roar",mix*blast,1f);
         scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,1f);
+        float strain=FlightAlerts.strain(j.load,!j.onGround()&&!quiet&&!follow&&!j.isInWater());
+        float gain=strain*(alerts.speaking()||threat?.33f:1f);
+        breath=loop(mc,breath,j,"strain_air",gain*.53f,.91f+strain*.24f);
+        creak=loop(mc,creak,j,"strain_hull",gain*.39f,(j.variant<2?1.09f:j.variant<4?.87f:1f)+.12f*strain);
         if(air&&previousLock!=s.locked&&s.locked>=0)cue(mc,"seeker_lock",.36f);
         previousLock=s.locked;
         if(s.flares<previousFlares)cue(mc,"flare_burst",.6f);
@@ -268,6 +272,8 @@ public final class Tactical {
         String signal=alerts.tick(threat,s.incomingIR>0,s.tracked>0,!j.onGround()&&Math.abs(j.load)>6);
         if(quiet&&voice!=null)stopVoice(mc);
         if(signal!=null&&!quiet){
+            signal=FlightAlerts.radio(j.variant,signal);
+            if(signal.equals("rafale_g_limit"))alerts.reserve(47);
             if(threat)cue(mc,"threat_beep",.23f);
             stopVoice(mc);
             voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(signal).get(),1,.72f);
@@ -275,12 +281,25 @@ public final class Tactical {
         }
         if(alarm>0){alarm--;return;}
         if(alerts.speaking()||threat)return;
-        if(s.engines.fire()||s.hot()||s.fuel<10)cue(mc,series(j)+"_chime",.55f);
+        String warning;
+        if(s.engines.fire()||s.hot()||s.fuel<10)
+            warning=s.engines.fire()?"engine":s.hot()?"hot":"fuel";
         else if(j.flightVelocity().y<-.5&&!j.onGround()&&j.level().hasChunkAt(j.blockPosition())){
             int height=j.getBlockY()-j.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,j.getBlockX(),j.getBlockZ());
             if(height>=36)return;
-            cue(mc,series(j)+(height<16?"_pull_up":j.gear<.1?"_too_low_gear":"_sink_rate"),.55f);
+            warning=height<16?"pull_up":j.gear<.1?"too_low_gear":"sink_rate";
         }else return;
+        if(j.variant==FlightBlocks.RAFALE){
+            if(!quiet){
+                stopVoice(mc);
+                voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get("rafale_"+warning).get(),1,.68f);
+                mc.getSoundManager().play(voice);
+                alerts.reserve(39);
+            }
+        }else{
+            boolean chime=warning.equals("engine")||warning.equals("hot")||warning.equals("fuel");
+            cue(mc,series(j)+"_"+(chime?"chime":warning),.55f);
+        }
         alarm=50;
     }
     private static final class Loop extends AbstractTickableSoundInstance{

@@ -131,11 +131,19 @@ public final class Atmosphere {
         var a=states.computeIfAbsent(jet,Atmosphere::new);
         if(a.exhausts[side]==null)a.exhausts[side]=new Vec3(x,y,z);
     }
+    private float oldMist,mist;
+    static float condensation(Jet jet,float time){
+        var state=states.get(jet);
+        return state==null?0:state.oldMist+(state.mist-state.oldMist)*time;
+    }
     private final Vapor vapor=new Vapor();
     private void wake(Jet p){
         var v=p.flightVelocity();
         double speed=v.length();
         boolean air=!p.onGround()&&!p.isInWater();
+        oldMist=mist;
+        float target=air?AircraftEffects.mist((float)speed,p.load,p.level().isRaining()):0;
+        mist+=(target-mist)*(target>mist?.28f:.16f);
         boolean boom=vapor.cross(speed,air);
         if(!air||Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())>180*180)return;
         var pose=p.rotation(1);

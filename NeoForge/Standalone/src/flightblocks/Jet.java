@@ -220,6 +220,23 @@ public final class Jet extends Entity {
             int tail=zone<0?AirframeDamage.section(variant,local.x,local.y+AXIS,local.z):-1;
             int fault=systems.faults.strike(zone,tail,local.x,local.y,local.z,value);
             history.mark(this,local,zone,tail,fault,pilot,path);
+            float mx=local.x,my=local.y+AXIS,mz=local.z;
+            // Store marks in the undeformed mesh so decals follow sweep and fold.
+            WingDamage plan=WingDamage.layout(variant);
+            if(zone>=0&&plan==WingDamage.FENCER){
+                double a=.49*sweep;
+                double offset=(Math.abs(mx)-plan.root)/(Math.cos(a)-.46*Math.sin(a));
+                mx=(float)Math.copySign(plan.root+offset,mx);
+                mz-=offset*(Math.sin(a)+.46*(Math.cos(a)-1));
+            }else if(zone>=0&&variant==5&&systems.fold>0){
+                double a=systems.fold*Math.PI/2;
+                double dx=Math.abs(mx)-plan.cut,dy=my-plan.height;
+                if(dx*Math.cos(a)+dy*Math.sin(a)>0){
+                    mx=(float)Math.copySign(plan.cut+dx*Math.cos(a)+dy*Math.sin(a),mx);
+                    my=(float)(plan.height+dy*Math.cos(a)-dx*Math.sin(a));
+                }
+            }
+            systems.damage.mark(mx,my,mz,value);
             if(zone>=0){
                 strikeWing(zone,value,hit);
                 value=Math.min(28,value*.45f);
@@ -228,7 +245,6 @@ public final class Jet extends Entity {
                     if(systems.damage.hit(tail,value))detach(4+tail,hit);
                     value=Math.min(22,value*.55f);
                 }else{
-                    systems.damage.mark(local.x,local.y+AXIS,local.z,value);
                     if(local.z>2&&local.z<11&&Math.abs(local.x)<2.6)
                         systems.engines.hit(local.x>0?1:0,value,systems.fuel>0);
                 }

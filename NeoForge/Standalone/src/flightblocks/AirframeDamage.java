@@ -44,7 +44,7 @@ final class AirframeDamage {
     private static int coordinate(float x){return Math.clamp(Math.round(x*32)+512,0,1023);}
     static float coordinate(int packed,int axis){return (((packed>>>(axis*10))&1023)-512)/32f;}
     void mark(float x,float y,float z,float points){
-        if(Math.abs(x)>4||Math.abs(z)>13||y<0||y>5||points<=0)return;
+        if(!Float.isFinite(x+y+z+points)||Math.abs(x)>10||Math.abs(z)>13||y<0||y>7.5||points<=0)return;
         int mark=coordinate(x)|(coordinate(y)<<10)|(coordinate(z)<<20)|(Math.clamp((int)(points/8),0,3)<<30);
         for(int i=0;i<marks.length;i++){
             int old=marks[i];

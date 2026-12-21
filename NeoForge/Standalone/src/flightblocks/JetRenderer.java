@@ -17,6 +17,22 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
     record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
+    private final Map<Part,int[][]> paintCache=new IdentityHashMap<>();
+    private int[] pigments(Part part,int paint){
+        if(paint==0||part.material!=0||!Livery.painted(part.name))return null;
+        int[][] cache=paintCache.computeIfAbsent(part,k->new int[Livery.COUNT][]);
+        if(cache[paint]==null){
+            float[] v=part.vertices;
+            int[] tint=new int[v.length/9];
+            for(int i=0;i<v.length;i+=9)tint[i/9]=Livery.tint(paint,(int)v[i+8],v[i],v[i+1],v[i+2]);
+            cache[paint]=tint;
+        }
+        return cache[paint];
+    }
+    int pigment(Part part,int paint,int i){
+        var palette=pigments(part,paint);
+        return palette==null?(int)part.vertices[i+8]:palette[i/9];
+    }
     private final Scorch scorch=new Scorch();
     final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
@@ -199,6 +215,10 @@ final class JetRenderer extends EntityRenderer<Jet> {
             pilot.renderToBuffer(stack,buffers.getBuffer(RenderType.entityCutoutNoCull(person.getSkin().texture())),light,OverlayTexture.NO_OVERLAY);
             stack.popPose();
         }
+        EngineLights lights=j.tickCount>0?Atmosphere.lights(j):null;
+        float left=lights==null||j.systems.engines.burning(0)?0:lights.burn(false,time);
+        float rightBurn=lights==null||j.systems.engines.burning(1)?0:lights.burn(true,time);
+        Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
         for(int mat:new int[]{0,3,2,1}){
             if(!near&&(mat==2||mat==3&&j.variant!=7))continue;
             var texture=mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
@@ -213,16 +233,37 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 if(apply(stack,p,j,time,0)){
                     int packed=mat==2||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;
                     float[] v=p.vertices;
+                    int[] palette=pigments(p,j.systems.paint);
+                    boolean bell=AircraftEffects.nozzle(p.name);
+                    boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||Livery.painted(p.name));
                     for(int i=0;i<v.length;i+=9){
-                        int color=mat==1?0x84ffffff:0xff000000|(int)v[i+8];
-                        out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(color).setUv(v[i+3],v[i+4])
-                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(packed).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
+                        int color=mat==1?0x84ffffff:0xff000000|(palette==null?(int)v[i+8]:palette[i/9]);
+                        int vertexLight=packed;
+                        float x=v[i],y=v[i+1],z=v[i+2];
+                        if(bell||wash){
+                            Part port=x<0?leftPort:rightPort;
+                            float flame=x<0?left:rightBurn;
+                            if(port!=null){
+                                float dx=x-port.x,dy=y-port.y,dz=z-port.z;
+                                if(bell){
+                                    float scale=1+(AircraftEffects.aperture(j.variant,flame)-1)*AircraftEffects.lip(j.variant,z,port.z);
+                                    x=port.x+dx*scale;y=port.y+dy*scale;
+                                }
+                                if(wash&&dz> -2.4f){
+                                    float amount=flame*EngineLights.ease(1-(dx*dx+dy*dy+.7f*dz*dz)/4f);
+                                    color=AircraftEffects.warm(color,amount*.78f);
+                                    vertexLight=(packed&0xffff0000)|Math.max(packed&65535,(int)(240*amount));
+                                }
+                            }
+                        }
+                        out.addVertex(stack.last(),x,y,z).setColor(color).setUv(v[i+3],v[i+4])
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(vertexLight).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
                     }
                 }
                 stack.popPose();
             }
         }
-        if(entityRenderDispatcher.distanceToSqr(j)<96*96)scorch.render(j,parts.values(),stack,buffers,light);
+        if(entityRenderDispatcher.distanceToSqr(j)<96*96)scorch.render(j,this,time,stack,buffers,light);
         for(int slot=0;slot<j.systems.slots.length;slot++){
             for(int i=0;i<Weapon.capacity(j.variant,slot);i++){
                 if((j.systems.racks[slot]&(1<<i))==0)continue;
@@ -238,7 +279,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
             }
         }
         if(j.tickCount>0){
-            EngineLights lights=Atmosphere.lights(j);
+            float mist=Atmosphere.condensation(j,time);
+            if(mist>.01f&&entityRenderDispatcher.distanceToSqr(j)<96*96)
+                AircraftEffects.condensation(j,stack,buffers.getBuffer(RenderType.lightning()),time,mist);
             float clock=j.tickCount+time;
             if(near)AircraftLights.beacon(j,stack,buffers,EngineLights.flash(clock)*ease(lights.electrical(time)/6));
             var plume=j.variant==FlightBlocks.RAFALE?Afterburner.Plume.M88:j.variant<2?Afterburner.Plume.MIG:j.variant<4?Afterburner.Plume.FENCER:Afterburner.Plume.FLANKER;
@@ -260,7 +303,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 float heat=lights.heat(right,time);
                 float glow=heat*(.68f+.32f*ease(heat*1.6f));
                 float rear=dz/Math.max(.001f,(float)Math.sqrt(dx*dx+dy*dy+dz*dz));
-                AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,1,rear,clock+nozzle.x,detail);
+                AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,AircraftEffects.aperture(j.variant,flame),rear,clock+nozzle.x,detail);
                 // Fast graphics keeps only local mesh effects, with no colour-buffer copy.
                 if(!fast&&rangeSq<64*64){
                     float strength=(.46f*heat+.18f*flame)*ease((4096f-(float)rangeSq)/2048f);
@@ -284,5 +327,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
             }
         }
         stack.popPose();
+        if(near){
+            AircraftEffects.spill(j,leftPort,time,left,stack,buffers);
+            AircraftEffects.spill(j,rightPort,time,rightBurn,stack,buffers);
+        }
     }
 }

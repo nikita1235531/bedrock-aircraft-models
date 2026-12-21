@@ -5,6 +5,13 @@ final class FlightAlerts {
     private int busy,threatDelay,trackDelay,loadDelay;
     private boolean repeat;
     void reset(){busy=threatDelay=trackDelay=loadDelay=0;repeat=false;}
+    void reserve(int ticks){busy=Math.max(busy,ticks);}
+    static float strain(float load,boolean airborne){
+        return airborne?EngineLights.ease((Math.abs(load)-2.9f)/4.3f):0;
+    }
+    static String radio(int variant,String id){
+        return variant==FlightBlocks.RAFALE&&id.startsWith("radio_")?"rafale_"+id.substring(6):id;
+    }
     boolean speaking(){return busy>0;}
     String tick(boolean incoming,boolean infrared,boolean tracked,boolean loaded){
         if(busy>0)busy--;

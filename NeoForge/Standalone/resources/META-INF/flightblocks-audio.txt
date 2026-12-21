@@ -1,0 +1,16 @@
+Flight Blocks 0.9.3 | Sound credits
+
+The ten French alerts (rafale_attack, rafale_decoy, rafale_engine,
+rafale_fuel, rafale_g_limit, rafale_hot, rafale_pull_up, rafale_sink_rate,
+rafale_threat, rafale_too_low_gear) are synthetic game dialogue.
+They do not reproduce onboard recordings. Speech generated with Piper,
+fr_FR-siwis-medium by the Piper project, band-limited and mixed with
+original alert tones. The model is not bundled.
+Model card: https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/siwis/medium/MODEL_CARD
+Training corpus: The SIWIS French Speech Synthesis Database, University
+of Edinburgh DataShare, https://datashare.is.ed.ac.uk/handle/10283/2353
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+The model card also credits Hi-Fi TTS (speaker 92, Cori Samuel).
+
+The two load-dependent loops strain_air and strain_hull are original
+procedurally synthesised audio. The standalone MP3 is a demonstration mix.

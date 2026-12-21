@@ -106,6 +106,7 @@ public final class SystemsTest {
         }
         assert stores.size()==8;
         RafaleCheck.run();
+        PresentationCheck.run();
         assert Weapon.STORM.ordinal()==4 && Weapon.R27.ordinal()==0;
         assert Cannon.capacity(7)==125&&Cannon.capacity(6)==150;
         for(var w:stores)assert w.echo()!=-6&&Weapon.fromEcho(w.echo())==w;
