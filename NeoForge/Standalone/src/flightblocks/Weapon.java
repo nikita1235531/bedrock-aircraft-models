@@ -53,6 +53,7 @@ enum Weapon {
             &&(available(variant,slot,wings)&(1<<station))!=0;
     }
     static int available(int variant,int slot,long wings){
+        if(variant==FlightBlocks.F16C)return 0;
         int all=(1<<capacity(variant,slot))-1;
         if(variant==FlightBlocks.RAFALE&&slot==2){
             if(WingDamage.broken(wings,0))all&=~1;

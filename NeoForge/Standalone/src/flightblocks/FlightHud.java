@@ -143,10 +143,10 @@ final class FlightHud {
         p.label(FlightBlocks.NAMES[j.variant],x,y-r+8,.83f,col);
         p.label(Math.round(s.hull)+"%",x,y+r-15,.82f,col);
         for(int side=0;side<2;side++)if(s.engines.health(side)<100){
-            int a=x+(side==0?-5:5);
+            int a=s.engines.single?x:x+(side==0?-5:5);
             int mark=s.engines.burning(side)?(j.tickCount%10<5?RED:GOLD):s.engines.offline(side)?RED:AMBER;
             p.line(a,y+4,a,y+10,3,mark);
-            p.label((side==0?"L ":"R ")+s.engines.health(side)+"%",x+(side==0?-26:26),y+18,.72f,mark);
+            p.label((s.engines.single?"":side==0?"L ":"R ")+s.engines.health(side)+"%",x+(side==0?-26:26),y+18,.72f,mark);
         }
         for(int k=0;k<4;k++)if(s.health(k)<100){
             int a=x+(k==0?0:k==1?-8:k==2?8:0),b=y+(k==0?-6:k==3?6:1);
@@ -155,6 +155,7 @@ final class FlightHud {
     }
 
     private static void stores(HudInk p,HudLayout ui,Avionics s){
+        if(s.jet.variant==FlightBlocks.F16C)return;
         int x=ui.stripX(),y=ui.stripY();
         int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
         String keyName=Tactical.keyLabel(67);
@@ -238,7 +239,7 @@ final class FlightHud {
             j.speed()<95&&!j.onGround()&&j.tickCount>15?tr("stall"):Math.abs(j.load)>6?tr("load"):"";
         if(s.engines.fire()){
             String side=s.engines.burning(0)?(s.engines.burning(1)?"L+R":"L"):"R";
-            String fire=tr("engine_fire")+" "+side+(s.engines.charges>0?" ["+Tactical.keyLabel(66)+"]":"");
+            String fire=tr("engine_fire")+(s.engines.single?"":" "+side)+(s.engines.charges>0?" ["+Tactical.keyLabel(66)+"]":"");
             if(s.incoming>0)p.label(fire,x,82,1.1f,RED);
             else warning=fire;
         }
@@ -254,7 +255,7 @@ final class FlightHud {
         if(s.damage.lost()!=0)p.label(tr("tail_lost"),15+ui.dialRadius(),ui.height()-2*ui.dialRadius()-61,.78f,RED);
         if(!s.engines.fire()&&(s.engines.offline(0)||s.engines.offline(1))){
             String side=s.engines.offline(0)?(s.engines.offline(1)?"L+R":"L"):"R";
-            p.label(tr("engine_out")+" "+side,x,96,1,RED);
+            p.label(tr("engine_out")+(s.engines.single?"":" "+side),x,96,1,RED);
         }
         if(WingDamage.missing(s.wings,0)||WingDamage.missing(s.wings,1)){
             String side=WingDamage.missing(s.wings,0)?(WingDamage.missing(s.wings,1)?"L+R":"L"):"R";

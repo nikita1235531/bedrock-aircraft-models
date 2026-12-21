@@ -71,6 +71,7 @@ final class Avionics {
             if(o.action==KIT){
                 if(!p.isCreative()||o.a<0||o.a>=FlightBlocks.IDS.length)return;
                 give(p,FlightBlocks.IDS[o.a],1);
+                if(o.a==FlightBlocks.F16C)return;
                 var set=Weapon.layout(o.a);
                 for(int i=0;i<set.length;i++)give(p,set[i].id,Weapon.capacity(o.a,i));
             }else if(p.getVehicle() instanceof Jet j)j.systems.action(p,o);
@@ -101,13 +102,14 @@ final class Avionics {
     List<Echo> contacts=List.of();
     int rounds,gunDelay,gunHit;
     final AirframeDamage damage=new AirframeDamage();
-    final EngineDamage engines=new EngineDamage();
+    final EngineDamage engines;
     final FlightStress loads=new FlightStress();
     private UUID lockId;
     private long orderTick=-1;
     private int orders;
     final Set<Entity> launches=new HashSet<>();
     Avionics(Jet j){
+        engines=new EngineDamage(j.variant==FlightBlocks.F16C);
         jet=j; rounds=Cannon.capacity(j.variant); slots=Weapon.layout(j.variant);
         refill();
     }

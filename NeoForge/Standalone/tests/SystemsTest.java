@@ -22,6 +22,13 @@ public final class SystemsTest {
             assert w.mode.lost(true,true)==ir;
             assert w.mode.lost(false,false)==(w.mode==Weapon.Mode.SARH);
         }
+        var single=new EngineDamage(true);
+        assert single.powerLimit()==1.1f;
+        single.hit(1,20,true);
+        assert single.burning(0)&&!single.burning(1)&&single.powerLimit()==0;
+        assert single.extinguish()&&single.imbalance(.8f)==0&&single.powerLimit()<1;
+        single.service(100);
+        assert single.powerLimit()==1.1f&&!single.needsService();
         var shell=new AirframeDamage();
         for(int i=0;i<32;i++)shell.mark(-1,2,i*.5f-8,10);
         assert shell.marks.length==16;
@@ -139,6 +146,6 @@ public final class SystemsTest {
             assert WingDamage.visible("move_fb_breakcap"+suffix,broken,false);
             assert !WingDamage.visible("move_fb_breakcap"+suffix,0,false);
         }
-        System.out.println("8 layouts, 8 AMW stores, six independent wing sections OK");
+        System.out.println("8 armed layouts, 8 AMW stores, six independent wing sections OK");
     }
 }

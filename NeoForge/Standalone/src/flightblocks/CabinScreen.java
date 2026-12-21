@@ -35,7 +35,7 @@ final class CabinScreen extends Screen {
             button(x,top+146,120,tr("reset"),()->Tactical.resetPages(jet));
         }else if(page==2){
             boolean pilot=jet.getFirstPassenger()==minecraft.player;
-            for(int i=0;i<s.slots.length;i++){
+            for(int i=0;jet.variant!=FlightBlocks.F16C&&i<s.slots.length;i++){
                 int slot=i;
                 addRenderableWidget(new Deck.Key(x,top+61+i*20,120,17,typed(s.slots[i]),
                     ()->Tactical.send(SLOT,slot,0,0),()->s.selected==slot)).active=pilot;
@@ -80,7 +80,7 @@ final class CabinScreen extends Screen {
             g.drawString(font,tr("cycle"),x,top+171,GREY);
         }else if(page==2){
             g.drawString(font,tr("hull")+" "+Math.round(s.hull)+"%    "+tr("fuel")+" "+Math.round(s.fuel)+"%    "+tr("flares")+" "+s.flares,x,top+34,-1);
-            for(int i=0;i<s.slots.length;i++){
+            for(int i=0;jet.variant!=FlightBlocks.F16C&&i<s.slots.length;i++){
                 rounded(g,x+122,top+61+i*20,128,17,5,FIELD);
                 icon(g,s.slots[i].id,x+134,top+62+i*20,44,15);
                 right(g,s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+245,top+66+i*20,i==s.selected?ACCENT:WHITE);

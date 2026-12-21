@@ -9,6 +9,8 @@
   "flightblocks.ui.preview": "Примерка",
   "flightblocks.ui.inspect": "Ещё клик — осмотр",
   "flightblocks.ui.backJet": "Ещё клик — назад",
+  "item.flightblocks.f16c": "F-16C Fighting Falcon",
+  "entity.flightblocks.f16c": "F-16C Fighting Falcon",
   "flightblocks.ui.engines": "ДВИГАТЕЛИ ЗАПУЩЕНЫ",
   "flightblocks.ui.view_modes": "Смена камеры и вид с ракеты",
   "item.flightblocks.mig_29": "MiG-29",

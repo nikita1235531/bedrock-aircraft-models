@@ -7,9 +7,9 @@ import org.joml.Vector3d;
 
 public final class PlaneCollisionCheck {
     public static void main(String[] args){
-        for(int variant=0;variant<8;variant++){
+        for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
             var model=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,0);
-            int n=variant==7?21:variant<4?27:29;
+            int n=variant==FlightBlocks.F16C?23:variant==7?21:variant<4?27:29;
             assert model.size()==n;
             var clean=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),0,0,0,0);
             assert clean.size()==n-3;

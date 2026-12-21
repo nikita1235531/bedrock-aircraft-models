@@ -10,7 +10,7 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
-        for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c")){
+        for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c")){
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
                 try(var in=resource("textures/"+file+".png")){
                     var image=ImageIO.read(in);
@@ -52,7 +52,7 @@ public final class AssetTest {
                 }
             }
             for(String suffix:List.of("_l","_r")){
-                for(String part:List.of("move_fb_ail","move_fb_flap")){
+                for(String part:id.equals("f16c")?List.of("move_fb_ail","leading_edge"):List.of("move_fb_ail","move_fb_flap")){
                     String surface=part+suffix;
                     assert parents.containsKey(surface):id+" "+surface;
                     for(String b=parents.get(surface);!b.isEmpty();b=parents.get(b)){
@@ -60,6 +60,14 @@ public final class AssetTest {
                             &&!b.startsWith("move_fb_door_")&&!b.startsWith("move_fb_flap_"):id+" "+surface+" "+b;
                     }
                 }
+            }
+            if(id.equals("f16c")){
+                assert "move_fb_canopy".equals(parents.get("glass"));
+                assert parents.containsKey("move_fb_jet_l")&&!parents.containsKey("move_fb_jet_r");
+                for(String suffix:List.of("0","-1","1"))
+                    assert ("move_gear_"+suffix).equals(parents.get("move_fb_wheel_"+suffix));
+                System.out.printf("%s: %d bones, canopy, 3 wheels, 1 exhaust%n",id,parents.size());
+                continue;
             }
             assert scars==12:id;
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;

@@ -7,7 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 
 final class PresentationCheck {
     static void run() throws Exception {
-        for(int variant=0;variant<8;variant++){
+        for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
             String id=FlightBlocks.IDS[variant].replace("_ua","");
             float closed=AircraftEffects.aperture(variant,0);
             assert closed>.8f&&closed<AircraftEffects.aperture(variant,.5f);
@@ -17,7 +17,7 @@ final class PresentationCheck {
             var mounts=Weapon.layout(variant);
             assert !Weapon.validStation(variant,-1,0,0)&&!Weapon.validStation(variant,mounts.length,0,0);
             for(int i=0;i<mounts.length;i++){
-                for(int n=0;n<Weapon.capacity(variant,i);n++)assert Weapon.validStation(variant,i,n,0);
+                for(int n=0;n<Weapon.capacity(variant,i);n++)assert Weapon.validStation(variant,i,n,0)==(variant!=FlightBlocks.F16C);
                 assert !Weapon.validStation(variant,i,Weapon.capacity(variant,i),0);
             }
             int ports=0,painted=0,metal=0;
@@ -33,7 +33,7 @@ final class PresentationCheck {
                     in.skipNBytes(36L*count);
                 }
             }
-            assert ports==2&&metal>=2&&painted>0:id;
+            assert ports==(variant==FlightBlocks.F16C?1:2)&&metal>=ports&&painted>0:id;
             for(String cue:List.of("radio_threat","radio_decoy","radio_attack","radio_g_limit")){
                 String voice=FlightAlerts.radio(variant,cue);
                 assert voice.startsWith(variant==7?"rafale_":"radio_");
@@ -57,7 +57,7 @@ final class PresentationCheck {
         loaded.repair(100);assert loaded.marks.length==0;
         for(String s:List.of("strain_air","strain_hull","rafale_pull_up","rafale_sink_rate","rafale_too_low_gear",
                 "rafale_hot","rafale_engine","rafale_fuel"))sound(s);
-        System.out.println("8 aircraft: nozzle meshes, paint, stores, damage, vapor and radio checks OK");
+        System.out.println(FlightBlocks.IDS.length+" aircraft: nozzle meshes, paint, stores, damage, vapor and radio checks OK");
     }
     private static void sound(String id) throws Exception {
         try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/sounds/"+id+".ogg")){

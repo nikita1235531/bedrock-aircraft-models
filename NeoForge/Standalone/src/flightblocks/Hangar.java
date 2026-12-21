@@ -25,7 +25,7 @@ final class Hangar extends Screen {
         mount=jet;this.rack=rack;
         variant=jet==null?0:jet.variant;
         paint=jet==null?0:jet.systems.paint;
-        if(rack)slot=jet.systems.selected;
+        if(rack&&variant!=FlightBlocks.F16C)slot=jet.systems.selected;
     }
     private boolean mounted(){return mount!=null&&mount.variant==variant;}
     private boolean pilot(){return mounted()&&mount.getFirstPassenger()==minecraft.player;}
@@ -63,7 +63,7 @@ final class Hangar extends Screen {
         }
         var set=Weapon.layout(variant);
         int cell=(width-108)/set.length;
-        for(int i=0;i<set.length;i++){
+        for(int i=0;variant!=FlightBlocks.F16C&&i<set.length;i++){
             int id=i;
             addRenderableWidget(new Deck.Key(102+i*cell,height-51,cell-2,24,name(set[i]),()->{
                 if(slot==id){inspect=!inspect;reset();}
@@ -176,7 +176,7 @@ final class Hangar extends Screen {
         var p=g.pose();
         p.pushPose();
         p.translate(cx,cy,160);
-        float span=variant<2?19:variant<4?25:variant==7?16:23;
+        float span=variant==FlightBlocks.F16C?16:variant<2?19:variant<4?25:variant==7?16:23;
         float factor=zoom*Math.min(w/1.18f,h)/(store==null?span:store.cruise()?5:3.5f);
         p.scale(factor,-factor,factor);
         p.mulPose(Axis.XP.rotationDegrees(pitch));

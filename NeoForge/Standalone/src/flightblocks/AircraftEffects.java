@@ -46,12 +46,7 @@ final class AircraftEffects {
             for(int i=0;i<=12;i++){
                 float u=i/12f;
                 double r=wing.root+(end-wing.root)*u;
-                double start=switch(wing){
-                    case MIG -> .95*r-3.32;
-                    case FLANKER -> r<3.6?-1.35:.86*r-3.8;
-                    case FENCER -> .46*r+.15;
-                    case DELTA -> 1.32*r-4.1;
-                };
+                double start=wing.leadingEdge(r);
                 double sweep=wing==WingDamage.FENCER?from.z+u*(to.z-from.z)-(.38*r+1.85):0;
                 for(int j=0;j<=7;j++){
                     float v=j/7f;

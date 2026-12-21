@@ -24,7 +24,7 @@ final class AircraftLights {
     static void beacon(Jet p,PoseStack stack,MultiBufferSource buffers,float pulse) {
         if(pulse<.01f)return;
         // Fixed spine ahead of the movable air brake, in Bedrock pixels.
-        float y=p.variant==FlightBlocks.RAFALE?58f:(p.variant==2||p.variant==3)?58.6f:p.variant<2?56.25f:63.1f;
+        float y=p.variant==FlightBlocks.F16C?49f:p.variant==FlightBlocks.RAFALE?58f:(p.variant==2||p.variant==3)?58.6f:p.variant<2?56.25f:63.1f;
         var pose=stack.last().pose();
         var center=pose.transformPosition(0,y/16,-18f/16,new org.joml.Vector3f());
         var out=buffers.getBuffer(RenderType.lightning());

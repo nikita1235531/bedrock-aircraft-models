@@ -19,10 +19,10 @@ import net.neoforged.neoforge.registries.*;
 
 @Mod("flightblocks")
 public final class FlightBlocks {
-    static final int RAFALE=7;
+    static final int RAFALE=7, F16C=8;
     static final String PROTOCOL="flight9";
-    static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c"};
-    static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C"};
+    static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c"};
+    static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C","F-16C"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
     static final List<DeferredHolder<EntityType<?>,EntityType<Jet>>> types=new ArrayList<>();
     static final java.util.Map<Weapon,DeferredHolder<EntityType<?>,EntityType<Missile>>> MISSILES=new java.util.EnumMap<>(Weapon.class);
