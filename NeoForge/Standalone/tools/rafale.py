@@ -486,19 +486,31 @@ def flag(draw,x,y,w,h):
 # so the French artwork is on the skin itself and cannot flicker at distance.
 im=Image.new('RGB',(512,512),'white')
 base=Image.open(proj/'storm_shadow.png').convert('RGB').resize((256,256),Image.Resampling.NEAREST)
+# Reduce the contrast of bright grey trim on fins, fairings and wing roots.
+# Keep the intake, dark seals, nose ring and warning stencils unchanged.
+pixels=np.array(base,dtype=np.int16)
+gray=(np.ptp(pixels,axis=2)<24)&(pixels[:,:,0]>=85)
+tone=pixels[:,:,0]
+paint=np.minimum(tone,104)+np.maximum(tone-104,0)//3
+pixels[gray]=paint[gray,None]+[0,8,13]
+base=Image.fromarray(pixels.astype(np.uint8))
 im.paste(base)
 for bone in parts.values():
     for v in bone[3]:v[3:5]*=.5
 vertices=parts['shell'][3]
 for side in [-1,1]:
-    strip=Image.new('RGB',(504,88),'#798a9b')
+    # Sample a clean vertical slice of the existing body at the same model
+    # height. Storm uses v=6-22.75*y, the lettering strip uses v=45-156*y.
+    strip=Image.new('RGB',(504,88))
     d=ImageDraw.Draw(strip)
-    for y,c in enumerate(['#aebac6','#93a3b2','#8a99a7','#7f8e9b','#768592','#6f7e8d']):
-        d.rectangle((0,y*15,503,y*15+14),fill=c)
-    for u in [42,177,362,466]:
-        d.line((u,1,u,86),'#657484',1)
-        d.line((u+1,1,u+1,86),'#8e9cab',1)
-        for y in range(9,88,17):d.point((u+4,y),'#505b67')
+    for row in range(strip.height):
+        y=(45-row-.5)/156
+        rgb=base.getpixel((94,int(2*(6-22.75*y))))
+        d.line((0,row,503,row),rgb)
+        for u in [42,177,362,466]:
+            d.point((u,row),tuple(c-13 for c in rgb))
+            d.point((u+1,row),tuple(c+6 for c in rgb))
+            if row%17==9:d.point((u+4,row),tuple(c-22 for c in rgb))
     flag(d,213,34,8,19)
     d.text((245,44),'SCALP EG',font=ImageFont.truetype(font_path,16),anchor='lm',fill='#e5edf1')
     d.rectangle((71,33,78,40),'#dfb758')
@@ -611,7 +623,7 @@ def sprite(id,vehicle):
                 pts=q[:,:3]
                 if vehicle:pts=pts@A([[.32,-.82,-.5], [0,-.55,.83],[.95,.275,.17]])
                 else:pts=pts@A([[0,.37,-.93],[0,-.93,-.37],[1,0,0]])
-                c=int(q[0,8]);c=0x508dac if mat==1 else 0x8597a8 if id=='scalp_eg' and name!='french_flash' else c
+                c=int(q[0,8]);c=0x508dac if mat==1 else 0x6c7479 if id=='scalp_eg' else c
                 shade=.76+.24*abs(q[0,6])
                 quads.append((pts[:,2].mean(),pts[:,:2],tuple(int((c>>i&255)*shade) for i in [16,8,0])))
     pts=np.vstack([q[1] for q in quads])
