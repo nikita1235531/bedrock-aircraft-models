@@ -10,7 +10,7 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
-        for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c")){
+        for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22")){
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
                 try(var in=resource("textures/"+file+".png")){
                     var image=ImageIO.read(in);
@@ -22,6 +22,7 @@ public final class AssetTest {
             String model=id.replace("_ua","");
             var parents=new HashMap<String,String>();
             int wheels=0,rings=0,panels=0,scars=0;
+            int[] crowns=new int[2];
             try(var in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(resource("aircraft/"+model+".mesh"))))){
                 int count=in.readInt();
                 for(int i=0;i<count;i++){
@@ -36,11 +37,19 @@ public final class AssetTest {
                     if(mat==3&&name.contains("rim"))rings++;
                     boolean rafaleGlass=id.equals("rafale_c")&&(name.equals("glass")||name.equals("fixed_glass"));
                     float firstU=0,firstV=0;
+                    float[] center=new float[3];
                     for(int j=0;j<vertices;j++){
                         for(int k=0;k<9;k++){
                             float v=in.readFloat();
                             assert Float.isFinite(v):name;
                             if(k<3)assert Math.abs(v)<32:name;
+                            if(id.equals("f22")&&name.startsWith("duct_")){
+                                if(k<3)center[k]=(j%4==0?0:center[k])+v/4;
+                                if(k==6&&j%4==3&&center[1]>2.85f&&center[2]>0&&center[2]<6.3f){
+                                    assert v>0:name+" inward normal above exhaust";
+                                    crowns[center[0]<0?0:1]++;
+                                }
+                            }
                             if(rafaleGlass&&k==3){
                                 if(j%4==0)firstU=v;
                                 assert Math.abs(v-firstU)<.10f:name+" repeated U";
@@ -70,6 +79,11 @@ public final class AssetTest {
                             &&!b.startsWith("move_fb_door_")&&!b.startsWith("move_fb_flap_"):id+" "+surface+" "+b;
                     }
                 }
+            }
+            if(id.equals("f22")){
+                assert crowns[0]>10&&crowns[0]==crowns[1];
+                assert parents.containsKey("move_bay_l")&&parents.containsKey("move_bay_r");
+                assert "move_fb_canopy".equals(parents.get("glass"));
             }
             if(id.equals("f16c")){
                 assert "move_fb_canopy".equals(parents.get("glass"));

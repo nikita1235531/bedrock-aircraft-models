@@ -122,6 +122,7 @@ final class Hangar extends Screen {
     void reset(){yaw=47;pitch=23;zoom=1;spin=true;view=0;}
     public boolean isPauseScreen(){return false;}
     public void tick(){
+        if(variant==FlightBlocks.F22)preview.systems.bay.animate(slot>=0?RaptorBay.TRAVEL:0);
         if(mount!=null&&minecraft.player.getVehicle()!=mount)onClose();
         if(spin)yaw=(yaw+.62f)%360;
     }
@@ -163,7 +164,7 @@ final class Hangar extends Screen {
         var p=g.pose();
         p.pushPose();
         p.translate(cx,cy,160);
-        float span=variant==FlightBlocks.F16C?16:variant<2?19:variant<4?25:variant==7?16:23;
+        float span=variant==FlightBlocks.F22?19:variant==FlightBlocks.F16C?16:variant<2?19:variant<4?25:variant==7?16:23;
         float factor=zoom*Math.min(w/1.18f,h)/(store==null?span:store.cruise()?5:3.5f);
         p.scale(factor,-factor,factor);
         p.mulPose(Axis.XP.rotationDegrees(pitch));

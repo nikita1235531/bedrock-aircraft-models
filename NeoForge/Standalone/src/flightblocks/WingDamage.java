@@ -2,6 +2,7 @@ package flightblocks;
 
 /** Six independent bytes of accumulated damage. The first three belong to the left wing. */
 enum WingDamage {
+    RAPTOR(2.1,3.9,5.55,6.85,2.64),
     FALCON(1.04,2.4,3.8,4.98,2.4),
     DELTA(1.15,2.5,4.2,5.45,2.41),
     MIG(1.7,3.2,4.72,5.80,2.52),
@@ -39,6 +40,7 @@ enum WingDamage {
     double leadingEdge(double r){
         return switch(this){
             case FALCON -> .79*r-2.52;
+            case RAPTOR -> .96*r-4;
             case DELTA -> 1.32*r-4.1;
             case MIG -> .95*r-3.32;
             case FLANKER -> r<3.6?-1.35:.86*r-3.8;
@@ -46,7 +48,7 @@ enum WingDamage {
         };
     }
 
-    static WingDamage layout(int variant){return variant==FlightBlocks.F16C?FALCON:variant==FlightBlocks.RAFALE?DELTA:variant<2?MIG:variant<4?FENCER:FLANKER;}
+    static WingDamage layout(int variant){return variant==FlightBlocks.F22?RAPTOR:variant==FlightBlocks.F16C?FALCON:variant==FlightBlocks.RAFALE?DELTA:variant<2?MIG:variant<4?FENCER:FLANKER;}
 
     // Bedrock left is negative X after baking. Section cuts and intact tips are exclusive.
     static boolean visible(String bone,long damage,boolean flanker){

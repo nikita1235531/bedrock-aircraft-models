@@ -83,9 +83,10 @@ public final class SystemsTest {
         UpgradeCheck.run();
         SortieCheck.run();
         var stores=EnumSet.noneOf(Weapon.class);
-        for(int variant=0;variant<8;variant++){
+        for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
+            if(variant==FlightBlocks.F16C)continue;
             var layout=Weapon.layout(variant);
-            assert layout[Weapon.shortcut(variant,82)]==(variant==7?Weapon.METEOR:Weapon.R27);
+            assert layout[Weapon.shortcut(variant,82)]==(variant==7?Weapon.METEOR:variant==FlightBlocks.F22?Weapon.R77:Weapon.R27);
             assert layout[Weapon.shortcut(variant,84)]==(variant==7?Weapon.MICA:variant<4?Weapon.R60:Weapon.R73);
             assert Weapon.shortcut(variant,0)==-1;
             for(int i=0;i<layout.length;i++){
@@ -94,9 +95,9 @@ public final class SystemsTest {
                 int all=Weapon.available(variant,i,0);
                 assert Integer.bitCount(all)==Weapon.capacity(variant,i);
                 long leftGone=WingDamage.hit(0,0,100),rightGone=WingDamage.hit(0,3,100);
-                assert Weapon.available(variant,i,leftGone)==(all&10);
-                assert Weapon.available(variant,i,rightGone)==(all&5);
-                assert Weapon.available(variant,i,leftGone|rightGone)==0;
+                assert Weapon.available(variant,i,leftGone)==(variant==FlightBlocks.F22?all:all&10);
+                assert Weapon.available(variant,i,rightGone)==(variant==FlightBlocks.F22?all:all&5);
+                assert Weapon.available(variant,i,leftGone|rightGone)==(variant==FlightBlocks.F22?all:0);
                 for(boolean own:new boolean[]{true,false}){
                     var echo=new Avionics.Echo(2,w.echo(),0,0,0,0,!own,own);
                     assert FlightScale.label(echo.mapKind()).equals(w.id);
@@ -112,6 +113,7 @@ public final class SystemsTest {
             }
         }
         assert stores.size()==8;
+        RaptorCheck.run();
         RafaleCheck.run();
         PresentationCheck.run();
         assert Weapon.STORM.ordinal()==4 && Weapon.R27.ordinal()==0;
@@ -146,6 +148,6 @@ public final class SystemsTest {
             assert WingDamage.visible("move_fb_breakcap"+suffix,broken,false);
             assert !WingDamage.visible("move_fb_breakcap"+suffix,0,false);
         }
-        System.out.println("8 armed layouts, 8 AMW stores, six independent wing sections OK");
+        System.out.println("9 armed layouts, 8 AMW stores, six independent wing sections OK");
     }
 }

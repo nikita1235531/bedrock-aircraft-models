@@ -155,6 +155,7 @@ public final class Jet extends Entity {
         double sweep=layout==WingDamage.FENCER?.49*Math.clamp((speed()-230)/190.,0.,1.):0;
         double z=switch(layout){
             case FALCON->.39*r+.28;
+            case RAPTOR->.62*r-.25;
             case DELTA->.83*r-1.22;
             case MIG->.48*r+.22;
             case FLANKER->.42*r+.52;
@@ -303,6 +304,7 @@ public final class Jet extends Entity {
             case 0,1->new Vec3(0,3.478,-4.418);
             case 2,3->new Vec3(second?.338:-.338,3.572,-5.54);
             case 4->second?new Vec3(0,4.035,-3.06):new Vec3(0,3.91,-4.935);
+            case FlightBlocks.F22->new Vec3(0,3.55,-5.22);
             case FlightBlocks.F16C->new Vec3(0,3.38,-3.56);
             case 7->new Vec3(0,3.54,-4.42);
             case 5->new Vec3(0,3.91,-4.935);

@@ -31,7 +31,7 @@ final class Dynamics {
     }
     Dynamics(int type){
         delta=type==FlightBlocks.RAFALE;
-        agility=switch(type){case 0,1->1.12;case 2,3->.74;case 4->1.04;case 5->.98;case 7->1.19;default->.85;};
+        agility=switch(type){case 0,1->1.12;case 2,3->.74;case 4->1.04;case 5->.98;case 7->1.19;case FlightBlocks.F22->1.16;default->.85;};
         engine=delta?1.11:.82+.18*agility;
         double wing=(type==2||type==3)?.014:.016;
         left=new AeroSurface(1.45,.045,wing,4,.28,false);

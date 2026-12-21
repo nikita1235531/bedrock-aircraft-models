@@ -13,6 +13,10 @@ final class AirframeDamage {
     static int section(int variant,double x,double y,double z){
         int side=x<0?0:1;
         double r=Math.abs(x);
+        if(variant==FlightBlocks.F22){
+            if(z>3&&z<7.8&&y>2.86&&y<5.96&&Math.abs(r-1.91-.48*(y-2.7))<.35)return 2+side;
+            return z>4.5&&z<9.3&&r>1.8&&r<4.4&&Math.abs(y-2.47)<.38?side:-1;
+        }
         if(variant==FlightBlocks.F16C){
             if(z>3.7&&z<7&&r<.28&&y>2.95&&y<5.2)return 3;
             return z>4.6&&z<7.25&&r>1.37&&r<3.2&&Math.abs(y-2.31)<.35?side:-1;

@@ -27,7 +27,7 @@ public final class FlightTest {
             loadedJet.step(0,0,1,false,0,true);
         }
         assert loadedJet.velocity.length()<cleanJet.velocity.length();
-        for(int type=0;type<8;type++){
+        for(int type=0;type<FlightBlocks.IDS.length;type++){
             reversal(type);
             double sum=0;
             for(int side=0;side<2;side++){

@@ -94,7 +94,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         String n=p.name;
         if(j.systems.damage.gone(Breakup.tailPart(n)))return false;
         if(!n.startsWith("move_"))return true;
-        if(!WingDamage.visible(n,j.systems.wings,j.variant>=4&&j.variant!=FlightBlocks.RAFALE))return false;
+        if(!WingDamage.visible(n,j.systems.wings,j.variant>=4&&j.variant!=FlightBlocks.RAFALE&&j.variant!=FlightBlocks.F22))return false;
         float retract=1-Mth.lerp(time,j.oldGear,j.gear);
         boolean flanker=j.variant==4||j.variant==5;
         int side=n.endsWith("-1")||n.endsWith("_r")?-1:n.endsWith("0")?0:1;
@@ -103,7 +103,11 @@ final class JetRenderer extends EntityRenderer<Jet> {
         // either direction from the replicated gear travel, including reversals.
         boolean falcon=j.variant==FlightBlocks.F16C;
         float seconds=1.65f*retract;
-        if(falcon&&n.startsWith("move_gear_")){
+        boolean raptor=j.variant==FlightBlocks.F22;
+        if(raptor&&n.startsWith("move_bay_")){
+            float travel=ease(Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening));
+            stack.mulPose(Axis.ZP.rotationDegrees(-side*96*travel));
+        }else if(falcon&&n.startsWith("move_gear_")){
             if(side!=0)stack.translate(-side*8.75/16*ease((seconds-.05f)/.74f),0,0);
             stack.mulPose(Axis.XP.rotationDegrees((side==0?-90:90)*ease((seconds-.1f)/1.1f)));
         }else if(falcon&&n.startsWith("move_fb_door_")){
@@ -113,12 +117,12 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(n.equals("move_fb_canopy")){
             float angle=falcon?43:j.variant==4?34:j.variant==5?48:45;
             stack.mulPose((j.variant==FlightBlocks.RAFALE?Axis.ZP:Axis.XP).rotationDegrees((j.variant==FlightBlocks.RAFALE?76:angle)*ease(Mth.lerp(time,j.oldHood,j.hood))));
-        }else if(j.variant==FlightBlocks.RAFALE&&n.startsWith("move_gear_")){
+        }else if((raptor||j.variant==FlightBlocks.RAFALE)&&n.startsWith("move_gear_")){
             float fold=RafalePose.fold(retract);
             if(fold>=.999f)return false;
             stack.translate(0,.43*fold,0);
             stack.mulPose(Axis.XP.rotationDegrees(-88*fold));
-        }else if(j.variant==FlightBlocks.RAFALE&&n.startsWith("move_fb_door_")){
+        }else if((raptor||j.variant==FlightBlocks.RAFALE)&&n.startsWith("move_fb_door_")){
             float open=RafalePose.door(retract);
             if(open<=.001f)return false;
             stack.mulPose(Axis.ZP.rotationDegrees(side*88*open));
@@ -144,7 +148,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             stack.mulPose(Axis.XP.rotation(-.31f*j.playback.elevator(time)));
         }else if(n.startsWith("move_fb_tail_")){
             float angle=j.playback.elevator(time)*(j.variant==2||j.variant==3?.24f:.125f)+.30f*j.playback.aileronAngle(side,time);
-            if(!falcon&&j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
+            if(!falcon&&!raptor&&j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
         else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
@@ -213,8 +217,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
         float rightBurn=lights==null||j.systems.engines.burning(1)?0:lights.burn(true,time);
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
         for(int mat:new int[]{0,3,2,1}){
-            if(!near&&(mat==2||mat==3&&j.variant!=7))continue;
-            var texture=mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
+            if(!near&&(mat==2||mat==3&&j.variant!=7&&j.variant!=FlightBlocks.F22))continue;
+            var texture=mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
                 if(p.material!=mat||p.vertices.length==0)continue;
@@ -229,7 +233,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     boolean bell=AircraftEffects.nozzle(p.name);
                     boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||AircraftEffects.exterior(p.name));
                     for(int i=0;i<v.length;i+=9){
-                        int color=mat==1?0x84ffffff:0xff000000|(int)v[i+8];
+                        int color=mat==1?(j.variant==FlightBlocks.F22?0x8cffffff:0x84ffffff):0xff000000|(int)v[i+8];
                         int vertexLight=packed;
                         float x=v[i],y=v[i+1],z=v[i+2];
                         if(bell||wash){
@@ -240,7 +244,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
                                 float dx=x-port.x,dy=y-port.y,dz=z-port.z;
                                 if(bell){
                                     float scale=1+(AircraftEffects.aperture(j.variant,flame)-1)*AircraftEffects.lip(j.variant,z,port.z);
-                                    x=port.x+dx*scale;y=port.y+dy*scale;
+                                    if(j.variant!=FlightBlocks.F22)x=port.x+dx*scale;
+                                    y=port.y+dy*scale;
                                 }
                                 if(wash&&dz> -2.4f){
                                     float amount=flame*EngineLights.ease(1-(dx*dx+dy*dy+.7f*dz*dz)/4f);
@@ -257,7 +262,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
             }
         }
         if(entityRenderDispatcher.distanceToSqr(j)<96*96)scorch.render(j,this,time,stack,buffers,light);
-        for(int slot=0;slot<j.systems.slots.length;slot++){
+        boolean internal=j.variant==FlightBlocks.F22;
+        float opening=Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening);
+        for(int slot=0;(!internal||opening>0)&&slot<j.systems.slots.length;slot++){
             for(int i=0;i<Weapon.capacity(j.variant,slot);i++){
                 if((j.systems.racks[slot]&(1<<i))==0)continue;
                 var at=Weapon.mount(j.variant,slot,i,j.playback.speed(time));
@@ -267,6 +274,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     if(wing!=null)apply(stack,wing,j,time,0);
                 }
                 stack.translate(at.x,at.y,at.z);
+                if(internal)stack.scale(.78f,.78f,.78f);
                 StoreRenderer.draw(j.systems.slots[slot],0,stack,buffers,light);
                 stack.popPose();
             }
@@ -296,7 +304,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 float heat=lights.heat(right,time);
                 float glow=heat*(.68f+.32f*ease(heat*1.6f));
                 float rear=dz/Math.max(.001f,(float)Math.sqrt(dx*dx+dy*dy+dz*dz));
-                AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,AircraftEffects.aperture(j.variant,flame),rear,clock+nozzle.x,detail);
+                if(internal)AircraftLights.slit(stack,out,nozzle.x,nozzle.y,nozzle.z,glow,flame,rear);
+                else AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,AircraftEffects.aperture(j.variant,flame),rear,clock+nozzle.x,detail);
                 // Fast graphics keeps only local mesh effects, with no colour-buffer copy.
                 if(!fast&&rangeSq<64*64){
                     float strength=(.46f*heat+.18f*flame)*ease((4096f-(float)rangeSq)/2048f);
@@ -316,7 +325,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     });
                 }
                 if(flame>.005f)Afterburner.draw(plume,flame,clock+nozzle.x,detail,dx/dist,dy/dist,
-                    (x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x,nozzle.y+y,nozzle.z+z).setColor(r,g,b,a));
+                    (x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x*(internal?1.45f:1),nozzle.y+y*(internal?.64f:1),nozzle.z+z).setColor(r,g,b,a));
             }
         }
         stack.popPose();

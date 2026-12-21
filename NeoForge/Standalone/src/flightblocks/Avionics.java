@@ -90,6 +90,7 @@ final class Avionics {
     final Jet jet;
     final Weapon[] slots;
     final int[] ammo=new int[3], racks=new int[3];
+    final RaptorBay bay=new RaptorBay();
     final FlightMission mission=new FlightMission();
     final SystemFaults faults=new SystemFaults();
     final WarningScope scope=new WarningScope();
@@ -155,7 +156,9 @@ final class Avionics {
     }
     private boolean inRange(Entity e){
         return e!=null&&e!=jet&&e.isAlive()&&e.level()==jet.level()
-            &&FlightScale.visible(0,e.getX()-jet.getX(),e.getZ()-jet.getZ())
+            &&(e instanceof Jet other&&other.variant==FlightBlocks.F22
+                ?other.systems.bay.visible(e.getX()-jet.getX(),e.getZ()-jet.getZ())
+                :FlightScale.visible(0,e.getX()-jet.getX(),e.getZ()-jet.getZ()))
             &&!e.getTags().contains("cruisemissiles:iff_friend")
             &&!(jet.getFirstPassenger() instanceof ServerPlayer p&&e.isInvisibleTo(p));
     }
@@ -175,7 +178,7 @@ final class Avionics {
     boolean tracking(UUID contact,int id){
         return locked>=0 && locked==id && lockId!=null && (contact==null || contact.equals(lockId));
     }
-    void lock(Entity e){locked=e==null?-1:e.getId();lockId=e==null?null:e.getUUID();}
+    void lock(Entity e){bay.cancel();locked=e==null?-1:e.getId();lockId=e==null?null:e.getUUID();}
     static void note(ServerPlayer p,String text){p.displayClientMessage(Component.literal(text),true);}
     void action(ServerPlayer p,Order o){
         if(orderTick!=jet.level().getGameTime()){orderTick=jet.level().getGameTime();orders=0;}
@@ -303,6 +306,7 @@ final class Avionics {
             jet.getX(),jet.getY()+2,jet.getZ(),36,2,.6,2,.28);
     }
     void fire(ServerPlayer p){
+        if(bay.busy())return;
         if(cooldown>0||fold>.01||ammo[selected]<=0){note(p,"Проверьте подвески");return;}
         Entity e=current();
         if(weapon().cruise()){
@@ -312,7 +316,17 @@ final class Avionics {
         }else if(e==null){note(p,"Нет воздушной цели");return;}
         if(!release(e))note(p,"AMW • пуск недоступен");
     }
+    private UUID controller(){
+        var pilot=jet.getFirstPassenger();
+        return pilot!=null?pilot.getUUID():jet.bot!=null?jet.getUUID():null;
+    }
     boolean release(Entity e){
+        if(jet.variant==FlightBlocks.F22)
+            return cooldown==0&&ammo[selected]>0&&!blackout()&&e!=null&&e==current()
+                &&bay.queue(selected,controller(),e.getUUID());
+        return releaseNow(e);
+    }
+    private boolean releaseNow(Entity e){
         if(cooldown>0||ammo[selected]<=0)return false;
         int station=31-Integer.numberOfLeadingZeros(racks[selected]);
         Entity m=Missile.launch(jet,selected,station,e,target);
@@ -361,6 +375,11 @@ final class Avionics {
         }
         var pilot=jet.getFirstPassenger();
         stress=loads.tick(pilot==null?-1:pilot.getId(),!jet.onGround(),(float)jet.flight.load,jet.power);
+        if(jet.variant==FlightBlocks.F22){
+            Entity contact=bay.busy()&&!blackout()?current():null;
+            if(bay.tick(selected,controller(),contact==null?null:contact.getUUID()))
+                releaseNow(contact);
+        }
         if(!(pilot instanceof ServerPlayer sp&&sp.isCreative()))
             fuel=Math.max(0,fuel-.003f*jet.power-.006f*Throttle.burner(jet.power));
         if(hot()&&jet.tickCount%40==0)hull=Math.max(1,hull-.5f);
@@ -384,6 +403,7 @@ final class Avionics {
     }
     CompoundTag save(){
         var t=new CompoundTag();
+        if(jet.variant==FlightBlocks.F22)t.putInt("bay",bay.position);
         mission.write(t);
         damage.save(t);
         t.putInt("faults",faults.state);t.putInt("scope",scope.mask);
@@ -400,6 +420,7 @@ final class Avionics {
     void read(CompoundTag t,boolean saved){
         int[] a=t.getIntArray("ammo");
         if(a.length!=3)return;
+        if(!saved&&jet.variant==FlightBlocks.F22)bay.animate(t.getInt("bay"));
         if(!saved)mission.read(t);
         damage.read(t);
         faults.state=t.getInt("faults");scope.mask=saved?0:t.getInt("scope");

@@ -157,6 +157,7 @@ final class FlightHud {
     private static void stores(HudInk p,HudLayout ui,Avionics s){
         if(s.jet.variant==FlightBlocks.F16C)return;
         int x=ui.stripX(),y=ui.stripY();
+        if(s.bay.opening>0)p.label("BAY "+Math.round(100*s.bay.opening)+"%",x+70,y+4,.85f,AMBER);
         int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
         String keyName=Tactical.keyLabel(67);
         if(keyName.length()<=2)p.label(keyName,x-9,y+5,.85f,GREY);
@@ -174,7 +175,7 @@ final class FlightHud {
                 for(int k=0;k<4;k++)p.line(x+6+k,y+5+k,x+6+k,y+12-k,1,WHITE);
                 if(s.cooldown>0)p.line(x,y+17,x+130*(1-s.cooldown/14f),y+17,2,AMBER);
             }
-            int key=flares?77:(s.slots[i]==Weapon.R27||s.slots[i]==Weapon.METEOR)?82:s.slots[i].mode==Weapon.Mode.IR?84:0;
+            int key=flares?77:Weapon.shortcut(s.jet.variant,82)==i?82:s.slots[i].mode==Weapon.Mode.IR?84:0;
             if(key!=0){
                 String hint=Tactical.keyLabel(key);
                 if(hint.length()<=2)p.label(hint,x-9,y+5,.85f,i==s.selected?WHITE:GREY);

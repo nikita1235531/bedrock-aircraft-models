@@ -14,6 +14,7 @@ enum Weapon {
     int echo(){return ordinal()<5?-1-ordinal():-2-ordinal();}
     static Weapon fromEcho(int kind){return values()[kind < -6 ? -2-kind : -1-kind];}
     String shortName(){return this==SCALP?"EG":this==METEOR?"MET":this==MICA?"IR":this==STORM?"SS":id.toUpperCase(java.util.Locale.ROOT);}
+    static final Weapon[] RAPTOR={R77,R73};
     static final Weapon[] RAFALE={SCALP,METEOR,MICA};
 
     enum Mode {
@@ -34,7 +35,7 @@ enum Weapon {
         return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;};
     }
     static final Weapon[] MIG={R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77};
-    static Weapon[] layout(int v){return v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v<4?FENCER:FLANKER;}
+    static Weapon[] layout(int v){return v==FlightBlocks.F22?RAPTOR:v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v<4?FENCER:FLANKER;}
     static int shortcut(int variant,int key){
         Weapon[] slots=layout(variant);
         for(int i=0;i<slots.length;i++){
@@ -46,7 +47,7 @@ enum Weapon {
         // Older saves only stored counts and consumed the highest station first.
         return saved.length==3?saved[slot]:(1<<Math.clamp(ammo,0,capacity(variant,slot)))-1;
     }
-    static int capacity(int v,int slot){return v<2&&slot==0?4:2;}
+    static int capacity(int v,int slot){return (v<2||v==FlightBlocks.F22)&&slot==0?4:2;}
     // Even stations belong to the left wing, odd stations to the right.
     static boolean validStation(int variant,int slot,int station,long wings){
         return slot>=0&&slot<layout(variant).length&&station>=0&&station<capacity(variant,slot)
@@ -55,6 +56,7 @@ enum Weapon {
     static int available(int variant,int slot,long wings){
         if(variant==FlightBlocks.F16C)return 0;
         int all=(1<<capacity(variant,slot))-1;
+        if(variant==FlightBlocks.F22)return all;
         if(variant==FlightBlocks.RAFALE&&slot==2){
             if(WingDamage.broken(wings,0))all&=~1;
             if(WingDamage.broken(wings,1))all&=~2;
@@ -65,6 +67,7 @@ enum Weapon {
     }
     static Vec3 mount(int v,int slot,int n,double speed){
         double side=n%2==0?-1:1;
+        if(v==FlightBlocks.F22)return new Vec3(side*(slot==1?1.10:n>=2?.66:.22),2.02,-.20);
         if(v==FlightBlocks.RAFALE)return new Vec3(side*(slot==0?2.16:slot==1?3.5:5.562),
             slot==0?1.54:slot==1?1.82:2.41,slot==0?.92:slot==1?1.76:2.95);
         if(v<2){
