@@ -76,7 +76,7 @@ final class FlightPlayback {
         // Batched packets can contain several ticks of surface travel.
         bank+=Math.clamp(.6f*(controls.x-bank),-.145f,.145f);
         elevator+=Math.clamp(.6f*(controls.y-elevator),-.145f,.145f);
-        brake+=.25f*(controls.z-brake);
+        brake=Airbrake.step(brake,controls.z);
         speed+=.55f*(airspeed-speed);
     }
 

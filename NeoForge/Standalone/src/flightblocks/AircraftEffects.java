@@ -28,7 +28,7 @@ final class AircraftEffects {
             ||n.startsWith("move_fb_rudder_")||n.startsWith("move_fb_ail")||n.startsWith("move_fb_flap_")
             ||n.startsWith("move_fb_canard_")||n.startsWith("move_fb_break_")||n.startsWith("move_fb_tip_")
             ||n.startsWith("move_fb_flex_")||n.startsWith("move_fb_midwing_")||n.startsWith("move_fb_sweep_")
-            ||n.startsWith("move_fb_fold_")||n.equals("move_fb_brake")
+            ||n.startsWith("move_fb_fold_")||n.startsWith("move_fb_brake_")||n.equals("move_fb_recess")
             ||n.startsWith("leading_edge_")||n.startsWith("aft_fairing_")||n.startsWith("strake_")
             ||n.equals("turtledeck")||n.equals("intake");
     }

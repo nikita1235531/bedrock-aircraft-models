@@ -37,12 +37,7 @@ final class Breakup extends Particle {
         setSize(.55f,.35f);
     }
 
-    static int tailPart(String name){
-        int side=name.endsWith("_l")?0:1;
-        if(name.startsWith("move_fb_tail_"))return side;
-        if(name.startsWith("pilot_fin_")||name.startsWith("move_fb_rudder_"))return 2+side;
-        return -1;
-    }
+    static int tailPart(String name){return BlockStrike.tailPart(name);}
     private static boolean belongs(JetRenderer renderer,JetRenderer.Part p,int piece){
         if(piece>=4)return tailPart(p.name())==piece-4;
         String suffix=piece%2==0?"_l":"_r";

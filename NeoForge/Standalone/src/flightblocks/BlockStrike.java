@@ -1,0 +1,210 @@
+package flightblocks;
+
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.zip.GZIPInputStream;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4d;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/** Server block contacts use the baked surfaces, never the player's coarse walking boxes. */
+final class BlockStrike {
+    record Hit(int zone,double time,Vec3 point){}
+    record State(int id,float gear,float fold,double speed,long wings,int lost,
+                 float brake,float flaps,float hood,float bank,float elevator){}
+    private record Bone(String name,String parent,Vector3d pivot,float[] xyz,Vector3d min,Vector3d max){}
+    private static final Map<String,Map<String,Bone>> CACHE=new ConcurrentHashMap<>();
+
+    private static Map<String,Bone> load(String id){
+        var bones=new LinkedHashMap<String,Bone>();
+        String path="/assets/flightblocks/aircraft/"+id+".mesh";
+        try(var in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(
+                Objects.requireNonNull(BlockStrike.class.getResourceAsStream(path),path))))){
+            int count=in.readInt();
+            if(count<1||count>512)throw new IOException(path);
+            for(int i=0;i<count;i++){
+                String name=in.readUTF(),parent=in.readUTF();
+                var pivot=new Vector3d(in.readFloat(),in.readFloat(),in.readFloat());
+                int material=in.readInt(),n=in.readInt();
+                if(n<0||n>500000||n%4!=0)throw new IOException(name);
+                boolean decoration=material==2||name.startsWith("move_fb_scar")||name.startsWith("detail_")
+                    ||name.equals("move_fb_recess")||name.startsWith("move_fb_jet_");
+                if(decoration){in.skipNBytes(n*36L);n=0;}
+                float[] xyz=new float[3*n];
+                var lo=new Vector3d(Double.POSITIVE_INFINITY);
+                var hi=new Vector3d(Double.NEGATIVE_INFINITY);
+                for(int j=0;j<xyz.length;j+=3){
+                    for(int k=0;k<3;k++){
+                        double p=xyz[j+k]=in.readFloat();
+                        lo.setComponent(k,Math.min(p,lo.get(k)));
+                        hi.setComponent(k,Math.max(p,hi.get(k)));
+                    }
+                    in.skipNBytes(24);
+                }
+                bones.put(name,new Bone(name,parent,pivot,xyz,lo,hi));
+            }
+        }catch(IOException e){throw new UncheckedIOException(path,e);}
+        return bones;
+    }
+
+    static int tailPart(String name){
+        int side=name.endsWith("_l")?0:1;
+        if(name.startsWith("move_fb_tail_"))return side;
+        return name.startsWith("pilot_fin_")||name.startsWith("move_fb_rudder_")?2+side:-1;
+    }
+
+    // Follow the same parent chain as JetRenderer, including absent parts.
+    private static int pose(Map<String,Bone> model,Bone b,Matrix4d m,State s){
+        int group=b.parent.isEmpty()?0:pose(model,model.get(b.parent),m,s);
+        if(group<0)return -1;
+        String n=b.name;
+        int tail=tailPart(n);
+        if(tail>=0&&(s.lost&(1<<tail))!=0)return -1;
+        if(!n.startsWith("move_"))return group;
+        boolean flank=s.id>=4&&s.id<=6;
+        if(!WingDamage.visible(n,s.wings,flank))return -1;
+        int side=n.endsWith("_l")?-1:1;
+        var p=b.pivot;
+        m.translate(p);
+        if(LandingGear.moving(n)){
+            var local=LandingGear.pose(s.id,n,1-s.gear);
+            if(local==null)return -1;
+            m.translate(local.x(),local.y(),0).rotate(new Quaterniond(local.rotation()));
+            group=3;
+        }else if(n.startsWith("move_fb_flex_")){
+            group=side<0?1:2;
+        }else if(n.startsWith("move_fb_fold_")){
+            m.rotateZ(side*1.57*s.fold);
+        }else if(n.startsWith("move_fb_sweep_")){
+            double a=.49*Math.clamp((s.speed-230)/190,0.,1.);
+            // Combined span and sweep transforms form an affine shear.
+            m.mul(new Matrix4d().m00(Math.cos(a)-.46*Math.sin(a)).m02(side*(Math.sin(a)+.46*(Math.cos(a)-1))));
+        }else if(n.startsWith("move_fb_brake_")){
+            if(Airbrake.dorsal(s.id)&&s.brake<=.001f)return -1;
+            m.rotateX(Math.toRadians(Airbrake.degrees(s.id,n,s.brake)));
+        }else if(n.startsWith("move_fb_flap_")){
+            m.rotateX(.28*s.flaps*s.flaps*(3-2*s.flaps));
+        }else if(n.startsWith("move_fb_ail_")){
+            double deflection=(s.id==FlightBlocks.RAFALE?.18*s.elevator:0)-side*.30*s.bank;
+            m.rotateX(deflection*WingDamage.control(s.wings,side<0?0:1)*Math.max(0,1-s.fold*10));
+        }else if(n.startsWith("move_fb_canard_")){
+            m.rotateX(-.31*s.elevator);
+        }else if(n.startsWith("move_fb_tail_")){
+            double angle=(s.id==2||s.id==3?.24:.125)*s.elevator-side*.09*s.bank;
+            if(s.id<2||s.id==6||s.id==7)m.translate(0,-Math.abs(Math.sin(angle)),0);
+            m.rotateX(angle);
+        }else if(n.startsWith("move_fb_rudder_")){
+            m.rotateY(-.23*s.bank);
+        }else if(n.equals("move_fb_canopy")){
+            double t=s.hood*s.hood*(3-2*s.hood);
+            if(s.id==FlightBlocks.RAFALE)m.rotateZ(Math.toRadians(76*t));
+            else m.rotateX(Math.toRadians((s.id==8?43:s.id==4?34:s.id==5?48:45)*t));
+        }
+        m.translate(-p.x,-p.y,-p.z);
+        return group;
+    }
+
+    static List<Hit> contacts(Jet jet,Vec3 movement,float brake){
+        var v=jet.flight;
+        var from=new Quaterniond(Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)).normalize();
+        var to=new Quaterniond(Jet.attitude((float)v.yaw,(float)v.pitch,(float)v.roll)).normalize();
+        double angle=2*Math.acos(Math.min(1,Math.abs(from.dot(to))));
+        if(jet.onGround()&&movement.horizontalDistanceSqr()<1e-10&&angle<1e-6&&jet.gear==jet.oldGear
+                &&jet.systems.fold==jet.systems.oldFold&&jet.oldHood==jet.hood)return List.of();
+        var s=new State(jet.variant,jet.gear,jet.systems.fold,v.velocity.length()*72,jet.systems.wings,
+            jet.systems.damage.lost(),brake,jet.systems.flaps,jet.hood,v.aileron(),v.elevator());
+        // Query the world once even in a fast roll. Each substep sweeps its
+        // full translation, with attitude sampled at the middle of the arc.
+        int slices=Math.clamp((int)Math.ceil(angle*80),1,32);
+        var step=movement.scale(1./slices);
+        var poses=new Quaterniond[slices];
+        var min=new Vector3d();
+        var max=new Vector3d();
+        AABB path=null;
+        for(int i=0;i<slices;i++){
+            poses[i]=from.slerp(to,(i+.5)/slices,new Quaterniond());
+            var m=new Matrix4d().translation(0,Jet.AXIS,0).rotate(poses[i])
+                .translate(0,-Jet.AXIS-LandingGear.settle(s.id,s.gear),0);
+            m.transformAab(-9.2,0,-12.5,9.2,7,12.6,min,max);
+            var box=new AABB(min.x,min.y,min.z,max.x,max.y,max.z).move(step.scale(i)).expandTowards(step);
+            path=path==null?box:path.minmax(box);
+        }
+        var blocks=new ArrayList<AABB>();
+        for(var shape:jet.level().getBlockCollisions(jet,path.move(jet.position())))
+            shape.forAllBoxes((x,y,z,u,w,h)->blocks.add(new AABB(x,y,z,u,w,h)));
+        if(blocks.isEmpty())return List.of();
+        boolean landing=s.gear>=.95&&movement.y<=0&&
+            !Dynamics.groundCrash(jet.onGround(),true,movement.y,s.gear,v.pitch,v.roll);
+        var hits=new ArrayList<Hit>();
+        for(int i=0;i<slices;i++){
+            var pose=poses[i];
+            var start=jet.position().add(step.scale(i));
+            for(var hit:sweep(s,pose,start,step,blocks,landing)){
+                hits.add(new Hit(hit.zone,(i+hit.time)/slices,hit.point));
+                if(hit.zone<0)return hits;
+            }
+        }
+        return hits;
+    }
+
+    static List<Hit> sweep(State s,Quaterniond rotation,Vec3 start,Vec3 step,List<AABB> blocks,boolean landing){
+        var model=CACHE.computeIfAbsent(FlightBlocks.IDS[s.id].replace("_ua",""),BlockStrike::load);
+        var root=new Matrix4d().translation(start.x,start.y+Jet.AXIS,start.z).rotate(rotation)
+            .translate(0,-Jet.AXIS-LandingGear.settle(s.id,s.gear),0);
+        var wing=WingDamage.layout(s.id);
+        var first=new Hit[7];
+        var m=new Matrix4d();
+        var lo=new Vector3d();
+        var hi=new Vector3d();
+        var a=new Vector3d();
+        var b=new Vector3d();
+        var c=new Vector3d();
+        var test=new TriangleSweep();
+        var inverse=new Matrix4d();
+        var local=new Vector3d();
+        for(Bone bone:model.values()){
+            float[] xyz=bone.xyz;
+            if(xyz.length==0)continue;
+            int group=pose(model,bone,m.set(root),s);
+            if(group<0)continue;
+            m.transformAab(bone.min,bone.max,lo,hi);
+            var bounds=new AABB(lo.x,lo.y,lo.z,hi.x,hi.y,hi.z).expandTowards(step);
+            if(group==1||group==2)inverse.set(m).invert();
+            for(var block:blocks){
+                if(!bounds.intersects(block))continue;
+                if(group==3&&landing&&block.maxY<=start.y+1e-4)continue;
+                for(int i=0;i<xyz.length;i+=12){
+                    m.transformPosition(a.set(xyz[i],xyz[i+1],xyz[i+2]));
+                    m.transformPosition(b.set(xyz[i+3],xyz[i+4],xyz[i+5]));
+                    for(int j=i+6;j<=i+9;j+=3){
+                        m.transformPosition(c.set(xyz[j],xyz[j+1],xyz[j+2]));
+                        if(!b.equals(c)){
+                            double t=test.entry(a,b,c,block,step);
+                            if(t<=1&&(first[0]==null||t<first[0].time)){
+                                var point=block.getCenter();
+                                int zone=-1;
+                                if(group==1||group==2){
+                                    // A single long triangle can span several wing zones.
+                                    inverse.transformPosition(local.set(point.x-t*step.x,point.y-t*step.y,point.z-t*step.z));
+                                    double r=Math.abs(Math.clamp(local.x,bone.min.x,bone.max.x));
+                                    zone=(group-1)*3+(r>=wing.cut?2:r>=wing.mid?1:0);
+                                    if(zone%3==2&&WingDamage.broken(s.wings,group-1)){b.set(c);continue;}
+                                }
+                                Hit old=first[zone+1];
+                                if(old==null||old.time>t)first[zone+1]=new Hit(zone,t,point);
+                            }
+                        }
+                        b.set(c);
+                    }
+                }
+            }
+        }
+        var result=new ArrayList<Hit>();
+        for(var hit:first)if(hit!=null)result.add(hit);
+        result.sort(Comparator.comparingDouble(Hit::time));
+        return result;
+    }
+}

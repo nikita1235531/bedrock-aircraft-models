@@ -94,53 +94,26 @@ final class JetRenderer extends EntityRenderer<Jet> {
         String n=p.name;
         if(j.systems.damage.gone(Breakup.tailPart(n)))return false;
         if(!n.startsWith("move_"))return true;
-        if(!WingDamage.visible(n,j.systems.wings,j.variant>=4&&j.variant!=FlightBlocks.RAFALE&&j.variant!=FlightBlocks.F22))return false;
+        if(!WingDamage.visible(n,j.systems.wings,j.variant>=4&&j.variant<=6))return false;
         float retract=1-Mth.lerp(time,j.oldGear,j.gear);
         boolean flanker=j.variant==4||j.variant==5;
         int side=n.endsWith("-1")||n.endsWith("_r")?-1:n.endsWith("0")?0:1;
         stack.translate(p.x,p.y,p.z);
-        // F-16C is baked gear-down. Play the Blockbench retract curves in
-        // either direction from the replicated gear travel, including reversals.
         boolean falcon=j.variant==FlightBlocks.F16C;
-        float seconds=1.65f*retract;
         boolean raptor=j.variant==FlightBlocks.F22;
         if(raptor&&n.startsWith("move_bay_")){
             float travel=n.charAt(9)-'0'!=j.systems.bay.display?0:ease(Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening));
             stack.mulPose(Axis.ZP.rotationDegrees(-side*89*travel));
-        }else if(falcon&&n.startsWith("move_gear_")){
-            if(side!=0)stack.translate(-side*8.75/16*ease((seconds-.05f)/.74f),0,0);
-            stack.mulPose(Axis.XP.rotationDegrees((side==0?-90:90)*ease((seconds-.1f)/1.1f)));
-        }else if(falcon&&n.startsWith("move_fb_door_")){
-            stack.mulPose(Axis.ZP.rotationDegrees(-side*125*ease((seconds-1.18f)/.47f)));
+        }else if(LandingGear.moving(n)){
+            var pose=LandingGear.pose(j.variant,n,retract);
+            if(pose==null)return false;
+            stack.translate(pose.x(),pose.y(),0);
+            stack.mulPose(pose.rotation());
         }else if(n.startsWith("move_fb_fold_")){
             stack.mulPose(Axis.ZP.rotation(-side*1.57f*Mth.lerp(time,j.systems.oldFold,j.systems.fold)));
         }else if(n.equals("move_fb_canopy")){
             float angle=falcon?43:j.variant==4?34:j.variant==5?48:45;
             stack.mulPose((j.variant==FlightBlocks.RAFALE?Axis.ZP:Axis.XP).rotationDegrees((j.variant==FlightBlocks.RAFALE?76:angle)*ease(Mth.lerp(time,j.oldHood,j.hood))));
-        }else if((raptor||j.variant==FlightBlocks.RAFALE)&&n.startsWith("move_gear_")){
-            float fold=RafalePose.fold(retract);
-            if(fold>=.999f)return false;
-            stack.translate(0,.43*fold,0);
-            stack.mulPose(Axis.XP.rotationDegrees(-88*fold));
-        }else if((raptor||j.variant==FlightBlocks.RAFALE)&&n.startsWith("move_fb_door_")){
-            float open=RafalePose.door(retract);
-            if(open<=.001f)return false;
-            stack.mulPose(Axis.ZP.rotationDegrees(side*88*open));
-        }else if(n.startsWith("move_gear_")){
-            float t=flanker?Math.min(1,retract/.7f):ease((retract-.2f)/.6f);
-            if(!flanker&&(j.variant<2||j.variant==6))stack.translate(0,.35*t,0);
-            if(t>=.999f)return false;
-            if(flanker&&side!=0)stack.mulPose(Axis.ZP.rotationDegrees(-side*(j.variant==4?99.375f:102.5f)*t));
-            else stack.mulPose(Axis.XP.rotationDegrees((side==0&&j.variant==4?115:-90)*t));
-        }else if(n.startsWith("move_fb_door_")){
-            float open=ease(retract/.2f)*ease((1-retract)/.2f);
-            if(open==0)return false;
-            int leg=n.contains("_0_")?0:n.contains("_-1_")?-1:1;
-            boolean outside=leg!=0&&side==-leg;
-            stack.translate(leg==0?0:-side*(outside?2.1:1.6)*open/16,0,0);
-            stack.mulPose(Axis.ZP.rotation(-side*(outside?2.12f:1.32f)*open));
-        }else if(n.startsWith("move_fb_hatch_")){
-            stack.mulPose(Axis.ZP.rotationDegrees((side==0?-102.5f:-side*117.5f)*Math.max(0,(retract-.7f)/.3f)));
         }else if(n.contains("wheel_")){
             float radius=falcon?(side==0?.239f:.342f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
@@ -157,7 +130,12 @@ final class JetRenderer extends EntityRenderer<Jet> {
         else if(n.startsWith("move_fb_stick_")){
             stack.mulPose(Axis.XP.rotation(-j.playback.elevator(time)*.24f));stack.mulPose(Axis.ZP.rotation(-j.playback.bank(time)*.24f));
         }else if(n.startsWith("move_fb_power_"))stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldPower,j.power)*.52f));
-        else if(n.equals("move_fb_brake"))stack.mulPose(Axis.XP.rotation(-.54f*j.playback.brake(time)));
+        else if(n.startsWith("move_fb_brake_")||n.equals("move_fb_recess")){
+            float travel=j.playback.brake(time);
+            // The unbroken stock spine is the closed surface on both Flankers.
+            if(Airbrake.dorsal(j.variant)&&travel<=.001f)return false;
+            if(!n.equals("move_fb_recess"))stack.mulPose(Axis.XP.rotationDegrees(Airbrake.degrees(j.variant,n,travel)));
+        }
         else if(n.startsWith("move_fb_inner_")||n.startsWith("move_fb_mid_")||n.startsWith("move_fb_outer_")){
             // Move the three pylons along the swept edge while keeping each parallel to the body.
             Part root=parts.get(side==1?"move_fb_span_l":"move_fb_span_r");
@@ -198,13 +176,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }
         stack.translate(0,Jet.AXIS,0);
         stack.mulPose(j.rotation(time));
-        stack.translate(0,-Jet.AXIS,0);
+        stack.translate(0,-Jet.AXIS-LandingGear.settle(j.variant,Mth.lerp(time,j.oldGear,j.gear)),0);
         var mc=Minecraft.getInstance();
         boolean near=j.tickCount==0||entityRenderDispatcher.distanceToSqr(j)<2304;
         if(near)for(var rider:j.getPassengers()){
             if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person.isInvisible())continue;
             if(rider==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow)continue;
-            var eye=j.eye(person!=j.getFirstPassenger());
+            var eye=j.eye(person!=j.getFirstPassenger()).add(0,LandingGear.settle(j.variant,j.gear),0);
             stack.pushPose();
             float size=j.variant==FlightBlocks.F16C?.51f:j.variant==6?.52f:j.variant<2?.58f:.64f;
             stack.translate(eye.x,eye.y-.24*size,eye.z+.025);

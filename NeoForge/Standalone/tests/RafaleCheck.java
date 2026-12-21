@@ -13,11 +13,11 @@ final class RafaleCheck {
         }
         assert Arrays.equals(Weapon.layout(7),new Weapon[]{Weapon.SCALP,Weapon.METEOR,Weapon.MICA});
         assert Weapon.shortcut(7,82)==1&&Weapon.shortcut(7,84)==2;
-        assert RafalePose.fold(0)==0&&RafalePose.fold(1)==1;
-        assert RafalePose.door(0)==1&&RafalePose.door(1)==0;
+        assert LandingGear.fold(0)==0&&LandingGear.fold(1)==1;
+        assert LandingGear.door(0)==1&&LandingGear.door(1)==0;
         for(int tick=0;tick<=100;tick++){
             float t=tick/100f;
-            assert RafalePose.door(t)==1||RafalePose.fold(t)>.999f;
+            assert LandingGear.door(t)==1||LandingGear.fold(t)>.999f;
         }
         double[][] mounts={{2.16,1.54,.92},{3.5,1.82,1.76},{5.562,2.41,2.95}};
         for(int slot=0;slot<3;slot++){

@@ -234,17 +234,9 @@ tube(0,5.76,7.41,.079,.03,dark,2,10)
 part('move_fb_rudder_r',(0,3.1,6.32),'pilot_fin_r')
 plate([(-.058,3.13,6.38),(-.058,5.551,7.153),(-.058,5.544,7.54),(-.058,3.21,7.12)],(.116,0,0),edge,2)
 def inlet(s,shoulder):
-    # Right-hand outline, clockwise from the high outboard corner. Each third
-    # sample flows into a corner of the original eight-sided engine housing.
-    contour=[
-        (1.550,2.795),(1.652,2.829),(1.728,2.810),
-        (1.779,2.737),(1.806,2.620),(1.810,2.478),
-        (1.793,2.330),(1.752,2.188),(1.686,2.054),
-        (1.593,1.937),(1.476,1.843),(1.340,1.774),
-        (1.183,1.734),(1.019,1.719),(.862,1.729),
-        (.742,1.761),(.680,1.824),(.694,1.927),
-        (.761,2.055),(.831,2.201),(.906,2.348),
-        (1.020,2.496),(1.170,2.607),(1.365,2.704)]
+    # Eight flat sides. The clipped corners follow the housing one-to-one.
+    contour=[(1.63,2.81),(1.80,2.65),(1.80,2.07),(1.49,1.75),
+             (.84,1.75),(.68,1.91),(.97,2.48),(1.17,2.63)]
     center=A([1.267,2.22])
     if s<0:shoulder=shoulder[::-1]
     def loop(scale,depth,shift=0):
@@ -283,22 +275,14 @@ def inlet(s,shoulder):
     connect(belt,collar,skin,duct_uv)
     # Tuck the shoulder beneath the canard's trailing edge, then widen
     # towards the fuselage. Leave the existing wing and canard pivots alone.
-    # Line up the rounded sides with the vertical faces of the aft section.
-    belt=belt[2:]+belt[:2]
     neck=[]
-    for i,p in enumerate(belt):
-        a,b=[shoulder[(i//3+j)%8] for j in (0,1)]
-        q=p*.62+(a+(b-a)*(i%3)/3)*.38
+    for p,a in zip(belt,shoulder):
+        q=p*.62+a*.38
         q[1]-=max(0,q[1]-2.46)*.32
         q[2]=-1.92
         neck.append(q)
     connect(neck,belt,skin,duct_uv)
-    # Join three segments to one, keeping a single shared edge at the seam.
-    for i in range(8):
-        a,b=[shoulder[(i+j)%8] for j in (0,1)]
-        u,v,w,t=[neck[(3*i+j)%24] for j in range(4)]
-        for patch in ([a,u,v],[a,v,b],[v,w,b],[b,w,t]):
-            face(patch if s<0 else patch[::-1],skin,duct_uv)
+    connect(shoulder,neck,skin,duct_uv)
 
 for s in [-1,1]:
     side='l' if s<0 else 'r'
@@ -502,27 +486,25 @@ for s in [-1,1]:box(s*.078,3.438,-5.062,.081,.005,.006,0x74ffcb)
 box(0,3.438,-5.062,.006,.034,.006,0x74ffcb)
 for s in [0,-1,1]:
     x=s*1.32;z=.84 if s else -4.12;r=.357 if s else .257
+    # Shorter legs, unchanged tyre radii. Match LandingGear.settle.
+    axle=r+.14
     key='move_gear_'+str(s)
     part(key,(s*.87,1.94,z))
-    beam((s*.87,1.94,z),(x,r,z),.075,edge)
-    beam((s*.87,1.94,z+.41),(x,.74,z),.041,steel)
-    beam((x,r,z),(x-(s*.15),r+.51,z),.082,steel)
-    for i in range(4):tube(x-s*.45*(.46+i*.07)/(1.94-r),r+.46+i*.07,z,.092,.03,dark,1)
-    beam((x,r+.18,z+.08),(x-s*.18,r+.41,z+.26),.029,dark)
-    beam((x-s*.18,r+.41,z+.26),(x-s*.19,r+.68,z),.029,steel)
-    for t in [-1,1]:
-        # Doors use their own hinges. A deployed leg has room between them.
-        bottom=1.927 if s==0 else 1.77
-        center=s*1.135
-        part('move_fb_door_%s_%s'%(s,t),(center+t*.335,bottom,z+.29))
-        box(center+t*.17,bottom,z+.29,.33,.033,1.17,skin)
-    part('move_fb_wheel_'+str(s),(x,r,z),key,3)
+    beam((s*.87,1.94,z),(x,axle,z),.049,edge)
+    beam((s*.87,1.94,z+.41),(x,.74,z),.028,steel)
+    beam((x,axle,z),(x-(s*.15),axle+.51,z),.055,steel)
+    for i in range(4):tube(x-s*.45*(.46+i*.07)/(1.94-axle),axle+.46+i*.07,z,.064,.023,dark,1)
+    beam((x,axle+.18,z+.08),(x-s*.18,axle+.41,z+.26),.021,dark)
+    beam((x-s*.18,axle+.41,z+.26),(x-s*.19,axle+.68,z),.021,steel)
+    part('move_fb_wheel_'+str(s),(x,axle,z),key,3)
     for cx in ([x] if s else [-.124,.124]):
         width=.216 if s else .138
         for radius,overhang,paint in [(1,0,0x202327),(.7,.003,0x393e43),(.58,.006,0xc0c7ca),(.35,.009,steel),(.19,.012,edge)]:
-            tube(cx-width/2-overhang,r,z,r*radius,width+2*overhang,paint,0,20)
-    if not s:tube(-.124,r,z,.064,.248,steel,0)
+            tube(cx-width/2-overhang,axle,z,r*radius,width+2*overhang,paint,0,20)
+    if not s:tube(-.124,axle,z,.064,.248,steel,0)
 save('rafale_c')
+from gear_doors import covers
+covers('rafale_c')
 if '--airframe-only' in sys.argv:sys.exit(0)
 
 # SCALP shares Storm's animation pivots and folded silhouette.

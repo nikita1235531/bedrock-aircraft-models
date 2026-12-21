@@ -88,19 +88,26 @@ public final class Jet extends Entity {
                 server.getChunkSource().addRegionTicket(AHEAD,chunk,2,chunk);
             }
         }
-        if(!onGround()&&v.lengthSquared()>2.25&&isVehicle()){
-            checkWingStrikes(new Vec3(v.x,v.y,v.z));
-            if(isRemoved())return;
-        }
-        boolean grounded=onGround();
-        setDeltaMovement(v.x,v.y,v.z);
-        move(MoverType.SELF,getDeltaMovement());
-        if(Dynamics.groundCrash(grounded,verticalCollision,v.y,gear,flight.pitch,flight.roll)){
-            damageHull(systems.hull,true);
-            return;
+        brakeTravel=Airbrake.step(brakeTravel,braking?1:0);
+        var motion=new Vec3(v.x,v.y,v.z);
+        if(strikeBlocks(motion))return;
+        var path=getBoundingBox().expandTowards(motion);
+        var destination=position().add(motion);
+        boolean landing=gear>=.95&&v.y<=0&&!Dynamics.groundCrash(onGround(),true,v.y,gear,flight.pitch,flight.roll);
+        setDeltaMovement(motion);
+        move(MoverType.SELF,motion);
+        // Keep vanilla wheel support, entity contacts and world borders. Empty corners
+        // of the network tracking box must not arrest flight or trigger a crash.
+        if((horizontalCollision||verticalCollision&&!landing)&&level().getWorldBorder().isWithinBounds(path)
+                &&level().getEntityCollisions(this,path).isEmpty()){
+            setPos(destination.x,landing?getY():destination.y,destination.z);
+            horizontalCollision=false;
+            if(!landing){
+                verticalCollision=verticalCollisionBelow=false;
+                setOnGround(false);
+            }
         }
         if(bot!=null&&(horizontalCollision||verticalCollision)){discard();return;}
-        if(horizontalCollision&&v.length()>1.5)hurt(damageSources().flyIntoWall(),(float)v.length()*6);
         if(horizontalCollision){v.x=v.z=0;power=0;}
         if(verticalCollision)v.y=0;
         setDeltaMovement(v.x,v.y,v.z);
@@ -127,7 +134,7 @@ public final class Jet extends Entity {
         if(systems.fuel<=0)power=0;
         if(systems.hull<35)power=Math.min(power,.72f);
         if(onGround())down=true;
-        gear=Mth.approach(gear,down?1:0,.033f*systems.faults.pressure());
+        gear=Mth.approach(gear,down?1:0,.022f*systems.faults.pressure());
         hood=Mth.approach(hood,!isVehicle()&&onGround()&&flight.velocity.length()<.1?1:0,.035f);
         float steering=manualRoll||onGround()?x:flight.mouseBank(x);
         float bank=AirframeHealth.authority(systems.modules,steering);
@@ -169,35 +176,26 @@ public final class Jet extends Entity {
         r=layout.root+(r-layout.root)*(Math.cos(sweep)-.46*Math.sin(sweep));
         return new Vec3(side==0?-r:r,layout.height,z);
     }
-    private void checkWingStrikes(Vec3 motion){
-        var layout=WingDamage.layout(variant);
+    private float brakeTravel;
+    private boolean strikeBlocks(Vec3 motion){
         var pose=attitude(getYRot(),getXRot(),roll);
-        for(int side=0;side<2;side++){
-            if(WingDamage.missing(systems.wings,side))continue;
-            for(int panel=0;panel<3;panel++){
-                if(panel==2&&WingDamage.broken(systems.wings,side))break;
-                double r=switch(panel){
-                    case 0->(layout.root+layout.mid)/2;
-                    case 1->(layout.mid+layout.cut)/2;
-                    default->(layout.cut+layout.span)/2;
-                };
-                Vec3 from=position().add(transform(wingPoint(side,r),pose));
-                Vec3 end=from.add(motion);
-                if(!level().hasChunkAt(net.minecraft.core.BlockPos.containing(end)))continue;
-                var hit=level().clip(new net.minecraft.world.level.ClipContext(from,end,
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this));
-                if(hit.getType()==HitResult.Type.MISS)continue;
-                float force=(float)Math.min(40,8*motion.length());
-                int zone=side*3+panel;
-                var point=wingPoint(side,r).add(0,-AXIS,0).toVector3f();
-                int fault=systems.faults.strike(zone,-1,point.x,point.y,point.z,force);
-                history.mark(this,point,zone,-1,fault,null,null);
-                strikeWing(zone,force,hit.getLocation());
-                damageHull(force*.35f);
-                if(isRemoved())return;
-                break;
+        for(var hit:BlockStrike.contacts(this,motion,brakeTravel)){
+            Vec3 at=position().add(motion.scale(hit.time()));
+            int zone=hit.zone();
+            if(zone<0){
+                setPos(at);
+                damageHull(systems.hull,true);
+                return true;
             }
+            int side=zone/3;
+            if(WingDamage.missing(systems.wings,side)||zone%3==2&&WingDamage.broken(systems.wings,side))continue;
+            var point=pose.transformInverse(hit.point().subtract(at).add(0,-AXIS,0).toVector3f());
+            int fault=systems.faults.strike(zone,-1,point.x,point.y,point.z,40);
+            history.mark(this,point,zone,-1,fault,null,null);
+            strikeWing(zone,40,hit.point());
+            syncSystems();
         }
+        return false;
     }
     private void strikeWing(int zone,float value,Vec3 contact){
         int side=zone/3;
@@ -312,7 +310,7 @@ public final class Jet extends Entity {
             case 4->second?new Vec3(0,4.035,-3.06):new Vec3(0,3.91,-4.935);
             case FlightBlocks.F22->new Vec3(0,3.55,-5.22);
             case FlightBlocks.F16C->new Vec3(0,3.38,-3.56);
-            case 7->new Vec3(0,3.54,-4.42);
+            case 7->new Vec3(0,3.54-LandingGear.settle(variant,gear),-4.42);
             case 5->new Vec3(0,3.91,-4.935);
             default->new Vec3(second?.20:-.20,3.47,-4.62);
         };

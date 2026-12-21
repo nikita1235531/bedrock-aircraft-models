@@ -107,7 +107,7 @@ def main():
         for direction in (-1, 1):
             key = f"move_fb_door_{side}_{direction}"
             hinge, door = parts[key]
-            doors[key] = rotate(door, hinge, 2, np.radians(direction * 88))
+            doors[key] = rotate(door, hinge, 2, np.radians(direction * (104 if side else 88)))
             check(key, doors[key], stores)
         for fraction in np.linspace(0, 1, 21):
             offset = np.array([0, .43, 0]) * fraction
@@ -133,7 +133,7 @@ def main():
         edges = np.stack((ids, np.roll(ids, -1, axis=1)), axis=2).reshape(-1, 2)
         seams, counts = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
         boundary = vertices[seams[counts == 1]]
-        assert (counts <= 2).all() and len(boundary) >= 16, "non-manifold intake"
+        assert (counts <= 2).all() and len(boundary) == 8, "non-manifold intake"
         assert np.allclose(boundary[:, :, 2], vertices[:, 2].max()), "unsealed lip"
         assert np.ptp(vertices[:, 2]) > .8, "shallow intake"
         points = mouth.reshape(-1, 3).copy()

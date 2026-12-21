@@ -1,0 +1,77 @@
+package flightblocks;
+
+import java.util.List;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+final class BlockStrikeCheck {
+    private static BlockStrike.State state(int id,float gear,float fold,long damage){
+        return new BlockStrike.State(id,gear,fold,0,damage,0,0,0,0,0,0);
+    }
+    private static List<BlockStrike.Hit> scan(BlockStrike.State s,Vec3 v,AABB b){
+        return BlockStrike.sweep(s,new Quaterniond(),Vec3.ZERO,v,List.of(b),true);
+    }
+    static void run(){
+        var tri=new TriangleSweep();
+        var a=new Vector3d(0,0,0);
+        var b=new Vector3d(0,1,0);
+        var c=new Vector3d(1,0,0);
+        var fast=new Vec3(0,0,-18);
+        assert Math.abs(tri.entry(a,b,c,new AABB(.25,.25,-10,.3,.3,-9),fast)-.5)<1e-8;
+        assert !Double.isFinite(tri.entry(a,b,c,new AABB(.75,.75,-10,1,1,-9),fast));
+        float panel=0;
+        for(int i=0;i<20;i++)panel=Airbrake.step(panel,1);
+        assert panel==1;
+        for(int i=0;i<20;i++)panel=Airbrake.step(panel,0);
+        assert panel==0;
+        for(int id=0;id<FlightBlocks.IDS.length;id++){
+            var s=state(id,0,0,0);
+            var wing=WingDamage.layout(id);
+            var nose=scan(s,fast,new AABB(-.3,1.9,-16,.3,3.2,-15));
+            assert !nose.isEmpty()&&nose.getFirst().zone()==-1:id+" nose "+nose;
+            var runway=new AABB(-20,-1,-25,20,0,20);
+            var roll=scan(state(id,1,0,0),new Vec3(0,-.01,-1),runway);
+            assert roll.isEmpty():id+" taxi "+roll;
+            assert !scan(s,new Vec3(0,-4,0),runway).isEmpty():id+" belly";
+            for(int side=0;side<2;side++){
+                double x=(side==0?-1:1)*(wing.span-.12);
+                var post=new AABB(x-.06,2,-6,x+.06,3.1,-5.95);
+                var hits=scan(s,fast,post);
+                assert !hits.isEmpty()&&hits.getFirst().zone()==side*3+2:id+" tip "+hits;
+                var broken=state(id,0,0,WingDamage.impact(0,side*3+2,40));
+                assert scan(broken,fast,post).isEmpty():id+" detached tip";
+                double mid=(side==0?-1:1)*(wing.mid+wing.cut)*.5;
+                var wall=new AABB(mid-.1,wing.height-.10,-5,mid+.1,wing.height+.10,-4);
+                var contacts=scan(s,new Vec3(0,0,-8),wall);
+                assert !contacts.isEmpty()&&contacts.getFirst().zone()>=0&&contacts.getFirst().zone()/3==side:id+" mid "+contacts;
+                var missing=state(id,0,0,WingDamage.impact(0,side*3+1,40));
+                assert scan(missing,new Vec3(0,0,-8),wall).isEmpty():id+" detached wing";
+                if(id==5)assert scan(state(id,0,1,0),fast,post).isEmpty();
+                if(id==2||id==3){
+                    var swept=new BlockStrike.State(id,0,0,420,0,0,0,0,0,0,0);
+                    assert scan(swept,fast,post).isEmpty();
+                }
+                var rotated=new Quaterniond().rotateZ(Math.PI/2);
+                var high=new AABB(-.68,2.4+x-.06,-6,.62,2.4+x+.06,-5.95);
+                var banked=BlockStrike.sweep(s,rotated,Vec3.ZERO,fast,List.of(high),false);
+                assert !banked.isEmpty()&&banked.getFirst().zone()==side*3+2:id+" roll "+banked;
+            }
+            // Sample both directions, including each leg's delayed start and closing phase.
+            for(int leg=-1;leg<=1;leg++){
+                for(int tick=0;tick<=100;tick++){
+                    float t=tick/100f;
+                    var pose=LandingGear.pose(id,"move_gear_"+leg,t);
+                    var door=LandingGear.pose(id,"move_fb_door_"+leg+"_1",t);
+                    if(pose!=null){
+                        assert door!=null&&Float.isFinite(pose.rotation().w);
+                        assert LandingGear.door(LandingGear.phase(leg,t))==1;
+                    }
+                    if(tick==100)assert pose==null;
+                }
+            }
+        }
+        System.out.println("10 airframes: continuous block contacts, both wing tips, detachments, runway and gear timing OK");
+    }
+}

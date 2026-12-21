@@ -20,19 +20,29 @@ final class PresentationCheck {
                 for(int n=0;n<Weapon.capacity(variant,i);n++)assert Weapon.validStation(variant,i,n,0)==(variant!=FlightBlocks.F16C);
                 assert !Weapon.validStation(variant,i,Weapon.capacity(variant,i),0);
             }
-            int ports=0,painted=0,metal=0;
+            int ports=0,painted=0,metal=0,brakes=0,doors=0,legs=0;
             var stream=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/aircraft/"+id+".mesh");
             try(var in=new DataInputStream(new GZIPInputStream(stream))){
                 for(int n=in.readInt();n>0;n--){
                     String name=in.readUTF();
                     in.readUTF();in.skipNBytes(12);
                     int material=in.readInt(),count=in.readInt();
+                    assert !name.equals("move_fb_brake"):id;
+                    if(name.startsWith("move_fb_brake_")){
+                        assert count>0&&Airbrake.degrees(variant,name,0)==0;
+                        assert Airbrake.degrees(variant,name,1)*(name.contains("upper")?-1:1)>0;
+                        brakes++;
+                    }
+                    if(name.startsWith("move_fb_door_")&&count>0)doors|=1<<(1+LandingGear.leg(name));
+                    if(name.startsWith("move_gear_")&&count>0)legs|=1<<(1+LandingGear.leg(name));
                     if(name.startsWith("move_fb_jet_"))ports++;
                     if(count>0&&AircraftEffects.nozzle(name))metal++;
                     if(material==0&&AircraftEffects.exterior(name))painted+=count;
                     in.skipNBytes(36L*count);
                 }
             }
+            assert doors==7&&legs==7:id;
+            assert brakes==new int[]{2,2,2,2,1,1,0,0,4,0}[variant]:id;
             assert ports==(variant==FlightBlocks.F16C?1:2)&&metal>=ports&&painted>0:id;
             for(String cue:List.of("radio_threat","radio_decoy","radio_attack","radio_g_limit")){
                 String voice=FlightAlerts.radio(variant,cue);
