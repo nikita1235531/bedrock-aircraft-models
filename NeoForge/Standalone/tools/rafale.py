@@ -391,6 +391,20 @@ for i,arc in enumerate(arches):
     if i in (0,2,6,8):
         part('windscreen_frame')
         for a,b in zip(arc,arc[1:]):beam(a,b,.032,dark)
+# As on the Su-33, map the canopy atlas once from sill to sill and nose to tail.
+# Sample the continuous arch before the moving panel is trimmed at the seals.
+def glazing(i,a,b):
+    for j in range(len(a)-1):
+        for row,col,point in [(i,j,a[j]),(i,j+1,a[j+1]),(i+1,j+1,b[j+1]),(i+1,j,b[j])]:
+            ring=arches[row]
+            u=.99-.98*col/(len(ring)-1)
+            v=.01+.98*(ring[col][2]-arches[0][0][2])/(arches[-1][0][2]-arches[0][0][2])
+            across=A(ring[min(col+1,len(ring)-1)])-ring[max(col-1,0)]
+            along=A(arches[min(row+1,len(arches)-1)][col])-arches[max(row-1,0)][col]
+            normal=np.cross(across,along)
+            normal/=np.linalg.norm(normal)
+            current[3].append((*point,u,v,*normal,white))
+
 for i,(a,b) in enumerate(zip(arches,arches[1:])):
     moving=2<=i<6
     # Keep the moving panel just inside the two fixed arch seals.
@@ -404,7 +418,7 @@ for i,(a,b) in enumerate(zip(arches,arches[1:])):
         else:beam(a[j],b[j],.03,dark)
     if moving:part('glass',hinge,'move_fb_canopy',1)
     else:part('fixed_glass',mat=1)
-    bridge(a,b,white,close=False)
+    glazing(i,a,b)
 part('windscreen_frame')
 cap(arches[0],edge)
 cap(arches[-1],edge)

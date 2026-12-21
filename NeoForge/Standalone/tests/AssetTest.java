@@ -34,11 +34,21 @@ public final class AssetTest {
                     if(mat==2)panels+=vertices/4;
                     if(mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
+                    boolean rafaleGlass=id.equals("rafale_c")&&(name.equals("glass")||name.equals("fixed_glass"));
+                    float firstU=0,firstV=0;
                     for(int j=0;j<vertices;j++){
                         for(int k=0;k<9;k++){
                             float v=in.readFloat();
                             assert Float.isFinite(v):name;
                             if(k<3)assert Math.abs(v)<32:name;
+                            if(rafaleGlass&&k==3){
+                                if(j%4==0)firstU=v;
+                                assert Math.abs(v-firstU)<.10f:name+" repeated U";
+                            }
+                            if(rafaleGlass&&k==4){
+                                if(j%4==0)firstV=v;
+                                assert Math.abs(v-firstV)<.18f:name+" repeated V";
+                            }
                             if(k==3||k==4)assert v>=-.001f&&v<=1.001f:name+" UV "+v;
                         }
                     }
