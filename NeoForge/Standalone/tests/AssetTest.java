@@ -16,7 +16,7 @@ public final class AssetTest {
                     var image=ImageIO.read(in);
                     assert image!=null:file;
                     if(file.startsWith("bedrock/vehicle/"))
-                        assert image.getWidth()==1024&&image.getHeight()==1024:file;
+                        assert image.getWidth()==512&&image.getHeight()==512:file;
                 }
             }
             String model=id.replace("_ua","");

@@ -22,7 +22,7 @@ class RaptorAtlas {
         line(0x75808d,x+1,y+1,u+1,v+1);
         line(0x48515f,x,y,u,v);
         int n=(int)Math.hypot(u-x,v-y)/12;
-        for(int i=1;i<n;i++)rect(0x424e5b,x+(u-x)*i/n+3,y+(v-y)*i/n+3,2,2);
+        for(int i=1;i<n;i++)rect(0x354250,(x+(u-x)*i/n+4)&~1,(y+(v-y)*i/n+4)&~1,2,2);
     }
     static void hatch(int x,int y,int w,int h){
         color(0x49525f);g.drawRoundRect(x,y,w,h,7,7);
@@ -112,7 +112,14 @@ class RaptorAtlas {
     }
     public static void main(String[] args)throws Exception{
         coat();g.dispose();
-        ImageIO.write(atlas,"png",new File(path+"bedrock/vehicle/f22.png"));
+        // Preserve the artwork's UV grid and align each 2x2 fastener to one texel.
+        var skin=new BufferedImage(512,512,BufferedImage.TYPE_INT_RGB);
+        var painter=skin.createGraphics();
+        painter.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        painter.drawImage(atlas,0,0,512,512,null);
+        painter.dispose();
+        ImageIO.write(skin,"png",new File(path+"bedrock/vehicle/f22.png"));
+        if(args.length==1 && "--skin-only".equals(args[0]))return;
         var icon=new BufferedImage(64,64,BufferedImage.TYPE_INT_ARGB);
         g=icon.createGraphics();
         for(int i=0;i<2;i++){

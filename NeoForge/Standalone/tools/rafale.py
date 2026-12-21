@@ -12,7 +12,7 @@ def delta_uv(x,y,z):
 def fin_uv(x,y,z):
     return ((1024+(z-2.8)*102.5+(512 if x>0 else 0))/2048,(1250-(y-3)*220)/2048)
 def rafale_skin():
-    # Paint on a 256 grid, then expand to the common 1024 vehicle atlas.
+    # Paint on a 256 grid, then expand to the common 512 vehicle atlas.
     # The mesh already tints each face, so these are light modulation colours.
     img=Image.new('RGB',(256,256),'#ffffff')
     d=ImageDraw.Draw(img)
@@ -79,8 +79,25 @@ def rafale_skin():
         for u in (152,183,213,235):
             d.line((u,y,u,y+39),fill='#d4dfe8')
         d.rectangle((236,y,255,y+39),fill=shade)
-    img.resize((1024,1024),Image.Resampling.NEAREST).save(
-        root/'textures/bedrock/vehicle/rafale_c.png')
+    skin=img.resize((512,512),Image.Resampling.NEAREST)
+    def fasteners(a,b,pitch=7):
+        steps=round(math.dist(a,b)/pitch)
+        for i in range(1,steps):
+            xy=tuple(round(u+(v-u)*i/steps) for u,v in zip(a,b))
+            skin.putpixel(xy,tuple(round(c*.71) for c in skin.getpixel(xy)))
+    def panel(x,z):
+        return tuple(v*512 for v in delta_uv(x,0,z))
+    # Stay inboard of the leading edge and clear of both roundels.
+    fasteners(panel(1.69,-1.56),panel(5.28,3.18))
+    fasteners(panel(1.5,3.58),panel(5.21,3.58))
+    for x in (2.5,4.2):
+        fasteners(panel(x,1.32*x-3.72),panel(x,3.51))
+    for y in (324,410):
+        for u in (302,364,424,468):
+            fasteners((u,y+4),(u,y+75),6)
+    for x in (256,384):
+        fasteners((x+15,303),(x+89,175))
+    skin.save(root/'textures/bedrock/vehicle/rafale_c.png')
 
 if '--skin-only' in sys.argv or '--source-atlas' in sys.argv:
     rafale_skin()
