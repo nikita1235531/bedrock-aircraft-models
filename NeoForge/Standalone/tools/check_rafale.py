@@ -97,7 +97,7 @@ def main():
                 group.append("move_fb_ailbreak" + suffix)
                 tri = np.concatenate([body[k] for k in group])
             obstacles = {k: v for k, v in body.items() if k not in group and k != "canard_pivot"+suffix}
-            for angle in np.linspace(start, end, 9):
+            for angle in np.linspace(start, end, 41 if stem == "canard" else 9):
                 check(f"{key} {angle}", rotate(tri, origin, axis, angle), obstacles | stores)
 
     for side in (-1, 0, 1):
@@ -115,8 +115,8 @@ def main():
             check(f"gear {side} {fraction}", posed, stores | doors)
     print("Rafale: six stores, canopy, controls and gear pose checks passed")
 
-    # Run the stricter inlet checks last so the restored 0.9.6 geometry
-    # still gets a full animation pass before its known overlaps are reported.
+    # Check the swept lips and liner through the back wall. The wing root
+    # and shared housing behind the mouth join the fuselage further aft.
     openings = []
     for side in ("l", "r"):
         duct = body["duct_" + side]
@@ -124,11 +124,23 @@ def main():
         assert len(mouth), "missing inlet"
         check("inlet " + side, mouth, {"liner": mouth, "airframe": body["airframe"],
                                       "wing": body["move_fb_flex_" + side]})
+        # Each rim must be a continuous surface. A shared mesh seam occurs
+        # twice, except for the one open loop that joins the aft housing.
+        tris = mouth[np.linalg.norm(np.cross(mouth[:, 1] - mouth[:, 0],
+                                              mouth[:, 2] - mouth[:, 0]), axis=1) > 1e-8]
+        vertices, ids = np.unique(tris.reshape(-1, 3), axis=0, return_inverse=True)
+        ids = ids.reshape(-1, 3)
+        edges = np.stack((ids, np.roll(ids, -1, axis=1)), axis=2).reshape(-1, 2)
+        seams, counts = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
+        boundary = vertices[seams[counts == 1]]
+        assert (counts <= 2).all() and len(boundary) >= 16, "non-manifold intake"
+        assert np.allclose(boundary[:, :, 2], vertices[:, 2].max()), "unsealed lip"
+        assert np.ptp(vertices[:, 2]) > .8, "shallow intake"
         points = mouth.reshape(-1, 3).copy()
         points[:, 0] = abs(points[:, 0])
         openings.append(np.unique(points, axis=0))
     np.testing.assert_allclose(*openings, atol=1e-5)
-
+    print("Rafale: mirrored inlets, continuous lips and liner clearances passed")
 
 
 if __name__ == "__main__":

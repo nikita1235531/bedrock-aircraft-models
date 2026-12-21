@@ -233,12 +233,79 @@ loft(0,[(5.73,5.63,.036,.038),(6.08,5.69,.13,.135),(6.91,5.74,.139,.137),(7.41,5
 tube(0,5.76,7.41,.079,.03,dark,2,10)
 part('move_fb_rudder_r',(0,3.1,6.32),'pilot_fin_r')
 plate([(-.058,3.13,6.38),(-.058,5.551,7.153),(-.058,5.544,7.54),(-.058,3.21,7.12)],(.116,0,0),edge,2)
+def inlet(s,shoulder):
+    # Right-hand outline, clockwise from the high outboard corner. Each third
+    # sample flows into a corner of the original eight-sided engine housing.
+    contour=[
+        (1.550,2.795),(1.652,2.829),(1.728,2.810),
+        (1.779,2.737),(1.806,2.620),(1.810,2.478),
+        (1.793,2.330),(1.752,2.188),(1.686,2.054),
+        (1.593,1.937),(1.476,1.843),(1.340,1.774),
+        (1.183,1.734),(1.019,1.719),(.862,1.729),
+        (.742,1.761),(.680,1.824),(.694,1.927),
+        (.761,2.055),(.831,2.201),(.906,2.348),
+        (1.020,2.496),(1.170,2.607),(1.365,2.704)]
+    center=A([1.267,2.22])
+    if s<0:shoulder=shoulder[::-1]
+    def loop(scale,depth,shift=0):
+        vertices=[]
+        for r,h in contour:
+            u,v=center+(A([r,h])-center)*scale
+            z=-3.43+.22*(r-center[0])-.39*(h-center[1])
+            vertices.append(A([s*(u+shift),v,z+depth]))
+        return vertices
+    def connect(a,b,c,uv=None):
+        # Reflect the winding as well as X. The normals must point into the
+        # opening on the liner, and away from the hull on the outside.
+        for i in range(len(a)):
+            j=(i+1)%len(a)
+            quad=[a[i],a[j],b[j],b[i]]
+            # Keep the same quad diagonal in the mirrored half.
+            face(quad if s>0 else [quad[0],*quad[:0:-1]],c,uv)
+    lip=loop(1,0)
+    rolled=loop(1.026,.041)
+    collar=loop(1.045,.153)
+    throat=loop(.935,.019)
+    shade=loop(.907,.108)
+    deep=loop(.79,.34,.026)
+    back=loop(.68,0,.048)
+    for p in back:p[2]=-2.61
+    connect(rolled,lip,0x899cae)
+    connect(lip,throat,0x677a8b)
+    connect(throat,shade,0x202c38)
+    connect(shade,deep,0x101822)
+    connect(deep,back,0x090e15)
+    cap(back if s>0 else [back[0],*back[:0:-1]],0x05090e)
+    connect(collar,rolled,skin,duct_uv)
+    # Blend back into the existing wing root without an internal front cap.
+    belt=loop(1.043,0,.012)
+    for p in belt:p[2]=-2.55
+    connect(belt,collar,skin,duct_uv)
+    # Tuck the shoulder beneath the canard's trailing edge, then widen
+    # towards the fuselage. Leave the existing wing and canard pivots alone.
+    # Line up the rounded sides with the vertical faces of the aft section.
+    belt=belt[2:]+belt[:2]
+    neck=[]
+    for i,p in enumerate(belt):
+        a,b=[shoulder[(i//3+j)%8] for j in (0,1)]
+        q=p*.62+(a+(b-a)*(i%3)/3)*.38
+        q[1]-=max(0,q[1]-2.46)*.32
+        q[2]=-1.92
+        neck.append(q)
+    connect(neck,belt,skin,duct_uv)
+    # Join three segments to one, keeping a single shared edge at the seam.
+    for i in range(8):
+        a,b=[shoulder[(i+j)%8] for j in (0,1)]
+        u,v,w,t=[neck[(3*i+j)%24] for j in range(4)]
+        for patch in ([a,u,v],[a,v,b],[v,w,b],[b,w,t]):
+            face(patch if s<0 else patch[::-1],skin,duct_uv)
+
 for s in [-1,1]:
     side='l' if s<0 else 'r'
     part('duct_'+side)
     x=s*.703
     # Recessed intake. Keep the entire back wall behind the swept lip.
-    duct=[(-2.66,2.3,.53,.52),(-2.22,2.29,.62,.585),(-1.1,2.31,.75,.66),(1.5,2.38,.8,.69),(4.8,2.5,.72,.64),(5.76,2.53,.633,.606)]
+    duct=[(-1.1,2.31,.75,.66),(1.5,2.38,.8,.69),(4.8,2.5,.72,.64),(5.76,2.53,.633,.606)]
     # Leave the mouth open and keep the two independent ducts on their own sides.
     outer=[section(x,*st) for st in duct]
     for ring8 in outer:
@@ -250,22 +317,10 @@ for s in [-1,1]:
         b=shoulders[(i+1)%8]
         u,v,w=[aft[(3-i*2-j)%16] for j in range(3)]
         face([a,u,v],steel);face([a,v,b],steel);face([b,v,w],steel)
-    # Faceted half-oval mouth with a straight inner divider.
-    lip=section(x,-3.18,2.30,.57,.535,.47,.47)
-    for p in lip:
-        if s*p[0]<.72:p[0]=s*.69
-        elif s*p[0]<1.1:p[0]=s*1.04
-        p[2]+=(s*p[0]-.69)*.31
-    for p in lip:p[2]-=(p[1]-2.3)*.51
-    inner=[(p-[s*.93,2.3,0])*[.84,.87,1]+[s*.93,2.3,.026] for p in lip]
-    back=section(s*1.011,-2.61,2.30,.205,.405,.62,.56)
-    bridge(outer[0],lip,skin,2)
-    bridge(lip,inner,edge);bridge(inner,back,dark);cap(back,black)
-    for k in range(-3,4):
-        box(s*1.013,2.3+k*.094,-2.627,.313,.018,.022,0x354351)
+    inlet(s,outer[0])
     # Narrow swept shoulders stop at the wing skin.
     chine=[]
-    for z,a,b,h in [(-2.58,.81,1.11,2.884),(-1.72,.87,1.65,2.778),(-.74,.94,1.98,2.67),(.19,1.06,2.16,2.58),(1.68,1.10,2.25,2.503)]:
+    for z,a,b,h in [(-2.27,.875,1.28,2.827),(-1.72,.87,1.65,2.778),(-.74,.94,1.98,2.67),(.19,1.06,2.16,2.58),(1.68,1.10,2.25,2.503)]:
         chine.append([(s*a,h+.08,z),(s*b,h,z),(s*b,2.5,z),(s*a,2.5,z)])
     for a,b in zip(chine,chine[1:]):
         # No bottom face buried coplanar with the wing skin.
