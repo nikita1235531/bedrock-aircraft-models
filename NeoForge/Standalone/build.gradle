@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.9.10'
+version = '0.9.11'
 def amwName = 'cruisemissiles-1.0.7.jar'
 def localAmw = file(findProperty('amwJar') ?: "libs/${amwName}")
 // The tracked standalone release also provides the exact jar for a clean checkout.
@@ -48,3 +48,10 @@ tasks.register('systemsTest', JavaExec) {
     enableAssertions = true
 }
 check.dependsOn systemsTest
+
+tasks.register('gearTracks', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'flightblocks.GearTracks'
+    args layout.buildDirectory.file('gear-tracks.txt').get().asFile.absolutePath
+}

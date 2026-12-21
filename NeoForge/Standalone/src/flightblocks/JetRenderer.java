@@ -109,6 +109,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(pose==null)return false;
             stack.translate(pose.x(),pose.y(),0);
             stack.mulPose(pose.rotation());
+            if(pose.stretch()!=1)stack.scale(pose.stretch(),1,1);
         }else if(n.startsWith("move_fb_fold_")){
             stack.mulPose(Axis.ZP.rotation(-side*1.57f*Mth.lerp(time,j.systems.oldFold,j.systems.fold)));
         }else if(n.equals("move_fb_canopy")){
@@ -195,11 +196,14 @@ final class JetRenderer extends EntityRenderer<Jet> {
         float rightBurn=lights==null||j.systems.engines.burning(1)?0:lights.burn(true,time);
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
         for(int mat:new int[]{0,3,2,1}){
-            if(!near&&(mat==2||mat==3&&j.variant!=7&&j.variant!=FlightBlocks.F22))continue;
+            if(!near&&mat==2)continue;
             var texture=mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
                 if(p.material!=mat||p.vertices.length==0)continue;
+                if(!near&&mat==3&&j.variant!=7&&j.variant!=FlightBlocks.F22
+                        &&!p.name.startsWith("gear_well_")&&!LandingGear.moving(p.name)
+                        &&!p.name.startsWith("move_fb_wheel_")&&!p.name.startsWith("move_fb_aft_wheel_"))continue;
                 if(!near&&(p.name.startsWith("pilot_seat")||p.name.contains("panel")||p.name.contains("console")))continue;
                 if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;

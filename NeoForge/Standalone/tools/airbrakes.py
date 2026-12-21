@@ -7,9 +7,10 @@ import numpy as np
 from airframe import parts, save, root
 
 
-def load(model):
+def load(model, revision='f216aa762396b47b518e6a72fd7d868bd8343161'):
     path = root / 'aircraft' / (model + '.mesh')
-    data = subprocess.check_output(['git', 'show', 'f216aa762396b47b518e6a72fd7d868bd8343161:NeoForge/Standalone/' + str(path)])
+    data = (subprocess.check_output(['git', 'show', revision+':NeoForge/Standalone/' + str(path)])
+            if revision else path.read_bytes())
     stream = io.BytesIO(gzip.decompress(data))
 
     def unpack(fmt):
@@ -52,11 +53,17 @@ def triangles(poly):
             yield np.array([a,b,c,c])
 
 
-def cut(key, planes, select):
+def cut(key, planes, select, required=True):
     source = parts[key]
     fixed, door = [], []
-    for quad in source[3].reshape(-1,4,9):
-        if not select(quad) or any(np.max(quad[:,:3] @ axis) <= d for axis,d in planes):
+    quads = source[3].reshape(-1,4,9)
+    active = np.ones(len(quads),dtype=bool)
+    for axis,d in planes:
+        active &= (quads[:,:,:3] @ axis).max(1)>d
+    if not required and not active.any():
+        return []
+    for enabled,quad in zip(active,quads):
+        if not enabled or not select(quad):
             fixed.append(quad)
             continue
         for tri in triangles(quad):
@@ -67,8 +74,8 @@ def cut(key, planes, select):
                 if len(inner) < 3:
                     break
             door.extend(triangles(inner))
-    source[3] = np.concatenate(fixed)
-    assert door, key
+    source[3] = np.concatenate(fixed) if fixed else np.empty((0,9))
+    assert door or not required, key
     return door
 
 
@@ -186,17 +193,18 @@ def falcon(side):
         parts['move_fb_brake_'+name+'_'+side] = [key,(0,2.31+direction*.08,6.1),0,np.concatenate(door)]
 
 
-for model in ['mig_29','su_24m','su_30','su_33','su_34','f16c']:
-    load(model)
-    if model == 'mig_29':
-        for name,d,w in [('upper',1,.356),('lower',-1,.28)]:
-            skin('pilot_shell_body',name,5.91,6.84,[(5.91,-w,w),(6.84,-.094,.094)],d)
-    if model == 'su_24m':
-        for side,l,r in [('l',-1.42,-.83),('r',.83,1.42)]:
-            skin('pilot_intake_'+side,'lower_'+side,-1.46,.14,[(-1.46,l,r),(.14,l,r)],-1)
-    if model in ('su_30','su_33'):
-        dorsal()
-    if model == 'f16c':
-        for side in 'lr':
-            falcon(side)
-    save(model)
+if __name__ == '__main__':
+    for model in ['mig_29','su_24m','su_30','su_33','su_34','f16c']:
+        load(model)
+        if model == 'mig_29':
+            for name,d,w in [('upper',1,.356),('lower',-1,.28)]:
+                skin('pilot_shell_body',name,5.91,6.84,[(5.91,-w,w),(6.84,-.094,.094)],d)
+        if model == 'su_24m':
+            for side,l,r in [('l',-1.42,-.83),('r',.83,1.42)]:
+                skin('pilot_intake_'+side,'lower_'+side,-1.46,.14,[(-1.46,l,r),(.14,l,r)],-1)
+        if model in ('su_30','su_33'):
+            dorsal()
+        if model == 'f16c':
+            for side in 'lr':
+                falcon(side)
+        save(model)

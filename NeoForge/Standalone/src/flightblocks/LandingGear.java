@@ -1,18 +1,39 @@
 package flightblocks;
 
-/** Local translations followed by rotation at the bone's own hinge. */
+import org.joml.Quaternionf;
+
+/** The renderer and server use the same local hinge tracks. */
 final class LandingGear {
-    record Pose(float x,float y,float pitch,float roll,float yaw){
-        org.joml.Quaternionf rotation(){
-            return new org.joml.Quaternionf().rotationXYZ((float)Math.toRadians(pitch),
-                (float)Math.toRadians(yaw),(float)Math.toRadians(roll));
-        }
+    record Pose(float x,float y,float stretch,Quaternionf rotation){
+        Pose(float y,Quaternionf rotation){this(0,y,1,rotation);}
+    }
+    private record Rig(float cant,float mainLift,float noseLift,int mainDirection,int noseDirection,float mainWidth,float noseWidth){}
+
+    // Cant is atan2(lateral axle offset, extended height) in the baked model.
+    // The short upward slide seats each wheel below its own well roof.
+    private static final Rig MIG=new Rig(.3384f,.33f,.175f,1,-1,.385f,.291f);
+    private static final Rig FENCER=new Rig(.3849f,.32f,.18f,1,-1,.408f,.301f);
+    private static final Rig FLANKER=new Rig(.8441f,.56f,.282f,1,1,.42f,.398f);
+    private static final Rig FULLBACK=new Rig(.5818f,.34f,.012f,1,1,.396f,.30f);
+    private static final Rig RAFALE=new Rig(.3824f,.32f,.24f,-1,-1,.24f,.26f);
+    private static final Rig FALCON=new Rig(.5787f,.34f,.218f,1,-1,.265f,.216f);
+    private static final Rig RAPTOR=new Rig(.1184f,.35f,.22f,-1,1,.236f,.237f);
+    private static Rig rig(int id){
+        return switch(id){
+            case 0,1 -> MIG;
+            case 2,3 -> FENCER;
+            case 4,5 -> FLANKER;
+            case 6 -> FULLBACK;
+            case FlightBlocks.RAFALE -> RAFALE;
+            case FlightBlocks.F16C -> FALCON;
+            case FlightBlocks.F22 -> RAPTOR;
+            default -> throw new IllegalArgumentException("Unknown airframe "+id);
+        };
     }
 
     static float settle(int variant,float extension){
         return variant==FlightBlocks.RAFALE?.14f*extension:0;
     }
-
     static boolean moving(String n){
         return n.startsWith("move_gear_")||n.startsWith("move_fb_door_")||n.startsWith("move_fb_bogie_");
     }
@@ -24,51 +45,48 @@ final class LandingGear {
         t=Math.clamp(t,0f,1f);
         return t*t*(3-2*t);
     }
-    // A single reversible track. The main pair moves together; nose gear trails slightly.
     static float phase(int leg,float retract){
         return Math.clamp((retract-(leg==0?.055f:0))/.945f,0f,1f);
     }
     static float fold(float t){return smooth((t-.18f)/.64f);}
     static float door(float t){return smooth((1-t)/.18f);}
 
+    private static final double RADIUS=.043;
+    private static final double TURN=RADIUS*Math.PI/2;
+
+    // Straight across the belly, then a quarter circle up the side of the well.
+    private static double along(double d){
+        return d<=0?d:d>=TURN?RADIUS:RADIUS*Math.sin(d/RADIUS);
+    }
+    private static double above(double d){
+        return d<=0?0:d>=TURN?RADIUS+d-TURN:RADIUS*(1-Math.cos(d/RADIUS));
+    }
+    private static Pose cover(String name,float width,float open){
+        int side=name.endsWith("_-1")?-1:1;
+        int index=name.charAt(name.length()-(side<0?4:3))-'0';
+        double length=width-.055,step=length/8;
+        double a=open*(length+TURN)-index*step,b=a-step;
+        double ax=along(a),bx=along(b),ay=above(a),by=above(b);
+        double turn=side*Math.atan2(ay-by,ax-bx);
+        return new Pose((float)(side*((ax+bx)/2+(index+.5)*step)),(float)((ay+by)/2),
+            (float)(Math.hypot(ax-bx,ay-by)/step),new Quaternionf().rotationZ((float)turn));
+    }
+
     static Pose pose(int id,String name,float retract){
         int leg=leg(name);
-        float t=phase(leg,retract), f=fold(t);
-        if(name.startsWith("move_fb_door_")){
-            float open=door(t);
-            int hinge=name.endsWith("_-1")?-1:1;
-            // F-16C uses its original single, baked-open cover at each leg.
-            if(id==FlightBlocks.F16C)return new Pose(0,0,0,hinge*(18*open*smooth(t/.18f)-125*(1-open)),0);
-            if(open<=.001f)return null; // original continuous belly when stowed
-            float initial=leg==0?68:id<2?94:id==6||id==7?82:72;
-            float angle=initial+((leg==0?88:id==7?104:id<2?98:92)-initial)*smooth(t/.18f);
-            return new Pose(0,0,0,hinge*angle*open,0);
-        }
-        if(f>=.9999f)return null;
-        if(name.startsWith("move_fb_bogie_"))return new Pose(0,0,-80*f,0,0);
+        float t=phase(leg,retract);
         boolean nose=leg==0;
-        float pitch=switch(id){
-            case 0,1,2,3 -> nose?-90:90;
-            case 4,5 -> nose?103:94;
-            case 6 -> 92;
-            case FlightBlocks.F16C -> nose?-90:90;
-            case FlightBlocks.F22 -> nose?92:-88;
-            default -> -88;
-        };
-        float inward=switch(id){
-            case 0,1 -> .21f;
-            case 2,3 -> .32f;
-            case 4,5 -> 0;
-            case 6 -> .23f;
-            case FlightBlocks.F16C -> .48f;
-            default -> 0;
-        };
-        float lift=switch(id){
-            case 4,5 -> .10f;
-            case FlightBlocks.F16C -> .14f;
-            default -> .43f;
-        };
-        float slide=id==FlightBlocks.F16C?smooth((t-.05f)/.44f):f;
-        return new Pose(-leg*inward*slide,lift*f,pitch*f,0,0);
+        Rig r=rig(id);
+        if(name.startsWith("move_fb_door_"))return cover(name,nose?r.noseWidth:r.mainWidth,door(t));
+        // Keep the wheels present until the covers actually meet.
+        if(t>=1)return null;
+        float align=smooth((t-.18f)/.31f);
+        float pitch=(nose?r.noseDirection:r.mainDirection)*(float)(Math.PI/2)*
+            (nose?fold(t):smooth((t-.32f)/.50f));
+        var q=new Quaternionf().rotationX(pitch).rotateZ(-leg*r.cant*align);
+        // Keep the axle level, including both wheels of the Su-34 bogie.
+        if(name.startsWith("move_fb_bogie_"))return new Pose(0,q.conjugate());
+        float lift=nose?r.noseLift*fold(t):r.mainLift*(.84f*align+.16f*fold(t));
+        return new Pose(lift,q);
     }
 }

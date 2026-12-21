@@ -100,19 +100,17 @@ def main():
             for angle in np.linspace(start, end, 41 if stem == "canard" else 9):
                 check(f"{key} {angle}", rotate(tri, origin, axis, angle), obstacles | stores)
 
-    for side in (-1, 0, 1):
-        origin, leg = parts[f"move_gear_{side}"]
-        gear = np.concatenate([leg, parts[f"move_fb_wheel_{side}"][1]])
-        doors = {}
-        for direction in (-1, 1):
-            key = f"move_fb_door_{side}_{direction}"
-            hinge, door = parts[key]
-            doors[key] = rotate(door, hinge, 2, np.radians(direction * (104 if side else 88)))
-            check(key, doors[key], stores)
-        for fraction in np.linspace(0, 1, 21):
-            offset = np.array([0, .43, 0]) * fraction
-            posed = rotate(gear, origin, 0, np.radians(-88*fraction)) + offset
-            check(f"gear {side} {fraction}", posed, stores | doors)
+    # Use the same joint transforms as the game, including the axle and covers.
+    from check_gear import group, posed, read, read_tracks
+    assembly = read("rafale_c")
+    tracks = read_tracks("build/gear-tracks.txt")
+    for tick in range(81):
+        frame = tracks["rafale_c",tick]
+        for name in assembly:
+            if group(assembly,name):
+                tri = posed(assembly,name,frame)
+                if tri is not None and len(tri):
+                    check(f"{name} {tick}",tri,stores)
     print("Rafale: six stores, canopy, controls and gear pose checks passed")
 
     # Check the swept lips and liner through the back wall. The wing root

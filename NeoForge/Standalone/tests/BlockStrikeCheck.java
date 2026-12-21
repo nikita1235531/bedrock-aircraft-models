@@ -63,10 +63,10 @@ final class BlockStrikeCheck {
                 for(int tick=0;tick<=100;tick++){
                     float t=tick/100f;
                     var pose=LandingGear.pose(id,"move_gear_"+leg,t);
-                    var door=LandingGear.pose(id,"move_fb_door_"+leg+"_1",t);
+                    var door=LandingGear.pose(id,"move_fb_door_"+leg+"_0_1",t);
                     if(pose!=null){
                         assert door!=null&&Float.isFinite(pose.rotation().w);
-                        assert LandingGear.door(LandingGear.phase(leg,t))==1;
+                        if(LandingGear.fold(LandingGear.phase(leg,t))<1)assert LandingGear.door(LandingGear.phase(leg,t))==1;
                     }
                     if(tick==100)assert pose==null;
                 }

@@ -72,7 +72,7 @@ final class BlockStrike {
         if(LandingGear.moving(n)){
             var local=LandingGear.pose(s.id,n,1-s.gear);
             if(local==null)return -1;
-            m.translate(local.x(),local.y(),0).rotate(new Quaterniond(local.rotation()));
+            m.translate(local.x(),local.y(),0).rotate(new Quaterniond(local.rotation())).scale(local.stretch(),1,1);
             group=3;
         }else if(n.startsWith("move_fb_flex_")){
             group=side<0?1:2;
