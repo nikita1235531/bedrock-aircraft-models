@@ -49,6 +49,7 @@ enum Weapon {
     static int capacity(int v,int slot){return v<2&&slot==0?4:2;}
     // Even stations belong to the left wing, odd stations to the right.
     static int available(int variant,int slot,long wings){
+        if(variant==FlightBlocks.F16C)return 0;
         int all=(1<<capacity(variant,slot))-1;
         if(variant==FlightBlocks.RAFALE&&slot==2){
             if(WingDamage.broken(wings,0))all&=~1;

@@ -1,4 +1,6 @@
 {
+  "item.flightblocks.f16c": "F-16C Fighting Falcon",
+  "entity.flightblocks.f16c": "F-16C Fighting Falcon",
   "flightblocks.ui.engines": "ENGINES RUNNING",
   "flightblocks.ui.view_modes": "Cycle views and missile camera",
   "item.flightblocks.mig_29": "MiG-29",

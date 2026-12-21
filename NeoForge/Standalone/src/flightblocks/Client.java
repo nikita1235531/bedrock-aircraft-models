@@ -155,12 +155,12 @@ public final class Client {
         boolean chase=Pursuit.enabled&&!front;
         float zoom=Mth.lerp(t,camera.oldZoom,camera.zoom);
         roll=chase?Mth.lerp(t,camera.oldBank,camera.bank):0;
-        float distance=front?(j.variant<2?17:20):(j.variant<2?23:26);
+        float distance=j.variant==FlightBlocks.F16C?(front?13:17):front?(j.variant<2?17:20):(j.variant<2?23:26);
         if(chase)distance+=5*zoom-3;
         Vec3 center=pos.add(0,Jet.AXIS,0);
         Vec3 offset=Vec3.directionFromRotation(pitch,yaw).scale(-distance);
         var hit=j.level().clip(new ClipContext(center,center.add(offset),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,j));
-        if(!front)pitch=Math.max(-89,pitch-(chase?12:11)); // Frame the aircraft below the aiming point in chase view.
+        if(!front)pitch=Math.max(-89,pitch-(j.variant==FlightBlocks.F16C?6:chase?12:11)); // Frame the aircraft below the aiming point in chase view.
         pos=hit.getType()==HitResult.Type.MISS?center.add(offset):hit.getLocation().subtract(offset.scale(.012));
         return new View(pos,yaw,pitch,roll);
     }

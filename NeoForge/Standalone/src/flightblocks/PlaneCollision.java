@@ -56,9 +56,9 @@ public final class PlaneCollision {
             var c=new Vector3d(-b[0],b[1],-b[2]);
             var h=new Vector3d(b[3],b[4],b[5]);
             var rotation=new Quaterniond(pose);
-            if(tail!=0&&i>=10&&i<(layout==WingDamage.DELTA?12:16)){
-                boolean fin=i<(layout==WingDamage.FENCER?12:14);
-                int side=fin&&(layout==WingDamage.FENCER||layout==WingDamage.DELTA)?1:c.x<0?0:1;
+            if(tail!=0&&i>=10&&i<(layout==WingDamage.FALCON?14:layout==WingDamage.DELTA?12:16)){
+                boolean fin=layout==WingDamage.FALCON?i<12:i<(layout==WingDamage.FENCER?12:14);
+                int side=fin&&(layout==WingDamage.FALCON||layout==WingDamage.FENCER||layout==WingDamage.DELTA)?1:c.x<0?0:1;
                 if((tail&(1<<((fin?2:0)+side)))!=0)continue;
             }
             if(layout==WingDamage.MIG&&i>=n-11&&i<n-9&&WingDamage.missing(damage,c.x<0?0:1))continue;

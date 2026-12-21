@@ -21,7 +21,7 @@ final class Hangar extends Screen {
         super(Component.literal("Flight Blocks"));
         mount=jet;this.rack=rack;
         variant=jet==null?0:jet.variant;
-        if(rack)slot=jet.systems.selected;
+        if(rack&&variant!=FlightBlocks.F16C)slot=jet.systems.selected;
     }
     private Button button(int x,int y,int w,String label,Runnable action){
         return addRenderableWidget(new Deck.Key(x,y,w,17,label,action));
@@ -36,7 +36,7 @@ final class Hangar extends Screen {
         }
         var set=Weapon.layout(variant);
         int cell=(width-108)/set.length;
-        for(int i=0;i<set.length;i++){
+        for(int i=0;variant!=FlightBlocks.F16C&&i<set.length;i++){
             int id=i;
             addRenderableWidget(new Deck.Key(102+i*cell,height-51,cell-2,24,name(set[i]),
                 ()->{slot=slot==id?-1:id;reset();},()->slot==id));

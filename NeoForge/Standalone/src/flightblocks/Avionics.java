@@ -71,6 +71,7 @@ final class Avionics {
             if(o.action==KIT){
                 if(!p.isCreative()||o.a<0||o.a>=FlightBlocks.IDS.length)return;
                 give(p,FlightBlocks.IDS[o.a],1);
+                if(o.a==FlightBlocks.F16C)return;
                 var set=Weapon.layout(o.a);
                 for(int i=0;i<set.length;i++)give(p,set[i].id,Weapon.capacity(o.a,i));
             }else if(p.getVehicle() instanceof Jet j)j.systems.action(p,o);

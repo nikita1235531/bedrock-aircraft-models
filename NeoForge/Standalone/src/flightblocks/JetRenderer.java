@@ -99,10 +99,19 @@ final class JetRenderer extends EntityRenderer<Jet> {
         boolean flanker=j.variant==4||j.variant==5;
         int side=n.endsWith("-1")||n.endsWith("_r")?-1:n.endsWith("0")?0:1;
         stack.translate(p.x,p.y,p.z);
-        if(n.startsWith("move_fb_fold_")){
+        // F-16C is baked gear-down. Play the Blockbench retract curves in
+        // either direction from the replicated gear travel, including reversals.
+        boolean falcon=j.variant==FlightBlocks.F16C;
+        float seconds=1.65f*retract;
+        if(falcon&&n.startsWith("move_gear_")){
+            if(side!=0)stack.translate(-side*8.75/16*ease((seconds-.05f)/.74f),0,0);
+            stack.mulPose(Axis.XP.rotationDegrees((side==0?-90:90)*ease((seconds-.1f)/1.1f)));
+        }else if(falcon&&n.startsWith("move_fb_door_")){
+            stack.mulPose(Axis.ZP.rotationDegrees(-side*125*ease((seconds-1.18f)/.47f)));
+        }else if(n.startsWith("move_fb_fold_")){
             stack.mulPose(Axis.ZP.rotation(-side*1.57f*Mth.lerp(time,j.systems.oldFold,j.systems.fold)));
         }else if(n.equals("move_fb_canopy")){
-            float angle=j.variant==4?34:j.variant==5?48:45;
+            float angle=falcon?43:j.variant==4?34:j.variant==5?48:45;
             stack.mulPose((j.variant==FlightBlocks.RAFALE?Axis.ZP:Axis.XP).rotationDegrees((j.variant==FlightBlocks.RAFALE?76:angle)*ease(Mth.lerp(time,j.oldHood,j.hood))));
         }else if(n.startsWith("move_gear_")){
             float t=flanker?Math.min(1,retract/.7f):ease((retract-.2f)/.6f);
@@ -120,13 +129,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(n.startsWith("move_fb_hatch_")){
             stack.mulPose(Axis.ZP.rotationDegrees((side==0?-102.5f:-side*117.5f)*Math.max(0,(retract-.7f)/.3f)));
         }else if(n.contains("wheel_")){
-            float radius=flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
+            float radius=falcon?(side==0?.239f:.342f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
             stack.mulPose(Axis.XP.rotation(-.31f*j.playback.elevator(time)));
         }else if(n.startsWith("move_fb_tail_")){
             float angle=j.playback.elevator(time)*(j.variant==2||j.variant==3?.24f:.125f)+.30f*j.playback.aileronAngle(side,time);
-            if(j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
+            if(!falcon&&j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
         else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
@@ -184,7 +193,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(rider==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow)continue;
             var eye=j.eye(person!=j.getFirstPassenger());
             stack.pushPose();
-            float size=j.variant==6?.52f:j.variant<2?.58f:.64f;
+            float size=j.variant==FlightBlocks.F16C?.51f:j.variant==6?.52f:j.variant<2?.58f:.64f;
             stack.translate(eye.x,eye.y-.24*size,eye.z+.025);
             stack.scale(size,-size,size);
             pilot.renderToBuffer(stack,buffers.getBuffer(RenderType.entityCutoutNoCull(person.getSkin().texture())),light,OverlayTexture.NO_OVERLAY);

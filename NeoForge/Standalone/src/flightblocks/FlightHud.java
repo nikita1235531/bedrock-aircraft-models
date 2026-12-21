@@ -155,6 +155,7 @@ final class FlightHud {
     }
 
     private static void stores(HudInk p,HudLayout ui,Avionics s){
+        if(s.jet.variant==FlightBlocks.F16C)return;
         int x=ui.stripX(),y=ui.stripY();
         int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
         String keyName=Tactical.keyLabel(67);
