@@ -26,8 +26,9 @@ abstract class AmwAnimationMixin implements AmwAnimation {
 
     @Inject(method="drivenFlightTick",at=@At("HEAD"),cancellable=true,require=1)
     private void flightblocks$expiry(CallbackInfo ci){
-        if(flightblocks$frame()>=0&&++flightblocks$life>1050){
-            ((Entity)(Object)this).discard();
+        Entity missile=(Entity)(Object)this;
+        if(flightblocks$frame()>=0&&(++flightblocks$life>1050||missile.getY()<missile.level().getMinBuildHeight())){
+            missile.discard();
             ci.cancel();
         }
     }

@@ -1,6 +1,7 @@
 package flightblocks;
 
 import static flightblocks.Deck.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 final class FlightHud {
@@ -25,7 +26,8 @@ final class FlightHud {
             g.fill(a,b,a-dx*10,b+1,AMBER);
             g.fill(a,b,a+1,b-dy*10,AMBER);
         }
-        g.drawCenteredString(font(),"[J]  "+tr("return"),w/2,h-21,WHITE);
+        String perspective=Minecraft.getInstance().options.keyTogglePerspective.getTranslatedKeyMessage().getString();
+        g.drawCenteredString(font(),fit("["+perspective+"]  "+tr("view")+"     [J]  "+tr("return"),w-16),w/2,h-21,WHITE);
     }
 
     static final int GREEN=0xff4bff68, MINT=0xffabefcf;
@@ -247,6 +249,7 @@ final class FlightHud {
         g.pose().pushPose();
         try{
             g.pose().scale(g.guiWidth()/(float)ui.width(),g.guiHeight()/(float)ui.height(),1);
+            WarningDisplay.draw(p,ui,j);
             var lock=HudContacts.draw(p,ui,j);
             compass(p,ui,j.getYRot()+180);
             radar(p,ui,j);

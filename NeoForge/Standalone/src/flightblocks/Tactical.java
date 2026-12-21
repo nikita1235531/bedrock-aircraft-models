@@ -52,8 +52,9 @@ public final class Tactical {
     static boolean mapKey(int key,int scan){return bindings.get(74).matches(key,scan);}
     private static final ViewStream stream=new ViewStream();
     private static FlightLink.ViewSample previous,latest;
-    private static boolean remote;
+    private static boolean remote,viaCycle;
     static void watch(Jet j,int id){
+        viaCycle=false;
         shot=id;
         armed=false;
         cameraSide=(j.systems.ammo[0]&1)==1?-1:1;
@@ -66,7 +67,7 @@ public final class Tactical {
     static void stop(){
         if(stream.active()&&Minecraft.getInstance().getConnection()!=null)
             PacketDistributor.sendToServer(new FlightLink.Select(-1));
-        follow=armed=remote=false;
+        follow=armed=remote=viaCycle=false;
         stream.clear();
         previous=latest=null;
         RemoteView.clear();
@@ -78,16 +79,39 @@ public final class Tactical {
         previous=latest==null||latest.pos().distanceToSqr(frame.pos())>1024?frame:latest;
         latest=frame;
         var local=mc.level.getEntity(shot);
-        if(!Missile.tracked(local)||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
+        // Render the tracked Storm from the same sample as its camera. AMW may
+        // suppress the world entity while handing off to its distant proxy.
+        if(Weapon.values()[frame.kind()]==Weapon.STORM||!Missile.tracked(local)
+                ||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
             remote=true;
     }
     public static boolean replaced(int id){return remote&&follow&&shot==id;}
+    private static int activeMissile(Jet j){
+        int id=j.systems.lastShot;
+        var local=id>=0?j.level().getEntity(id):null;
+        return MissilePerspective.candidate(id,Missile.tracked(local)&&local.isAlive(),j.systems.contacts);
+    }
+    public static CameraType perspective(CameraType next){
+        var mc=Minecraft.getInstance();
+        if(mount==null||mc.player==null||mc.player.getVehicle()!=mount||!mount.isAlive())return next;
+        var current=mc.options.getCameraType();
+        int id=!follow&&current==CameraType.THIRD_PERSON_BACK?activeMissile(mount):-1;
+        return switch(MissilePerspective.action(current,follow,viaCycle,id)){
+            case VANILLA -> next;
+            case WATCH -> {
+                watch(mount,id);
+                viaCycle=true;
+                yield current;
+            }
+            case ADVANCE -> {stop();yield next;}
+            case RETURN -> {stop();yield current;}
+        };
+    }
     static void track(Jet j){
         if(follow||armed){stop();return;}
-        shot=j.systems.lastShot;
-        if(shot>=0&&(Missile.tracked(j.level().getEntity(shot))||
-                j.systems.contacts.stream().anyMatch(e->e.id()==shot&&e.own())))watch(j,shot);
-        else armed=true;
+        int id=activeMissile(j);
+        if(id>=0)watch(j,id);
+        else {shot=j.systems.lastShot;armed=true;}
     }
     private static Vec3 position(float t){return previous.pos().lerp(latest.pos(),t);}
     private static float yaw(float t){return Mth.rotLerp(t,previous.yaw(),latest.yaw());}
@@ -189,7 +213,7 @@ public final class Tactical {
                     }
                     case 75 -> order(FOLD);
                     case 73 -> analog=!analog;
-                    case 85 -> range=range==1024?128:range*2;
+                    case 85 -> range=FlightScale.next(range);
                     case 78 -> north=!north;
                     case 92 -> track(j);
                 }

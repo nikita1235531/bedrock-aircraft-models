@@ -6,10 +6,10 @@
         "artifact": "cruisemissiles"
       },
       "version": {
-        "range": "[1.0.5]",
-        "artifactVersion": "1.0.5"
+        "range": "[1.0.7]",
+        "artifactVersion": "1.0.7"
       },
-      "path": "META-INF/jarjar/AcceleratedMcWarfare-1.0.5.jar",
+      "path": "META-INF/jarjar/cruisemissiles-1.0.7.jar",
       "isObfuscated": false
     }
   ]

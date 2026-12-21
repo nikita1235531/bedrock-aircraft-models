@@ -20,7 +20,7 @@ final class TabletLayoutCheck {
             assert HudLayout.pixel(range,hud.side(),range)==Math.round(hud.side()/2f);
         }
         var ui=TabletLayout.of(w,h);
-        List<Rect> controls=new ArrayList<>(List.of(ui.filter(),ui.tablet(),ui.layer(),ui.launch(),
+        List<Rect> controls=new ArrayList<>(List.of(ui.filter(),ui.layer(),ui.launch(),
             new Rect(ui.listX(),ui.top(),ui.list(),ui.size())));
         Rect map=new Rect(ui.mapX(),ui.top(),ui.size(),ui.size());
         for(int i=0;i<slots;i++)controls.add(ui.slot(i,slots));
@@ -48,6 +48,9 @@ final class TabletLayoutCheck {
     static void run(){
         assert MapPixels.row(-.5,32).equals("Z") && MapPixels.row(0,32).equals("A");
         assert MapPixels.column(-32,32).equals("26") && MapPixels.column(32,32).equals("2");
+        assert MapPixels.shade(true,70,65)==MapPixels.shade(true,65,70);
+        assert MapPixels.shade(false,-61,Integer.MIN_VALUE)==MapPixels.shade(false,-61,-61);
+        assert MapPixels.shade(false,70,65)>MapPixels.shade(false,65,70);
         int cases=0;
         for(int w:new int[]{320,360,400,449,450,451,480,640,854,960,1280})
             for(int h:new int[]{240,260,270,360,480,540,720,1080})

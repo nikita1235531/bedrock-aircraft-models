@@ -53,8 +53,11 @@ public final class Jet extends Entity {
         manualRoll=(input.buttons()&32)!=0;
         timeout=8;
     }
+    private final ImpactHistory history=new ImpactHistory();
     public void tick(){
-        super.tick();systems.tick();
+        super.tick();
+        if(!level().isClientSide)history.sample(this);
+        systems.tick();
         if(isRemoved())return;
         oldGear=gear; oldPower=power; oldHood=hood; oldWheel=wheel;
         if(level().isClientSide){
@@ -120,25 +123,47 @@ public final class Jet extends Entity {
         if(systems.fuel<=0)power=0;
         if(systems.hull<35)power=Math.min(power,.72f);
         if(onGround())down=true;
-        gear=Mth.approach(gear,down?1:0,.033f);
+        gear=Mth.approach(gear,down?1:0,.033f*systems.faults.pressure());
         hood=Mth.approach(hood,!isVehicle()&&onGround()&&flight.velocity.length()<.1?1:0,.035f);
         float steering=manualRoll||onGround()?x:flight.mouseBank(x);
         float bank=AirframeHealth.authority(systems.modules,steering);
-        bank*=WingDamage.control(systems.wings,bank<0?0:1);
+        bank*=systems.faults.pressure()*WingDamage.control(systems.wings,bank<0?0:1);
         flight.damage(systems.engines.imbalance(power),systems.damage.yawScale(variant));
-        flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
+        flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*systems.faults.elevator()*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
     }
     @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}
     void syncSystems(){entityData.set(SYSTEMS,systems.save());}
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource damage,float value){
         if(level().isClientSide||isRemoved()||value<=0||isInvulnerableTo(damage))return false;
-        impact(damage.getSourcePosition(),value);
+        var direct=damage.getDirectEntity();
+        Vec3 point=damage.getSourcePosition();
+        Vec3 path=null;
+        if(direct instanceof net.minecraft.world.entity.projectile.Projectile projectile){
+            point=projectile.position();
+            path=projectile.getDeltaMovement().scale(-1);
+        }
+        var attacker=damage.getEntity();
+        if(direct!=null&&Missile.tracked(direct)&&direct.getPersistentData().hasUUID("FlightBlocksPilot"))
+            attacker=level().getPlayerByUUID(direct.getPersistentData().getUUID("FlightBlocksPilot"));
+        if(attacker instanceof Jet carrier)attacker=carrier.getFirstPassenger();
+        impact(point,value,attacker instanceof net.minecraft.server.level.ServerPlayer player?player:null,path);
         return true;
+    }
+    Vec3 wingPoint(int side,double r){
+        var layout=WingDamage.layout(variant);
+        double sweep=layout==WingDamage.FENCER?.49*Math.clamp((speed()-230)/190.,0.,1.):0;
+        double z=switch(layout){
+            case MIG->.48*r+.22;
+            case FLANKER->.42*r+.52;
+            case FENCER->.38*r+1.85;
+        };
+        z+=(r-layout.root)*(Math.sin(sweep)+.46*(Math.cos(sweep)-1));
+        r=layout.root+(r-layout.root)*(Math.cos(sweep)-.46*Math.sin(sweep));
+        return new Vec3(side==0?-r:r,layout.height,z);
     }
     private void checkWingStrikes(Vec3 motion){
         var layout=WingDamage.layout(variant);
         var pose=attitude(getYRot(),getXRot(),roll);
-        double sweep=layout==WingDamage.FENCER?.49*Math.clamp((speed()-230)/190.,0.,1.):0;
         for(int side=0;side<2;side++){
             if(WingDamage.missing(systems.wings,side))continue;
             for(int panel=0;panel<3;panel++){
@@ -148,21 +173,18 @@ public final class Jet extends Entity {
                     case 1->(layout.mid+layout.cut)/2;
                     default->(layout.cut+layout.span)/2;
                 };
-                double z=switch(layout){
-                    case MIG->.48*r+.22;
-                    case FLANKER->.42*r+.52;
-                    case FENCER->.38*r+1.85;
-                };
-                z+=(r-layout.root)*(Math.sin(sweep)+.46*(Math.cos(sweep)-1));
-                r=layout.root+(r-layout.root)*(Math.cos(sweep)-.46*Math.sin(sweep));
-                Vec3 from=position().add(transform(new Vec3(side==0?-r:r,layout.height,z),pose));
+                Vec3 from=position().add(transform(wingPoint(side,r),pose));
                 Vec3 end=from.add(motion);
                 if(!level().hasChunkAt(net.minecraft.core.BlockPos.containing(end)))continue;
                 var hit=level().clip(new net.minecraft.world.level.ClipContext(from,end,
                     net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this));
                 if(hit.getType()==HitResult.Type.MISS)continue;
                 float force=(float)Math.min(40,8*motion.length());
-                strikeWing(side*3+panel,force,hit.getLocation());
+                int zone=side*3+panel;
+                var point=wingPoint(side,r).add(0,-AXIS,0).toVector3f();
+                int fault=systems.faults.strike(zone,-1,point.x,point.y,point.z,force);
+                history.mark(this,point,zone,-1,fault,null,null);
+                strikeWing(zone,force,hit.getLocation());
                 damageHull(force*.35f);
                 if(isRemoved())return;
                 break;
@@ -187,17 +209,19 @@ public final class Jet extends Entity {
             playSound(net.minecraft.sounds.SoundEvents.ANVIL_BREAK,1.3f,.77f);
         }
     }
-    void impact(Vec3 hit,float value){
+    void impact(Vec3 hit,float value,net.minecraft.server.level.ServerPlayer pilot,Vec3 path){
         if(level().isClientSide||isRemoved()||value<=0||!Float.isFinite(value))return;
         if(hit!=null){
             var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).add(0,-AXIS,0).toVector3f());
             float sweep=(float)Math.clamp((speed()-230)/190.,0.,1.);
             int zone=WingDamage.layout(variant).zone(-local.x,local.y+AXIS,-local.z,sweep,systems.fold);
+            int tail=zone<0?AirframeDamage.section(variant,local.x,local.y+AXIS,local.z):-1;
+            int fault=systems.faults.strike(zone,tail,local.x,local.y,local.z,value);
+            history.mark(this,local,zone,tail,fault,pilot,path);
             if(zone>=0){
                 strikeWing(zone,value,hit);
                 value=Math.min(28,value*.45f);
             }else{
-                int tail=AirframeDamage.section(variant,local.x,local.y+AXIS,local.z);
                 if(tail>=0){
                     if(systems.damage.hit(tail,value))detach(4+tail,hit);
                     value=Math.min(22,value*.55f);
@@ -217,6 +241,7 @@ public final class Jet extends Entity {
         systems.hull=Math.max(0,systems.hull-value);
         syncSystems();
         if(systems.hull==0 && level() instanceof ServerLevel world){
+            history.finish(this,world);
             for(int side=0;side<2;side++)if(!WingDamage.missing(systems.wings,side))
                 world.broadcastEntityEvent(this,(byte)(90+side));
             for(int part=0;part<4;part++)if(!systems.damage.gone(part))

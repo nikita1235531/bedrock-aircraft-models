@@ -64,7 +64,7 @@ final class Cannon {
         if(crew!=null&&(pilot.isAlliedTo(crew)||crew instanceof Player p&&!pilot.canHarmPlayer(p)))return;
         if(target instanceof Jet j){
             if(j.isInvulnerableTo(pilot.damageSources().playerAttack(pilot)))return;
-            j.impact(point,8);
+            j.impact(point,8,pilot,muzzle.subtract(point));
         }else if(!target.hurt(pilot.damageSources().playerAttack(pilot),5))return;
         s.gunHit=5;
     }

@@ -111,7 +111,7 @@ public final class TrainingBot {
         float pitch=(float)-Math.toDegrees(Math.atan2(v.y,Math.hypot(v.x,v.z)));
         float delta=Mth.wrapDegrees(yaw-jet.getYRot());
         float bank=Mth.clamp(delta*7,-46,46);
-        f.orient(jet.getYRot()+.35f*delta,Mth.lerp(.22f,jet.getXRot(),pitch),Mth.lerp(.16f,jet.roll,bank));
+        f.orient(jet.getYRot()+.35f*delta,Mth.lerp(.22f*jet.systems.faults.elevator(),jet.getXRot(),pitch),Mth.lerp(.16f*jet.systems.faults.pressure(),jet.roll,bank));
         jet.power=(float)Math.min(jet.systems.engines.powerLimit(),v.length()/5.7);
         var s=jet.systems;
         if(role==Role.TARGET){

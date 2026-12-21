@@ -26,6 +26,11 @@ public final class FlightLink {
         final Set<ChunkPos> sent=new HashSet<>();
         Feed(Entity entity){target=entity.getUUID();id=entity.getId();}
     }
+    public record Replay(net.minecraft.nbt.CompoundTag data) implements CustomPacketPayload {
+        static final Type<Replay> TYPE=new Type<>(FlightBlocks.id("impact_replay"));
+        static final StreamCodec<io.netty.buffer.ByteBuf,Replay> CODEC=ByteBufCodecs.COMPOUND_TAG.map(Replay::new,Replay::data);
+        public Type<Replay> type(){return TYPE;}
+    }
     public record Select(int id) implements CustomPacketPayload {
         static final Type<Select> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","select"));
         public Type<Select> type(){return TYPE;}
@@ -45,7 +50,9 @@ public final class FlightLink {
     }
 
     static void network(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("flight5");
+        var r=event.registrar(FlightBlocks.PROTOCOL);
+        r.playToClient(Replay.TYPE,Replay.CODEC,
+            (msg,ctx)->ImpactView.start(msg.data()));
         r.playToClient(ViewSample.TYPE,ViewSample.CODEC,(msg,ctx)->Tactical.sampleCamera(msg));
         r.playToServer(Select.TYPE,ByteBufCodecs.VAR_INT.map(Select::new,Select::id),(msg,ctx)->{
             ServerPlayer p=(ServerPlayer)ctx.player();

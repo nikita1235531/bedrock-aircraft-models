@@ -19,6 +19,7 @@ import net.neoforged.neoforge.registries.*;
 
 @Mod("flightblocks")
 public final class FlightBlocks {
+    static final String PROTOCOL="flight7";
     static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34"};
     static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
@@ -75,7 +76,7 @@ public final class FlightBlocks {
             if(e.getTabKey().location().toString().equals("minecraft:tools_and_utilities"))
                 items.getEntries().forEach(item->e.accept(item.get()));
         });
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("flight5").playToServer(
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar(FlightBlocks.PROTOCOL).playToServer(
             Input.TYPE,Input.CODEC,(p,ctx)->{
                 if(ctx.player().getVehicle() instanceof Jet jet && jet.getFirstPassenger()==ctx.player())
                     jet.control(p);

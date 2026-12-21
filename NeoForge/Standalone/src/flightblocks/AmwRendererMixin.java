@@ -13,8 +13,7 @@ abstract class AmwRendererMixin {
     private void flightblocks$draw(Entity e,double x,double y,double z,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light,CallbackInfo ci){
         if(!flightblocks.StoreRenderer.usesSkin(e))return;
         if(flightblocks.Tactical.replaced(e.getId())){ci.cancel();return;}
-        if(e instanceof ru.player.cruisemissiles.entity.MissileEntity m&&m.clientSkipVanillaRender&&
-            e.distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())>=64*64){
+        if(e instanceof ru.player.cruisemissiles.entity.MissileEntity m&&m.clientSkipVanillaRender){
             ci.cancel();return;
         }
         pose.pushPose();

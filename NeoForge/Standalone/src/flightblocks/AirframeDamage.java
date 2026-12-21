@@ -6,6 +6,8 @@ import net.minecraft.nbt.CompoundTag;
 /** Tail sections 0/1 are the horizontal pair, 2/3 are fins. The single Su-24 fin uses slot 3. */
 final class AirframeDamage {
     private int tail;
+    int tailState(){return tail;}
+    void previewTail(int state){tail=state;}
     int[] marks=new int[0];
     static final int LIMIT=16;
     static int section(int variant,double x,double y,double z){

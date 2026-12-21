@@ -178,6 +178,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         boolean near=entityRenderDispatcher.distanceToSqr(j)<2304;
         if(near)for(var rider:j.getPassengers()){
             if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person.isInvisible())continue;
+            if(rider==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow)continue;
             var eye=j.eye(person!=j.getFirstPassenger());
             stack.pushPose();
             float size=j.variant==6?.52f:j.variant<2?.58f:.64f;

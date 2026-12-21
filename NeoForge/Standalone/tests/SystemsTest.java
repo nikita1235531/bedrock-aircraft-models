@@ -5,6 +5,14 @@ import java.util.*;
 public final class SystemsTest {
     public static void main(String[] args) throws Exception {
         PlaneCollisionCheck.main(args);
+        for(int kind:new int[]{0,1,-1}){
+            assert FlightScale.visible(kind,18_000,0);
+            assert FlightScale.visible(kind,-10_800,14_400);
+            assert !FlightScale.visible(kind,18_000,1);
+            assert !FlightScale.visible(kind,0,-18_001);
+        }
+        assert FlightScale.next(8192)==18_000;
+        assert FlightScale.next(18_000)==64;
         MapRowsCheck.main(args);
         TabletLayoutCheck.run();
         for(var w:Weapon.values()){
@@ -64,6 +72,8 @@ public final class SystemsTest {
         SonicPassCheck.main(args);
         EngineLightsCheck.main(args);
         CameraStreamCheck.main(args);
+        PerspectiveCheck.run();
+        UpgradeCheck.run();
         var stores=EnumSet.noneOf(Weapon.class);
         for(int variant=0;variant<7;variant++){
             var layout=Weapon.layout(variant);

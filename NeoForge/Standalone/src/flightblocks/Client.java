@@ -24,11 +24,10 @@ public final class Client {
         }else if(previousView==null){
             previousView=mc.options.getCameraType();
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        }else if(mc.options.getCameraType().isFirstPerson()){
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event){
+        ImpactView.clear();
         externalView(Minecraft.getInstance(),null);
         active=-1;
     }
@@ -122,7 +121,7 @@ public final class Client {
             event.setCanceled(true);
     }
     public record View(Vec3 position,float yaw,float pitch,float roll){}
-    public static View view(Entity rider,boolean front,float t){
+    public static View view(Entity rider,boolean detached,boolean front,float t){
         var mc=Minecraft.getInstance();
         Jet j=mount();
         if(rider==mc.player&&rider.getVehicle() instanceof Parachute chute&&!mc.options.getCameraType().isFirstPerson()){
@@ -138,6 +137,12 @@ public final class Client {
         if(follow!=null)return follow;
         float yaw,pitch,roll;
         Vec3 pos=j.getPosition(t);
+        if(!detached){
+            var rotation=j.rotation(t);
+            pos=pos.add(Jet.transform(j.eye(j.getFirstPassenger()!=mc.player),rotation));
+            var angles=rotation.rotateX(-7*Mth.DEG_TO_RAD).getEulerAnglesYXZ(new org.joml.Vector3f());
+            return new View(pos,180-angles.y*Mth.RAD_TO_DEG,-angles.x*Mth.RAD_TO_DEG,-angles.z*Mth.RAD_TO_DEG);
+        }
         yaw=Mth.rotLerp(t,prevYaw,camYaw)+(front?180:0);
         pitch=Mth.rotLerp(t,prevPitch,camPitch)*(front?-1:1)+16;
         roll=0;
@@ -155,8 +160,9 @@ public final class Client {
     static float stickY(){return stickY;}
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
         Jet j=mount();
-        if(j==null||Minecraft.getInstance().options.hideGui)return;
+        if(Minecraft.getInstance().options.hideGui)return;
         var g=event.getGuiGraphics();
-        Tactical.hud(g,j);
+        if(j!=null)Tactical.hud(g,j);
+        ImpactView.draw(g,j!=null);
     }
 }

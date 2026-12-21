@@ -35,6 +35,7 @@ final class Missile extends Buk9M317MissileEntity {
             discard();return;
         }
         target.systems.incoming=10;
+        target.systems.scope.ping(getX()-target.getX(),getZ()-target.getZ(),target.getYRot(),true);
         if(weapon.mode==Weapon.Mode.IR)target.systems.incomingIR=10;
         Vec3 end=target.position().add(0,Jet.AXIS,0);
         Vec3 next=source.position().add(0,Jet.AXIS,0).lerp(end,Math.min(1,tickCount/90.0));
@@ -67,6 +68,10 @@ final class Missile extends Buk9M317MissileEntity {
         for(var m:MissileChunkKeeper.activeMissiles())if(m.getId()==id&&m.level()==world&&m.isAlive())return m;
         return AmwRadar.detachedById(world,id);
     }
+    private static void rememberPilot(Entity missile,Jet jet){
+        if(jet.getFirstPassenger() instanceof net.minecraft.server.level.ServerPlayer p)
+            missile.getPersistentData().putUUID("FlightBlocksPilot",p.getUUID());
+    }
     static Entity launch(Jet jet,int slot,int index,Entity target,BlockPos mark){
         var level=(ServerLevel)jet.level();
         var w=jet.systems.slots[slot];
@@ -77,6 +82,7 @@ final class Missile extends Buk9M317MissileEntity {
             if(!(type.create(level) instanceof MissileEntity m))return null;
             m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
             m.addTag("flightblocks/"+jet.getUUID());
+            rememberPilot(m,jet);
             if(!level.addFreshEntity(m))return null;
             try{
                 m.initMountedRoute(List.of(mark),m.getMissileType().flight().defaultCruiseAltitude(),
@@ -90,6 +96,7 @@ final class Missile extends Buk9M317MissileEntity {
         }
         var m=FlightBlocks.MISSILES.get(w.ordinal()).get().create(level);
         if(m==null)return null;
+        rememberPilot(m,jet);
         m.carrier=jet.getUUID();
         m.initialContact=target.getUUID();
         m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
@@ -115,6 +122,7 @@ final class Missile extends Buk9M317MissileEntity {
         }
         if(contact instanceof Jet target){
             target.systems.incoming=10;
+            target.systems.scope.ping(getX()-target.getX(),getZ()-target.getZ(),target.getYRot(),true);
             if(weapon.mode==Weapon.Mode.IR)target.systems.incomingIR=10;
         }
         Vec3 before=position();
