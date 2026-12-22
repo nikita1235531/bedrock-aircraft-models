@@ -78,7 +78,13 @@ final class LandingGear {
         float t=phase(leg,retract);
         boolean nose=leg==0;
         Rig r=rig(id);
-        if(name.startsWith("move_fb_door_"))return cover(name,nose?r.noseWidth:r.mainWidth,door(t));
+        if(name.startsWith("move_fb_door_")){
+            Pose panel=cover(name,nose?r.noseWidth:r.mainWidth,door(t));
+            // Pitch the whole guide after rolling the cover. The baked panels
+            // are centred on the sloping belly, with their length compensated.
+            if(nose&&r==FLANKER)panel.rotation().rotateLocalX(id==5?-.074f:-.055f);
+            return panel;
+        }
         // Keep the wheels present until the covers actually meet.
         if(t>=1)return null;
         // Shorten the sleeve only as the tyre reaches the rim. The axle is a

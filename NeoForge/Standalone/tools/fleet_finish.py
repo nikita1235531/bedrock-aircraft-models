@@ -1,5 +1,6 @@
 """Rebake the eight flight models and ten liveries from the 0.9.15 meshes."""
 import io
+import flanker_finish
 import subprocess
 import numpy as np
 from PIL import Image
@@ -258,6 +259,8 @@ def paint(path):
     step=target+(((brightness+4)//8)*8-brightness+light)[:,:,None]
     step=np.where((rgb.min(2)>165)[:,:,None],np.maximum(166,step),step)
     tex[eligible,:3]=np.clip(step[eligible],0,255)
+    if path.stem in ('su_30','su_33'):
+        flanker_finish.paint(path.stem,tex)
     Image.fromarray(tex).save(path,compress_level=8)
 
 
@@ -273,11 +276,14 @@ def build(model):
     for name,p in parts.items():
         if isinstance(p[3],list) and p[3]:
             p[3]=clean(A(p[3]))
+    if model in ('su_30','su_33'):
+        flanker_finish.finish(model)
+    paint(root/'textures/bedrock/vehicle'/(model+'.png'))
     save(model)
 
 
 if __name__=='__main__':
     for model in PROFILES:
         build(model)
-    for model in [*PROFILES,'mig_29_ua','su_24m_ua']:
+    for model in ['mig_29_ua','su_24m_ua']:
         paint(root/'textures/bedrock/vehicle'/(model+'.png'))

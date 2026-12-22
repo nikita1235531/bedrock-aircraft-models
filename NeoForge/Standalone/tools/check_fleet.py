@@ -22,8 +22,18 @@ def check(skin):
         a,b,c = triangles[:,:,:3].transpose(1,0,2)
         triangles = triangles[np.linalg.norm(np.cross(b-a,c-a),axis=1)>1e-8]
         uv = triangles[:,:,3:5]*1028
-        # The Su-33 stars are separate decals on top of a closed skin.
-        if model=='su_33':
+        if model in ('su_30','su_33') and name.startswith(('pilot_wing_', 'move_fb_fold_', 'move_fb_flap_', 'move_fb_ail_')):
+            # Both panels must sample the same paint at a shared position.
+            assert np.allclose(uv[:,:,1],106+(triangles[:,:,2]+.6875)*32,atol=.001)
+            u = uv[:,:,0]-(np.abs(triangles[:,:,0])-1.25)*32
+            assert np.all(np.isclose(u,16,atol=.001)|np.isclose(u,228,atol=.001))
+            if model=='su_33':
+                rib = parts['fold_rib_'+name]
+                assert rib[0]==name and len(rib[3]) and np.allclose(abs(rib[3][:,0]),5.875)
+        if model=='su_30' and name=='pilot_shell_body':
+            assert not np.any((abs(v[:,0])>2.2)&(v[:,2]<-.48)), 'duplicate fixed canards'
+        # Only the vertical tails still have transparent star overlays.
+        if model=='su_33' and name.startswith(('pilot_fin_', 'move_fb_rudder_')):
             uv = uv[~np.all((uv>=[935,436]) & (uv<=[984,467]),axis=(1,2))]
         for weights in ((1/3,1/3,1/3),(.8,.1,.1),(.1,.8,.1),(.1,.1,.8)):
             u,w = np.clip(np.einsum('ijk,j->ik',uv,weights),0,1027).astype(int).T
