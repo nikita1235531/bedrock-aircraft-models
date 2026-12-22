@@ -3,7 +3,7 @@ import numpy as np
 from airframe import parts
 
 
-def field(model, x, y, z):
+def field(model, x, y, z, *, wing_chart=True):
     """Continue the same graphic across panel, wing and tail UV cuts."""
     x = abs(x)
     naval = model == 'su_33'
@@ -43,7 +43,7 @@ def field(model, x, y, z):
         rgb = np.array([[35,42,55],[54,62,75],[74,85,99],[89,97,108]])[zone]
         rgb[y<2.67] += 18
         # The red blade narrows to a point at the inboard end of the wing.
-        wing = (x>2.12)&(z<6.39)&(z>-.5)
+        wing = (x>(2.12 if wing_chart else 7.03))&(z<6.39)&(z>-.5)
         blade = x-.76*(z-2.2)
         rgb[wing & (blade>2.98)] = [30,37,47]
         rgb[wing & (blade>3.12)&(blade<3.21)] = [243,231,207]
@@ -68,72 +68,87 @@ def field(model, x, y, z):
         rgb[fin & (y>5.65)] = [101,200,215]
         rgb[fin & (y>5.77)] = [217,232,239]
     else:
+        # Stop the flash before the overlapping rudder faces. Their two
+        # independent UV maps cannot register a thin stripe consistently.
         diag = y+.46*(z-6.65)
         rgb[fin] = [41,48,60]
-        rgb[fin & (diag>4.13)] = [243,231,207]
-        rgb[fin & (diag>4.25)] = [37,45,57]
-        rgb[fin & (diag>4.39)] = [209,44,32]
-        rgb[fin & (diag>5.47)] = [245,87,36]
-        rgb[fin & (diag>5.90)] = [255,163,49]
-        rgb[fin & (diag>6.10)] = [40,46,57]
+        fin &= (z<6.49+.32*(y-4.6)) & (z>y+.68)
+        rgb[fin & (diag>3.64)] = [243,231,207]
+        rgb[fin & (diag>3.78)] = [37,45,57]
+        rgb[fin & (diag>3.94)] = [209,44,32]
+        rgb[fin & (diag>4.69)] = [245,87,36]
+        rgb[fin & (diag>5.04)] = [255,163,49]
+        rgb[fin & (diag>5.25)] = [40,46,57]
     return rgb
 
 
 def project():
-    """Recover the position at each exterior texel centre by UV interpolation."""
+    """Find the exterior surface sampling each texel, including partial pixels."""
     point = np.zeros((1028,1028,3))
+    tyres = np.zeros((1028,1028),dtype=bool)
     best = np.full((1028,1028), -np.inf)
     for name, (_,_,mat,verts) in parts.items():
-        if mat or not name.startswith(('pilot_shell_body','pilot_intake_','pilot_fairing_',
-                                       'pilot_fin_','move_fb_tail_','move_fb_rudder_','move_fb_tip_')):
+        body = name.startswith(('pilot_shell_body','pilot_intake_','pilot_fairing_',
+                                'move_fb_brake_upper','move_fb_recess','move_fb_tip_'))
+        wheel = name.startswith('move_fb_wheel_')
+        tail = name.startswith(('pilot_fin_','move_fb_tail_','move_fb_rudder_'))
+        if mat or not (wheel or body or tail):
             continue
         quads = verts.reshape(-1,4,9)
         tri = quads[:,(0,1,2,0,2,3)].reshape(-1,3,9)
         uv = tri[:,:,3:5]*1028
-        # Skip instruments, the radome, the fin star overlay and degenerate UVs.
-        a,b,c = uv.transpose(1,0,2)
-        d,e = b-a,c-a
-        det = d[:,0]*e[:,1]-d[:,1]*e[:,0]
-        ok = (abs(det)>.01)&(uv[:,:,0].min(1)>=513)&(uv[:,:,0].max(1)<900)
+        # The radome and transparent fin decals have their own charts.
+        a,b,c = tri[:,:,:3].transpose(1,0,2)
+        ok = (uv[:,:,0].min(1)>=513)&(uv[:,:,0].max(1)<900)
+        ok &= np.linalg.norm(np.cross(b-a,c-a),axis=1)>1e-8
+        edges = np.roll(uv,-1,axis=1)-uv
+        det = edges[:,0,0]*edges[:,1,1]-edges[:,0,1]*edges[:,1,0]
+        lengths = np.abs(edges).sum(2)
         for t in np.flatnonzero(ok):
             lo = np.floor(uv[t].min(0)).astype(int)
             hi = np.floor(uv[t].max(0)).astype(int)+1
             r = np.s_[lo[1]:hi[1],lo[0]:hi[0]]
-            x = np.arange(lo[0],hi[0])+.5-a[t,0]
-            y = np.arange(lo[1],hi[1])[:,None]+.5-a[t,1]
-            u = (x*e[t,1]-y*e[t,0])/det[t]
-            v = (y*d[t,0]-x*d[t,1])/det[t]
-            score = np.minimum(np.minimum(u,v),1-u-v)
-            update = score>best[r]
+            x = np.arange(lo[0],hi[0])[:,None]+.5-uv[t,:,0]
+            y = np.arange(lo[1],hi[1])[:,None,None]+.5-uv[t,:,1]
+            # Project the half-pixel square onto each edge normal. This also
+            # covers slivers and faces whose UVs collapse to a line or point.
+            cross = y*edges[t,:,0]-x*edges[t,:,1]
+            if det[t]<0:
+                cross *= -1
+            margin = (cross/np.maximum(lengths[t],1e-10)).min(2)
+            # At a shared border favour the fuselage over a brightly painted
+            # tail. Otherwise a fraction of a texel can draw a long stripe.
+            if wheel:
+                tyres[r] |= margin>=-.5
+                continue
+            score = np.minimum(margin,1)+2*body
+            update = (margin>=-.5)&(score>best[r])
             if not update.any():
                 continue
             best[r][update] = score[update]
-            # Extend edges through fractional texels without extrapolating
-            # arbitrary positions from narrow triangles.
-            weights = np.maximum(0,np.stack((1-u-v,u,v),axis=-1)[update])
-            weights /= weights.sum(1,keepdims=True)
-            point[r][update] = weights @ tri[t,:,:3]
-    return point, np.isfinite(best)
+            if abs(det[t])<1e-8:
+                point[r][update] = tri[t,:,:3].mean(0)
+            else:
+                weights = np.maximum(0,cross[update][:,[1,2,0]])
+                weights /= weights.sum(1,keepdims=True)
+                point[r][update] = weights @ tri[t,:,:3]
+    return point, np.isfinite(best), tyres
 
 
 def exterior(model, tex):
-    point, mask = project()
+    point, mask, tyres = project()
     rgb = tex[:,:,:3].astype(int)
     r,g,b = rgb.transpose(2,0,1)
-    # Protect lights, warning panels, numbers, bare exhaust metal and dark vents.
-    warm = (r>g+32)&(g>b+15)
-    neutral = (b>=r-5)&(b>=g-6)&(g>=r-6)
-    base = neutral & (b>31) & (r<219)
+    # Protect the exhaust jackets by location, not colour alone. The stock
+    # atlas also has scattered lamp and stencil pixels on unrelated panels.
     jacket = (abs(point[:,:,0])<2)&(point[:,:,2]>4.12)
+    metal = (r>=b)&(abs(r-g)<6)&(r-b<18)&(r<165)
     if model=='su_30':
-        base |= warm & (g<162)
-        # Keep the metallic exhaust jackets and remove the broken white
-        # collar between the dark forward shell and the separate radome.
-        base &= ~((r>b)&(abs(r-g)<6)&jacket)
-        base |= neutral & (r>=219) & (point[:,:,2]<-6)
-    else:
-        base &= ~((r>=b)&(abs(r-g)<6)&jacket)
-    mask &= (tex[:,:,3]==255)&base
+        metal &= r>b
+        # White and red intake numbers on the port and starboard sides.
+        for u,v in ((681,207),(673,313)):
+            mask[v:v+14,u:u+8] = False
+    mask &= (tex[:,:,3]==255)&~(metal&jacket)
     x,y,z = point[mask].T
     # Retain low amplitude rivets and seam detail without printing the old
     # camouflage through the new one. Compare with the local median tone.
@@ -141,8 +156,10 @@ def exterior(model, tex):
     local = np.median([np.roll(light,(j,i),(0,1)) for i,j in
                        [(0,0),(-2,0),(2,0),(0,2),(0,-2)]],axis=0)
     relief = np.clip(light[mask]-local[mask],-20,13)
-    tex[mask,:3] = np.clip(field(model,x,y,z)+relief[:,None],0,255)
-    if model=='su_30':
-        # The right rudder hinge at u=701.23 shares its last partial texel
-        # with the port cockpit wall. Give both the neutral hinge colour.
-        tex[375:401,701,:3] = (51,60,74)
+    relief[((r>g+12)|(g>b+6)|(r>219))[mask]] = 0
+    tex[mask,:3] = np.clip(field(model,x,y,z,wing_chart=False)+relief[:,None],0,255)
+    # The tyre sidewalls share a few boundary pixels with painted panels.
+    # Keep the rubber dark and use a neutral edge where both need a colour.
+    tyres &= tex[:,:,3]==255
+    tex[tyres & ~mask,:3] = [36,39,43]
+    tex[tyres & mask,:3] = [49,56,66] if model=='su_30' else [73,98,118]
