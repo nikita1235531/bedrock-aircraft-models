@@ -1,7 +1,7 @@
 package flightblocks.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import flightblocks.Tactical;
+import flightblocks.Client;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +14,6 @@ abstract class PerspectiveMixin {
         target="Lnet/minecraft/client/CameraType;cycle()Lnet/minecraft/client/CameraType;"),
         remap=false,require=1)
     private CameraType flightblocks$cycle(CameraType next){
-        return Tactical.perspective(next);
+        return Client.perspective(next);
     }
 }

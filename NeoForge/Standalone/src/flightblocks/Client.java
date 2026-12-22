@@ -18,12 +18,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Client {
     private static final Pursuit camera=new Pursuit();
     private static CameraType previousView;
+    public static CameraType perspective(CameraType next){
+        return Pursuit.allowedView(Tactical.perspective(next),mount()!=null);
+    }
     private static void externalView(Minecraft mc,Jet jet){
         if(jet==null){
             if(previousView!=null)mc.options.setCameraType(previousView);
             previousView=null;
         }else if(previousView==null){
             previousView=mc.options.getCameraType();
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }else if(mc.options.getCameraType().isFirstPerson()){
+            // A settings change can bypass the normal F5 keybind.
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
     }
@@ -90,6 +96,7 @@ public final class Client {
         var o=mc.options;
         boolean look=mc.screen==null&&mc.isWindowActive()&&!Tactical.follow&&Tactical.looking();
         camera.update(look,dx,dy,j.roll,j.speed());
+        camera.turn(o.getCameraType()==CameraType.THIRD_PERSON_FRONT);
         if(j.getFirstPassenger()!=player)return;
         int keys=0;
         if(mc.screen==null&&mc.isWindowActive()&&!Tactical.follow){
@@ -137,35 +144,23 @@ public final class Client {
             var hit=chute.level().clip(new ClipContext(center,center.add(delta),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,chute));
             return new View(hit.getType()==HitResult.Type.MISS?center.add(delta):hit.getLocation().subtract(delta.scale(.02)),yaw,pitch,0);
         }
-        if(j==null||rider!=mc.player||active!=j.getId())return null;
+        if(j==null||rider!=mc.player)return null;
         var follow=Tactical.camera(j,t);
         if(follow!=null)return follow;
-        float yaw,pitch,roll;
+        // A mount can be rendered just before its first client tick.
+        boolean ready=active==j.getId();
+        float course=ready?Mth.rotLerp(t,prevYaw,camYaw):j.getYRot();
+        float climb=ready?Mth.lerp(t,prevPitch,camPitch):j.getXRot();
+        var frame=ready?camera.frame(j.variant,t):Pursuit.frame(j.variant,0,0,0,0,0);
+        float yaw=course+frame.yaw();
+        float pitch=Mth.clamp(climb*frame.pitchScale()+16+frame.tilt(),-84,84);
         Vec3 pos=j.getPosition(t);
-        float orbit=Mth.lerp(t,camera.oldOrbit,camera.orbit),tilt=Mth.lerp(t,camera.oldTilt,camera.tilt);
-        if(!detached){
-            var rotation=j.rotation(t);
-            pos=pos.add(Jet.transform(j.eye(j.getFirstPassenger()!=mc.player),rotation));
-            float buffet=j.onGround()?0:Math.clamp((Math.abs(j.load)-4f)*.04f,0f,.26f);
-            float shake=buffet*Mth.sin((j.tickCount+t)*1.69f);
-            var angles=rotation.rotateX(shake*Mth.DEG_TO_RAD).rotateY(-orbit*Mth.DEG_TO_RAD).rotateX((-7-tilt)*Mth.DEG_TO_RAD).getEulerAnglesYXZ(new org.joml.Vector3f());
-            return new View(pos,180-angles.y*Mth.RAD_TO_DEG,-angles.x*Mth.RAD_TO_DEG,-angles.z*Mth.RAD_TO_DEG);
-        }
-        yaw=Mth.rotLerp(t,prevYaw,camYaw)+(front?180:0);
-        pitch=Mth.rotLerp(t,prevPitch,camPitch)*(front?-1:1)+16;
-        yaw+=orbit;
-        pitch=Mth.clamp(pitch+tilt,-84,84);
-        boolean chase=Pursuit.enabled&&!front;
-        float zoom=Mth.lerp(t,camera.oldZoom,camera.zoom);
-        roll=chase?Mth.lerp(t,camera.oldBank,camera.bank):0;
-        float distance=j.variant==FlightBlocks.F16C?(front?13:17):front?(j.variant<2?17:20):(j.variant<2?23:26);
-        if(chase)distance+=5*zoom-3;
         Vec3 center=pos.add(0,Jet.AXIS,0);
-        Vec3 offset=Vec3.directionFromRotation(pitch,yaw).scale(-distance);
+        Vec3 offset=Vec3.directionFromRotation(pitch,yaw).scale(-frame.distance());
         var hit=j.level().clip(new ClipContext(center,center.add(offset),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,j));
-        if(!front)pitch=Math.max(-89,pitch-(j.variant==FlightBlocks.F16C?6:chase?12:11)); // Frame the aircraft below the aiming point in chase view.
+        pitch=Math.max(-89,pitch-frame.trim());
         pos=hit.getType()==HitResult.Type.MISS?center.add(offset):hit.getLocation().subtract(offset.scale(.012));
-        return new View(pos,yaw,pitch,roll);
+        return new View(pos,yaw,pitch,frame.bank());
     }
     @SubscribeEvent public static void projection(RenderLevelStageEvent event){
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES)HudContacts.frame(event,mount());

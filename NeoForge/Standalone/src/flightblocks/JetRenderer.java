@@ -35,9 +35,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
         skin=FlightBlocks.id("textures/bedrock/vehicle/"+model+".png");
         var path=FlightBlocks.id("aircraft/"+model.replace("_ua","")+".mesh");
         parts.putAll(load(path));
-        // Shared exterior meshes have separate original and UA flight decks.
-        String unused=model.endsWith("_ua") ? "_base" : "_ua";
-        parts.keySet().removeIf(k->k.startsWith("detail_panel_")&&k.endsWith(unused));
         shadowRadius=2.4f;
     }
     static Map<String,Part> load(ResourceLocation path){
@@ -77,9 +74,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             e.id()==j.systems.locked?-1:e.own()?0:1);
         canvas.remember();
         canvas.custom(j.variant,j.systems,knots,(int)j.getY(),j.power,Tactical.analog);
-        canvas.standby(j.getYRot()+180,knots,(int)j.getY(),j.power,j.systems.fuel/100.,
-            j.flightVelocity().y*20,j.load,j.gear);
-        canvas.instruments(PanelPixels.Layout.of(j.variant),
+        canvas.instruments(j.variant==FlightBlocks.RAFALE?PanelPixels.Layout.RAFALE:j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:j.variant==5?PanelPixels.Layout.NAVY:j.variant==6?PanelPixels.Layout.FULLBACK:PanelPixels.Layout.FLANKER,
             knots,(int)j.getY(),j.power,j.systems.fuel/100,Tactical.analog^(j.variant==0||j.variant==2),Tactical.night&&j.variant!=7);
         canvas.pages(j,Tactical.pages(j));
         if(j.variant==FlightBlocks.RAFALE)canvas.rafale(j.systems,Tactical.night);
