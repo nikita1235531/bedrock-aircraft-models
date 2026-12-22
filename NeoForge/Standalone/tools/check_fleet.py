@@ -1,0 +1,42 @@
+"""Regression checks for exterior UV holes and the shared aircraft meshes."""
+import numpy as np
+from PIL import Image
+from airframe import root, parts
+from airbrakes import load
+from check_gear import IDS
+
+
+def check(skin):
+    model = skin.removesuffix('_ua')
+    load(model, None)
+    with Image.open(root/'textures/bedrock/vehicle'/(skin+'.png')) as im:
+        tex = np.asarray(im.convert('RGBA'))
+    assert tex.shape == (1028,1028,4)
+    for name,(parent,pivot,material,v) in parts.items():
+        assert not parent or parent in parts, (skin,name,parent)
+        assert np.isfinite(v).all() and len(v)%4 == 0, (skin,name)
+        if material or not len(v) or 'scar' in name or 'breakcap' in name:
+            continue
+        quads = v.reshape(-1,4,9)
+        triangles = quads[:,(0,1,2,0,2,3)].reshape(-1,3,9)
+        a,b,c = triangles[:,:,:3].transpose(1,0,2)
+        triangles = triangles[np.linalg.norm(np.cross(b-a,c-a),axis=1)>1e-8]
+        uv = triangles[:,:,3:5]*1028
+        # The Su-33 stars are separate decals on top of a closed skin.
+        if model=='su_33':
+            uv = uv[~np.all((uv>=[935,436]) & (uv<=[984,467]),axis=(1,2))]
+        for weights in ((1/3,1/3,1/3),(.8,.1,.1),(.1,.8,.1),(.1,.1,.8)):
+            u,w = np.clip(np.einsum('ijk,j->ik',uv,weights),0,1027).astype(int).T
+            missing = tex[w,u,3]<26
+            if missing.any():
+                raise AssertionError((skin,name,missing.sum(),list(zip(u[missing],w[missing]))[:3]))
+        if name=='pilot_shell_body' and model in ('su_30','su_33'):
+            tip = triangles[triangles[:,:,2].max(1)<-7.3]
+            assert len(tip)>100 and np.all(tex[tuple((tip[:,:,4:2:-1]*1028).astype(int).transpose(2,0,1))][:,:,:3]>165)
+    parts.clear()
+    print(skin, 'OK')
+
+
+if __name__ == '__main__':
+    for skin in IDS:
+        check(skin)
