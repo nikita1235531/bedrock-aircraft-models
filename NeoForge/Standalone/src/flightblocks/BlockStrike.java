@@ -139,11 +139,16 @@ final class BlockStrike {
         if(blocks.isEmpty())return List.of();
         boolean landing=s.gear>=.95&&movement.y<=0&&
             !Dynamics.groundCrash(jet.onGround(),true,movement.y,s.gear,v.pitch,v.roll);
+        // Use the runway height at the start of the tick. Later slices can
+        // dip below it before vanilla movement clips the descent.
+        boolean falcon=s.id==FlightBlocks.F16C;
         var hits=new ArrayList<Hit>();
         for(int i=0;i<slices;i++){
             var pose=poses[i];
             var start=jet.position().add(step.scale(i));
-            for(var hit:sweep(s,pose,start,step,blocks,landing)){
+            double support=landing?start.y:Double.NEGATIVE_INFINITY;
+            if(falcon&&(landing||jet.onGround()&&s.gear>=.95))support=jet.getY();
+            for(var hit:sweep(s,pose,start,step,blocks,support)){
                 hits.add(new Hit(hit.zone,(i+hit.time)/slices,hit.point,hit.hull));
                 // Only the first blocking contact survives this sweep. Gear
                 // also has zone -1, even though it is not part of the hull.
@@ -156,6 +161,10 @@ final class BlockStrike {
     }
 
     static List<Hit> sweep(State s,Quaterniond rotation,Vec3 start,Vec3 step,List<AABB> blocks,boolean landing){
+        return sweep(s,rotation,start,step,blocks,landing?start.y:Double.NEGATIVE_INFINITY);
+    }
+
+    private static List<Hit> sweep(State s,Quaterniond rotation,Vec3 start,Vec3 step,List<AABB> blocks,double support){
         var model=CACHE.computeIfAbsent(FlightBlocks.IDS[s.id].replace("_ua",""),BlockStrike::load);
         var root=new Matrix4d().translation(start.x,start.y+Jet.AXIS,start.z).rotate(rotation)
             .translate(0,-Jet.AXIS-LandingGear.settle(s.id,s.gear),0);
@@ -180,7 +189,7 @@ final class BlockStrike {
             if(group==1||group==2)inverse.set(m).invert();
             for(var block:blocks){
                 if(!bounds.intersects(block))continue;
-                if(group==3&&landing&&block.maxY<=start.y+1e-4)continue;
+                if(group==3&&block.maxY<=support+1e-4)continue;
                 for(int i=0;i<xyz.length;i+=12){
                     m.transformPosition(a.set(xyz[i],xyz[i+1],xyz[i+2]));
                     m.transformPosition(b.set(xyz[i+3],xyz[i+4],xyz[i+5]));

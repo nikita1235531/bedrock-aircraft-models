@@ -34,7 +34,7 @@ public final class Jet extends Entity {
     private int keys,timeout;
     boolean starting(){return (keys&1)!=0;}
     TrainingBot bot;
-    private boolean manualRoll;
+    private boolean manualRoll, landingRoll;
 
     Jet(EntityType<? extends Jet> type,Level level,int variant){
         super(type,level);
@@ -93,6 +93,13 @@ public final class Jet extends Entity {
             }
         }
         brakeTravel=Airbrake.step(brakeTravel,braking?1:0);
+        boolean wasOnGround=onGround();
+        if(landingRoll){
+            // Keep the wheels on the runway until the pilot commands another takeoff.
+            boolean takeoff=(keys&1)!=0&&power>=.65f&&y<-.1f;
+            if(!wasOnGround||v.x*v.x+v.z*v.z<.85*.85||takeoff)landingRoll=false;
+            else v.y=Math.min(v.y,-.01);
+        }
         var motion=new Vec3(v.x,v.y,v.z);
         if(strikeBlocks(motion))return;
         var path=getBoundingBox().expandTowards(motion);
@@ -111,6 +118,8 @@ public final class Jet extends Entity {
                 setOnGround(false);
             }
         }
+        if(variant==FlightBlocks.F16C&&!wasOnGround&&onGround()&&landing&&v.y<0)
+            landingRoll=true;
         if(bot!=null&&(horizontalCollision||verticalCollision)){discard();return;}
         if(horizontalCollision){v.x=v.z=0;power=0;}
         if(verticalCollision)v.y=0;
