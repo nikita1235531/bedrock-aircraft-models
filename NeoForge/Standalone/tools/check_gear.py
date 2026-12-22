@@ -6,7 +6,7 @@ import numpy as np
 from check_rafale import pierces
 
 IDS = 'mig_29 mig_29_ua su_24m su_24m_ua su_30 su_33 su_34 rafale_c f16c f22'.split()
-MOVING = ('move_fb_door_', 'move_gear_', 'move_fb_bogie_')
+MOVING = ('move_fb_door_', 'move_gear_', 'move_fb_bogie_', 'move_fb_strut_')
 
 
 def read(model):
@@ -29,11 +29,11 @@ def read_tracks(path):
     frames = {}
     for line in Path(path).read_text().splitlines():
         model,tick,bone,*numbers = line.split()
-        dx,dy,stretch,x,y,z,w = map(float,numbers)
+        dx,dy,sx,syz,x,y,z,w = map(float,numbers)
         rotation = np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],
                              [2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],
                              [2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
-        rotation[:,0] *= stretch
+        rotation *= (sx,syz,syz)
         frames.setdefault((IDS[int(model)],int(tick)),{})[bone] = (dx,dy,rotation)
     return frames
 

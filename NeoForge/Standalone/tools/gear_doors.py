@@ -44,7 +44,10 @@ def carriage(model,leg,cx,hinge):
         parts[wheel][1] = axle
     top = np.array([cx,hinge,axle[2]])
     parts.pop(name)
+    # The strut retracts towards the hinge without scaling the wheel assembly.
     part(name,top,parent,3)
+    strut = 'move_fb_strut_'+str(leg)
+    part(strut,top,name,3)
     r = (.056 if leg else .045) * (1.22 if model in ('su_30','su_33','su_34') else 1)
     def along(f):
         return top+(axle-top)*f
@@ -60,6 +63,7 @@ def carriage(model,leg,cx,hinge):
     if not leg and 'move_fb_lenses' in parts:
         # Keep the landing lights on the moving strut, not behind the old brace.
         lens = parts['move_fb_lenses']
+        lens[0] = strut
         v = lens[3]
         v[:,:3] += along(.65)-[0,0,r]-(v[:,:3].max(0)+v[:,:3].min(0))/2
 

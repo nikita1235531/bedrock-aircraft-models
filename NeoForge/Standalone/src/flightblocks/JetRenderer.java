@@ -109,7 +109,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(pose==null)return false;
             stack.translate(pose.x(),pose.y(),0);
             stack.mulPose(pose.rotation());
-            if(pose.stretch()!=1)stack.scale(pose.stretch(),1,1);
+            if(pose.scaleX()!=1||pose.scaleYZ()!=1)stack.scale(pose.scaleX(),pose.scaleYZ(),pose.scaleYZ());
         }else if(n.startsWith("move_fb_fold_")){
             stack.mulPose(Axis.ZP.rotation(-side*1.57f*Mth.lerp(time,j.systems.oldFold,j.systems.fold)));
         }else if(n.equals("move_fb_canopy")){
@@ -207,7 +207,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 if(!near&&(p.name.startsWith("pilot_seat")||p.name.contains("panel")||p.name.contains("console")))continue;
                 if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;
-                if(p.name.equals("move_fb_lenses")&&j.gear<.2)continue;
                 stack.pushPose();
                 if(apply(stack,p,j,time,0)){
                     int packed=mat==2||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;

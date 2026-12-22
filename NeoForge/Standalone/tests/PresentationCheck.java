@@ -34,7 +34,7 @@ final class PresentationCheck {
                         brakes++;
                     }
                     if(name.startsWith("move_fb_door_")&&count>0)doors|=1<<(1+LandingGear.leg(name));
-                    if(name.startsWith("move_gear_")&&count>0)legs|=1<<(1+LandingGear.leg(name));
+                    if(name.startsWith("move_fb_strut_")&&count>0)legs|=1<<(1+LandingGear.leg(name));
                     if(name.startsWith("move_fb_jet_"))ports++;
                     if(count>0&&AircraftEffects.nozzle(name))metal++;
                     if(material==0&&AircraftEffects.exterior(name))painted+=count;

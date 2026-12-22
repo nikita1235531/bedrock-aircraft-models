@@ -82,12 +82,14 @@ public final class AssetTest {
             }
             for(String suffix:List.of("0","-1","1")){
                 assert parents.containsKey("gear_well_"+suffix):id+" well "+suffix;
+                assert ("move_gear_"+suffix).equals(parents.get("move_fb_strut_"+suffix)):id+" strut "+suffix;
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_bogie_"+suffix)):id+" bogie "+suffix;
                 assert ("move_fb_bogie_"+suffix).equals(parents.get("move_fb_wheel_"+suffix)):id+" wheel "+suffix;
                 assert !parents.containsKey("bay_"+suffix):id+" old fairing "+suffix;
                 for(int i=0;i<8;i++)for(int side:new int[]{-1,1})
                     assert parents.containsKey("move_fb_door_"+suffix+"_"+i+"_"+side):id+" door "+suffix;
             }
+            if(parents.containsKey("move_fb_lenses"))assert "move_fb_strut_0".equals(parents.get("move_fb_lenses")):id;
             if(id.equals("f22")){
                 assert crowns[0]>10&&crowns[0]==crowns[1];
                 for(int i=0;i<3;i++)for(String side:List.of("l","r"))assert parents.containsKey("move_bay_"+i+"_"+side);

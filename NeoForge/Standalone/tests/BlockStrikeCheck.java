@@ -60,16 +60,31 @@ final class BlockStrikeCheck {
             }
             // Sample both directions, including each leg's delayed start and closing phase.
             for(int leg=-1;leg<=1;leg++){
+                float previous=1;
+                boolean shortened=false,hidden=false;
                 for(int tick=0;tick<=100;tick++){
                     float t=tick/100f;
                     var pose=LandingGear.pose(id,"move_gear_"+leg,t);
                     var door=LandingGear.pose(id,"move_fb_door_"+leg+"_0_1",t);
+                    var strut=LandingGear.pose(id,"move_fb_strut_"+leg,t);
+                    var bogie=LandingGear.pose(id,"move_fb_bogie_"+leg,t);
+                    float size=strut==null?0:strut.scaleX();
+                    assert size>=0&&size<=previous;
+                    if(tick<=50)assert size==1;
+                    if(tick>=76)assert strut==null;
+                    if(strut!=null)assert size>0&&strut.scaleYZ()==size;
+                    if(size>0&&size<1)shortened=true;
+                    if(size==0&&LandingGear.fold(LandingGear.phase(leg,t))<1)hidden=true;
+                    previous=size;
                     if(pose!=null){
+                        assert bogie!=null&&bogie.scaleX()==1&&bogie.scaleYZ()==1;
+                        assert pose.scaleX()==1&&pose.scaleYZ()==1;
                         assert door!=null&&Float.isFinite(pose.rotation().w);
                         if(LandingGear.fold(LandingGear.phase(leg,t))<1)assert LandingGear.door(LandingGear.phase(leg,t))==1;
                     }
-                    if(tick==100)assert pose==null;
+                    if(tick==100)assert pose==null&&bogie==null;
                 }
+                assert shortened&&hidden:id+" strut "+leg;
             }
         }
         System.out.println("10 airframes: continuous block contacts, both wing tips, detachments, runway and gear timing OK");

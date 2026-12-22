@@ -4,8 +4,8 @@ import org.joml.Quaternionf;
 
 /** The renderer and server use the same local hinge tracks. */
 final class LandingGear {
-    record Pose(float x,float y,float stretch,Quaternionf rotation){
-        Pose(float y,Quaternionf rotation){this(0,y,1,rotation);}
+    record Pose(float x,float y,float scaleX,float scaleYZ,Quaternionf rotation){
+        Pose(float y,Quaternionf rotation){this(0,y,1,1,rotation);}
     }
     private record Rig(float cant,float mainLift,float noseLift,int mainDirection,int noseDirection,float mainWidth,float noseWidth){}
 
@@ -35,10 +35,11 @@ final class LandingGear {
         return variant==FlightBlocks.RAFALE?.14f*extension:0;
     }
     static boolean moving(String n){
-        return n.startsWith("move_gear_")||n.startsWith("move_fb_door_")||n.startsWith("move_fb_bogie_");
+        return n.startsWith("move_gear_")||n.startsWith("move_fb_door_")
+            ||n.startsWith("move_fb_bogie_")||n.startsWith("move_fb_strut_");
     }
     static int leg(String n){
-        int i=n.startsWith("move_gear_")?10:n.startsWith("move_fb_bogie_")?14:13;
+        int i=n.startsWith("move_gear_")?10:n.startsWith("move_fb_door_")?13:14;
         return n.charAt(i)=='-'?-1:n.charAt(i)-'0';
     }
     private static float smooth(float t){
@@ -69,7 +70,7 @@ final class LandingGear {
         double ax=along(a),bx=along(b),ay=above(a),by=above(b);
         double turn=side*Math.atan2(ay-by,ax-bx);
         return new Pose((float)(side*((ax+bx)/2+(index+.5)*step)),(float)((ay+by)/2),
-            (float)(Math.hypot(ax-bx,ay-by)/step),new Quaternionf().rotationZ((float)turn));
+            (float)(Math.hypot(ax-bx,ay-by)/step),1,new Quaternionf().rotationZ((float)turn));
     }
 
     static Pose pose(int id,String name,float retract){
@@ -80,6 +81,13 @@ final class LandingGear {
         if(name.startsWith("move_fb_door_"))return cover(name,nose?r.noseWidth:r.mainWidth,door(t));
         // Keep the wheels present until the covers actually meet.
         if(t>=1)return null;
+        // Shorten the sleeve only as the tyre reaches the rim. The axle is a
+        // sibling, so it follows the full hinge arc even after the sleeve hides.
+        if(name.startsWith("move_fb_strut_")){
+            float start=nose?.60f:.55f;
+            float size=1-smooth((t-start)/.13f);
+            return size<.001f?null:new Pose(0,0,size,size,new Quaternionf());
+        }
         float align=smooth((t-.18f)/.31f);
         float pitch=(nose?r.noseDirection:r.mainDirection)*(float)(Math.PI/2)*
             (nose?fold(t):smooth((t-.32f)/.50f));
