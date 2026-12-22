@@ -162,7 +162,7 @@ public final class Client {
         return new View(pos,yaw,pitch,frame.bank());
     }
     @SubscribeEvent public static void projection(RenderLevelStageEvent event){
-        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES)HudContacts.frame(event,mount());
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES){HudContacts.frame(event,mount());Tracer.render(event);}
     }
     static float stickX(){return stickX;}
     static float stickY(){return stickY;}

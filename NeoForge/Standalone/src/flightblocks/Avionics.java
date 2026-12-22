@@ -41,6 +41,13 @@ final class Avionics {
         }
         String label(){return kind==-6?"AMW":kind>=0?FlightBlocks.NAMES[kind]:Weapon.fromEcho(kind).label;}
     }
+    record Trace(Vec3 start,Vec3 end,int seed) implements CustomPacketPayload{
+        static final Type<Trace> TYPE=new Type<>(FlightBlocks.id("trace"));
+        static final StreamCodec<net.minecraft.network.FriendlyByteBuf,Trace> CODEC=StreamCodec.of((buf,t)->{
+            buf.writeVec3(t.start);buf.writeVec3(t.end);buf.writeInt(t.seed);
+        },buf->new Trace(buf.readVec3(),buf.readVec3(),buf.readInt()));
+        public Type<Trace> type(){return TYPE;}
+    }
     record Sweep(int jet,List<Echo> contacts) implements CustomPacketPayload{
         static final Type<Sweep> TYPE=new Type<>(FlightBlocks.id("sweep"));
         static final StreamCodec<RegistryFriendlyByteBuf,Sweep> CODEC=StreamCodec.of((buf,v)->{
@@ -70,6 +77,7 @@ final class Avionics {
             if(!(c.player() instanceof ServerPlayer p))return;
             if(p.getVehicle() instanceof Jet j)j.systems.action(p,o);
         });
+        r.playToClient(Trace.TYPE,Trace.CODEC,(t,c)->Tracer.add(t));
         r.playToClient(Sweep.TYPE,Sweep.CODEC,(s,c)->{
             if(c.player().getVehicle() instanceof Jet j && j.getId()==s.jet)j.systems.contacts=s.contacts;
         });

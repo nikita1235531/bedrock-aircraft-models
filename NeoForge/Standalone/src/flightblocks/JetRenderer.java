@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 final class JetRenderer extends EntityRenderer<Jet> {
+    private static final ResourceLocation TRIM=FlightBlocks.id("textures/avionics.png");
     private static final ResourceLocation GLASS=FlightBlocks.id("textures/canopy.png");
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
@@ -35,6 +36,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         skin=FlightBlocks.id("textures/bedrock/vehicle/"+model+".png");
         var path=FlightBlocks.id("aircraft/"+model.replace("_ua","")+".mesh");
         parts.putAll(load(path));
+        parts.putAll(load(FlightBlocks.id("aircraft/cab_"+model+".mesh")));
         shadowRadius=2.4f;
     }
     static Map<String,Part> load(ResourceLocation path){
@@ -74,10 +76,11 @@ final class JetRenderer extends EntityRenderer<Jet> {
             e.id()==j.systems.locked?-1:e.own()?0:1);
         canvas.remember();
         canvas.custom(j.variant,j.systems,knots,(int)j.getY(),j.power,Tactical.analog);
-        canvas.instruments(j.variant==FlightBlocks.RAFALE?PanelPixels.Layout.RAFALE:j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:j.variant==5?PanelPixels.Layout.NAVY:j.variant==6?PanelPixels.Layout.FULLBACK:PanelPixels.Layout.FLANKER,
+        canvas.instruments(j.variant==FlightBlocks.F16C?PanelPixels.Layout.VIPER:j.variant==FlightBlocks.F22?PanelPixels.Layout.RAPTOR:j.variant==FlightBlocks.RAFALE?PanelPixels.Layout.RAFALE:j.variant<2?PanelPixels.Layout.MIG:j.variant<4?PanelPixels.Layout.FENCER:j.variant==5?PanelPixels.Layout.NAVY:j.variant==6?PanelPixels.Layout.FULLBACK:PanelPixels.Layout.FLANKER,
             knots,(int)j.getY(),j.power,j.systems.fuel/100,Tactical.analog^(j.variant==0||j.variant==2),Tactical.night&&j.variant!=7);
         canvas.pages(j,Tactical.pages(j));
         if(j.variant==FlightBlocks.RAFALE)canvas.rafale(j.systems,Tactical.night);
+        canvas.standby(knots,(int)j.getY(),j.power,j.systems.fuel,j.load,Tactical.night);
         var pixels=display.getPixels();
         for(int i=0;i<canvas.pixels.length;i++){
             int c=canvas.pixels[i];
@@ -206,12 +209,12 @@ final class JetRenderer extends EntityRenderer<Jet> {
         float leftOpen=AircraftEffects.aperture(j.variant,leftHeat,left);
         float rightOpen=AircraftEffects.aperture(j.variant,rightHeat,rightBurn);
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
-        for(int mat:new int[]{0,3,2,1}){
-            if(!near&&mat==2)continue;
-            var texture=mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
+        for(int mat:new int[]{0,3,5,2,1}){
+            if(!near&&(mat==2||mat==5))continue;
+            var texture=mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
-                if(p.material!=mat||p.vertices.length==0)continue;
+                if((p.name.equals("fine_avionics")?5:p.material)!=mat||p.vertices.length==0)continue;
                 if(!lod.visible(p.name,mat))continue;
                 if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;

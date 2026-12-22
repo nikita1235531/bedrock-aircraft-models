@@ -67,11 +67,11 @@ final class JetParticles {
         launch(level,ParticleTypes.FLAME,flash,forward.scale(.34));
         launch(level,ParticleTypes.SMOKE,muzzle,forward.scale(.06).add(0,.035,0));
         launch(level,ParticleTypes.SMOKE,flash,forward.scale(.13).add(0,.02,0));
-        // Short pairs of moving tracer particles, with a bounded packet cost.
-        for(double d=2;d<distance;d+=12){
-            var p=muzzle.add(forward.scale(d));
-            launch(level,ParticleTypes.END_ROD,p,forward.scale(.4));
-            if(d+1<distance)launch(level,ParticleTypes.CRIT,p.add(forward),forward.scale(.45));
-        }
+        // The same occasional muzzle sparks for every nearby observer.
+        int seed=level.random.nextInt(4)==0?level.random.nextInt()|1:0;
+        var trace=new Avionics.Trace(muzzle,end,seed);
+        for(var observer:level.players())
+            if(observer.position().distanceToSqr(muzzle)<256*256)
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(observer,trace);
     }
 }

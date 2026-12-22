@@ -157,5 +157,11 @@
   "rafale_c_cab_start": {"sounds":["flightblocks:rafale_c_cab_start"]},
   "rafale_c_cab_stop": {"sounds":["flightblocks:rafale_c_cab_stop"]},
   "gun_cabin": {"sounds":["flightblocks:gun_cabin"]},
-  "vulcan_cabin": {"sounds":["flightblocks:vulcan_cabin"]}
+  "vulcan_cabin": {"sounds":["flightblocks:vulcan_cabin"]},
+  "vulcan_attack": {"sounds":["flightblocks:vulcan_attack"]},
+  "vulcan_release": {"sounds":["flightblocks:vulcan_release"]},
+  "giat_attack": {"sounds":["flightblocks:giat_attack"]},
+  "giat_release": {"sounds":["flightblocks:giat_release"]},
+  "gsh_attack": {"sounds":["flightblocks:gsh_attack"]},
+  "gsh_release": {"sounds":["flightblocks:gsh_release"]}
 }

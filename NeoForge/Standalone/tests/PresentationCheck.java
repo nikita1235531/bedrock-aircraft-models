@@ -68,6 +68,9 @@ final class PresentationCheck {
             for(String suffix:List.of("engine","start","stop","intake","exhaust","hot","cab_idle","cab_max","cab_hot","cab_start","cab_stop"))
                 sound(profile+"_"+suffix);
             String gun=JetMix.gun(variant);
+            sound(gun+"_attack");
+            sound(gun+"_release");
+            assert PresentationCheck.class.getResource("/assets/flightblocks/aircraft/cab_"+FlightBlocks.IDS[variant]+".mesh")!=null;
             assert gun.equals(variant==7?"giat":variant>=8?"vulcan":"gsh");
             for(String suffix:List.of("_1","_2","_3","_far"))sound(gun+suffix);
             String prefix=variant>=7?"us_":variant==1||variant==3?"ua_":"ru_";

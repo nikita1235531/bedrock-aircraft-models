@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 final class PanelPixels {
-    static final int SIZE=512, ROWS=232;
+    static final int SIZE=512, ROWS=320;
     final int[] pixels = new int[SIZE*ROWS];
     static final int MINT = 5570510;
     static final int ICE = 0xe6f8ff;
@@ -200,7 +200,7 @@ final class PanelPixels {
     }
 
     enum Layout {
-        RAFALE(0x77ffd8), NAVY(0x8bf6e2), FULLBACK(0xb7dcff), MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79);
+        RAPTOR(0x88eaff), VIPER(0x99ff82), RAFALE(0x77ffd8), NAVY(0x8bf6e2), FULLBACK(0xb7dcff), MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79);
         final int accent;
         Layout(int color){accent=color;}
     }
@@ -318,6 +318,30 @@ final class PanelPixels {
             if(variant==6){swap(0,1);swap(2,3);}
             if(variant==3)swap(1,2);
         }
+    }
+
+    // A separate atlas strip keeps the standby needles independent of MFD page swaps.
+    void standby(int speed,int altitude,double power,double fuel,double g,boolean night){
+        dial(0,"KT",speed/850.,night);
+        dial(1,"RPM",power/1.1,night);
+        dial(2,"ALT",altitude/12000.,night);
+        dial(3,"FUEL",fuel/100.,night);
+        dial(4,"G",(g+3)/12.,night);
+    }
+    private void dial(int column,String label,double fraction,boolean night){
+        int x=32+column*64;
+        int ink=night?MINT:ICE;
+        fill(x-32,256,64,64,0x101a22);
+        for(int i=0;i<=30;i++){
+            double a=Math.toRadians(i*9-135);
+            for(int r=i%5==0?19:24;r<28;r++)
+                fill(x+(int)(r*Math.sin(a)),288-(int)(r*Math.cos(a)),2,2,i>26?AMBER:ink);
+        }
+        text(x/2-2*label.length(),149,label,1,ink);
+        double a=Math.toRadians(270*Math.clamp(fraction,0.,1.)-135);
+        for(int r=-5;r<=22;r++)
+            fill(x+(int)(r*Math.sin(a)),288-(int)(r*Math.cos(a)),2,2,0xff7840);
+        fill(x-2,286,5,5,0xaec4ce);
     }
 
     void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){

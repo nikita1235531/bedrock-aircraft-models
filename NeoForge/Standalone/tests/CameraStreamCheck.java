@@ -21,6 +21,11 @@ public final class CameraStreamCheck {
         assert stream.lost(true,101) && !stream.lost(false,500);
         var buffer=new FriendlyByteBuf(Unpooled.buffer());
         try{
+            for(int seed:new int[]{0,1,-1,73897}){
+                var trace=new Avionics.Trace(new Vec3(1.25,4,-21),new Vec3(-2,33,-142),seed);
+                Avionics.Trace.CODEC.encode(buffer,trace);
+                assert trace.equals(Avionics.Trace.CODEC.decode(buffer))&&!buffer.isReadable();
+            }
             for(int kind=0;kind<Weapon.values().length;kind++)for(int age:new int[]{0,128,10000,-1}){
                 var frame=new FlightLink.ViewSample(91,new Vec3(300.625,-21.5,-5010.125),-179.25f,80.5f,age,kind,670f,1234.125);
                 FlightLink.ViewSample.CODEC.encode(buffer,frame);

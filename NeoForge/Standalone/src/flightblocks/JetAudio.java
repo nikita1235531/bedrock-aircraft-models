@@ -17,7 +17,7 @@ final class JetAudio {
     private static final float tuning=1f;
     private Emitter turbine,intake,exhaust,burner,fault;
     private SoundInstance spool;
-    private boolean spinning;
+    private boolean firing;
     private int lastShot=-100,echoUntil;
 
     JetAudio(int variant){
@@ -86,9 +86,11 @@ final class JetAudio {
     void tick(Jet jet,boolean crew,double distance,float doppler){
         float power=jet.systems.fuel>0?jet.power:0;
         var transition=mix.transition(power);
-        if(spinning&&jet.tickCount-lastShot>=4){
-            cue("vulcan_down",muzzle(jet),guns*.52f*JetMix.range(distance,54,130),1,0);
-            spinning=false;
+        if(firing&&jet.tickCount-lastShot>=4){
+            String gun=JetMix.gun(jet.variant);
+            cue(gun+"_release",muzzle(jet),guns*.58f*JetMix.range(distance,54,130),1,0);
+            if(gun.equals("vulcan"))cue("vulcan_down",muzzle(jet),guns*.52f*JetMix.range(distance,54,130),1,0);
+            firing=false;
         }
         if(distance>90&&!crew){
             if(spool!=null)Minecraft.getInstance().getSoundManager().stop(spool);
@@ -134,13 +136,14 @@ final class JetAudio {
         float pitch=.97f+.06f*jet.getRandom().nextFloat();
         if(gun.equals("vulcan")&&d<95){
             if(jet.tickCount-lastShot>=4)cue("vulcan_up",muzzle,gain*.52f,1,0);
-            spinning=true;
         }
+        boolean first=jet.tickCount-lastShot>=4;
+        firing=d<95;
         lastShot=jet.tickCount;
         int delay=crew?0:JetMix.delay(d);
         boolean cabin=crew&&Minecraft.getInstance().options.getCameraType().isFirstPerson()&&!Tactical.follow;
         if(cabin)cue(gun.equals("vulcan")?"vulcan_cabin":"gun_cabin",muzzle,gain*.58f,pitch,0);
-        cue(d>65?gun+"_far":gun,muzzle,cabin?gain*.62f:gain,pitch,delay);
+        cue(d>65?gun+"_far":first?gun+"_attack":gun,muzzle,cabin?gain*.62f:gain,pitch,delay);
         if(jet.tickCount>=echoUntil&&d<75){
             echoUntil=jet.tickCount+9;
             echo(jet,muzzle,gun+"_far",gain,pitch,delay);
