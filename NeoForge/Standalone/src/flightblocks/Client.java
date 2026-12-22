@@ -34,7 +34,6 @@ public final class Client {
         }
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event){
-        ImpactView.clear();
         externalView(Minecraft.getInstance(),null);
         active=-1;
     }
@@ -172,6 +171,5 @@ public final class Client {
         if(Minecraft.getInstance().options.hideGui)return;
         var g=event.getGuiGraphics();
         if(j!=null)Tactical.hud(g,j);
-        ImpactView.draw(g,j!=null);
     }
 }

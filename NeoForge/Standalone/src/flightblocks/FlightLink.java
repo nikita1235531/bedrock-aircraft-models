@@ -51,8 +51,8 @@ public final class FlightLink {
 
     static void network(RegisterPayloadHandlersEvent event){
         var r=event.registrar(FlightBlocks.PROTOCOL);
-        r.playToClient(Replay.TYPE,Replay.CODEC,
-            (msg,ctx)->ImpactView.start(msg.data()));
+        // Accept replay packets from older servers without opening an overlay.
+        r.playToClient(Replay.TYPE,Replay.CODEC,(msg,ctx)->{});
         r.playToClient(ViewSample.TYPE,ViewSample.CODEC,(msg,ctx)->Tactical.sampleCamera(msg));
         r.playToServer(Select.TYPE,ByteBufCodecs.VAR_INT.map(Select::new,Select::id),(msg,ctx)->{
             ServerPlayer p=(ServerPlayer)ctx.player();

@@ -141,13 +141,11 @@ final class BlockStrike {
             !Dynamics.groundCrash(jet.onGround(),true,movement.y,s.gear,v.pitch,v.roll);
         // Use the runway height at the start of the tick. Later slices can
         // dip below it before vanilla movement clips the descent.
-        boolean falcon=s.id==FlightBlocks.F16C;
+        double support=jet.gearSupportHeight(movement,landing);
         var hits=new ArrayList<Hit>();
         for(int i=0;i<slices;i++){
             var pose=poses[i];
             var start=jet.position().add(step.scale(i));
-            double support=landing?start.y:Double.NEGATIVE_INFINITY;
-            if(falcon&&(landing||jet.onGround()&&s.gear>=.95))support=jet.getY();
             for(var hit:sweep(s,pose,start,step,blocks,support)){
                 hits.add(new Hit(hit.zone,(i+hit.time)/slices,hit.point,hit.hull));
                 // Only the first blocking contact survives this sweep. Gear

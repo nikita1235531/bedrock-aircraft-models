@@ -35,6 +35,16 @@ public final class Jet extends Entity {
     boolean starting(){return (keys&1)!=0;}
     TrainingBot bot;
     private boolean manualRoll, landingRoll;
+    private double runwayHeight;
+    private int runwayTick=-100;
+
+    double gearSupportHeight(Vec3 movement,boolean landing){
+        if(landing)return getY();
+        // Keep the last runway plane while the wheels clear it during rotation.
+        if(gear>=.95&&movement.y>=0&&tickCount-runwayTick<=16&&getY()-runwayHeight<=1)
+            return runwayHeight;
+        return Double.NEGATIVE_INFINITY;
+    }
 
     Jet(EntityType<? extends Jet> type,Level level,int variant){
         super(type,level);
@@ -99,6 +109,10 @@ public final class Jet extends Entity {
             boolean takeoff=(keys&1)!=0&&power>=.65f&&y<-.1f;
             if(!wasOnGround||v.x*v.x+v.z*v.z<.85*.85||takeoff)landingRoll=false;
             else v.y=Math.min(v.y,-.01);
+        }
+        if(wasOnGround&&gear>=.95){
+            runwayHeight=getY();
+            runwayTick=tickCount;
         }
         var motion=new Vec3(v.x,v.y,v.z);
         if(strikeBlocks(motion))return;
