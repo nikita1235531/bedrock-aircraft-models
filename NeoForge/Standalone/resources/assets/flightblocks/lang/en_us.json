@@ -1,6 +1,6 @@
 {
   "flightblocks.ui.bayView": "View",
-  "flightblocks.ui.bombRange": "KAB • below, within 512 m",
+  "flightblocks.ui.bombRange": "KAB • below, within 6000 m",
   "flightblocks.ui.parked": "Parked",
   "flightblocks.ui.lockedBay": "Park • zero thrust • gear down • wings out",
   "flightblocks.ui.gunOnly": "Cannon only",

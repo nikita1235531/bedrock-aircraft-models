@@ -1,21 +1,11 @@
-"""Rebake the nine .mesh missiles with the original atlas layouts. Run from Standalone."""
+"""Rebake the nine .mesh missiles and their pixel skins. Run from Standalone."""
 from math import cos, sin, pi
-from PIL import Image
+from store_pixels import skin, chip, wrap
 from airframe import A, root, part, face, cap, bridge, save
-from kh59m import build as build_kh59, root as amw
+from kh59m import build as build_kh59, paint as paint_kh59
 
 WHITE, STEEL, DARK = 0xffffff, 0x8798a4, 0x1e2934
 SKINS = root / 'textures/bedrock/projectile'
-
-
-def reduce_skin(path):
-    # Box-filter the existing livery in normalised coordinates, including alpha.
-    with Image.open(path) as src:
-        if src.size == (128,128):
-            return
-        assert src.size in ((512,512),(512,256)), path
-        small = src.resize((128,128), Image.Resampling.BOX)
-    small.save(path)
 
 
 def section(z, r, x=0, y=0, bevel=.17):
@@ -23,19 +13,6 @@ def section(z, r, x=0, y=0, bevel=.17):
     b = 1-bevel
     return [A([x+r*i,y+r*j,z]) for i,j in
             [(1,-b),(1,b),(b,1),(-b,1),(-1,b),(-1,-b),(-b,-1),(b,-1)]]
-
-
-def wrap(a, b, u0, u1, top, bottom, tint=WHITE):
-    # Both sides read nose to tail. Top and bottom sample clear edges of the
-    # same strip, keeping all longitudinal rings continuous across the bevel.
-    for i in range(8):
-        j = (i+1)%8
-        if i in (0,4):
-            v,w = (bottom,top) if i==0 else (top,bottom)
-        else:
-            v = w = top if i<4 else bottom
-        # face() expects the first UV axis along the first edge.
-        face([a[j],b[j],b[i],a[i]],tint,(u0/128,w/128,u1/128,v/128))
 
 
 def exhaust(row, r, inside, metal=STEEL, shade=DARK, uv=None, black=None):
@@ -47,17 +24,20 @@ def exhaust(row, r, inside, metal=STEEL, shade=DARK, uv=None, black=None):
     cap(back,shade,black)
 
 
-def fins(angle, outline, width, colour, uv):
+def fins(angle, outline, width, colour, grid=False):
     radial = A([cos(angle),sin(angle),0])
     normal = A([-sin(angle),cos(angle),0])*width
     left = A([radial*r-normal/2+[0,0,z] for z,r in outline])
     right = left+normal
-    # The Russian skins have a dark nose at UV zero. Take the edge colour
-    # from the matching fin instead of the default white corner.
-    edge = (uv[0],uv[1],uv[0],uv[1])
-    bridge(right,left,colour,edge)
-    face(left,colour,uv)
-    face(right[::-1],colour,uv)
+    if grid:
+        bridge(right,left,colour,chip(2))
+        face(left,colour,chip(2))
+        face(right[::-1],colour,chip(2))
+        return
+    # Match the leading and trailing edges on both faces.
+    bridge(right,left,colour,chip(6))
+    face(left[[1,2,3,0]],colour,(2.25/128,58.25/128,31.75/128,73.75/128))
+    face(right[[2,1,0,3]],colour,(31.75/128,58.25/128,2.25/128,73.75/128))
 
 
 # Profiles use the original baked coordinates, keeping the mount origin and
@@ -84,29 +64,28 @@ def russian(name, profile, vanes):
     part('body')
     length = profile[-1][0]
     rows = [section(z,r) for z,r in profile]
-    def chip(u):
-        return (u/128,120/128,u/128,120/128)
-    cap(rows[0][::-1],WHITE,chip(44.5))
+    cap(rows[0][::-1],WHITE,chip(1))
     def u(z):
-        return .25+127.5*(z+length)/(2*length)
+        return 2.25+95.5*(z+length)/(2*length)
     for a,b in zip(rows,rows[1:]):
-        wrap(a,b,u(a[0][2]),u(b[0][2]),.5,20.5)
-    exhaust(rows[-1],profile[-1][1]*.77,.045,WHITE,WHITE,chip(34.5),chip(104.5))
+        wrap(a,b,u(a[0][2]),u(b[0][2]))
+    exhaust(rows[-1],profile[-1][1]*.77,.045,WHITE,WHITE,chip(2),chip(1 if name=='r60' else 5))
     for k in range(4):
         angle = k*pi/2
         for start,lead,trail,end,height in vanes:
             outline = [(start,.073 if name=='r60' else .095),(lead,height),
                        (trail,height),(end,.073 if name=='r60' else .095)]
-            fins(angle,outline,.024,WHITE,(.006,.647,.194,.805))
+            fins(angle,outline,.024,WHITE)
         if name=='r77':
             # Open lattice, with actual gaps between the bars.
             def bar(a,b,c,d):
-                fins(angle,[(a,c),(a,d),(b,d),(b,c)],.024,WHITE,chip(34.5))
+                fins(angle,[(a,c),(a,d),(b,d),(b,c)],.024,WHITE,grid=True)
             for z in (1.211,1.305,1.399,1.493):
                 bar(z,z+.015,.10,.306)
             for z in (1.226,1.320,1.414):
                 for h in (.151,.221,.291):
                     bar(z,z+.079,h,h+.015)
+    skin(name).save(SKINS/(name+'.png'))
     save(name)
 
 
@@ -118,12 +97,7 @@ def western(name, length, radius, colour, nose, panels):
     for a,b,(_,_,tint) in zip(rows,rows[1:],nose[1:]):
         bridge(a,b,tint)
     tail = section(length-(.14 if french else .085),radius)
-    if french:
-        wrap(rows[-1],tail,.1,127.9,8.25,47.75)
-        fin_skin = (.002,.443,.493,.935)
-    else:
-        wrap(rows[-1],tail,.25,127.75,8.2,31.8,colour)
-        fin_skin = (.002,.316,.985,.61)
+    wrap(rows[-1],tail,2.25,97.75,WHITE if french else colour)
     rim = section(length-.03,radius*.88)
     end = section(length,radius*.88)
     bridge(tail,rim,colour)
@@ -132,7 +106,7 @@ def western(name, length, radius, colour, nose, panels):
     for k in range(4):
         for start,lead,trail,finish,span in panels:
             fins(pi/4+k*pi/2,[(start,radius),(lead,span),(trail,span),(finish,radius)],
-                 .021,colour,fin_skin)
+                 .021,colour)
     if name=='meteor':
         for side in (-1,1):
             # Paired box fairings, sloping lips and recessed dark openings.
@@ -152,6 +126,7 @@ def western(name, length, radius, colour, nose, panels):
             bridge(shoulder,aft,colour)
             bridge(aft,tip,colour)
             cap(tip,colour)
+    skin(name).save(SKINS/(name+'.png'))
     save(name)
 
 
@@ -169,7 +144,6 @@ def build():
             front=(-.65,-.16,.39,.43,.229) if name=='raven' else (-.29,-.01,.30,.34,.227)
         western(name,l,r,c,nose,[front,(l-.55,l-.36,l-.127,l-.087,.235)])
     for name,l,c in [('meteor',1.83,0xc3cdd5),('mica_ir',1.54,0xe0e4e6)]:
-        reduce_skin(SKINS/(name+'.png'))
         if name=='meteor':
             tip=0xb9c0c6
             nose=[(0,.032,tip),(.105,.058,tip),(.34,.101,tip),(.46,.105,tip)]
@@ -183,7 +157,7 @@ def build():
         nose.extend((z+t,.105,col) for t,col in [(.028,STEEL),(.067,c),(.091,0xd3ad4e),(.101,DARK)])
         western(name,l,.105,c,nose,[front,(l-.51,l-.26,l-.089,l-.107,span)])
     build_kh59()
-    reduce_skin(amw/'textures/entity/missile/kh59m.png')
+    paint_kh59()
 
 
 if __name__ == '__main__':

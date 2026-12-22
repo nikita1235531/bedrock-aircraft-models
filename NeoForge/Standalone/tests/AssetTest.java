@@ -156,7 +156,7 @@ public final class AssetTest {
                     var img=ImageIO.read(in);
                     assert img!=null:id;
                     if(file.startsWith("bedrock")){
-                        int size=id.equals("kab500")||id.equals("scalp_eg")?512:128;
+                        int size=id.equals("scalp_eg")?512:128;
                         assert img.getWidth()==size && img.getHeight()==size:id;
                     }
                     if(file.equals("overlay/")){

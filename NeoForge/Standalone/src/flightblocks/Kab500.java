@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.*;
 import net.minecraft.world.phys.*;
@@ -14,11 +15,12 @@ final class Kab500 extends Entity {
     UUID source;
     private BlockPos mark;
     private Vec3 start;
-    private int duration;
+    private int duration,progress,waiting;
+    private static final TicketType<Integer> PATH=TicketType.create("flightblocks_kab",Integer::compare,12);
 
     Kab500(EntityType<? extends Kab500> type,Level level){super(type,level);}
     static boolean reachable(Vec3 from,BlockPos block){
-        return block.getY()+2<from.y && block.getCenter().distanceToSqr(from)<=512*512;
+        return KabMotion.reachable(from.y-block.getY(),block.getCenter().distanceToSqr(from));
     }
     static Kab500 drop(ServerLevel level,Jet jet,Vec3 pos,BlockPos target){
         var bomb=FlightBlocks.BOMB.get().create(level);
@@ -26,7 +28,7 @@ final class Kab500 extends Entity {
         bomb.source=jet.getUUID();
         bomb.start=pos;
         bomb.mark=target.immutable();
-        bomb.duration=Math.clamp((int)(pos.distanceTo(target.getCenter())/3),25,165);
+        bomb.duration=KabMotion.duration(pos.distanceTo(target.getCenter()));
         bomb.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),0);
         return level.addFreshEntity(bomb)?bomb:null;
     }
@@ -38,9 +40,29 @@ final class Kab500 extends Entity {
         super.tick();
         if(!(level() instanceof ServerLevel level))return;
         if(mark==null||start==null){discard();return;}
-        double t=Math.min(1,tickCount/(double)duration);
+        double t=Math.min(1,(progress+1)/(double)duration);
         Vec3 next=frame(start,mark,t);
-        if(!level.hasChunkAt(BlockPos.containing(next))){discard();return;}
+        BlockPos at=BlockPos.containing(next);
+        if(!level.getWorldBorder().isWithinBounds(at)){discard();return;}
+        // Short-lived tickets move with the entity, independently of F5.
+        // Never request the entire path or synchronously generate terrain.
+        if((tickCount&3)==1){
+            var cache=level.getChunkSource();
+            var current=chunkPosition();
+            cache.addRegionTicket(PATH,current,2,getId());
+            var step=new ChunkPos(at);
+            if(!step.equals(current))cache.addRegionTicket(PATH,step,2,getId());
+            var ahead=frame(start,mark,Math.min(1,(progress+6)/(double)duration));
+            var future=new ChunkPos(BlockPos.containing(ahead));
+            if(!future.equals(current)&&!future.equals(step))cache.addRegionTicket(PATH,future,2,getId());
+        }
+        if(!level.isPositionEntityTicking(at)){
+            setDeltaMovement(Vec3.ZERO);
+            if(++waiting>=200)discard();
+            return;
+        }
+        waiting=0;
+        progress++;
         var hit=level.clip(new ClipContext(position(),next,ClipContext.Block.COLLIDER,ClipContext.Fluid.ANY,this));
         Vec3 step=next.subtract(position());
         setDeltaMovement(step);

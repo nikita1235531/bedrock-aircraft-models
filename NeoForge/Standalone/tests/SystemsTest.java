@@ -128,6 +128,14 @@ public final class SystemsTest {
         assert !java.util.Arrays.asList(Weapon.layout(2)).contains(Weapon.STORM);
         assert Weapon.KAB500.ground()&&!Weapon.KAB500.cruise();
         assert Weapon.KH59M.cruise();
+        assert KabMotion.reachable(100,6000d*6000);
+        assert !KabMotion.reachable(100,6000d*6000+1);
+        assert !KabMotion.reachable(2,100);
+        assert KabMotion.reachable(3,5999d*5999+9);
+        assert KabMotion.duration(3)==25 && KabMotion.duration(512)==165;
+        assert KabMotion.duration(6000)>1900;
+        assert KabMotion.sway(0)==0 && KabMotion.sway(5)*KabMotion.sway(17)<0;
+        for(int i=120;i<=2000;i++)assert Math.abs(KabMotion.sway(i))<.3f;
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++)
             if(variant!=6)assert !java.util.Arrays.asList(Weapon.layout(variant)).contains(Weapon.KAB500);
         assert Weapon.restoredMask(6,3,0,new int[]{3,3,3})==0;

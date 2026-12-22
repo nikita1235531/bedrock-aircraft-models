@@ -81,6 +81,11 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
         var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture(w)));
         stack.pushPose();
+        if(w==Weapon.KAB500 && !rackOnly && age>0){
+            float sway=KabMotion.sway(age);
+            stack.mulPose(Axis.YP.rotationDegrees(1.7f*sway));
+            stack.mulPose(Axis.ZP.rotationDegrees(3.2f*sway));
+        }
         if(w==Weapon.STORM||w==Weapon.SCALP)stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
         for(var part:model){
             if(rackOnly!=part.name().equals("carrier_rack"))continue;

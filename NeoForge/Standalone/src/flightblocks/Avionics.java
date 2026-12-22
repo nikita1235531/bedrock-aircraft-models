@@ -338,7 +338,7 @@ final class Avionics {
         Entity e=current();
         if(weapon()==Weapon.KAB500){
             if(jet.onGround()||target==null||!Kab500.reachable(jet.position(),target)){
-                note(p,"КАБ-500С • в полёте выберите на J блок ниже самолёта в пределах 512 блоков");return;
+                note(p,"КАБ-500С • в полёте выберите на J блок ниже самолёта в пределах "+KabMotion.RANGE+" блоков");return;
             }
         }else if(weapon().cruise()){
             if(target==null||!FlightScale.pin(jet.variant,target.getX()-jet.getX(),target.getZ()-jet.getZ())){note(p,"Укажите координаты на J");return;}
