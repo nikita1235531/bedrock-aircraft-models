@@ -329,8 +329,7 @@ final class Avionics {
     void flare(){
         if(flares<=0||flareTicks>0)return;
         flares--;flareTicks=35;
-        ((net.minecraft.server.level.ServerLevel)jet.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.FIREWORK,
-            jet.getX(),jet.getY()+2,jet.getZ(),36,2,.6,2,.28);
+        JetParticles.flares((net.minecraft.server.level.ServerLevel)jet.level(),jet);
     }
     void fire(ServerPlayer p){
         if(bay.busy())return;
@@ -460,7 +459,9 @@ final class Avionics {
     }
     void read(CompoundTag t,boolean saved){
         int[] a=t.getIntArray("ammo");
-        if(a.length<3)return;
+        // The MiG-29 has two weapon groups. A hull update is valid even
+        // when there are fewer racks, or no ammo data in a legacy save.
+        if(!t.contains("hull",net.minecraft.nbt.Tag.TAG_ANY_NUMERIC))return;
         if(!saved)parked=t.getBoolean("parked");
         if(!saved&&jet.variant==FlightBlocks.F22)bay.animate(t.getInt("baySlot"),t.getInt("bay"));
         if(!saved)mission.read(t);
@@ -475,7 +476,7 @@ final class Avionics {
         gunMode=jet.variant==FlightBlocks.F16C||!t.contains("gunMode")||t.getBoolean("gunMode");
         boolean legacy=jet.variant==FlightBlocks.F22&&!t.contains("baySlot");
         for(int i=0;i<slots.length;i++){
-            int old=savedRacks.length==3?savedRacks[0]:(1<<Math.clamp(a[0],0,4))-1;
+            int old=savedRacks.length==3?savedRacks[0]:(1<<Math.clamp(a.length==0?0:a[0],0,4))-1;
             int mask=Weapon.restoredMask(jet.variant,i,i<a.length?a[i]:0,savedRacks);
             // Old RU aircraft carried Storm Shadows. Never silently convert those to another item.
             if(jet.variant==2&&i==0&&!Weapon.KH59M.id.equals(t.getString("fencerStore")))mask=0;
