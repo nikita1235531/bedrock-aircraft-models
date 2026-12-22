@@ -41,28 +41,6 @@ final class AircraftLights {
         }
     }
 
-    static void slit(PoseStack stack,VertexConsumer out,float x,float y,float z,float heat,float flame,float rear){
-        float power=Math.min(1,.52f*heat+.65f*flame)*EngineLights.ease(rear*1.6f);
-        if(power<=.01f)return;
-        // Feather the glow inside the exhaust, retaining a dark metal border.
-        for(int i=0;i<SEGMENTS;i++){
-            for(int k=0;k<4;k++){
-                int a=(i+(k>=2?1:0))%SEGMENTS;
-                boolean core=k==0||k==3;
-                float u=COS[a],v=SIN[a];
-                float w=core?.38f:.685f,h=core?.028f:.274f;
-                out.addVertex(stack.last(),x+w*u,y+h*v,z-.293f)
-                    .setColor(255,core?192:83,core?113:39,core?(int)(230*power):0);
-            }
-            out.addVertex(stack.last(),x,y,z-.293f).setColor(255,208,142,(int)(243*power));
-            for(int k=0;k<3;k++){
-                int a=(i+Math.min(k,1))%SEGMENTS;
-                out.addVertex(stack.last(),x+.38f*COS[a],y+.028f*SIN[a],z-.293f)
-                    .setColor(255,192,113,(int)(230*power));
-            }
-        }
-    }
-
     static float radiance(float ignition,float throttle,float flame) {
         float hot=ignition*(1.15f+.9f*EngineLights.ease(throttle));
         return Math.clamp(hot+(1-hot)*flame,0f,1f);

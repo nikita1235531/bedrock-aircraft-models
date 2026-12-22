@@ -3,8 +3,36 @@ import numpy as np
 from check_rafale import check, mesh, rotate
 
 
+def check_nozzles(parts):
+    left, a = parts["move_fb_jet_l"]
+    right, b = parts["move_fb_jet_r"]
+    assert np.allclose(left * (-1, 1, 1), right)
+    assert np.allclose(a - left, b - right, atol=1e-6)
+    assert b[:, :, 0].min() > 0
+    assert np.isclose(b[:, :, 2].max(), right[2])
+    # Each edge after the fixed collar must have a matching neighbour,
+    # including the recessed back face. Never leave a view through the hull.
+    from collections import Counter
+    edges = Counter()
+    for triangle in b:
+        if np.array_equal(triangle[1], triangle[2]):  # padded triangles in the quad stream
+            continue
+        for i in range(3):
+            edges[tuple(sorted((tuple(triangle[i]), tuple(triangle[i-1]))))] += 1
+    assert all(n == 2 or (n == 1 and max(a[2], b[2]) < 6.2) for (a,b), n in edges.items())
+    # The collar is buried in the nacelle up to the end of the fixed cowl.
+    fixed = {name: parts[name][1] for name in
+             ("aft_fairing_c", "duct_r", "move_fb_tail_r", "airframe", "rim_r")}
+    for opening in np.linspace(.81, 1, 13):
+        moved = b.copy()
+        travel = np.clip((b[:, :, 2] - right[2] + 1) / .8, 0, 1)
+        moved[:, :, 1] += (b[:, :, 1] - right[1]) * (opening - 1) * travel
+        check(f"nozzle {opening:.3f}", moved[moved[:, :, 2].min(1) > 6.44], fixed)
+
+
 def validate():
     parts = mesh("f22")
+    check_nozzles(parts)
     body = parts["airframe"][1]
     for side in ("l", "r"):
         lining = parts["intake_shadow_" + side][1]
@@ -38,7 +66,7 @@ def validate():
                 posed = rotate(tri, pivot, 2, np.radians(sign * angle))
                 check(f"{name} {angle:.2f}", posed, obstacles)
                 obstacles[name] = posed
-    print("F-22: nacelles, inlet liners and three bay pairs at 41 angles OK")
+    print("F-22: exhausts, nacelles, inlet liners and three bay pairs at 41 angles OK")
 
 
 if __name__ == "__main__":

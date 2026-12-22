@@ -1,7 +1,8 @@
 """Run from Standalone with python -B tools/raptor.py. Includes the wheel wells."""
-from math import sin,cos,pi,tau
+from math import sin,cos,pi
 from gear_doors import covers
-from airframe import A,parts,part,face,bridge,cap,plate,box,ring,tube,beam,save,wheel,smooth_shell
+from raptor_nozzles import divider, nozzle
+from airframe import A,parts,part,face,bridge,cap,plate,box,tube,beam,save,wheel,smooth_shell
 
 paint=0xffffff
 trim=0x9ca5af
@@ -257,49 +258,8 @@ for s,side in [(-1,'l'),(1,'r')]:
     blade([(3.431,2.79),(5.999,5.66),(7.031,5.66),(6.159,2.79)],paint,.084)
     part('move_fb_rudder_'+side,(s*2.38,3.64,6.531),key)
     blade([(6.258,2.71),(7.227,5.797),(7.716,5.745),(7.162,2.721)],paint,.055)
-    # Matched continuous outer petals, chamfered lip and a darker return sleeve.
-    x=s*.899
-    y=2.492
-    part('move_fb_jet_'+side,(x,y,7.77))
-    def outlet(z,w,h,ch,sweep=0):
-        points=[(w,h-ch),(w-ch,h),(0,h),(-w+ch,h),(-w,h-ch),
-                (-w,ch-h),(ch-w,-h),(0,-h),(w-ch,-h),(w,ch-h)]
-        return [A([x+u,y+v,z-sweep*abs(u)/w]) for u,v in points]
-    shell=[
-        (6.191,.894,.611,.195,0,edge),
-        (6.493,.887,.59,.185,.049,0x596573),
-        (6.542,.876,.569,.173,.047,0x333e49),
-        (6.562,.867,.564,.154,.047,0x171f29),
-        (6.641,.863,.552,.148,.055,0x46505c),
-        (7.468,.811,.407,.084,.144,0x515967),
-        (7.498,.808,.399,.082,.149,0x313a46),
-        (7.735,.791,.358,.068,.174,0x48515d),
-        (7.770,.783,.349,.067,.176,0x88909b),
-        (7.770,.703,.284,.056,.176,0x5e6671),
-        (7.729,.691,.274,.051,.172,0x303743),
-        (7.527,.704,.303,.063,.133,0x202530),
-        (6.832,.745,.435,.101,0,0x171c26),
-        (6.661,.743,.445,.113,0,0x0e1219)]
-    last=None
-    for z,w,h,ch,sweep,color in shell:
-        row=outlet(z,w,h,ch,sweep)
-        if last is not None:bridge(last,row,color)
-        last=row
-    cap(last,0x0b0e16)
-    # Thin pressed joints on the two plates. Both ends land on the skin.
-    for t in [-1,1]:
-        for u in [-.58,-.292,0,.292,.58]:
-            beam((x+u*.863,y+t*.551,6.642-.055*abs(u)),
-                 (x+u*.811,y+t*.406,7.468-.144*abs(u)),.007,0x333b47)
-    part('rim_'+side,parent='move_fb_jet_'+side,mat=3)
-    for i in range(24):
-        a,b=tau*i/24,tau*(i+1)/24
-        face([(x+r*cos(t),y+.69*r*sin(t),6.704) for r,t in
-              [(.166,a+.106),(.602,a),(.594,b-.053),(.166,b+.045)]],0x38414c)
-    for r,col in [(.638,steel),(.589,edge),(.199,steel)]:
-        bridge(ring(x,y,6.718,r,.69*r,36),ring(x,y,6.718,r-.021,.69*(r-.021),36),col)
-    tube(x,y,6.673,.145,.102,dark)
-    tube(x,y,6.776,.09,.019,black)
+    nozzle(side,s)
+divider()
 # Independent folding gear with exposed braces and recessed wheel hubs.
 for s in [0,-1,1]:
     x=1.81*s;z=2.54 if s else -4.72;r=.357 if s else .257

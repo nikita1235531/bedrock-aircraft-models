@@ -194,6 +194,11 @@ final class JetRenderer extends EntityRenderer<Jet> {
         EngineLights lights=j.tickCount>0?Atmosphere.lights(j):null;
         float left=lights==null||j.systems.engines.burning(0)?0:lights.burn(false,time);
         float rightBurn=lights==null||j.systems.engines.burning(1)?0:lights.burn(true,time);
+        boolean raptor=j.variant==FlightBlocks.F22;
+        float leftHeat=raptor&&lights!=null?lights.heat(false,time):0;
+        float rightHeat=raptor&&lights!=null?lights.heat(true,time):0;
+        float leftOpen=AircraftEffects.aperture(j.variant,leftHeat,left);
+        float rightOpen=AircraftEffects.aperture(j.variant,rightHeat,rightBurn);
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
         for(int mat:new int[]{0,3,2,1}){
             if(!near&&mat==2)continue;
@@ -224,12 +229,17 @@ final class JetRenderer extends EntityRenderer<Jet> {
                             if(port!=null){
                                 float dx=x-port.x,dy=y-port.y,dz=z-port.z;
                                 if(bell){
-                                    float scale=1+(AircraftEffects.aperture(j.variant,flame)-1)*AircraftEffects.lip(j.variant,z,port.z);
-                                    if(j.variant!=FlightBlocks.F22)x=port.x+dx*scale;
+                                    float scale=1+((useLeft?leftOpen:rightOpen)-1)*AircraftEffects.lip(j.variant,z,port.z);
+                                    if(!raptor)x=port.x+dx*scale;
                                     y=port.y+dy*scale;
                                 }
                                 if(wash&&dz> -2.4f){
                                     float amount=flame*EngineLights.ease(1-(dx*dx+dy*dy+.7f*dz*dz)/4f);
+                                    if(raptor&&bell){
+                                        // Keep the outside graphite, with a warmer recessed lining.
+                                        float inner=EngineLights.ease((.44f-Math.abs(dy))/.14f);
+                                        amount*=.18f+.70f*inner;
+                                    }
                                     color=AircraftEffects.warm(color,amount*.78f);
                                     vertexLight=(packed&0xffff0000)|Math.max(packed&65535,(int)(240*amount));
                                 }
@@ -286,8 +296,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 float heat=lights.heat(right,time);
                 float glow=heat*(.68f+.32f*ease(heat*1.6f));
                 float rear=dz/Math.max(.001f,(float)Math.sqrt(dx*dx+dy*dy+dz*dz));
-                if(internal)AircraftLights.slit(stack,out,nozzle.x,nozzle.y,nozzle.z,glow,flame,rear);
-                else AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,AircraftEffects.aperture(j.variant,flame),rear,clock+nozzle.x,detail);
+                Afterburner.Vertex emit=(x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x,nozzle.y+y,nozzle.z+z).setColor(r,g,b,a);
+                if(raptor)RaptorExhaust.glow(heat,flame,rear,clock+nozzle.x,emit);
+                else AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,right?rightOpen:leftOpen,rear,clock+nozzle.x,detail);
                 // Fast graphics keeps only local mesh effects, with no colour-buffer copy.
                 if(!fast&&rangeSq<64*64){
                     float strength=(.46f*heat+.18f*flame)*ease((4096f-(float)rangeSq)/2048f);
@@ -307,7 +318,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     });
                 }
                 if(flame>.005f)Afterburner.draw(plume,flame,clock+nozzle.x,detail,dx/dist,dy/dist,
-                    (x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x*(internal?1.45f:1),nozzle.y+y*(internal?.64f:1),nozzle.z+z).setColor(r,g,b,a));
+                    raptor?RaptorExhaust.plume(emit):emit);
             }
         }
         stack.popPose();

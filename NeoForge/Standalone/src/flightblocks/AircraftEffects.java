@@ -11,12 +11,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 final class AircraftEffects {
-    static float aperture(int variant,float burn){
+    static float aperture(int variant,float heat,float burn){
+        if(variant==FlightBlocks.F22)return RaptorExhaust.opening(heat,burn);
         float range=switch(variant){case 0,1->.135f;case 2,3->.10f;case 7->.15f;default->.16f;};
         // Stay inside the original lip envelope at maximum opening.
         return 1-range*(1-EngineLights.ease(burn));
     }
     static float lip(int variant,float z,float pivot){
+        if(variant==FlightBlocks.F22)return RaptorExhaust.travel(z-pivot);
         // Rafale's jet pivot is on the aft edge. Others are inside the bell.
         float end=variant==FlightBlocks.RAFALE?0:variant==2||variant==3?.34f:variant<2?.32f:.30f;
         return EngineLights.ease(1+(z-pivot-end)/.64f);

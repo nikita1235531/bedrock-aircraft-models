@@ -7,11 +7,29 @@ import net.minecraft.nbt.CompoundTag;
 
 final class PresentationCheck {
     static void run() throws Exception {
+        assert RaptorExhaust.travel(-1)==0 && RaptorExhaust.travel(0)==1;
+        assert RaptorExhaust.opening(0,0)<RaptorExhaust.opening(1,0);
+        assert RaptorExhaust.opening(1,0)<RaptorExhaust.opening(1,1);
+        assert RaptorExhaust.flatten(0)==1 && RaptorExhaust.flatten(2)==0;
+        RaptorExhaust.plume((x,y,z,r,g,b,a)->{
+            assert z<0 && z>-.385f && x>.3f && y<.3f;
+        }).emit(.3f,.3f,0,255,255,255,1);
+        for(int i=0;i<=20;i++){
+            float heat=i/20f,flame=Math.max(0,2*heat-1);
+            int[] count={0};
+            RaptorExhaust.glow(heat,flame,1,16,(x,y,z,r,g,b,a)->{
+                assert z<0 && Math.abs(x)<.69f && Math.abs(y)<.32f*RaptorExhaust.opening(heat,flame);
+                assert a>=0 && a<=255;
+                count[0]++;
+            });
+            assert i==0?count[0]==0:count[0]>0 && count[0]%4==0;
+            RaptorExhaust.glow(heat,flame,-1,16,(x,y,z,r,g,b,a)->{throw new AssertionError("front glow");});
+        }
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
             String id=FlightBlocks.IDS[variant].replace("_ua","");
-            float closed=AircraftEffects.aperture(variant,0);
-            assert closed>.8f&&closed<AircraftEffects.aperture(variant,.5f);
-            assert AircraftEffects.aperture(variant,1)==1;
+            float closed=AircraftEffects.aperture(variant,0,0);
+            assert closed>.8f&&closed<AircraftEffects.aperture(variant,.5f,.5f);
+            assert AircraftEffects.aperture(variant,1,1)==1;
             assert AircraftEffects.lip(variant,4,5)==0;
             assert AircraftEffects.lip(variant,6,5)==1;
             var mounts=Weapon.layout(variant);
