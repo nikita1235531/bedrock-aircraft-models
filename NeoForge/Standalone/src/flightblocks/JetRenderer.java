@@ -101,7 +101,11 @@ final class JetRenderer extends EntityRenderer<Jet> {
         stack.translate(p.x,p.y,p.z);
         boolean falcon=j.variant==FlightBlocks.F16C;
         boolean raptor=j.variant==FlightBlocks.F22;
-        if(raptor&&n.startsWith("move_bay_")){
+        if(n.equals("move_fb_hook")){
+            stack.mulPose(Axis.XP.rotation(.64f*ease(1-retract)));
+        }else if(n.startsWith("move_fb_louvre_")){
+            stack.mulPose(Axis.XP.rotation(-.51f*ease(1-retract)*ease(Mth.lerp(time,j.oldPower,j.power))));
+        }else if(raptor&&n.startsWith("move_bay_")){
             float travel=n.charAt(9)-'0'!=j.systems.bay.display?0:ease(Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening));
             stack.mulPose(Axis.ZP.rotationDegrees(-side*89*travel));
         }else if(LandingGear.moving(n)){
@@ -179,7 +183,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
         stack.mulPose(j.rotation(time));
         stack.translate(0,-Jet.AXIS-LandingGear.settle(j.variant,Mth.lerp(time,j.oldGear,j.gear)),0);
         var mc=Minecraft.getInstance();
-        boolean near=j.tickCount==0||entityRenderDispatcher.distanceToSqr(j)<2304;
+        var lod=j.tickCount==0?AircraftLod.CLOSE:AircraftLod.at(entityRenderDispatcher.distanceToSqr(j));
+        boolean near=lod==AircraftLod.CLOSE;
         if(near)for(var rider:j.getPassengers()){
             if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person.isInvisible())continue;
             if(rider==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow)continue;
@@ -206,15 +211,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
                 if(p.material!=mat||p.vertices.length==0)continue;
-                if(!near&&mat==3&&j.variant!=7&&j.variant!=FlightBlocks.F22
-                        &&!p.name.startsWith("gear_well_")&&!LandingGear.moving(p.name)
-                        &&!p.name.startsWith("move_fb_wheel_")&&!p.name.startsWith("move_fb_aft_wheel_"))continue;
-                if(!near&&(p.name.startsWith("pilot_seat")||p.name.contains("panel")||p.name.contains("console")))continue;
+                if(!lod.visible(p.name,mat))continue;
                 if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;
                 stack.pushPose();
                 if(apply(stack,p,j,time,0)){
-                    int packed=mat==2||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;
+                    boolean nav=p.name.startsWith("nav_lens_")&&lights!=null&&lights.electrical(time)>1;
+                    int packed=mat==2||nav||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;
                     float[] v=p.vertices;
                     boolean bell=AircraftEffects.nozzle(p.name);
                     boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||AircraftEffects.exterior(p.name));

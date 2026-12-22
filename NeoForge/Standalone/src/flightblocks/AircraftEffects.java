@@ -37,7 +37,7 @@ final class AircraftEffects {
 
     static boolean nozzle(String n){
         return n.startsWith("pilot_rim_")||n.startsWith("detail_pilot_rim_")||
-            n.startsWith("move_fb_jet_")||n.startsWith("rim_");
+            n.startsWith("move_fb_jet_")||n.startsWith("fine_exhaust_")||n.startsWith("rim_");
     }
     static int warm(int rgb,float glow){
         int r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;

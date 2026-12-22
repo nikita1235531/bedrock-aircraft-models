@@ -10,6 +10,9 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
+        assert AircraftLod.at(47*47)==AircraftLod.CLOSE;
+        assert AircraftLod.at(48*48)==AircraftLod.MEDIUM;
+        assert AircraftLod.at(128*128)==AircraftLod.FAR;
         for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22")){
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
                 try(var in=resource("textures/"+file+".png")){
@@ -23,6 +26,7 @@ public final class AssetTest {
             var parents=new HashMap<String,String>();
             int wheels=0,rings=0,panels=0,scars=0;
             int[] crowns=new int[2];
+            int[] cost=new int[3];
             try(var in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(resource("aircraft/"+model+".mesh"))))){
                 int count=in.readInt();
                 for(int i=0;i<count;i++){
@@ -32,6 +36,11 @@ public final class AssetTest {
                     int mat=in.readInt(),vertices=in.readInt();
                     assert mat>=0&&mat<=3&&vertices>=0&&vertices%4==0;
                     if(name.startsWith("move_fb_scar") && vertices>0)scars++;
+                    for(var lod:AircraftLod.values()){
+                        if(lod.visible(name,mat))cost[lod.ordinal()]+=vertices/4;
+                        else assert !name.startsWith("move_fb_jet_")&&!name.startsWith("move_fb_door_")
+                                &&!name.startsWith("move_bay_")&&!name.startsWith("move_fb_wheel_"):name;
+                    }
                     if(mat==2)panels+=vertices/4;
                     if(mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
@@ -64,6 +73,18 @@ public final class AssetTest {
                 }
                 assert in.read()==-1;
             }
+            assert cost[0]>cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
+            System.out.println(id+" LOD faces "+Arrays.toString(cost));
+            assert parents.get("fine_arch").equals(id.startsWith("su_")||id.startsWith("mig_")?"move_fb_glass":"glass");
+            for(String side:List.of("l","r")){
+                assert ("move_fb_tip_"+side).equals(parents.get("nav_lens_"+side));
+                assert parents.containsKey("move_fb_breakcap_torn_"+side);
+                assert ("move_fb_ail_"+side).equals(parents.get("fine_link_ail_"+side));
+                if(!model.equals("f16c")||side.equals("l")){
+                    assert parents.containsKey("fine_compressor_"+side);
+                    assert ("move_fb_jet_"+side).equals(parents.get("fine_exhaust_"+side));
+                }
+            }
             for(String bone:parents.keySet()){
                 var seen=new HashSet<String>();
                 for(String b=bone;!b.isEmpty();b=parents.get(b)){
@@ -81,6 +102,8 @@ public final class AssetTest {
                 }
             }
             for(String suffix:List.of("0","-1","1")){
+                assert ("move_fb_strut_"+suffix).equals(parents.get("fine_hydraulic_"+suffix));
+                assert ("move_fb_wheel_"+suffix).equals(parents.get("fine_rotor_"+suffix));
                 assert parents.containsKey("gear_well_"+suffix):id+" well "+suffix;
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_strut_"+suffix)):id+" strut "+suffix;
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_bogie_"+suffix)):id+" bogie "+suffix;

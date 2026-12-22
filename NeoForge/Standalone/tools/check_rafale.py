@@ -80,7 +80,7 @@ def main():
             stores[key] = np.concatenate([v for _, v in missile.values()]) + [sign*x, y, z]
             check(key, stores[key], body)
 
-    moving = ("move_fb_canopy", "glass")
+    moving = ("move_fb_canopy", "glass", "fine_arch")
     canopy = np.concatenate([body[k] for k in moving])
     for angle in np.linspace(0, 76, 21):
         check(f"canopy {angle}", rotate(canopy, parts[moving[0]][0], 2, np.radians(angle)),
@@ -95,7 +95,9 @@ def main():
             group = [key]
             if stem == "ail":
                 group.append("move_fb_ailbreak" + suffix)
-                tri = np.concatenate([body[k] for k in group])
+            if stem in ("ail","flap"):
+                group.append("fine_link_" + stem + suffix)
+            tri = np.concatenate([body[k] for k in group])
             obstacles = {k: v for k, v in body.items() if k not in group and k != "canard_pivot"+suffix}
             for angle in np.linspace(start, end, 41 if stem == "canard" else 9):
                 check(f"{key} {angle}", rotate(tri, origin, axis, angle), obstacles | stores)
