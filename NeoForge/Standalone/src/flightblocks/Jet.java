@@ -33,7 +33,7 @@ public final class Jet extends Entity {
     boolean down=true,braking;
     private int keys,timeout;
     TrainingBot bot;
-    private boolean manualRoll;
+    private boolean manualRoll, landingRoll;
 
     Jet(EntityType<? extends Jet> type,Level level,int variant){
         super(type,level);
@@ -92,8 +92,18 @@ public final class Jet extends Entity {
             checkWingStrikes(new Vec3(v.x,v.y,v.z));
             if(isRemoved())return;
         }
+        boolean wasOnGround=onGround();
+        if(landingRoll){
+            // A soft touchdown starts a rollout. Require a deliberate takeoff
+            // command to lift off again while still at landing speed.
+            if(!wasOnGround||v.x*v.x+v.z*v.z<.85*.85||(keys&1)!=0&&power>=.65f&&y<-.1f)
+                landingRoll=false;
+            else v.y=Math.min(v.y,-.01);
+        }
         setDeltaMovement(v.x,v.y,v.z);
         move(MoverType.SELF,getDeltaMovement());
+        if(variant==FlightBlocks.F16C&&!wasOnGround&&onGround()&&gear>=.95f&&v.y<0&&v.y>=-.65)
+            landingRoll=true;
         if(bot!=null&&(horizontalCollision||verticalCollision)){discard();return;}
         if(horizontalCollision&&v.length()>1.5)hurt(damageSources().flyIntoWall(),(float)v.length()*6);
         if(verticalCollision&&v.y<-.65)hurt(damageSources().fall(),(float)-v.y*12);
