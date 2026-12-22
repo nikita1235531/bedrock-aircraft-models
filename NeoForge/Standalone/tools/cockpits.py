@@ -1,4 +1,5 @@
 """Rebuild close cockpit inserts from each aircraft's actual screen planes."""
+from legacy_cabin import layouts, panel, interior, retain
 from cabin_trim import trim, furniture, paint as paints
 from airframe import A,part,face,bridge,cap,emit,save,root
 
@@ -34,10 +35,13 @@ def build(id):
  paint,count,rounds,lamps=profiles[id]
  paint=paints[id]
  key,panels=screens(model)
+ if id in layouts:
+  donor=panel(id)
+  panels=np.concatenate((panels[:6],donor)) if id=="su_30" else donor
  def mount(q,index,uv=None):
   centre=q.mean(0)
-  if model.startswith(("mig","su")) and index<5:q=centre+(q-centre)*.90
-  if model=="rafale_c" and index in (0,2):q=centre+(q-centre)*[.94,.76,1];centre[1]=3.171
+  if index<5 or id=="su_30":q=centre+(q-centre)*.90
+
   u=q[0]-q[1];v=q[1]-q[2]
   w=np.linalg.norm(u);h=np.linalg.norm(v)
   u/=w;v/=h;n=np.cross(u,v)
@@ -71,24 +75,16 @@ def build(id):
   part(key,mat=2)
   face(outer,0xffffff,uv)
  for i,a in enumerate(panels):
-  if model=="rafale_c":a=a[[1,0,3,2]]
-  if model=='f22':
-   if i%6==1:mount(a[:,:3],i//6,tile(i//6) if i!=13 else (.498,.252,.002,.451))
-   else:
-    part('fine_avionics',mat=3)
-    face(a[:,:3]+[0,0,.002],black)
-  elif i==5 or (model=='rafale_c' and i>=3):
+  if i==5 or (id=="su_30" and i==11):
    part(key,mat=2)
    for vertex in a:emit(tuple(vertex))
   else:
    mount(a[:,:3],i,tuple(a[0,3:5])+tuple(a[2,3:5]))
- if model=='f16c':
-  for i,s in enumerate((-1,1)):
-   mount(rect(.198*s,2.974,-4.158,.235,.207),i,tile(i*3))
-  for i in range(2):mount(rect(0,2.875+i*.096,-4.159,.087,.087),i+1,tile(i+1))
- if model=="f22":
-  for i,s in enumerate((-1,1)):
-   mount(rect(.118*s,0,0,.205,.117) @ A([[1,0,0],[0,0,-1],[0,1,0]])+A([0,3.343,-5.47]),i,tile(i+1))
+ if id in layouts:interior(id)
+ if id in layouts:
+  # Occupy the original centre cutout with a live standby instrument.
+  a=donor[0,:,:3]
+  mount(rect(0,*((a.mean(0)+[0,0,.009])[1:]),abs(a[:,0].max())*.73,np.ptp(a[:,1])*.94),0,tile(2))
  if rounds:
   # Lower centre standby cluster, with individual speed, RPM, altitude and fuel readouts.
   a=panels[0,:,:3];mid=a.mean(0)
@@ -105,7 +101,7 @@ def build(id):
    part(key,mat=2)
    cap(l,0xffffff,lambda X,Y,Z:((64*j+32-64*(X-x)/(.81*size))/512,(288-64*(Y-y)/(.81*size))/512))
  furniture(id)
- trim(id)
+ trim(id,retain)
  save('cab_'+id)
 for id in profiles:build(id)
 Image.new('RGB',(2,2),'white').save(root/'textures/avionics.png')

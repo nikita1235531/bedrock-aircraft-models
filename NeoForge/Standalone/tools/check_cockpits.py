@@ -1,26 +1,32 @@
-from check_rafale import mesh,check
+"""Check rendered cockpit inserts against the effective (overridden) hull."""
+from check_rafale import mesh, check
 import numpy as np
-for id in 'mig_29 mig_29_ua su_24m su_24m_ua su_30 su_33 su_34 rafale_c f16c f22'.split():
- hull=mesh(id.replace('_ua',''))
- cab=mesh('cab_'+id)
- hull.update(cab)
- cab={k:v for k,v in cab.items() if k in ("fine_avionics","move_fb_dials","move_fb_displays")}
- a=np.concatenate([q for p,q in cab.values()])
- lo,hi=a.min((0,1)),a.max((0,1))
- hits=[]
- for name,(_,b) in hull.items():
-  if name in cab or not len(b):continue
-  low,high=b.min(1),b.max(1)
-  mask=((high>=lo)&(low<=hi)).all(1)
-  b,low,high=b[mask],low[mask],high[mask]
-  if not len(b):continue
-  for i in range(0,len(a),128):
-   group=a[i:i+128]
-   mask=((high>=group.min((0,1)))&(low<=group.max((0,1)))).all(1)
-   try:check(id,group,{name:b[mask]})
-   except AssertionError:
-    hits.append(name)
-    print(id,name,group.mean((0,1)).round(3))
-    break
- if not hits:print(id,"clear")
- assert not hits,(id,hits)
+
+
+def clearance(label, triangles, obstacles):
+    assert np.isfinite(triangles).all(), label
+    lo, hi = triangles.min((0, 1)), triangles.max((0, 1))
+    for name, (_, b) in obstacles.items():
+        if not len(b):
+            continue
+        low, high = b.min(1), b.max(1)
+        mask = ((high >= lo) & (low <= hi)).all(1)
+        b, low, high = b[mask], low[mask], high[mask]
+        if not len(b):
+            continue
+        for i in range(0, len(triangles), 128):
+            group = triangles[i:i+128]
+            mask = ((high >= group.min((0, 1))) & (low <= group.max((0, 1)))).all(1)
+            check(label, group, {name: b[mask]})
+
+
+for model in 'mig_29 mig_29_ua su_24m su_24m_ua su_30 su_33 su_34 rafale_c f16c f22'.split():
+    hull = mesh(model.replace('_ua', ''))
+    cab = mesh('cab_'+model)
+    hull.update(cab)
+    instruments = [hull.pop(k)[1] for k in ('fine_avionics', 'move_fb_dials', 'move_fb_displays') if k in cab]
+    clearance(model, np.concatenate(instruments), hull)
+    for name in sorted(cab):
+        if name.startswith('fine_legacy_'):
+            clearance(model+' '+name, hull.pop(name)[1], hull)
+    print(model, 'clear')

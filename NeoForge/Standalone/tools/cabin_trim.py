@@ -22,16 +22,10 @@ def pad(x,y,z,w,h,d,c):
     bridge(u,v,shade(c,1.18));cap(v,c)
 
 def furniture(id):
-    if id not in ('su_30','su_33','rafale_c','f16c','f22'):return
+    if id!='su_33':return
     part('fine_avionics',mat=3)
     c=paint[id];dark=shade(c,.36);belt=0xb6ab8e
-    # Back face, seat pan, headrest, side rack height and switch stations.
     stations={
-        'rafale_c':[(-4.22,3.036,3.61,.315,3.112,[-4.82,-4.41,-4.253])],
-        'f16c':[(-3.26,2.796,3.35,.32,2.954,[-4.012,-3.577,-3.383])],
-        'f22':[(-4.968,3.344,3.784,.34,3.399,[-5.48,-5.27,-5.05])],
-        'su_30':[(-4.24,3.21,3.79,.317,3.425,[-5.445,-5.24,-5.035]),
-                 (-2.365,3.335,3.915,.317,3.55,[-3.43,-3.225,-3.02])],
         'su_33':[(-4.56,3.21,3.79,.317,3.425,[-5.445,-5.24,-5.035])]}
     for back,floor,head,x,level,rows in stations[id]:
         height=head-floor-.093
@@ -91,7 +85,7 @@ def bevel(q):
     for group in corners.values():join(group)
     return True
 
-def trim(id):
+def trim(id,retain):
     path=root/'aircraft'/(id.replace('_ua','')+'.mesh')
     with gzip.open(path) as f:
         def read(fmt):return struct.unpack(fmt,f.read(struct.calcsize(fmt)))
@@ -101,6 +95,7 @@ def trim(id):
             q=np.frombuffer(f.read(n*36),'>f4').reshape(-1,4,9).astype(float)
             if not n or mat not in (0,3) or not name.startswith(('pilot_seat','pilot_panel','pilot_side_consoles','seat_','console','cockpit','instrument_','move_fb_stick','move_fb_power','move_fb_panel_trim','hud_frame')):continue
             part(name,(x,y,z),parent,mat)
+            q=retain(id,name,q)
             for a in q:
                 for v in a:
                     color=int(v[8])

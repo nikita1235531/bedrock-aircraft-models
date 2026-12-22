@@ -25,6 +25,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private DynamicTexture display;
     private ResourceLocation displayId;
     private int frame=-1,plane=-1;
+    private static final ResourceLocation LEGACY_CABIN=FlightBlocks.id("textures/bedrock/vehicle/mig_29.png");
     private final ResourceLocation skin;
     JetRenderer(EntityRendererProvider.Context context,int variant){
         super(context);
@@ -209,12 +210,12 @@ final class JetRenderer extends EntityRenderer<Jet> {
         float leftOpen=AircraftEffects.aperture(j.variant,leftHeat,left);
         float rightOpen=AircraftEffects.aperture(j.variant,rightHeat,rightBurn);
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
-        for(int mat:new int[]{0,3,5,2,1}){
-            if(!near&&(mat==2||mat==5))continue;
-            var texture=mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
+        for(int mat:new int[]{0,3,5,6,2,1}){
+            if(!near&&(mat==2||mat==5||mat==6))continue;
+            var texture=mat==6?LEGACY_CABIN:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
-                if((p.name.equals("fine_avionics")?5:p.material)!=mat||p.vertices.length==0)continue;
+                if((p.name.startsWith("fine_legacy_")?6:p.name.equals("fine_avionics")?5:p.material)!=mat||p.vertices.length==0)continue;
                 if(!lod.visible(p.name,mat))continue;
                 if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;
