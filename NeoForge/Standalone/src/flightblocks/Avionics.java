@@ -239,7 +239,7 @@ final class Avionics {
             case AUTO,QUICK -> {
                 if(!airSelected()&&o.action==AUTO){note(p,"R / T");break;}
                 if(o.action==QUICK){
-                    int slot=Weapon.shortcut(jet.variant,o.a);
+                    int slot=Weapon.shortcut(jet.variant,o.a,gunMode?-1:selected,ammo);
                     if(slot<0||jet.variant==FlightBlocks.F16C)break;
                     choose(slot);
                 }

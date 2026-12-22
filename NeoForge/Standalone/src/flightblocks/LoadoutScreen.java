@@ -28,7 +28,7 @@ final class LoadoutScreen extends Screen {
         stations.clear();
         for(int i=0;i<rows;i++){
             int slot=i,top=y+35+31*i;
-            addRenderableWidget(new Key(x+9,top,103,23,typed(s.slots[i]),()->{
+            addRenderableWidget(new Key(x+9,top,103,23,typed(s,i),()->{
                 Tactical.send(Avionics.SLOT,slot,0,0);
                 onClose();
             },()->!s.gunMode&&s.selected==slot)).active=pilot();

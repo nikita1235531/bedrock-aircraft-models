@@ -25,7 +25,7 @@ enum Weapon {
     int echo(){return ordinal()<5?-1-ordinal():-2-ordinal();}
     static Weapon fromEcho(int kind){return values()[kind < -6 ? -2-kind : -1-kind];}
     String shortName(){return this==AIM120C?"120C":this==AIM9?"A9":this==RAVEN?"RVN":this==SCALP?"EG":this==METEOR?"MET":this==MICA?"IR":this==STORM?"SS":id.toUpperCase(java.util.Locale.ROOT);}
-    static final Weapon[] RAPTOR={AIM120C,AIM9,RAVEN};
+    static final Weapon[] RAPTOR={AIM120C,AIM9,AIM9};
     static final Weapon[] RAFALE={SCALP,METEOR,MICA};
 
     enum Mode {
@@ -53,6 +53,13 @@ enum Weapon {
             if(key==82&&slots[i].mode==Mode.SARH||key==84&&slots[i].mode==Mode.IR)return i;
         }
         return -1;
+    }
+    static int shortcut(int variant,int key,int selected,int[] ammo){
+        int first=shortcut(variant,key);
+        if(variant!=FlightBlocks.F22||first<0||RAPTOR[first]!=AIM9)return first;
+        // Keep a manually selected bay. Otherwise prefer the first loaded pair.
+        if(selected==2&&ammo[2]>0)return 2;
+        return ammo[first]==0&&ammo[2]>0?2:first;
     }
     static int restoredMask(int variant,int slot,int ammo,int[] saved){
         // Older saves only stored counts and consumed the highest station first.

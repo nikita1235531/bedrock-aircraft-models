@@ -10,6 +10,7 @@ final class RaptorBay {
     private Request pending;
     private int hold;
     int position,active,display;
+    static String side(int slot){return slot==1?" L":slot==2?" R":"";}
     static double center(int slot){return slot==0?0:slot==1?-.91:.91;}
     static int legacyMask(int slot,int longRange,int ir){
         return (slot==1?ir:slot==0?longRange:longRange>>2)&3;

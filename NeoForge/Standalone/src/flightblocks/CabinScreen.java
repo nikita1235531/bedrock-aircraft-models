@@ -39,7 +39,7 @@ final class CabinScreen extends Screen {
             boolean pilot=jet.getFirstPassenger()==minecraft.player;
             for(int i=0;jet.variant!=FlightBlocks.F16C&&i<s.slots.length;i++){
                 int slot=i;
-                addRenderableWidget(new Deck.Key(x,top+51+i*18,120,17,typed(s.slots[i]),
+                addRenderableWidget(new Deck.Key(x,top+51+i*18,120,17,typed(s,i),
                     ()->Tactical.send(SLOT,slot,0,0),()->!s.gunMode&&s.selected==slot)).active=pilot;
             }
             maintenance=button(x,top+125,120,tr("maintain"),()->Tactical.order(SERVICE));

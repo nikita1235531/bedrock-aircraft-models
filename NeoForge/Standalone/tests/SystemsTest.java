@@ -122,7 +122,8 @@ public final class SystemsTest {
                 }
             }
         }
-        assert stores.size()==13;
+        assert stores.size()==12&&!stores.contains(Weapon.RAVEN);
+        assert Weapon.fromEcho(Weapon.RAVEN.echo())==Weapon.RAVEN&&Weapon.RAVEN.mapCode()==12;
         assert Weapon.R27.airRange()==8000 && Weapon.R73.airRange()==4000;
         assert Weapon.layout(6)[3]==Weapon.KAB500;
         assert !java.util.Arrays.asList(Weapon.layout(2)).contains(Weapon.STORM);
@@ -184,6 +185,6 @@ public final class SystemsTest {
             assert WingDamage.visible("move_fb_breakcap"+suffix,broken,false);
             assert !WingDamage.visible("move_fb_breakcap"+suffix,0,false);
         }
-        System.out.println("9 armed layouts, 13 stores, six independent wing sections OK");
+        System.out.println("9 armed layouts, "+stores.size()+" available stores, six independent wing sections OK");
     }
 }

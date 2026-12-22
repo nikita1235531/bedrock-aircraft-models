@@ -8,7 +8,7 @@ PAINT = {
     'r60': ('d7dace','2b3b39','565f54','d7dace','a14641'),
     'r73': ('a6b4b6','1d1e24','465159','9ba9ac','a14641'),
     'r77': ('dbe0de','e9ece6','535862','dbe0de','be7025'),
-    'meteor': ('c1cbd3','b9c0c6','798796','eef1f3','a58264'),
+    'meteor': ('e7e9ed','869ab7','798796','eef1f3','262c38'),
     'mica_ir': ('e1e6e9','202e3b','798796','eef1f3','a58264'),
     'aim120c': ('e2e8eb','d7e0e5','96a4b2','ccd5de','d7ac4c'),
     'aim9': ('e2e8eb','263344','96a4b2','ccd5de','707e87'),
@@ -71,6 +71,20 @@ def skin(name):
             rect(0,2,95,4,7)
             rect(0,10,95,13,-10)
             rect(0,14,95,15,-23)
+        if name=='meteor':
+            for x in (31,53):
+                rect(x,0,x+1,15,accent)
+            for x in (38,81,92):
+                rect(x,0,x,15,-14)
+            if not top:
+                label(d,5,y+1,'METEOR','#1c2231')
+                for i in range(3,25):
+                    rect(i,7+(i%5==1),i,7+(i%5==1),'#ce787c')
+                rect(16,11,26,12,'#353945')
+                for x in (41,43,44,46,48):
+                    rect(x,4,x,6,steel)
+                rect(41,8,48,8,steel)
+            return
         joins = {
             'r27':(14,32,55,72,89),'r60':(13,28,47,63,88),
             'r73':(12,21,37,59,78,88),'r77':(15,26,48,72,86),
@@ -94,7 +108,7 @@ def skin(name):
                 rect(x,0,x+2,15,accent)
                 rect(x,0,x+2,2,shade(accent,18))
                 rect(x,12,x+2,15,shade(accent,-19))
-        elif name in ('meteor','mica_ir'):
+        elif name=='mica_ir':
             rect(41,0,42,15,(88,117,139))
             rect(81,0,82,15,accent)
             rect(83,0,83,15,(83,100,121))
@@ -112,11 +126,11 @@ def skin(name):
         elif name=='kh59m':
             label(d,32,y+5,'Х-59М',(37,69,104))
             rect(17,7,23,8,-33)
-        elif name in ('meteor','mica_ir'):
+        elif name=='mica_ir':
             rect(4,2,40,8,2)
             for j,c in enumerate(('#254785','#ffffff','#be423e')):
                 rect(4+j*2,3,5+j*2,7,c)
-            label(d,12,y+3,'METEOR' if name=='meteor' else 'MICA IR',(50,69,86))
+            label(d,12,y+3,'MICA IR',(50,69,86))
         else:
             at=20 if name=='r60' else 17
             rect(at,4,at+3,5,'#b85c55' if american else accent)
@@ -143,8 +157,15 @@ def skin(name):
     else:
         im.paste(im.crop((2,2,98,18)),(2,38))
         if name in ('meteor','mica_ir','kh59m'):
-            left,right=(32,53) if name=='kh59m' else (12,41)
-            im.paste(im.crop((left,2,right,18)).transpose(Image.Transpose.FLIP_LEFT_RIGHT),(left,38))
+            left,right={'kh59m':(32,53),'meteor':(5,30),'mica_ir':(12,41)}[name]
+            im.paste(im.crop((left,2,right,12 if name=='meteor' else 18)).transpose(Image.Transpose.FLIP_LEFT_RIGHT),(left,38))
+    if name=='meteor':
+        d.rectangle((2,90,97,103),base)
+        d.rectangle((2,90,97,91),shade(base,8))
+        d.rectangle((2,101,97,103),shade(base,-12))
+        d.rectangle((2,90,4,103),shade(base,11))
+        for x in (14,68):
+            d.rectangle((x,90,x,103),shade(base,-12))
     # GeckoLib maps its dorsal panel along V instead of U.
     if name=='kh59m':
         im.paste(im.crop((2,20,98,36)).transpose(Image.Transpose.TRANSPOSE),(104,2))

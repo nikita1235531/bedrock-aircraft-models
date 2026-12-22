@@ -50,7 +50,7 @@ def validate():
     assert len(panels) == 6
     fixed = {k: tri for k, (_, tri) in parts.items() if k not in panels and len(tri)
              and "scar" not in k and tri[:, :, 1].min() < 1.85}
-    for slot, (store, centre) in enumerate((("aim120c", 0), ("aim9", -.91), ("raven", .91))):
+    for slot, (store, centre) in enumerate((("aim120c", 0), ("aim9", -.91), ("aim9", .91))):
         # Same local offsets and scale as the three hangar loadouts.
         model = np.concatenate([t for _, t in mesh(store).values()]) * .78
         cargo = {store + str(side): model + (centre + side*.22, 2.035, -.15)

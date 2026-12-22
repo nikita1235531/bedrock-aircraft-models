@@ -1,5 +1,6 @@
 """Rebake the nine .mesh missiles and their pixel skins. Run from Standalone."""
 from math import cos, sin, pi
+from PIL import Image, ImageDraw
 from store_pixels import skin, chip, wrap
 from airframe import A, root, part, face, cap, bridge, save
 from kh59m import build as build_kh59, paint as paint_kh59
@@ -92,51 +93,73 @@ def russian(name, profile, vanes):
 def western(name, length, radius, colour, nose, panels):
     part('body')
     french = name in ('meteor','mica_ir')
-    rows = [section(z-length,r) for z,r,_ in nose]
-    cap(rows[0][::-1],DARK)
+    meteor = name=='meteor'
+    bevel = .35 if meteor else .17
+    rows = [section(z-length,r,bevel=bevel) for z,r,_ in nose]
+    cap(rows[0][::-1],nose[0][2] if meteor else DARK)
     for a,b,(_,_,tint) in zip(rows,rows[1:],nose[1:]):
         bridge(a,b,tint)
-    tail = section(length-(.14 if french else .085),radius)
+    tail = section(length-(.14 if french else .085),radius,bevel=bevel)
     wrap(rows[-1],tail,2.25,97.75,WHITE if french else colour)
-    rim = section(length-.03,radius*.88)
-    end = section(length,radius*.88)
+    rim = section(length-.03,radius*.88,bevel=bevel)
+    end = section(length,radius*.88,bevel=bevel)
     bridge(tail,rim,colour)
     bridge(rim,end,STEEL)
     exhaust(end,radius*.68,.052)
     for k in range(4):
-        for start,lead,trail,finish,span in panels:
+        # The lower forward quadrants carry the two intake housings.
+        for start,lead,trail,finish,span in (panels[1:] if meteor and k>=2 else panels):
             fins(pi/4+k*pi/2,[(start,radius),(lead,span),(trail,span),(finish,radius)],
-                 .021,colour)
-    if name=='meteor':
-        # Continue the body panels across both intakes. Sample below the
-        # stencil so the lettering stays on the main body only.
-        start_z = rows[-1][0][2]
-        end_z = tail[0][2]
-        def fairing_uv(x,y,z):
-            u = 2.25 + 95.5*(z-start_z)/(end_z-start_z)
-            v = 10.25 + 7.5*(.005-y)/.17
-            return u/128,v/128
-
-        for side in (-1,1):
-            # Paired box fairings, sloping lips and recessed dark openings.
-            x = side*.101
-            outer = section(-.668,.073,x,-.08)
-            inner = section(-.668,.056,x,-.08)
-            for p in outer+inner:
-                p[2]+=(p[1]+.08)*.47
-            throat = section(-.56,.052,x,-.08)
-            bridge(inner,outer,WHITE,chip(0))
-            bridge(throat,inner,DARK)
-            cap(throat[::-1],DARK)
-            shoulder = section(-.39,.085,x,-.08)
-            aft = section(.85,.068,x,-.075)
-            tip = section(1.29,.029,x,-.044)
-            bridge(outer,shoulder,WHITE,fairing_uv)
-            bridge(shoulder,aft,WHITE,fairing_uv)
-            bridge(aft,tip,WHITE,fairing_uv)
-            cap(tip,WHITE,fairing_uv)
+                 .017 if meteor else .021,WHITE if meteor else colour)
+    if meteor:
+        meteor_intakes()
     skin(name).save(SKINS/(name+'.png'))
     save(name)
+
+
+def meteor_intakes():
+    # A separate chart keeps the two fuselage bands off the white fairings.
+    def fairing_uv(x,y,z):
+        return (2.25+95.5*(z+.23)/1.84)/128,(90.25+13.5*(-y)/.20)/128
+
+    for side in (-1,1):
+        x = side*.142
+        outer = section(-.16,.061,x,-.13,bevel=.09)
+        inner = section(-.16,.048,x,-.13,bevel=.09)
+        for p in outer+inner:
+            p[2]-=(p[1]+.13)*.69
+        throat = section(-.032,.043,x,-.13,bevel=.09)
+        bridge(inner,outer,WHITE,chip(0))
+        bridge(throat,inner,0x141923)
+        cap(throat[::-1],0x090d14)
+        shoulder = section(.056,.074,side*.13,-.108)
+        aft = section(1.13,.061,side*.098,-.076)
+        tip = section(1.60,.022,side*.073,-.049)
+        for a,b in [(outer,shoulder),(shoulder,aft),(aft,tip)]:
+            bridge(a,b,WHITE,fairing_uv)
+        cap(tip,WHITE,fairing_uv)
+
+
+def meteor_icons():
+    # Pixel silhouette with the same side chart as the in-world model.
+    art = Image.new('RGBA',(156,36))
+    pen = ImageDraw.Draw(art)
+    for outline in [[(79,15),(95,6),(97,6),(92,15)],
+                    [(135,14),(151,3),(154,3),(146,15)],
+                    [(135,22),(151,33),(154,33),(146,22)]]:
+        pen.polygon(outline,'#e1e6ec','#8999ab')
+    pen.polygon([(0,18),(14,14),(30,13),(30,22),(14,21)],'#869ab7')
+    pen.line([(2,18),(16,15),(30,14)],'#b2c5d8')
+    art.paste(skin('meteor').crop((2,2,98,18)).resize((120,10),Image.Resampling.NEAREST),(30,13))
+    pen.polygon([(150,13),(155,15),(155,20),(150,22)],'#afbcca')
+    pen.polygon([(70,19),(145,19),(139,22),(74,25)],'#dce3eb','#afbdcc')
+    pen.polygon([(70,19),(72,20),(75,25),(73,24)],'#141923')
+    hud = Image.new('RGBA',(300,64))
+    hud.paste(art,(29,8))
+    hud.save(root/'textures/overlay/meteor.png')
+    item = Image.new('RGBA',(64,64))
+    item.paste(art.resize((62,14),Image.Resampling.NEAREST),(1,25))
+    item.rotate(24).save(root/'textures/item/meteor.png')
 
 
 def build():
@@ -152,19 +175,14 @@ def build():
             nose=[(0,.033,tip),(.075,.061,tip),(.25,.087,tip),(.39,r,0xd7e0e5)]
             front=(-.65,-.16,.39,.43,.229) if name=='raven' else (-.29,-.01,.30,.34,.227)
         western(name,l,r,c,nose,[front,(l-.55,l-.36,l-.127,l-.087,.235)])
-    for name,l,c in [('meteor',1.83,0xc3cdd5),('mica_ir',1.54,0xe0e4e6)]:
-        if name=='meteor':
-            tip=0xb9c0c6
-            nose=[(0,.032,tip),(.105,.058,tip),(.34,.101,tip),(.46,.105,tip)]
-            front=(.367,.556,.836,.916,.172)
-            span=.335
-        else:
-            nose=[(-.002,.032,DARK),(.036,.073,DARK),(.15,.081,DARK),(.281,.105,STEEL)]
-            front=(-.95,-.411,.65,.893,.178)
-            span=.297
-        z=nose[-1][0]
-        nose.extend((z+t,.105,col) for t,col in [(.028,STEEL),(.067,c),(.091,0xd3ad4e),(.101,DARK)])
-        western(name,l,.105,c,nose,[front,(l-.51,l-.26,l-.089,l-.107,span)])
+    tip=0x869ab7
+    nose=[(0,.012,tip),(.16,.049,tip),(.42,.087,tip),(.63,.104,tip),(.71,.105,tip)]
+    western('meteor',1.83,.105,0xe7e9ed,nose,[(.01,.385,.43,.285,.255),(1.34,1.72,1.795,1.56,.33)])
+    meteor_icons()
+    nose=[(-.002,.032,DARK),(.036,.073,DARK),(.15,.081,DARK),(.281,.105,STEEL)]
+    nose.extend((.281+t,.105,col) for t,col in [(.028,STEEL),(.067,0xe0e4e6),(.091,0xd3ad4e),(.101,DARK)])
+    western('mica_ir',1.54,.105,0xe0e4e6,nose,[(-.95,-.411,.65,.893,.178),
+                                              (1.54-.51,1.54-.26,1.54-.089,1.54-.107,.297)])
     build_kh59()
     paint_kh59()
 

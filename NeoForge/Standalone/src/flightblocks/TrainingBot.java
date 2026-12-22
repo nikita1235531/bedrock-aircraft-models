@@ -129,6 +129,8 @@ public final class TrainingBot {
         f.orient(jet.getYRot()+.35f*delta,Mth.lerp(.22f*jet.systems.faults.elevator(),jet.getXRot(),pitch),Mth.lerp(.16f*jet.systems.faults.pressure(),jet.roll,bank));
         jet.power=(float)Math.min(jet.systems.engines.powerLimit(),v.length()/5.7);
         var s=jet.systems;
+        if(role==Role.IR&&jet.variant==FlightBlocks.F22&&s.ammo[s.selected]==0)
+            s.selected=Weapon.shortcut(jet.variant,84,s.selected,s.ammo);
         if(role==Role.TARGET){
             if(s.incomingIR>0&&s.flareTicks==0&&s.flares>0&&jet.tickCount%12==0)s.flare();
         }else if(jet.tickCount>20&&s.valid(leader)&&s.ammo[s.selected]>0){

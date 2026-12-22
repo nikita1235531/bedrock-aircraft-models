@@ -809,7 +809,7 @@ final class FlightMap extends Screen {
         if(font.width(stores)>ui.action(2).w()-4)stores="Y  "+(s.selected+1)+"/"+s.slots.length;
         key(g,ui.action(2),stores,false,pilot,mx,my);
         String reason=blocked();
-        String launch=tr("fire")+" / "+(s.gunMode?"GUN":typed(s.weapon()));
+        String launch=tr("fire")+" / "+(s.gunMode?"GUN":typed(s,s.selected));
         Rect fire=ui.launch();
         if(reason==null){
             g.fill(fire.x(),fire.y(),fire.x()+fire.w(),fire.y()+fire.h(),
@@ -935,7 +935,7 @@ final class FlightMap extends Screen {
             status = Component.translatable(hint);
         }
         if(ui.layer().hit(x,y))status=Component.translatable("flightblocks.map.layer");
-        if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+(plane.systems.gunMode?"GUN":typed(plane.systems.weapon())));
+        if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+(plane.systems.gunMode?"GUN":typed(plane.systems,plane.systems.selected)));
         for(int i=0;i<plane.systems.slots.length;i++){
             if(ui.slot(i,plane.systems.slots.length).hit(x,y))
                 status=Component.literal(name(plane.systems.slots[i])+"   /   "+tr(plane.getFirstPassenger()==minecraft.player?"loadHint":"crew"));

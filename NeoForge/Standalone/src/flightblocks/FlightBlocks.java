@@ -20,7 +20,7 @@ import net.neoforged.neoforge.registries.*;
 @Mod("flightblocks")
 public final class FlightBlocks {
     static final int RAFALE=7, F16C=8, F22=9;
-    static final String PROTOCOL="flight12";
+    static final String PROTOCOL="flight13";
     static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22"};
     static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C","F-16C","F-22 Raptor"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
@@ -72,7 +72,7 @@ public final class FlightBlocks {
         tabs.register("aircraft",()->CreativeModeTab.builder().title(net.minecraft.network.chat.Component.literal("Flight Blocks"))
             .icon(()->new ItemStack(items.getEntries().iterator().next().get()))
             .displayItems((p,out)->{
-                items.getEntries().forEach(item->out.accept(item.get()));
+                items.getEntries().stream().filter(item->!item.getId().equals(Weapon.RAVEN.itemId())).forEach(item->out.accept(item.get()));
                 out.accept(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Missile.KH59M));
             }).build());
         tabs.register(bus);
@@ -82,7 +82,7 @@ public final class FlightBlocks {
         items.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey().location().toString().equals("minecraft:tools_and_utilities"))
-                items.getEntries().forEach(item->e.accept(item.get()));
+                items.getEntries().stream().filter(item->!item.getId().equals(Weapon.RAVEN.itemId())).forEach(item->e.accept(item.get()));
         });
         bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar(FlightBlocks.PROTOCOL).playToServer(
             Input.TYPE,Input.CODEC,(p,ctx)->{

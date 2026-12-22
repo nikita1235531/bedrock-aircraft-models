@@ -29,7 +29,23 @@ final class RaptorCheck {
             b.animate(b.position);
         }
         assert b.position==0&&b.opening==0&&!b.visible(7500,0);
-        assert Weapon.layout(FlightBlocks.F22).length==3;
+        int f22=FlightBlocks.F22;
+        assert java.util.Arrays.equals(Weapon.layout(f22),new Weapon[]{Weapon.AIM120C,Weapon.AIM9,Weapon.AIM9});
+        assert RaptorBay.side(1).equals(" L")&&RaptorBay.side(2).equals(" R");
+        int[] counts={2,2,2};
+        assert Weapon.shortcut(f22,84,-1,counts)==1;
+        assert Weapon.shortcut(f22,84,2,counts)==2;
+        counts[1]=0;
+        assert Weapon.shortcut(f22,84,1,counts)==2;
+        assert Weapon.shortcut(f22,82,2,counts)==0;
+        counts[1]=1;counts[2]=0;
+        assert Weapon.shortcut(f22,84,2,counts)==1;
+        // Existing three-bay saves keep the occupied positions, including slot 2.
+        for(int left=0;left<4;left++)for(int right=0;right<4;right++){
+            int[] saved={3,left,right};
+            assert Weapon.restoredMask(f22,1,Integer.bitCount(left),saved)==left;
+            assert Weapon.restoredMask(f22,2,Integer.bitCount(right),saved)==right;
+        }
         for(int i=0;i<3;i++){
             assert Weapon.capacity(FlightBlocks.F22,i)==2;
             assert b.queue(i,pilot,target);
