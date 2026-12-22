@@ -35,3 +35,8 @@ Both model cards credit the Hi-Fi TTS base model (reader 92, Cori Samuel).
 The jet intake, burner, power transitions, damaged turbine, distant blast,
 GSh, GIAT and Vulcan effects are original procedural game sounds generated
 with tools/jet_audio.py.
+
+0.9.28 | Engine, cannon and countermeasure samples
+Adapted from the user-supplied 168-file audio pack. F-22 uses F-14 samples.
+MiG-29 and all Sukhoi variants share the same engine recordings.
+No original recordings from the archive are bundled separately.

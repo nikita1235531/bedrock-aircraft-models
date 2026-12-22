@@ -63,6 +63,10 @@ final class PresentationCheck {
             assert brakes==new int[]{2,2,2,2,1,1,0,0,4,0}[variant]:id;
             assert ports==(variant==FlightBlocks.F16C?1:2)&&metal>=ports&&painted>0:id;
             for(String cue:List.of("engine","start","flyby"))sound(FlightAlerts.engine(variant,cue));
+            String profile=JetMix.profile(variant);
+            assert profile.equals(variant<7?"mig_29":variant==7?"rafale_c":variant==8?"f16c":"f22");
+            for(String suffix:List.of("engine","start","stop","intake","exhaust","hot","cab_idle","cab_max","cab_hot","cab_start","cab_stop"))
+                sound(profile+"_"+suffix);
             String gun=JetMix.gun(variant);
             assert gun.equals(variant==7?"giat":variant>=8?"vulcan":"gsh");
             for(String suffix:List.of("_1","_2","_3","_far"))sound(gun+suffix);

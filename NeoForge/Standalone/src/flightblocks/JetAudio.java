@@ -13,27 +13,23 @@ import net.minecraft.world.phys.Vec3;
 final class JetAudio {
     static float engines=1,guns=1,radio=1;
     private final JetMix mix=new JetMix();
-    private final String turbineId,startId;
-    private final float tuning,turbineGain;
+    private final String profile;
+    private static final float tuning=1f;
     private Emitter turbine,intake,exhaust,burner,fault;
+    private SoundInstance spool;
     private boolean spinning;
     private int lastShot=-100,echoUntil;
 
     JetAudio(int variant){
-        turbineId=FlightAlerts.engine(variant,"engine");
-        startId=FlightAlerts.engine(variant,"start");
-        // The original six-second loops have almost twice the RMS of the newer beds.
-        turbineGain=variant<=3||variant==5?.56f:variant==7?.82f:1;
-        tuning=switch(variant){
-            case 0,1 -> 1.09f;
-            case 2,3 -> .81f;
-            case 4 -> .96f;
-            case 5 -> 1.01f;
-            case 6 -> .88f;
-            case FlightBlocks.RAFALE -> 1.13f;
-            case FlightBlocks.F16C -> 1.19f;
-            default -> .92f;
-        };
+        profile=JetMix.profile(variant);
+    }
+
+    private void spool(String id,Vec3 pos,float gain){
+        var manager=Minecraft.getInstance().getSoundManager();
+        if(spool!=null)manager.stop(spool);
+        spool=new SimpleSoundInstance(FlightBlocks.id(id),SoundSource.NEUTRAL,gain,1,
+            SoundInstance.createUnseededRandom(),false,0,SoundInstance.Attenuation.NONE,pos.x,pos.y,pos.z,false);
+        manager.play(spool);
     }
 
     private static Vec3 listener(){
@@ -52,8 +48,10 @@ final class JetAudio {
     private static final class Emitter extends AbstractTickableSoundInstance {
         private float gain,tone;
         private int stale;
+        private final String sample;
         Emitter(String id){
             super(FlightBlocks.AUDIO.get(id).get(),SoundSource.NEUTRAL,SoundInstance.createUnseededRandom());
+            sample=id;
             looping=true;
             attenuation=Attenuation.NONE;
             volume=.005f;
@@ -72,6 +70,10 @@ final class JetAudio {
 
     private static Emitter loop(Emitter e,String id,Vec3 pos,float volume,float pitch,int tick){
         var manager=Minecraft.getInstance().getSoundManager();
+        if(e!=null&&!id.equals(e.sample)){
+            // Let the previous perspective fade out via the stale timer.
+            e=null;
+        }
         if(e!=null&&(e.isStopped()||tick%40==0&&!manager.isActive(e)))e=null;
         if(e==null&&volume<.005f)return null;
         boolean start=e==null;
@@ -88,7 +90,12 @@ final class JetAudio {
             cue("vulcan_down",muzzle(jet),guns*.52f*JetMix.range(distance,54,130),1,0);
             spinning=false;
         }
-        if(distance>90&&!crew)return;
+        if(distance>90&&!crew){
+            if(spool!=null)Minecraft.getInstance().getSoundManager().stop(spool);
+            spool=null;
+            return;
+        }
+        boolean cabin=crew&&Minecraft.getInstance().options.getCameraType().isFirstPerson()&&!Tactical.follow;
         Vec3 centre=jet.position().add(0,Jet.AXIS,0);
         Vec3 axis=jet.getLookAngle();
         float facing=(float)listener().subtract(centre).normalize().dot(axis);
@@ -98,14 +105,14 @@ final class JetAudio {
         float pitch=crew?1:doppler;
         // Leave the distant pass to FlybySound. Avoid five voices per remote jet.
         if(!crew)gain*=Math.clamp((86f-(float)distance)/24f,0f,1f);
-        turbine=loop(turbine,turbineId,centre,gain*mix.turbine*turbineGain,mix.pitch*pitch,jet.tickCount);
-        intake=loop(intake,"intake",nose,gain*mix.intake,tuning*mix.pitch*pitch,jet.tickCount);
-        exhaust=loop(exhaust,"jet_roar",tail,gain*mix.exhaust,tuning*(.8f+.2f*power)*pitch,jet.tickCount);
-        burner=loop(burner,"burner",tail,gain*mix.burner,tuning*pitch,jet.tickCount);
+        turbine=loop(turbine,profile+(cabin?"_cab_idle":"_engine"),centre,gain*mix.turbine,mix.pitch*pitch,jet.tickCount);
+        intake=loop(intake,profile+"_intake",nose,cabin?0:gain*mix.intake,tuning*mix.pitch*pitch,jet.tickCount);
+        exhaust=loop(exhaust,profile+(cabin?"_cab_max":"_exhaust"),tail,gain*(mix.exhaust+(cabin?mix.intake*.65f:0)),tuning*(.8f+.2f*power)*pitch,jet.tickCount);
+        burner=loop(burner,profile+(cabin?"_cab_hot":"_hot"),tail,gain*mix.burner,tuning*pitch,jet.tickCount);
         fault=loop(fault,"engine_fault",tail,gain*mix.fault,mix.pitch*pitch,jet.tickCount);
         switch(transition){
-            case START -> cue(startId,centre,.36f*gain,1,0);
-            case STOP -> cue("spool_stop",centre,.57f*gain,tuning,0);
+            case START -> spool(profile+(cabin?"_cab_start":"_start"),centre,.48f*gain);
+            case STOP -> spool(profile+(cabin?"_cab_stop":"_stop"),centre,.57f*gain);
             case LIGHT -> cue("burner_on",tail,.81f*gain,tuning,0);
             case CUT -> cue("burner_off",tail,.64f*gain,tuning,0);
             case DECEL -> cue("throttle_down",nose,.53f*gain,tuning,0);
@@ -131,7 +138,9 @@ final class JetAudio {
         }
         lastShot=jet.tickCount;
         int delay=crew?0:JetMix.delay(d);
-        cue(d>65?gun+"_far":gun,muzzle,gain,pitch,delay);
+        boolean cabin=crew&&Minecraft.getInstance().options.getCameraType().isFirstPerson()&&!Tactical.follow;
+        if(cabin)cue(gun.equals("vulcan")?"vulcan_cabin":"gun_cabin",muzzle,gain*.58f,pitch,0);
+        cue(d>65?gun+"_far":gun,muzzle,cabin?gain*.62f:gain,pitch,delay);
         if(jet.tickCount>=echoUntil&&d<75){
             echoUntil=jet.tickCount+9;
             echo(jet,muzzle,gun+"_far",gain,pitch,delay);

@@ -75,6 +75,13 @@ public final class FlightBlocks {
                 "ru_sink_rate","ru_too_low_gear","ua_attack","ua_threat","ua_decoy","ua_g_limit",
                 "ua_engine","ua_hot","ua_fuel","ua_pull_up","ua_sink_rate","ua_too_low_gear"))
             AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
+        for(String profile:List.of("mig_29","f16c","f22","rafale_c"))
+            for(String suffix:List.of("intake","exhaust","hot","stop","cab_idle","cab_max","cab_hot","cab_start","cab_stop")){
+                String key=profile+"_"+suffix;
+                AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
+            }
+        for(String key:List.of("gun_cabin","vulcan_cabin"))
+            AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");
         tabs.register("aircraft",()->CreativeModeTab.builder().title(net.minecraft.network.chat.Component.literal("Flight Blocks"))

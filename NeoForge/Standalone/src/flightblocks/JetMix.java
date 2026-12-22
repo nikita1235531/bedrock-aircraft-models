@@ -8,6 +8,13 @@ final class JetMix {
     private int falling, decelCooldown;
     float intake, turbine, exhaust, burner, fault, pitch;
 
+    static String profile(int variant){
+        return switch(variant){
+            case FlightBlocks.F22,FlightBlocks.F16C,FlightBlocks.RAFALE -> FlightBlocks.IDS[variant];
+            default -> "mig_29";
+        };
+    }
+
     static String gun(int variant){
         return switch(variant){
             case FlightBlocks.F16C,FlightBlocks.F22 -> "vulcan";
