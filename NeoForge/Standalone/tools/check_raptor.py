@@ -1,4 +1,5 @@
 """Check the closed skin and the three moving bay pairs in the compiled F-22."""
+from collections import Counter
 import numpy as np
 from check_rafale import check, mesh, rotate
 
@@ -12,7 +13,6 @@ def check_nozzles(parts):
     assert np.isclose(b[:, :, 2].max(), right[2])
     # Each edge after the fixed collar must have a matching neighbour,
     # including the recessed back face. Never leave a view through the hull.
-    from collections import Counter
     edges = Counter()
     for triangle in b:
         if np.array_equal(triangle[1], triangle[2]):  # padded triangles in the quad stream
@@ -30,12 +30,37 @@ def check_nozzles(parts):
         check(f"nozzle {opening:.3f}", moved[moved[:, :, 2].min(1) > 6.44], fixed)
 
 
+def check_opening(parts):
+    # The outer skin must leave the entire space under the instrument panel,
+    # side consoles and seat clear, even below the visible cockpit floor.
+    shell = {k: parts[k][1] for k in ("airframe", "canopy_fairing")}
+    for name, tri in shell.items():
+        low, high = tri.min(1), tri.max(1)
+        inside = ((high > [-.47, 2.85, -5.91]) & (low < [.47, 4, -4.65])).all(1)
+        assert not inside.any(), f"{name} blocks the cockpit opening"
+
+    # Every edge on the new panels must be shared, including the two seams
+    # joining them to the original hull and the liner under the moving hood.
+    shell["canopy_sill"] = parts["canopy_sill"][1]
+    edges = Counter()
+    for tri in shell.values():
+        for a,b,c in tri:
+            if np.array_equal(b,c):
+                continue
+            for u,v in ((a,b), (b,c), (c,a)):
+                edges[tuple(sorted((tuple(u),tuple(v))))] += 1
+    for (a,b), count in edges.items():
+        if -7.31 < a[2] < -2.85 and a[1] > 2.48:
+            assert count == 2, (a,b,count)
+    return shell
+
+
 def check_cockpit(parts):
     cabin = mesh("cab_f22")
     hinge, rim = parts["move_fb_canopy"]
     pivot, glass = parts["glass"]
     assert np.array_equal(hinge, pivot) and hinge[0] == 0
-    assert "canopy_sill" in parts
+    shell = check_opening(parts)
     for name, tri, width in [("glass", glass, 1.432),
                              ("panel", cabin["fine_legacy_panel"][1], .881),
                              ("consoles", cabin["fine_legacy_sides"][1], .929)]:
@@ -54,9 +79,10 @@ def check_cockpit(parts):
     assert len(screens) == 14
     eye = np.array([0, 3.55, -5.22])
     rays = np.array([[eye, a, b] for tri in screens for a,b in zip(tri, np.roll(tri, 1, axis=0))])
-    check("F-22 display sightlines", rays, {"brow": cabin["fine_avionics"][1]})
+    check("F-22 display sightlines", rays, shell | {"brow": cabin["fine_avionics"][1]})
 
     obstacles = {name: tri for name,(_,tri) in cabin.items()}
+    obstacles.update(shell)
     obstacles["ready"] = parts["move_fb_ready"][1]
     roof = max(tri[:,:,1].max() for tri in obstacles.values())
     hood = np.concatenate([glass, rim])
@@ -65,7 +91,7 @@ def check_cockpit(parts):
         near = moved[moved[:,:,1].min(1) <= roof]
         if len(near):
             check(f"F-22 canopy at {angle} degrees", near, obstacles)
-    print("F-22: rounded hood, 7 display sightlines and 19 opening angles OK")
+    print("F-22: clear opening, sealed seams, rounded hood, 7 display sightlines and 19 opening angles OK")
 
 
 def validate():
