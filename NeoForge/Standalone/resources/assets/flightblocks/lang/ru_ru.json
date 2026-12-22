@@ -222,5 +222,10 @@
   "flightblocks.ui.lost": "Срыв",
   "flightblocks.ui.locked": "Захват",
   "flightblocks.ui.search": "Поиск",
-  "flightblocks.ui.acquiring": "Захват…"
+  "flightblocks.ui.acquiring": "Захват…",
+  "flightblocks.ui.audio": "Звук",
+  "flightblocks.ui.audio_engines": "Двигатели",
+  "flightblocks.ui.audio_guns": "Пушки",
+  "flightblocks.ui.audio_radio": "Голосовые предупреждения",
+  "flightblocks.ui.audio_hint": "Нажатие меняет громкость на 25%"
 }

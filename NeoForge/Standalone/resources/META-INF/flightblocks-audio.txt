@@ -14,3 +14,24 @@ The model card also credits Hi-Fi TTS (speaker 92, Cori Samuel).
 
 The two load-dependent loops strain_air and strain_hull are original
 procedurally synthesised audio. The standalone MP3 is a demonstration mix.
+
+Flight Blocks 0.9.24 | Sound credits
+
+The Russian ru_* and Ukrainian ua_* callouts are original synthetic game
+dialogue, generated using Piper and band-limited for the radio. Models
+and training data are not included. Scripts: tools/voice_alerts.py.
+
+Russian: Piper ru_RU-natasha-medium, SOVA TTS Natasha dataset.
+https://huggingface.co/rhasspy/piper-voices/blob/main/ru/ru_RU/natasha/medium/MODEL_CARD
+http://dataset.sova.ai/SOVA-TTS/natasha
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Ukrainian: Piper uk_UA-lada-medium, based on the Lada dataset.
+https://huggingface.co/rhasspy/piper-voices/blob/main/uk/uk_UA/lada/medium/MODEL_CARD
+https://huggingface.co/datasets/speech-uk/opentts-lada
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Both model cards credit the Hi-Fi TTS base model (reader 92, Cori Samuel).
+
+The jet intake, burner, power transitions, damaged turbine, distant blast,
+GSh, GIAT and Vulcan effects are original procedural game sounds generated
+with tools/jet_audio.py.

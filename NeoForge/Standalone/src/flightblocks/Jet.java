@@ -279,12 +279,16 @@ public final class Jet extends Entity {
             for(int part=0;part<4;part++)if(!systems.damage.gone(part))
                 world.broadcastEntityEvent(this,(byte)(94+part));
             // Remove first so the same blast cannot destroy the jet recursively.
+            if(bot==null||crash)world.broadcastEntityEvent(this,CRASH_SOUND);
             ejectPassengers();
             discard();
             if(bot==null||crash)AircraftBlast.detonate(world,this);
         }
     }
+    static final byte GUN_SOUND=98, CRASH_SOUND=99;
     @Override public void handleEntityEvent(byte event){
+        if(level().isClientSide&&event==GUN_SOUND){Atmosphere.cannon(this);return;}
+        if(level().isClientSide&&event==CRASH_SOUND){JetAudio.crash(this);return;}
         if(event>=90&&event<98&&level().isClientSide)Breakup.spawn(this,event-90);
         else super.handleEntityEvent(event);
     }

@@ -13,6 +13,10 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public final class Atmosphere {
     private static final WeakHashMap<Jet, Atmosphere> states = new WeakHashMap<>();
     private final EngineLights lights;
+    private final JetAudio audio;
+    static void cannon(Jet jet){
+        states.computeIfAbsent(jet,Atmosphere::new).audio.shot(jet);
+    }
     static EngineLights lights(Jet p) {
         return states.computeIfAbsent(p,Atmosphere::new).lights;
     }
@@ -62,8 +66,10 @@ public final class Atmosphere {
         double closing = velocity.subtract(listenerVelocity).dot(delta) / Math.max(1, distance);
         boolean jump = velocity.lengthSqr() > 1024 || listenerVelocity.lengthSqr() > 1024;
         if (jump || mc.player == null) sonic.update(0, 0, 0, false, false);
-        else updateAirSound(p, mc, pos, distance, closing, own);
-        if(own || jump){
+        else if(!Tactical.quiet)updateAirSound(p, mc, pos, distance, closing, own);
+        float doppler=own||jump||net.neoforged.fml.ModList.get().isLoaded("doppler")?1:mix.pitch;
+        if(mc.player!=null)audio.tick(p,own,distance,doppler);
+        if(own || jump || Tactical.quiet || JetAudio.engines==0){
             if(flyby!=null)mc.getSoundManager().stop(flyby);
             flyby=null;
             mix.volume=0;
@@ -91,6 +97,7 @@ public final class Atmosphere {
 
     private Atmosphere(Jet p) {
         lights=new EngineLights(p.power>.2f);
+        audio=new JetAudio(p.variant);
         ground = p.onGround();
         gearDown = (1-p.gear) < .5f;
     }
@@ -121,7 +128,7 @@ public final class Atmosphere {
         damageTrail(p);
         wake(p);
         var mc=Minecraft.getInstance();
-        if(!Tactical.quiet)updateFlyby(p,mc);
+        updateFlyby(p,mc);
         var motion=p.flightVelocity();
         double speed = motion.length();
         boolean down = (1-p.gear) < (gearDown ? .58f : .42f);

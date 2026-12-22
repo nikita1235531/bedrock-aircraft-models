@@ -222,5 +222,10 @@
   "flightblocks.ui.lost": "LOST",
   "flightblocks.ui.locked": "LOCK",
   "flightblocks.ui.search": "SCAN",
-  "flightblocks.ui.acquiring": "TRACK"
+  "flightblocks.ui.acquiring": "TRACK",
+  "flightblocks.ui.audio": "Audio",
+  "flightblocks.ui.audio_engines": "Engines",
+  "flightblocks.ui.audio_guns": "Cannons",
+  "flightblocks.ui.audio_radio": "Voice alerts",
+  "flightblocks.ui.audio_hint": "Click to cycle volume in 25% steps"
 }

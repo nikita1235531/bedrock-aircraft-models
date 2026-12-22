@@ -18,8 +18,6 @@ final class AircraftBlast {
         float power=2.5f;
         Vec3 center=plane.position().add(0,Math.min(1,plane.getBbHeight()*.4),0);
         // Jet.hurt discards the aircraft before this one-shot detonation.
-        level.playSound(null,center.x,center.y,center.z,FlightBlocks.AUDIO.get("aircraft_crash").get(),
-            net.minecraft.sounds.SoundSource.NEUTRAL,2.4f,1f);
         effect(level,center,power,ExplosionFxPayload.VEHICLE_COOKOFF_ID);
         var pose=Jet.attitude(plane.getYRot(),plane.getXRot(),plane.roll);
         for(int side:new int[]{-1,1}){

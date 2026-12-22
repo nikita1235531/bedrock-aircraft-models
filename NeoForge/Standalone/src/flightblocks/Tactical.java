@@ -226,13 +226,16 @@ public final class Tactical {
             }
         }
     }
-    private static String series(Jet j){return j.variant<2?"mig_29":j.variant<4?"su_24m":"su_33";}
+    static float engineGain(Jet j){
+        if(follow)return .08f;
+        return j.systems.incoming>0||(!quiet&&JetAudio.radio>0&&alerts.speaking())?.44f:1;
+    }
     private static void cue(Minecraft mc,String id,float volume){
         if(!quiet)mc.getSoundManager().play(SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(id).get(),1,volume));
     }
     private static final FlightAlerts alerts=new FlightAlerts();
     private static int previousFlares;
-    private static Loop turbine,roar,scan,breath,creak;
+    private static Loop scan,breath,creak;
     private static SoundInstance voice;
     private static void stopVoice(Minecraft mc){
         if(voice!=null)mc.getSoundManager().stop(voice);
@@ -254,14 +257,6 @@ public final class Tactical {
         boolean threat=s.incoming>0;
         boolean searching=air&&s.locked<0&&!threat&&!quiet&&!follow&&!j.onGround()&&mc.screen==null
             &&s.contacts.stream().anyMatch(Avionics.Echo::selectable);
-        float power=j.power,flow=Math.clamp(j.speed()/450f,0f,1f);
-        float mix=follow?.08f:threat||alerts.speaking()?.44f:1;
-        boolean inside=mc.options.getCameraType().isFirstPerson();
-        if(inside)mix*=.7f;
-        if(power>.01f&&(turbine==null||turbine.jet!=j||turbine.isStopped()))cue(mc,FlightAlerts.engine(j.variant)+"start",.31f);
-        turbine=loop(mc,turbine,j,FlightAlerts.engine(j.variant)+"engine",power>.01f?mix*(.04f+.08f*power):0,.73f+.42f*power);
-        float blast=.32f*power+.24f*flow+.21f*Throttle.burner(power);
-        roar=loop(mc,roar,j,"jet_roar",mix*blast*(inside?.64f:1f),inside?.88f:1f);
         scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,s.seeker.candidate>=0?1.18f:s.weapon().mode==Weapon.Mode.IR?1f:.79f);
         float strain=FlightAlerts.strain(j.load,!j.onGround()&&!quiet&&!follow&&!j.isInWater());
         float gain=strain*(alerts.speaking()||threat?.33f:1f);
@@ -272,13 +267,17 @@ public final class Tactical {
         if(s.flares<previousFlares)cue(mc,"flare_burst",.6f);
         previousFlares=s.flares;
         String signal=alerts.tick(threat,s.incomingIR>0,s.tracked>0,!j.onGround()&&Math.abs(j.load)>6);
-        if(quiet&&voice!=null)stopVoice(mc);
+        // The existing English recordings peak well below the other packs.
+        String pack=FlightAlerts.voice(j.variant);
+        float speech=JetAudio.radio*(pack.equals("us_")?.98f:.56f);
+        if((quiet||speech==0)&&voice!=null)stopVoice(mc);
         if(signal!=null&&!quiet){
             signal=FlightAlerts.radio(j.variant,signal);
             if(signal.equals("rafale_g_limit"))alerts.reserve(47);
             if(threat)cue(mc,"threat_beep",.23f);
+            if(JetAudio.radio==0)return;
             stopVoice(mc);
-            voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(signal).get(),1,.72f);
+            voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(signal).get(),1,speech);
             mc.getSoundManager().play(voice);
         }
         if(alarm>0){alarm--;return;}
@@ -291,17 +290,11 @@ public final class Tactical {
             if(height>=36)return;
             warning=height<16?"pull_up":j.gear<.1?"too_low_gear":"sink_rate";
         }else return;
-        String pack=FlightAlerts.voice(j.variant);
-        if(pack!=null){
-            if(!quiet){
-                stopVoice(mc);
-                voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(pack+warning).get(),1,.68f);
-                mc.getSoundManager().play(voice);
-                alerts.reserve(39);
-            }
-        }else{
-            boolean chime=warning.equals("engine")||warning.equals("hot")||warning.equals("fuel");
-            cue(mc,series(j)+"_"+(chime?"chime":warning),.55f);
+        if(!quiet&&speech>0){
+            stopVoice(mc);
+            voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(pack+warning).get(),1,speech);
+            mc.getSoundManager().play(voice);
+            alerts.reserve(39);
         }
         alarm=50;
     }

@@ -5,6 +5,7 @@ final class FlightAlerts {
     static String engine(int variant){
         return FlightBlocks.IDS[variant==1?0:variant==3?2:variant];
     }
+    static String engine(int variant,String cue){return engine(variant)+"_"+cue;}
     private int busy,threatDelay,trackDelay,loadDelay;
     private boolean repeat;
     void reset(){busy=threatDelay=trackDelay=loadDelay=0;repeat=false;}
@@ -14,13 +15,14 @@ final class FlightAlerts {
     }
     static String radio(int variant,String id){
         String pack=voice(variant);
-        return pack!=null&&id.startsWith("radio_")?pack+id.substring(6):id;
+        return id.startsWith("radio_")?pack+id.substring(6):id;
     }
     static String voice(int variant){
         return switch(variant){
             case FlightBlocks.F22,FlightBlocks.F16C->"us_";
             case FlightBlocks.RAFALE->"rafale_";
-            default->null;
+            case 1,3->"ua_";
+            default->"ru_";
         };
     }
     boolean speaking(){return busy>0;}

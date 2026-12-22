@@ -28,12 +28,24 @@ final class CabinScreen extends Screen {
         return addRenderableWidget(new Deck.Key(x,y,width,17,label,action));
     }
     private void change(int p){minecraft.setScreen(p==0?new FlightMap(jet):new CabinScreen(jet,p));}
+    private static float cycleVolume(float current){return current==0?1:current-.25f;}
     protected void init(){
         top=(height-212)/2;
         int x=width/2-125;
         button(x,top+188,120,tr("map")+"  J",()->change(0));
         button(x+130,top+188,120,page==2?tr("settings"):tr("service"),()->change(page==2?3:2));
-        if(page==4){
+        if(page==5){
+            button(x,top+46,250,tr("audio_engines")+"   "+Math.round(JetAudio.engines*100)+"%",()->{
+                JetAudio.engines=cycleVolume(JetAudio.engines);rebuildWidgets();
+            });
+            button(x,top+75,250,tr("audio_guns")+"   "+Math.round(JetAudio.guns*100)+"%",()->{
+                JetAudio.guns=cycleVolume(JetAudio.guns);rebuildWidgets();
+            });
+            button(x,top+104,250,tr("audio_radio")+"   "+Math.round(JetAudio.radio*100)+"%",()->{
+                JetAudio.radio=cycleVolume(JetAudio.radio);rebuildWidgets();
+            });
+            button(x,top+144,250,tr("settings"),()->change(3));
+        }else if(page==4){
             button(x,top+146,120,tr("reset"),()->Tactical.resetPages(jet));
         }else if(page==2){
             boolean pilot=jet.getFirstPassenger()==minecraft.player;
@@ -47,6 +59,7 @@ final class CabinScreen extends Screen {
             if(jet.variant!=5)button(x+130,top+125,120,tr("stores"),()->minecraft.setScreen(new LoadoutScreen(jet)));
             if(jet.variant==5)button(x+130,top+125,120,tr("wings"),()->Tactical.order(FOLD)).active=pilot;
         }else{
+            button(x,top+164,250,tr("audio"),()->change(5));
             button(x,top+144,120,tr(Pursuit.enabled?"chase":"classic"),()->{
                 Pursuit.enabled=!Pursuit.enabled;rebuildWidgets();
             });
@@ -72,8 +85,12 @@ final class CabinScreen extends Screen {
         box(g,width/2-134,top,268,212,PANEL,LINE);
         rounded(g,width/2-133,top+1,266,29,5,ACTIVE);
         int x=width/2-125;
-        g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,ACCENT);
-        if(page==4){
+        g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==5?tr("audio"):page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,ACCENT);
+        if(page==5){
+            text(g,fit(tr("audio_hint"),250),x,top+126,GREY);
+            text(g,fit(tr("quick"),250),x,top+164,GREY);
+            text(g,fit(minecraft.options.keyTogglePerspective.getTranslatedKeyMessage().getString()+"  "+tr("view_modes"),250),x,top+176,ACCENT);
+        }else if(page==4){
             int[] layout=Tactical.pages(jet);
             for(int i=0;i<(jet.variant==FlightBlocks.RAFALE?3:4);i++){
                 int y=top+40+i*24;
@@ -98,8 +115,6 @@ final class CabinScreen extends Screen {
                 rounded(g,x+122,y,128,17,5,FIELD);
                 text(g,info[i],x+130,y+5,ACCENT);
             }
-            g.drawString(font,tr("quick"),x,top+164,GREY);
-            text(g,fit(net.minecraft.client.Minecraft.getInstance().options.keyTogglePerspective.getTranslatedKeyMessage().getString()+"  "+tr("view_modes"),250),x,top+176,ACCENT);
         }
         super.render(g,mx,my,t);
     }

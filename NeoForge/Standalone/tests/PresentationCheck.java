@@ -62,13 +62,22 @@ final class PresentationCheck {
             assert doors==7&&legs==7:id;
             assert brakes==new int[]{2,2,2,2,1,1,0,0,4,0}[variant]:id;
             assert ports==(variant==FlightBlocks.F16C?1:2)&&metal>=ports&&painted>0:id;
+            for(String cue:List.of("engine","start","flyby"))sound(FlightAlerts.engine(variant,cue));
+            String gun=JetMix.gun(variant);
+            assert gun.equals(variant==7?"giat":variant>=8?"vulcan":"gsh");
+            for(String suffix:List.of("_1","_2","_3","_far"))sound(gun+suffix);
+            String prefix=variant==7?"rafale_":variant>=8?"us_":variant==1||variant==3?"ua_":"ru_";
+            assert FlightAlerts.voice(variant).equals(prefix);
+            for(String cue:List.of("engine","fuel","hot","pull_up","sink_rate","too_low_gear"))sound(prefix+cue);
             for(String cue:List.of("radio_threat","radio_decoy","radio_attack","radio_g_limit")){
                 String voice=FlightAlerts.radio(variant,cue);
-                assert voice.startsWith(variant==7?"rafale_":variant==8||variant==9?"us_":"radio_");
+                assert voice.equals(prefix+cue.substring(6));
                 sound(voice);
             }
         }
-        for(String cue:List.of("engine","fuel","hot","pull_up","sink_rate","too_low_gear"))sound("us_"+cue);
+        for(String id:List.of("burner","burner_on","burner_off","intake","spool_stop","engine_fault",
+                "throttle_down","vulcan_up","vulcan_down","blast_far"))sound(id);
+        engineMix();
         assert FlightAlerts.strain(8,false)==0&&FlightAlerts.strain(1,true)==0;
         assert FlightAlerts.strain(7,true)>FlightAlerts.strain(4,true);
         assert AircraftEffects.mist(1,9,true)==0;
@@ -85,6 +94,34 @@ final class PresentationCheck {
                 "rafale_hot","rafale_engine","rafale_fuel"))sound(s);
         System.out.println(FlightBlocks.IDS.length+" aircraft: nozzle meshes, exterior, stores, damage, vapor and radio checks OK");
     }
+    private static void engineMix(){
+        var mix=new JetMix();
+        assert mix.transition(0)==JetMix.Cue.NONE;
+        assert mix.transition(.04f)==JetMix.Cue.START;
+        assert mix.transition(1)==JetMix.Cue.NONE;
+        assert mix.transition(1.05f)==JetMix.Cue.LIGHT;
+        assert mix.transition(1.02f)==JetMix.Cue.NONE;
+        assert mix.transition(1)==JetMix.Cue.CUT;
+        int decels=0;
+        for(int i=1;i<=21;i++)if(mix.transition(1-.04f*i)==JetMix.Cue.DECEL)decels++;
+        assert decels==1;
+        assert mix.transition(0)==JetMix.Cue.STOP;
+        assert mix.transition(0)==JetMix.Cue.NONE;
+        var engines=new EngineDamage();
+        mix.update(1.1f,360,-1,engines);
+        float intake=mix.intake,exhaust=mix.exhaust,burner=mix.burner;
+        assert mix.fault==0&&burner>0;
+        mix.update(1.1f,360,1,engines);
+        assert mix.intake>intake&&mix.exhaust<exhaust&&mix.burner<burner;
+        engines.hit(0,20,true);
+        mix.update(.45f,120,0,engines);
+        assert mix.fault>0&&mix.burner==0;
+        mix.update(0,0,0,engines);
+        assert mix.fault+mix.turbine+mix.exhaust+mix.intake==0;
+        assert JetMix.range(192,56,192)==0&&JetMix.range(10,56,192)>JetMix.range(60,56,192);
+        assert JetMix.delay(20)==0&&JetMix.delay(120)>0&&JetMix.delay(200)>JetMix.delay(120);
+    }
+
     private static void sound(String id) throws Exception {
         try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/sounds/"+id+".ogg")){
             assert in!=null&&new String(in.readNBytes(4),java.nio.charset.StandardCharsets.US_ASCII).equals("OggS"):id;
