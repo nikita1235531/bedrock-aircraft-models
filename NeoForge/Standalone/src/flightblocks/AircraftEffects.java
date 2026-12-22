@@ -46,43 +46,6 @@ final class AircraftEffects {
     static float mist(float speed,float g,boolean rain){
         return EngineLights.ease((speed-1.55f)/1.05f)*EngineLights.ease((Math.abs(g)-(rain?1.65f:2.8f))/3.1f);
     }
-    // A soft translucent sheet starting at each leading edge. The reference
-    // positions already include sweep, so it travels with the moving wing.
-    static void condensation(Jet jet,PoseStack pose,VertexConsumer out,float time,float strength){
-        if(strength<.01f||jet.systems.fold>.02f||jet.isInWater()||jet.onGround())return;
-        WingDamage wing=WingDamage.layout(jet.variant);
-        for(int side=0;side<2;side++){
-            if(WingDamage.missing(jet.systems.wings,side))continue;
-            double end=WingDamage.broken(jet.systems.wings,side)?wing.cut-.13:wing.span-.28;
-            Vec3 from=jet.wingPoint(side,wing.root),to=jet.wingPoint(side,end);
-            // Only 13 sections are needed. Reuse the shared rows of the sheet.
-            float[] previous=new float[32],current=new float[32];
-            for(int i=0;i<=12;i++){
-                float u=i/12f;
-                double r=wing.root+(end-wing.root)*u;
-                double start=wing.leadingEdge(r);
-                double sweep=wing==WingDamage.FENCER?from.z+u*(to.z-from.z)-(.38*r+1.85):0;
-                for(int j=0;j<=7;j++){
-                    float v=j/7f;
-                    float cloud=(float)(Math.sin(u*Math.PI)*Math.sin(v*Math.PI));
-                    float wave=(float)Math.sin(19*u+4*v-(jet.tickCount+time)*.37);
-                    current[4*j]=(float)(from.x+u*(to.x-from.x));
-                    current[4*j+1]=(float)from.y+(jet.load<0?-1:1)*(.18f+strength*cloud*(.32f+.05f*wave));
-                    current[4*j+2]=(float)(start+sweep+.23+v*(.8+1.85*(1-u)));
-                    current[4*j+3]=strength*cloud*(84+17*wave);
-                    if(i==0||j==0)continue;
-                    for(int k=0;k<4;k++){
-                        float[] row=k==1||k==2?current:previous;
-                        int index=4*(k>1?j:j-1);
-                        out.addVertex(pose.last(),row[index],row[index+1],row[index+2])
-                            .setColor(201,226,250,(int)row[index+3]);
-                    }
-                }
-                float[] swap=previous;previous=current;current=swap;
-            }
-        }
-    }
-
     // Additive projection onto visible, flat block tops only. No world edits.
     static void spill(Jet jet,JetRenderer.Part port,float time,float flame,PoseStack pose,MultiBufferSource buffers){
         if(flame<.02f||port==null)return;

@@ -26,7 +26,7 @@ public final class SystemsTest {
         TabletLayoutCheck.run();
         for(var w:Weapon.values()){
             boolean ir=w==Weapon.R60||w==Weapon.R73||w==Weapon.MICA||w==Weapon.AIM9;
-            assert w.mode==(ir?Weapon.Mode.IR:(w==Weapon.STORM||w==Weapon.SCALP)?Weapon.Mode.XYZ:Weapon.Mode.SARH);
+            assert w.mode==(ir?Weapon.Mode.IR:(w==Weapon.STORM||w==Weapon.SCALP||w==Weapon.KH59M||w==Weapon.KAB500)?Weapon.Mode.XYZ:Weapon.Mode.SARH);
             assert !w.mode.lost(true,false);
             assert w.mode.lost(true,true)==ir;
             assert w.mode.lost(false,false)==(w.mode==Weapon.Mode.SARH);
@@ -122,7 +122,25 @@ public final class SystemsTest {
                 }
             }
         }
-        assert stores.size()==11;
+        assert stores.size()==13;
+        assert Weapon.R27.airRange()==8000 && Weapon.R73.airRange()==4000;
+        assert Weapon.layout(6)[3]==Weapon.KAB500;
+        assert !java.util.Arrays.asList(Weapon.layout(2)).contains(Weapon.STORM);
+        assert Weapon.KAB500.ground()&&!Weapon.KAB500.cruise();
+        assert Weapon.KH59M.cruise();
+        for(int variant=0;variant<FlightBlocks.IDS.length;variant++)
+            if(variant!=6)assert !java.util.Arrays.asList(Weapon.layout(variant)).contains(Weapon.KAB500);
+        assert Weapon.restoredMask(6,3,0,new int[]{3,3,3})==0;
+        assert Weapon.restoredMask(6,3,1,new int[]{3,3,3,2})==2;
+        assert Weapon.parked(true,0,0,1,0,false);
+        assert !Weapon.parked(false,0,0,1,0,false);
+        assert !Weapon.parked(true,.003,0,1,0,false);
+        assert !Weapon.parked(true,0,.001f,1,0,false);
+        assert !Weapon.parked(true,0,0,.85f,0,false);
+        assert !Weapon.parked(true,0,0,1,0,true);
+        assert Weapon.layout(2)[0]==Weapon.KH59M && Weapon.layout(3)[0]==Weapon.STORM;
+        for(int variant=0;variant<FlightBlocks.IDS.length;variant++)
+            if(variant!=2)assert !java.util.Arrays.asList(Weapon.layout(variant)).contains(Weapon.KH59M);
         RaptorCheck.run();
         RafaleCheck.run();
         PresentationCheck.run();
@@ -158,6 +176,6 @@ public final class SystemsTest {
             assert WingDamage.visible("move_fb_breakcap"+suffix,broken,false);
             assert !WingDamage.visible("move_fb_breakcap"+suffix,0,false);
         }
-        System.out.println("9 armed layouts, 11 AMW stores, six independent wing sections OK");
+        System.out.println("9 armed layouts, 13 stores, six independent wing sections OK");
     }
 }

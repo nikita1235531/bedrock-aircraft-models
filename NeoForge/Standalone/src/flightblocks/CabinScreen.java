@@ -13,6 +13,7 @@ final class CabinScreen extends Screen {
     final Avionics s;
     final int page;
     int top;
+    private Deck.Key maintenance;
     private static final String[] PAGES={"default","radar","flight","engine","wheels","diag","route","weapons","horizon"};
     CabinScreen(Jet j,int page){
         super(Component.literal("Flight Blocks"));
@@ -21,6 +22,7 @@ final class CabinScreen extends Screen {
     public boolean isPauseScreen(){return false;}
     public void tick(){
         if(minecraft.player==null||minecraft.player.getVehicle()!=jet){onClose();return;}
+        if(maintenance!=null)maintenance.active=jet.getFirstPassenger()==minecraft.player&&s.parked();
     }
     private Deck.Key button(int x,int y,int width,String label,Runnable action){
         return addRenderableWidget(new Deck.Key(x,y,width,17,label,action));
@@ -37,10 +39,12 @@ final class CabinScreen extends Screen {
             boolean pilot=jet.getFirstPassenger()==minecraft.player;
             for(int i=0;jet.variant!=FlightBlocks.F16C&&i<s.slots.length;i++){
                 int slot=i;
-                addRenderableWidget(new Deck.Key(x,top+61+i*20,120,17,typed(s.slots[i]),
+                addRenderableWidget(new Deck.Key(x,top+51+i*18,120,17,typed(s.slots[i]),
                     ()->Tactical.send(SLOT,slot,0,0),()->!s.gunMode&&s.selected==slot)).active=pilot;
             }
-            button(x,top+125,120,tr("maintain"),()->Tactical.order(SERVICE)).active=pilot;
+            maintenance=button(x,top+125,120,tr("maintain"),()->Tactical.order(SERVICE));
+            maintenance.active=pilot&&s.parked();
+            if(jet.variant!=5)button(x+130,top+125,120,tr("stores"),()->minecraft.setScreen(new LoadoutScreen(jet)));
             if(jet.variant==5)button(x+130,top+125,120,tr("wings"),()->Tactical.order(FOLD)).active=pilot;
         }else{
             button(x,top+144,120,tr(Pursuit.enabled?"chase":"classic"),()->{
@@ -81,9 +85,9 @@ final class CabinScreen extends Screen {
         }else if(page==2){
             g.drawString(font,tr("hull")+" "+Math.round(s.hull)+"%    "+tr("fuel")+" "+Math.round(s.fuel)+"%    "+tr("flares")+" "+s.flares,x,top+34,-1);
             for(int i=0;jet.variant!=FlightBlocks.F16C&&i<s.slots.length;i++){
-                rounded(g,x+122,top+61+i*20,128,17,5,FIELD);
-                icon(g,s.slots[i].id,x+134,top+62+i*20,44,15);
-                right(g,s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+245,top+66+i*20,!s.gunMode&&i==s.selected?ACCENT:WHITE);
+                rounded(g,x+122,top+51+i*18,128,17,5,FIELD);
+                icon(g,s.slots[i].id,x+134,top+52+i*18,44,15);
+                right(g,s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+245,top+56+i*18,!s.gunMode&&i==s.selected?ACCENT:WHITE);
             }
             g.drawString(font,tr("stationary"),x,top+150,GOLD);
             g.drawString(font,tr("supplies"),x,top+163,GREY);

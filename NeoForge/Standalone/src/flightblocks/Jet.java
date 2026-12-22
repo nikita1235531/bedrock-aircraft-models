@@ -32,6 +32,7 @@ public final class Jet extends Entity {
     float roll,gear=1,oldGear=1,hood,oldHood,power,oldPower,wheel,oldWheel,load=1,x,y;
     boolean down=true,braking;
     private int keys,timeout;
+    boolean starting(){return (keys&1)!=0;}
     TrainingBot bot;
     private boolean manualRoll;
 
@@ -82,9 +83,12 @@ public final class Jet extends Entity {
             if(!bot.fly(this))return;
         }else pilotStep();
         var v=flight.velocity;
-        if(isVehicle() && tickCount%3==0 && v.lengthSquared()>4 && level() instanceof ServerLevel server){
+        if(isVehicle() && (tickCount+getId())%3==0 && v.lengthSquared()>4 && level() instanceof ServerLevel server){
+            long previous=Long.MIN_VALUE;
             for(int ahead=3;ahead<=15;ahead+=3){
                 var chunk=new ChunkPos(Mth.floor(getX()+v.x*ahead)>>4,Mth.floor(getZ()+v.z*ahead)>>4);
+                if(chunk.toLong()==previous)continue;
+                previous=chunk.toLong();
                 server.getChunkSource().addRegionTicket(AHEAD,chunk,2,chunk);
             }
         }
@@ -140,7 +144,10 @@ public final class Jet extends Entity {
         float bank=AirframeHealth.authority(systems.modules,steering);
         bank*=systems.faults.pressure()*WingDamage.control(systems.wings,bank<0?0:1);
         flight.damage(systems.engines.imbalance(power),systems.damage.yawScale(variant));
-        if(variant==FlightBlocks.RAFALE)flight.stores=systems.ammo[0]*2+systems.ammo[1]+systems.ammo[2];
+        flight.stores=0;
+        for(int i=0;i<systems.slots.length;i++)
+            flight.stores+=systems.ammo[i]*(systems.slots[i].ground()?2:1);
+        flight.fuel=systems.fuel*.01;
         flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*systems.faults.elevator()*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
     }
     @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}

@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Flight board shared by the hangar and the cockpit. */
+/** Flight board shared by the loadout screen and the cockpit. */
 final class Briefing extends Screen {
     private final Jet jet;
     private final Sortie run;
@@ -33,8 +33,8 @@ final class Briefing extends Screen {
                 ()->chosen=id,()->chosen==id)).active=!run.busy();
         }
         boolean pilot=jet.getFirstPassenger()==minecraft.player;
-        addRenderableWidget(new Key(x+10,y+180,109,23,tr(run.busy()?"hangar":"join"),()->{
-            if(run.busy())minecraft.setScreen(new Hangar(jet,false));
+        addRenderableWidget(new Key(x+10,y+180,109,23,tr(run.busy()?"stores":"join"),()->{
+            if(run.busy())minecraft.setScreen(new LoadoutScreen(jet));
             else {Tactical.send(Avionics.SORTIE,-1,0,0);onClose();}
         })).active=run.busy()||pilot&&run.phase==IDLE&&cooldown==0;
         addRenderableWidget(new Key(x+126,y+180,166,23,cooldown>0?tr("cooldown_op")+" "+cooldown:tr(run.busy()?"abort":"start_op"),()->{

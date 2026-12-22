@@ -7,7 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import java.util.function.BooleanSupplier;
 
-/** Shared tablet, hangar and in-flight instrument drawing in scaled GUI pixels. */
+/** Shared tablet, loadout and in-flight instrument drawing in scaled GUI pixels. */
 final class Deck {
     static final int DARK=0xff0a131b, PANEL=0xff172732, FIELD=0xff101e29, BUTTON=0xff243946,
         HOVER=0xff365260, ACTIVE=0xff21494d, LINE=0xff4d6976, SOFT=0xff314955,
@@ -17,7 +17,7 @@ final class Deck {
     static Font font(){return Minecraft.getInstance().font;}
     static String tr(String name){return Component.translatable("flightblocks.ui."+name).getString();}
     static String name(Weapon weapon){return Component.translatable("entity.flightblocks."+weapon.id).getString();}
-    static String typed(Weapon w){return w.cruise()||w==Weapon.MICA?name(w):name(w)+" "+w.mode;}
+    static String typed(Weapon w){return w.ground()||w==Weapon.MICA?name(w):name(w)+" "+w.mode;}
     static String fit(String text,int w){return font().plainSubstrByWidth(text,Math.max(0,w));}
     static void text(GuiGraphics g,String text,int x,int y,int c){g.drawString(font(),text,x,y,c,false);}
     static void right(GuiGraphics g,String text,int x,int y,int c){text(g,text,x-font().width(text),y,c);}
@@ -64,6 +64,11 @@ final class Deck {
         center(g,label,x,y+(h-8)/2,w,!enabled?DIM:on?ACCENT:WHITE);
     }
     static void icon(GuiGraphics g,String id,int x,int y,int w,int h){
+        if(id.equals(Weapon.KH59M.id)){
+            g.blit(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cruisemissiles","textures/item/missile_kh59m.png"),
+                x+(w-h)/2,y,h,h,0,0,16,16,16,16);
+            return;
+        }
         g.blit(FlightBlocks.id("textures/overlay/"+id+".png"),x,y,w,h,27,5,160,41,300,64);
     }
     static void store(GuiGraphics g,Avionics s,int i,int x,int y,int w,int h,boolean hot){

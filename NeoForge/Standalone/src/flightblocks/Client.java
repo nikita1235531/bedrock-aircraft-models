@@ -36,6 +36,7 @@ public final class Client {
     public static final class Registry {
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){Tactical.register(event);}
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
+            event.registerEntityRenderer(FlightBlocks.BOMB.get(),KabRenderer::new);
             event.registerEntityRenderer(FlightBlocks.PARACHUTE.get(),ParachuteRenderer::new);
             for(var type:FlightBlocks.MISSILES.values())event.registerEntityRenderer(type.get(),StoreRenderer::new);
             for(int i=0;i<FlightBlocks.types.size();i++){
@@ -145,7 +146,9 @@ public final class Client {
         if(!detached){
             var rotation=j.rotation(t);
             pos=pos.add(Jet.transform(j.eye(j.getFirstPassenger()!=mc.player),rotation));
-            var angles=rotation.rotateY(-orbit*Mth.DEG_TO_RAD).rotateX((-7-tilt)*Mth.DEG_TO_RAD).getEulerAnglesYXZ(new org.joml.Vector3f());
+            float buffet=j.onGround()?0:Math.clamp((Math.abs(j.load)-4f)*.04f,0f,.26f);
+            float shake=buffet*Mth.sin((j.tickCount+t)*1.69f);
+            var angles=rotation.rotateX(shake*Mth.DEG_TO_RAD).rotateY(-orbit*Mth.DEG_TO_RAD).rotateX((-7-tilt)*Mth.DEG_TO_RAD).getEulerAnglesYXZ(new org.joml.Vector3f());
             return new View(pos,180-angles.y*Mth.RAD_TO_DEG,-angles.x*Mth.RAD_TO_DEG,-angles.z*Mth.RAD_TO_DEG);
         }
         yaw=Mth.rotLerp(t,prevYaw,camYaw)+(front?180:0);

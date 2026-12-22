@@ -1,6 +1,6 @@
 package flightblocks;
 
-/** The hangar always uses the close mesh. Preserve structural parts at every range. */
+/** The preview always uses the close mesh. Preserve structural parts at every range. */
 enum AircraftLod {
     CLOSE, MEDIUM, FAR;
 

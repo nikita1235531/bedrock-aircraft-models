@@ -429,7 +429,7 @@ final class FlightMap extends Screen {
         return p.isRemoved()?null:p;
     }
 
-    private static boolean storm(Entity e){return Missile.storm(e);}
+    private static boolean cruise(Entity e){return Missile.storm(e)||Missile.kh59(e);}
     private static String contactType(Entity e){
         if(Missile.tracked(e))return Missile.store(e).id;
         return e instanceof ru.player.cruisemissiles.entity.MissileEntity?"amw_missile":null;
@@ -571,10 +571,12 @@ final class FlightMap extends Screen {
         if(s.fold>.01f)return "fold";
         if(s.gunMode)return s.rounds>0?null:"noAmmo";
         if(s.ammo[s.selected]<=0)return "noAmmo";
-        if(!s.weapon().cruise())return s.locked>=0?null:s.seeker.candidate>=0?"acquiring":s.seeker.lost>0?"lost":"noLock";
+        if(!s.weapon().ground())return s.locked>=0?null:s.seeker.candidate>=0?"acquiring":s.seeker.lost>0?"lost":"noLock";
         if(pin!=null&&pin.y()==null&&!heightFailed)return "checkY";
         if(navPin||pin==null||!FlightScale.pin(plane.variant,pin.x()-plane.getX(),pin.z()-plane.getZ())||pin.y()==null||s.target==null||
                 !s.target.equals(new BlockPos(pin.x(),pin.y(),pin.z())))return "noMark";
+        if(s.weapon()==Weapon.KAB500)
+            return plane.onGround()||!Kab500.reachable(plane.position(),s.target)?"bombRange":null;
         var level=plane.level();
         if(level.hasChunkAt(plane.blockPosition())&&
             plane.getY()-level.getHeight(Heightmap.Types.WORLD_SURFACE,plane.getBlockX(),plane.getBlockZ())<80)return "low";
@@ -750,7 +752,11 @@ final class FlightMap extends Screen {
 
     private void openCamera(Entity entity) {
         if (entity.isRemoved() || entity.level() != plane.level()) return;
-        if(storm(entity) && minecraft.player!=null)
+        if(Missile.kh59(entity)&&contacts.contains(entity)&&!hasShiftDown()){
+            minecraft.setScreen(new ru.player.cruisemissiles.client.gui.Kh59SeekerScreen(entity.getId(),this));
+            return;
+        }
+        if(cruise(entity) && minecraft.player!=null)
             minecraft.player.displayClientMessage(friendlyLabel(entity),true);
         Tactical.watch(plane,entity.getId());
         onClose();
@@ -776,12 +782,14 @@ final class FlightMap extends Screen {
             right(g,plane.speed()+" "+tr("kmh"),x+w-6,y+6,WHITE);
             text(g,tr("alt"),x+6,y+18,GREY);
             right(g,plane.getBlockY()+" "+tr("metres"),x+w-6,y+18,WHITE);
-            text(g,tr("fuel"),x+6,y+30,GREY);
-            right(g,Math.round(s.fuel)+"%",x+w-6,y+30,WHITE);
-            bar(g,x+6,y+42,w-12,s.fuel/100,s.fuel<15?RED:ACCENT);
+            if(top+size-y>=44){
+                text(g,tr("fuel"),x+6,y+30,GREY);
+                right(g,Math.round(s.fuel)+"%",x+w-6,y+30,WHITE);
+                bar(g,x+6,y+42,w-12,s.fuel/100,s.fuel<15?RED:ACCENT);
+            }
             if(top+size-y>84){
                 text(g,tr("target"),x+6,y+54,CYAN);
-                String coords=s.gunMode?"GUN":s.weapon().cruise()?Tactical.pos(s.target):s.locked<0?"—":"#"+s.locked;
+                String coords=s.gunMode?"GUN":s.weapon().ground()?Tactical.pos(s.target):s.locked<0?"—":"#"+s.locked;
                 text(g,fit(coords,w-12),x+6,y+67,GOLD);
             }
             if(top+size-y>114){
@@ -920,8 +928,8 @@ final class FlightMap extends Screen {
         if(pin!=null && hover==null)status=Component.translatable(pin.y()==null ? (heightFailed?"flightblocks.map.pin_xz":"flightblocks.map.wait_height") : "flightblocks.map.pin_coordinates",pin.coordinates());
         Entity under=inside(x,y)?iconAt(x,y):null;
         if(under!=null)status=Component.translatable(under==selectedContact?"flightblocks.map.clear_contact":"flightblocks.map.select_contact",under.getName());
-        Entity info=storm(hover) && !enemyTab ? hover : (hover==null && under==null ? friendly : null);
-        if(storm(info))status=info.getName().copy().append(" · ").append(friendlyLabel(info));
+        Entity info=cruise(hover) && !enemyTab ? hover : (hover==null && under==null ? friendly : null);
+        if(cruise(info))status=info.getName().copy().append(" · ").append(friendlyLabel(info));
         if (cardAt(x,y)) {
             String hint = Missile.tracked(cardEntity) ? "flightblocks.preview.follow" : "flightblocks.preview.controls";
             status = Component.translatable(hint);

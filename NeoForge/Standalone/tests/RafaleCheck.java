@@ -31,7 +31,8 @@ final class RafaleCheck {
         var previous=new CompoundTag();
         previous.putIntArray("ammo",new int[]{3,1,0});
         for(int v=0;v<8;v++)for(int i=0;i<Weapon.layout(v).length;i++){
-            int count=previous.getIntArray("ammo")[i];
+            var counts=previous.getIntArray("ammo");
+            int count=i<counts.length?counts[i]:0;
             int mask=Weapon.restoredMask(v,i,count,previous.getIntArray("racks"));
             assert Integer.bitCount(mask)==Math.min(count,Weapon.capacity(v,i));
         }

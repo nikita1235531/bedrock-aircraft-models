@@ -14,6 +14,7 @@ import ru.player.cruisemissiles.entity.*;
 /** Same native AMW interceptor as the legacy StoreRelease handoff. */
 final class Missile extends Buk9M317MissileEntity {
     static final ResourceLocation STORM=ResourceLocation.fromNamespaceAndPath("cruisemissiles","missile_storm_shadow");
+    static final ResourceLocation KH59M=ResourceLocation.fromNamespaceAndPath("cruisemissiles","missile_kh59m");
     final Weapon weapon;
     private UUID carrier,initialContact;
     private double travelled;
@@ -57,9 +58,13 @@ final class Missile extends Buk9M317MissileEntity {
         super(type,world);this.weapon=weapon;
     }
     static boolean storm(Entity e){return e instanceof MissileEntity&&STORM.equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()));}
-    static boolean tracked(Entity e){return e instanceof Missile||storm(e);}
-    static Weapon store(Entity e){return e instanceof Missile m?m.weapon:e!=null&&(e.getTags().contains("flightblocks_scalp")||e instanceof AmwAnimation a&&a.flightblocks$french())?Weapon.SCALP:Weapon.STORM;}
+    static boolean kh59(Entity e){
+        return e instanceof MissileEntity && KH59M.equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()));
+    }
+    static boolean tracked(Entity e){return e instanceof Kab500||e instanceof Missile||storm(e)||kh59(e);}
+    static Weapon store(Entity e){return e instanceof Kab500?Weapon.KAB500:e instanceof Missile m?m.weapon:kh59(e)?Weapon.KH59M:e!=null&&(e.getTags().contains("flightblocks_scalp")||e instanceof AmwAnimation a&&a.flightblocks$french())?Weapon.SCALP:Weapon.STORM;}
     static boolean own(Entity e,Jet j){
+        if(e instanceof Kab500 bomb)return j.getUUID().equals(bomb.source);
         if(e instanceof Missile m)return j.getUUID().equals(m.carrier);
         return e instanceof MissileEntity&&e.getTags().contains("flightblocks/"+j.getUUID());
     }
@@ -80,8 +85,10 @@ final class Missile extends Buk9M317MissileEntity {
         if(jet.variant==FlightBlocks.F22)mount=mount.add(0,-.78,0);
         var pos=jet.position().add(Jet.transform(mount,
             Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)));
+        if(w==Weapon.KAB500)return Kab500.drop(level,jet,pos,mark);
         if(w.cruise()){
-            var type=BuiltInRegistries.ENTITY_TYPE.getOptional(STORM).orElseThrow();
+            var type=BuiltInRegistries.ENTITY_TYPE.getOptional(w==Weapon.KH59M?KH59M:STORM).orElse(null);
+            if(type==null)return null;
             if(!(type.create(level) instanceof MissileEntity m))return null;
             m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
             if(w==Weapon.SCALP)m.addTag("flightblocks_scalp");
@@ -132,7 +139,7 @@ final class Missile extends Buk9M317MissileEntity {
         Vec3 before=position();
         super.drivenFlightTick(world);
         travelled+=before.distanceTo(position());
-        if(!isRemoved()&&(travelled>=FlightScale.limit(weapon==Weapon.R27||weapon==Weapon.R60)||getFlightTicks()>1050))discard();
+        if(!isRemoved()&&(travelled>=weapon.airRange()||getFlightTicks()>1050))discard();
     }
     @Override protected void addAdditionalSaveData(CompoundTag tag){
         super.addAdditionalSaveData(tag);

@@ -7,6 +7,15 @@ import org.joml.Vector3f;
 public final class FlightTest {
     public static void main(String[] args) {
         packetGap();
+        var empty=new Dynamics(6);
+        var heavy=new Dynamics(6);
+        heavy.fuel=1;
+        heavy.stores=10;
+        for(int i=0;i<20;i++){
+            empty.step(0,0,1,false,1,true);
+            heavy.step(0,0,1,false,1,true);
+        }
+        assert heavy.velocity.z>0&&heavy.velocity.z<empty.velocity.z;
         var surfaces=new FlightPlayback();
         for(int key:new int[]{-1,1,0}){
             for(int i=0;i<24;i++){

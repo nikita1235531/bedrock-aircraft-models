@@ -111,6 +111,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(LandingGear.moving(n)){
             var pose=LandingGear.pose(j.variant,n,retract);
             if(pose==null)return false;
+            if(n.startsWith("move_gear_"))stack.translate(0,Atmosphere.compression(j,time),0);
             stack.translate(pose.x(),pose.y(),0);
             stack.mulPose(pose.rotation());
             if(pose.scaleX()!=1||pose.scaleYZ()!=1)stack.scale(pose.scaleX(),pose.scaleYZ(),pose.scaleYZ());
@@ -181,7 +182,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }
         stack.translate(0,Jet.AXIS,0);
         stack.mulPose(j.rotation(time));
-        stack.translate(0,-Jet.AXIS-LandingGear.settle(j.variant,Mth.lerp(time,j.oldGear,j.gear)),0);
+        stack.translate(0,-Jet.AXIS-LandingGear.settle(j.variant,Mth.lerp(time,j.oldGear,j.gear))-Atmosphere.compression(j,time),0);
         var mc=Minecraft.getInstance();
         var lod=j.tickCount==0?AircraftLod.CLOSE:AircraftLod.at(entityRenderDispatcher.distanceToSqr(j));
         boolean near=lod==AircraftLod.CLOSE;
@@ -261,7 +262,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
         for(int slot=0;(!internal||opening>0)&&slot<j.systems.slots.length;slot++){
             if(internal&&j.systems.bay.display!=slot)continue;
             for(int i=0;i<Weapon.capacity(j.variant,slot);i++){
-                if((j.systems.racks[slot]&(1<<i))==0)continue;
+                boolean loaded=(j.systems.racks[slot]&(1<<i))!=0;
+                boolean rack=j.systems.slots[slot]==Weapon.KAB500&&!WingDamage.missing(j.systems.wings,i);
+                if(!loaded&&!rack)continue;
                 var at=Weapon.mount(j.variant,slot,i,j.playback.speed(time));
                 stack.pushPose();
                 if(j.variant==5&&Math.abs(at.x)>5.875){
@@ -270,14 +273,17 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 }
                 stack.translate(at.x,at.y,at.z);
                 if(internal)stack.scale(.78f,.78f,.78f);
-                StoreRenderer.draw(j.systems.slots[slot],0,stack,buffers,light);
+                if(rack)StoreRenderer.draw(Weapon.KAB500,0,stack,buffers,light,true);
+                if(loaded)StoreRenderer.draw(j.systems.slots[slot],0,stack,buffers,light);
                 stack.popPose();
             }
         }
         if(j.tickCount>0){
             float mist=Atmosphere.condensation(j,time);
-            if(mist>.01f&&entityRenderDispatcher.distanceToSqr(j)<96*96)
-                AircraftEffects.condensation(j,stack,buffers.getBuffer(RenderType.lightning()),time,mist);
+            float shock=Atmosphere.shock(j,time);
+            double distance=entityRenderDispatcher.distanceToSqr(j);
+            if((mist>.01f||shock>0)&&distance<96*96)
+                WingMist.draw(j,stack,buffers,light,time,mist,shock,distance<48*48);
             float clock=j.tickCount+time;
             if(near)AircraftLights.beacon(j,stack,buffers,EngineLights.flash(clock)*ease(lights.electrical(time)/6));
             var plume=j.variant==FlightBlocks.RAFALE?Afterburner.Plume.M88:j.variant<2?Afterburner.Plume.MIG:j.variant<4?Afterburner.Plume.FENCER:Afterburner.Plume.FLANKER;

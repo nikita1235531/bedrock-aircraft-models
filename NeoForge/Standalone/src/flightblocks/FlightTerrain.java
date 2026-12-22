@@ -13,6 +13,13 @@ final class FlightTerrain {
     private static TerrainJournal journal;
     private static long last=Long.MIN_VALUE, previous;
     private static boolean moved;
+    private static int cursor;
+    private static final int[] OFFSETS=new int[17*17];
+    static {
+        int n=0;
+        for(int r=0;r<=8;r++)for(int dz=-r;dz<=r;dz++)for(int dx=-r;dx<=r;dx++)
+            if(Math.max(Math.abs(dx),Math.abs(dz))==r)OFFSETS[n++]=(dz+8)*17+dx+8;
+    }
 
     static int color(ClientLevel level,int x,int z){
         return world==level && journal!=null?journal.color(x,z):0;
@@ -39,12 +46,15 @@ final class FlightTerrain {
         last=level.getGameTime();
         int cx=plane.getBlockX()>>4,cz=plane.getBlockZ()>>4;
         long current=TerrainJournal.key(cx,cz);
-        int budget=6;
-        scan: for(int r=0;r<=8;r++)for(int dz=-r;dz<=r;dz++)for(int dx=-r;dx<=r;dx++){
-            if(Math.max(Math.abs(dx),Math.abs(dz))!=r)continue;
-            int x=cx+dx,z=cz+dz;
+        boolean refresh=moved||previous!=current||last%200==0;
+        int budget=plane.speed()>160?2:4;
+        // Prioritise the current chunk without starving the outer ring at high speed.
+        for(int probe=0;probe<32;probe++){
+            int index=refresh&&probe==0?0:cursor++;
+            if(cursor==OFFSETS.length)cursor=0;
+            int packed=OFFSETS[index],x=cx+packed%17-8,z=cz+packed/17-8;
             long key=TerrainJournal.key(x,z);
-            if(journal.known(key) && !(r==0 && (moved || previous!=current || last%200==0)))continue;
+            if(journal.known(key) && !(index==0&&refresh))continue;
             var chunk=level.getChunkSource().getChunkNow(x,z);
             if(chunk==null)continue;
             int[] tile=new int[64];
@@ -57,7 +67,7 @@ final class FlightTerrain {
                 tile[i]=chunk.getBlockState(pos).getMapColor(level,pos).col;
             }
             journal.save(key,tile);
-            if(--budget==0)break scan;
+            if(--budget==0)break;
         }
         previous=current;
         moved=false;

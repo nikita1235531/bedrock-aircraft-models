@@ -31,8 +31,8 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,72,73,85,78,79,91,93,92,342,268};
-        String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor / AIM-120C","Р-73 / Р-60 / MICA IR / AIM-9","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Ангар",
+        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,92,342,268};
+        String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor / AIM-120C","Р-73 / Р-60 / MICA IR / AIM-9","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Сброс КАБ-500С",
             "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
@@ -86,7 +86,7 @@ public final class Tactical {
         var local=mc.level.getEntity(shot);
         // Render the tracked Storm from the same sample as its camera. AMW may
         // suppress the world entity while handing off to its distant proxy.
-        if(Weapon.values()[frame.kind()].cruise()||!Missile.tracked(local)
+        if(Weapon.values()[frame.kind()].ground()||!Missile.tracked(local)
                 ||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
             remote=true;
     }
@@ -142,7 +142,7 @@ public final class Tactical {
     static boolean obstructs(Jet j){
         var m=j.level().getEntity(shot);
         if(!follow||j!=mount||!Missile.tracked(m))return false;
-        if(Missile.store(m).cruise())return false;
+        if(Missile.store(m).ground())return false;
         return j.distanceToSqr(m)<14*14;
     }
     static Client.View camera(Jet j,float t){
@@ -155,11 +155,11 @@ public final class Tactical {
         var weapon=remote?Weapon.values()[latest.kind()]:Missile.store(m);
         float yaw=remote?yaw(t):Mth.rotLerp(t,m.yRotO,m.getYRot());
         float pitch=(remote?pitch(t):Mth.lerp(t,m.xRotO,m.getXRot()))+10;
-        if(weapon.cruise()){
+        if(weapon.ground()){
             float blend=Mth.clamp((remote?age(t):StoreRenderer.age(m,t))/45,0,1);
             yaw+=cameraSide*65*(1-blend*blend*(3-2*blend));
         }else yaw+=32;
-        Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(weapon.cruise()?8:6));
+        Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(weapon.ground()?8:6));
         return new Client.View(pos,yaw,pitch,0);
     }
     private static int ejectUntil=-1;
@@ -186,7 +186,6 @@ public final class Tactical {
         for(var entry:bindings.entrySet()){
             while(entry.getValue().consumeClick()){
                 if(mc.screen!=null||mc.player==null)continue;
-                if(entry.getKey()==72){mc.setScreen(new Hangar(j,false));continue;}
                 if(j==null)continue;
                 int key=entry.getKey();
                 switch(key){
@@ -197,7 +196,8 @@ public final class Tactical {
                     case 268 -> {if(!follow)mc.setScreen(new Briefing(j));}
                     case 79 -> mc.setScreen(new CabinScreen(j,3));
                     case 91 -> mc.setScreen(new CabinScreen(j,4));
-                    case 93 -> mc.setScreen(new Hangar(j,true));
+                    case 93 -> mc.setScreen(new LoadoutScreen(j));
+                    case 44 -> {if(!follow&&j.variant==6)order(BOMB);}
                     case 89 -> order(CYCLE);
                     case 82,84 -> {if(!follow)send(QUICK,key,0,0);}
                     case 88 -> {if(!follow)order(AUTO);}
@@ -250,16 +250,18 @@ public final class Tactical {
     }
     static void audio(Minecraft mc,Jet j){
         var s=j.systems;
-        boolean air=!s.gunMode&&!s.weapon().cruise()&&s.ammo[s.selected]>0;
+        boolean air=!s.gunMode&&!s.weapon().ground()&&s.ammo[s.selected]>0;
         boolean threat=s.incoming>0;
         boolean searching=air&&s.locked<0&&!threat&&!quiet&&!follow&&!j.onGround()&&mc.screen==null
             &&s.contacts.stream().anyMatch(Avionics.Echo::selectable);
         float power=j.power,flow=Math.clamp(j.speed()/450f,0f,1f);
         float mix=follow?.08f:threat||alerts.speaking()?.44f:1;
-        if(power>.01f&&(turbine==null||turbine.jet!=j||turbine.isStopped()))cue(mc,(j.variant==FlightBlocks.RAFALE?"rafale_c":series(j))+"_start",.31f);
-        turbine=loop(mc,turbine,j,(j.variant==FlightBlocks.RAFALE?"rafale_c":series(j))+"_engine",power>.01f?mix*(.04f+.08f*power):0,.73f+.42f*power);
+        boolean inside=mc.options.getCameraType().isFirstPerson();
+        if(inside)mix*=.7f;
+        if(power>.01f&&(turbine==null||turbine.jet!=j||turbine.isStopped()))cue(mc,FlightAlerts.engine(j.variant)+"start",.31f);
+        turbine=loop(mc,turbine,j,FlightAlerts.engine(j.variant)+"engine",power>.01f?mix*(.04f+.08f*power):0,.73f+.42f*power);
         float blast=.32f*power+.24f*flow+.21f*Throttle.burner(power);
-        roar=loop(mc,roar,j,"jet_roar",mix*blast,1f);
+        roar=loop(mc,roar,j,"jet_roar",mix*blast*(inside?.64f:1f),inside?.88f:1f);
         scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,s.seeker.candidate>=0?1.18f:s.weapon().mode==Weapon.Mode.IR?1f:.79f);
         float strain=FlightAlerts.strain(j.load,!j.onGround()&&!quiet&&!follow&&!j.isInWater());
         float gain=strain*(alerts.speaking()||threat?.33f:1f);

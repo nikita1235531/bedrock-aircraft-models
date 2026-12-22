@@ -10,6 +10,15 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
+        try(var in=resource("textures/wing_mist.png")){
+            var mist=ImageIO.read(in);
+            assert mist.getWidth()==256 && mist.getHeight()==128;
+        }
+        for(var id:List.of("su_30","su_34","f16c","f22"))
+            for(var action:List.of("engine","start","flyby"))
+                try(var in=new DataInputStream(resource("sounds/"+id+"_"+action+".ogg"))){
+                    assert in.readInt()==0x4f676753;
+                }
         assert AircraftLod.at(47*47)==AircraftLod.CLOSE;
         assert AircraftLod.at(48*48)==AircraftLod.MEDIUM;
         assert AircraftLod.at(128*128)==AircraftLod.FAR;
@@ -134,11 +143,12 @@ public final class AssetTest {
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
-        for(String id:List.of("r27","r60","r73","r77","storm_shadow","scalp_eg","meteor","mica_ir","raven","aim120c","aim9")){
+        for(String id:List.of("r27","r60","r73","r77","storm_shadow","scalp_eg","meteor","mica_ir","raven","aim120c","aim9","kab500")){
             for(String file:List.of("bedrock/projectile/","item/","overlay/")){
                 try(var in=resource("textures/"+file+id+".png")){
                     var img=ImageIO.read(in);
                     assert img!=null:id;
+                    if(id.equals("kab500")&&file.startsWith("bedrock"))assert img.getWidth()==128&&img.getHeight()==128;
                     if(file.equals("overlay/")){
                         assert img.getWidth()==300&&img.getHeight()==64;
                         for(int y=0;y<64;y++)for(int x=0;x<300;x++)
@@ -165,6 +175,7 @@ public final class AssetTest {
                 }
                 assert total>0&&in.read()==-1;
             }
+            if(id.equals("kab500"))assert bones.containsAll(List.of("carrier_rack","case","planes"));
             if(id.equals("storm_shadow")||id.equals("scalp_eg"))assert bones.containsAll(List.of("move_panel_-1","move_panel_1","move_tail_upper","move_tail_lower"));
             System.out.printf("%s: %d vertices, UV, textures OK%n",id,total);
         }

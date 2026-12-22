@@ -54,12 +54,36 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
         stack.mulPose(Jet.attitude(Mth.rotLerp(t,e.yRotO,e.getYRot()),Mth.lerp(t,e.xRotO,e.getXRot()),0));
         draw(skins.getOrDefault(e,Missile.store(e)),age(e,t),stack,buffers,light);
     }
+    private static java.lang.ref.WeakReference<ru.player.cruisemissiles.entity.MissileEntity> display=new java.lang.ref.WeakReference<>(null);
+
+    // Reuse the embedded AMW renderer, without spawning a live missile in the world.
+    private static void drawKh59(PoseStack pose,MultiBufferSource buffers,int light){
+        var client=net.minecraft.client.Minecraft.getInstance();
+        if(client.level==null)return;
+        var model=display.get();
+        if(model==null||model.level()!=client.level){
+            var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(Missile.KH59M).orElseThrow();
+            if(!(type.create(client.level) instanceof ru.player.cruisemissiles.entity.MissileEntity entity))return;
+            model=entity;
+            display=new java.lang.ref.WeakReference<>(model);
+        }
+        pose.pushPose();
+        try{
+            pose.translate(0,-.55,0);
+            client.getEntityRenderDispatcher().getRenderer(model).render(model,180,0,pose,buffers,light);
+        }finally{pose.popPose();}
+    }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
+        draw(w,age,stack,buffers,light,false);
+    }
+    static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light,boolean rackOnly){
+        if(w==Weapon.KH59M){drawKh59(stack,buffers,light);return;}
         var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture(w)));
         stack.pushPose();
-        if(w.cruise())stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
+        if(w==Weapon.STORM||w==Weapon.SCALP)stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
         for(var part:model){
+            if(rackOnly!=part.name().equals("carrier_rack"))continue;
             stack.pushPose();
             String name=part.name();
             stack.translate(part.x(),part.y(),part.z());

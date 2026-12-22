@@ -11,6 +11,7 @@ final class Dynamics {
     final AeroSurface left,right,tail,fin;
     private final boolean delta;
     int stores;
+    double fuel;
     private final double agility,engine;
     double yaw,pitch,roll,load=1;
     private double bank,elevator,asymmetry;
@@ -55,6 +56,8 @@ final class Dynamics {
         fin.add(v,w,0,0,force,torque);
         force.z+=engine*(.078*min(power,1)+.022*clamp((power-1)*10,0.,1.));
         force.fma(-(.0011+.0016*gear+stores*.000055+(delta?.00032*abs(elevator):0)+(braking?(delta?.005:.004):0))*v.length(),v);
+        double mass=1+.009*stores+.055*clamp(fuel,0.,1.);
+        force.div(mass);
         force.add(pose.transformInverse(new Vector3d(0,-G,0)));
         // Assist control at low dynamic pressure, damp rates as speed builds.
         double flow=clamp(v.length()/1.25,0.,1.);
@@ -64,6 +67,11 @@ final class Dynamics {
         torque.add(.009*elevator*flow,-.003*bank*flow,.015*bank*flow).fma(-.18,w);
         double neutral=clamp(1-abs(elevator)*7,0.,1.)*flow;
         torque.x-=neutral*(.16*w.x+clamp(toRadians(pitch)*cos(toRadians(roll))*.06,-.015,.015));
+        // Separated airflow magnifies an existing sideslip and fades on recovery.
+        double stall=ease((abs(atan2(v.y,max(.1,v.z)))-.33)/.39)*flow;
+        double slip=clamp(v.x*.6+asymmetry,-1.,1.);
+        torque.add(.003*stall*signum(-v.y),.002*stall*slip,-.004*stall*slip);
+        torque.div(mass);
         return new Forces(force,torque);
     }
     float mouseBank(float pointer){

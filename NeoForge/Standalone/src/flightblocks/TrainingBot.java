@@ -87,6 +87,7 @@ public final class TrainingBot {
         Jet j=FlightBlocks.types.get(variant).get().create(level);
         if(j==null)return null;
         j.bot=new TrainingBot(p,leader,role);
+        j.systems.refill();
         j.bot.mission=mission;
         Vec3 pos=leader.position().add(j.bot.offset(0));
         j.moveTo(pos.x,pos.y,pos.z,leader.getYRot(),0);

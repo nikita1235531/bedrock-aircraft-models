@@ -30,6 +30,6 @@ final class FlightScale {
         return dx*dx+dz*dz<=max*(double)max;
     }
     static String label(int kind){
-        return switch(Math.abs(kind)){case 1->"r27";case 2->"r73";case 5->"r77";case 6->"r60";case 7->"scalp_eg";case 8->"meteor";case 9->"mica_ir";case 10->"aim120c";case 11->"aim9";case 12->"raven";case 4->"amw_missile";default->"storm_shadow";};
+        return switch(Math.abs(kind)){case 1->"r27";case 2->"r73";case 5->"r77";case 6->"r60";case 7->"scalp_eg";case 8->"meteor";case 9->"mica_ir";case 10->"aim120c";case 11->"aim9";case 12->"raven";case 13->"kh59m";case 14->"kab500";case 4->"amw_missile";default->"storm_shadow";};
     }
 }

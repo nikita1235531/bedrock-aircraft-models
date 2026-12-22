@@ -78,7 +78,7 @@ public final class Atmosphere {
         }
         var manager=mc.getSoundManager();
         if(flyby==null || flyby.isStopped() || (p.tickCount%20==0 && !manager.isActive(flyby))){
-            String id=p.variant==FlightBlocks.RAFALE?"rafale_c":p.variant<2?"mig_29":p.variant>=4?"su_33":"su_24m";
+            String id=FlightAlerts.engine(p.variant);
             flyby=new FlybySound(id);
             flyby.follow(pos,mix);
             manager.play(flyby);
@@ -101,7 +101,20 @@ public final class Atmosphere {
         if(!p.isRemoved())a.step(p);
     }
 
+    private static void actuator(Jet p,String key,float gain){
+        p.level().playLocalSound(p.getX(),p.getY()+Jet.AXIS,p.getZ(),FlightBlocks.AUDIO.get(key).get(),
+            net.minecraft.sounds.SoundSource.NEUTRAL,gain,1f,false);
+    }
     private void step(Jet p) {
+        if(p.tickCount>2&&!Tactical.quiet){
+            if(p.oldGear!=p.gear){
+                if(p.oldGear==0||p.oldGear==1)actuator(p,"gear_servo",.52f);
+                if(p.gear==0||p.gear==1)actuator(p,"gear_latch",.6f);
+            }
+            float brake=p.playback.brake(0);
+            if((brake==0||brake==1)&&p.playback.brake(1)!=brake&&Airbrake.degrees(p.variant,"",1)!=0)
+                actuator(p,"brake_servo",.33f);
+        }
         boolean running=p.power>.001f && p.systems.fuel>0;
         lights.tick(p.isVehicle(),running);
         lights.tickHeat(p.power,running,p.systems.engines.offline(0),p.systems.engines.offline(1));
@@ -115,6 +128,9 @@ public final class Atmosphere {
         if (cooldown > 0) cooldown--;
         boolean landing = p.onGround() && !ground && airTicks >= 6 && cooldown == 0 && down
                 && (vertical < -.06 || speed > .35);
+        oldCompression=compression;
+        compression=landing?(float)Math.min(.125,Math.abs(vertical)*.32):compression*.77f;
+        if(!p.onGround()||p.gear<.999f)compression=0;
         if (landing && mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position()) < 128*128) {
             cooldown = 24;
             touchdown(p);
@@ -131,7 +147,15 @@ public final class Atmosphere {
         var a=states.computeIfAbsent(jet,Atmosphere::new);
         if(a.exhausts[side]==null)a.exhausts[side]=new Vec3(x,y,z);
     }
-    private float oldMist,mist;
+    private float oldMist,mist,oldShock,shock,oldCompression,compression;
+    static float shock(Jet jet,float t){
+        var a=states.get(jet);
+        return a==null?0:a.oldShock+(a.shock-a.oldShock)*t;
+    }
+    static float compression(Jet jet,float t){
+        var a=states.get(jet);
+        return a==null?0:a.oldCompression+(a.compression-a.oldCompression)*t;
+    }
     static float condensation(Jet jet,float time){
         var state=states.get(jet);
         return state==null?0:state.oldMist+(state.mist-state.oldMist)*time;
@@ -144,30 +168,22 @@ public final class Atmosphere {
         oldMist=mist;
         float target=air?AircraftEffects.mist((float)speed,p.load,p.level().isRaining()):0;
         mist+=(target-mist)*(target>mist?.28f:.16f);
-        boolean boom=vapor.cross(speed,air);
+        oldShock=shock;
+        shock=vapor.cross(speed,air)?1:air?Math.max(0,shock-.08f):0;
         if(!air||Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())>180*180)return;
         var pose=p.rotation(1);
-        if(boom){
-            for(int i=0;i<24;i++){
-                double a=i*Math.PI/12,r=i%2==0?3.7:2;
-                var offset=Jet.transform(new Vec3(r*Math.cos(a),Jet.AXIS+r*Math.sin(a),0),pose);
-                var pt=p.position().add(offset).add(v.scale((3-r)/speed));
-                p.level().addParticle(ParticleTypes.CLOUD,pt.x,pt.y,pt.z,offset.x*.055,(offset.y-Jet.AXIS)*.055,offset.z*.055);
-            }
-        }
         if(p.systems.faults.leak()>0&&p.systems.fuel>0&&p.tickCount%2==0){
             var pt=p.position().add(Jet.transform(new Vec3(0,Jet.AXIS-1,1),pose));
             p.level().addParticle(ParticleTypes.FALLING_WATER,pt.x,pt.y,pt.z,0,-.08,0);
         }
-        boolean vaporTrail=Vapor.vortex(speed,p.load,p.level().isRaining());
         var layout=WingDamage.layout(p.variant);
         for(int side=0;side<2;side++){
             long damage=p.systems.wings;
             boolean smoke=WingDamage.worst(damage,side)>=50;
-            if(WingDamage.missing(damage,side)||p.systems.fold>.05f||(!smoke&&!vaporTrail))continue;
+            if(WingDamage.missing(damage,side)||p.systems.fold>.05f||!smoke)continue;
             double r=WingDamage.broken(damage,side)?layout.cut-.17:layout.span-.25;
             var pt=p.position().add(Jet.transform(p.wingPoint(side,r),pose));
-            p.level().addParticle(smoke?ParticleTypes.SMOKE:ParticleTypes.CLOUD,pt.x,pt.y,pt.z,-v.x*.015,.005,-v.z*.015);
+            p.level().addParticle(ParticleTypes.SMOKE,pt.x,pt.y,pt.z,-v.x*.015,.005,-v.z*.015);
         }
     }
     private void damageTrail(Jet p){

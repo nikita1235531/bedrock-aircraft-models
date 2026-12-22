@@ -20,13 +20,7 @@ final class AircraftBlast {
         // Jet.hurt discards the aircraft before this one-shot detonation.
         level.playSound(null,center.x,center.y,center.z,FlightBlocks.AUDIO.get("aircraft_crash").get(),
             net.minecraft.sounds.SoundSource.NEUTRAL,2.4f,1f);
-        boolean terrain=MissileDamageConfig.breaksBlocks();
-        float crater=terrain?MissileDamageConfig.craterPower(power):0;
-        byte flags=(byte)(ExplosionFxPayload.FLAG_PHYSICAL_DEBRIS |
-            (crater>0?0:ExplosionFxPayload.FLAG_NO_TERRAIN_CHANGE));
-        PacketDistributor.sendToPlayersNear(level,null,center.x,center.y,center.z,256,
-            new ExplosionFxPayload(center.x,center.y,center.z,power,ExplosionFxPayload.VEHICLE_COOKOFF_ID,flags));
-        CruiseExplosion.explodeBlastOnly(level,center,power,power,center,Vec3.ZERO,power,power,crater);
+        effect(level,center,power,ExplosionFxPayload.VEHICLE_COOKOFF_ID);
         var pose=Jet.attitude(plane.getYRot(),plane.getXRot(),plane.roll);
         for(int side:new int[]{-1,1}){
             String id=side<0?"skin_r":"skin_l";
@@ -48,5 +42,14 @@ final class AircraftBlast {
             MachineDebrisEntity.spawn(level,plane,panel,List.of(piece),
                 "cruisemissiles:textures/particle/explosion_debris.png",center);
         }
+    }
+    static void effect(ServerLevel level,Vec3 center,float power,int effect){
+        boolean terrain=MissileDamageConfig.breaksBlocks();
+        float crater=terrain?MissileDamageConfig.craterPower(power):0;
+        byte flags=(byte)(ExplosionFxPayload.FLAG_PHYSICAL_DEBRIS |
+            (crater>0?0:ExplosionFxPayload.FLAG_NO_TERRAIN_CHANGE));
+        PacketDistributor.sendToPlayersNear(level,null,center.x,center.y,center.z,256,
+            new ExplosionFxPayload(center.x,center.y,center.z,power,effect,flags));
+        CruiseExplosion.explodeBlastOnly(level,center,power,power,center,Vec3.ZERO,power,power,crater);
     }
 }

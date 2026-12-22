@@ -122,7 +122,7 @@ final class HudContacts {
         var s=jet.systems;
         int lock=s.airSelected()?(s.locked>=0?s.locked:s.seeker.candidate):-1;
         for(var e:s.contacts)if(e.id()==lock){view.contact(e,true);break;}
-        if(s.target!=null&&s.weapon().cruise())view.mark(s.target.getCenter(),"XYZ","",GOLD,false,true);
+        if(s.target!=null&&s.weapon().ground())view.mark(s.target.getCenter(),"XYZ","",GOLD,false,true);
         if(s.waypoint!=null)view.mark(s.waypoint.getCenter(),"NAV","",GOLD,false,true);
         for(var e:s.contacts)if(e.id()!=lock&&e.id()!=jet.getId()&&!e.own()&&e.kind()>=0)
             view.contact(e,false);

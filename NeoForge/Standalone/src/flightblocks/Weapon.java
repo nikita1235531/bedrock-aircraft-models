@@ -8,9 +8,19 @@ enum Weapon {
     R77("r77","Р-77",Mode.SARH),STORM("storm_shadow","Storm Shadow",Mode.XYZ),
     SCALP("scalp_eg","SCALP EG",Mode.XYZ),METEOR("meteor","Meteor",Mode.SARH),
     MICA("mica_ir","MICA IR",Mode.IR),
-    AIM120C("aim120c","AIM-120C",Mode.SARH),AIM9("aim9","AIM-9",Mode.IR),RAVEN("raven","Raven",Mode.SARH);
+    AIM120C("aim120c","AIM-120C",Mode.SARH),AIM9("aim9","AIM-9",Mode.IR),RAVEN("raven","Raven",Mode.SARH),
+    KH59M("kh59m","Х-59М",Mode.XYZ),KAB500("kab500","КАБ-500С",Mode.XYZ);
 
-    boolean cruise(){return mode==Mode.XYZ;}
+    net.minecraft.resources.ResourceLocation itemId(){
+        return this==KH59M?Missile.KH59M:FlightBlocks.id(id);
+    }
+    int airRange(){return FlightScale.limit(this==R73||this==R60);}
+    static boolean parked(boolean ground,double speed,float power,float gear,float fold,boolean folding){
+        return ground && speed<.001 && power==0 && gear>=.999f && fold==0 && !folding;
+    }
+
+    boolean ground(){return mode==Mode.XYZ;}
+    boolean cruise(){return ground()&&this!=KAB500;}
     // -6 is the pre-existing generic AMW contact, never a weapon ordinal.
     int echo(){return ordinal()<5?-1-ordinal():-2-ordinal();}
     static Weapon fromEcho(int kind){return values()[kind < -6 ? -2-kind : -1-kind];}
@@ -33,10 +43,10 @@ enum Weapon {
     Weapon(String id,String label,Mode mode){this.id=id;this.label=label;this.mode=mode;}
     // Stable identifiers shared by the SBW map, labels and camera.
     int mapCode(){
-        return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;case AIM120C->10;case AIM9->11;case RAVEN->12;};
+        return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;case AIM120C->10;case AIM9->11;case RAVEN->12;case KH59M->13;case KAB500->14;};
     }
-    static final Weapon[] MIG={R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77};
-    static Weapon[] layout(int v){return v==FlightBlocks.F22?RAPTOR:v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v<4?FENCER:FLANKER;}
+    static final Weapon[] MIG={R27,R60},FENCER_RU={KH59M,R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77},FULLBACK={R27,R73,R77,KAB500};
+    static Weapon[] layout(int v){return v==FlightBlocks.F22?RAPTOR:v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v==2?FENCER_RU:v==3?FENCER:v==6?FULLBACK:FLANKER;}
     static int shortcut(int variant,int key){
         Weapon[] slots=layout(variant);
         for(int i=0;i<slots.length;i++){
@@ -46,7 +56,7 @@ enum Weapon {
     }
     static int restoredMask(int variant,int slot,int ammo,int[] saved){
         // Older saves only stored counts and consumed the highest station first.
-        return saved.length==3?saved[slot]:(1<<Math.clamp(ammo,0,capacity(variant,slot)))-1;
+        return saved.length>=3&&slot<saved.length?saved[slot]:(1<<Math.clamp(ammo,0,capacity(variant,slot)))-1;
     }
     static int capacity(int v,int slot){return v<2&&slot==0?4:2;}
     // Even stations belong to the left wing, odd stations to the right.
@@ -68,6 +78,7 @@ enum Weapon {
     }
     static Vec3 mount(int v,int slot,int n,double speed){
         double side=n%2==0?-1:1;
+        if(v==6&&slot==3)return new Vec3(side*2.35,2.05,.88);
         if(v==FlightBlocks.F22)return new Vec3(RaptorBay.center(slot)+side*.22,2.035,-.15);
         if(v==FlightBlocks.RAFALE)return new Vec3(side*(slot==0?2.16:slot==1?3.5:5.562),
             slot==0?1.54:slot==1?1.82:2.41,slot==0?.92:slot==1?1.76:2.95);

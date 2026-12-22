@@ -2,6 +2,9 @@ package flightblocks;
 
 /** One radio channel. A new missile warning takes precedence over advisory repeats. */
 final class FlightAlerts {
+    static String engine(int variant){
+        return FlightBlocks.IDS[variant==1?0:variant==3?2:variant];
+    }
     private int busy,threatDelay,trackDelay,loadDelay;
     private boolean repeat;
     void reset(){busy=threatDelay=trackDelay=loadDelay=0;repeat=false;}
