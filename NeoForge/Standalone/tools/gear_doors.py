@@ -129,5 +129,11 @@ def covers(model,revision=None):
 
 
 if __name__=='__main__':
+    from pathlib import Path
+    from runpy import run_path
     for model in bays:
+        if model=='f22':
+            # The sculpted underside needs the current openings and rims.
+            run_path(str(Path(__file__).with_name('raptor.py')))
+            continue
         covers(model,'f205865155febf43065ec680cb4171960f7beea1')

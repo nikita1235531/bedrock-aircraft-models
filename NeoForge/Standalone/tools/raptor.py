@@ -1,5 +1,6 @@
-"""Run from Standalone with python -B tools/raptor.py and java tools/RaptorAtlas.java."""
+"""Run from Standalone with python -B tools/raptor.py. Includes the wheel wells."""
 from math import sin,cos,pi,tau
+from gear_doors import covers
 from airframe import A,parts,part,face,bridge,cap,plate,box,ring,tube,beam,save,wheel,smooth_shell
 
 paint=0xffffff
@@ -10,6 +11,9 @@ black=0x11151e
 steel=0x75818b
 def uv(x,y,z):
     return ((16+70*abs(x))/1024,(490+48*z)/1024)
+def door_uv(x,y,z):
+    # Avoid mirroring the upper fuselage warning triangle onto the belly.
+    return ((16+70*abs(x))/1024,(490+36*(z+2.35))/1024)
 def fin(x,y,z):
     # Keep identification on the two outside faces only.
     if abs(x)<1.91+.48*(y-2.7):return ((540+75*(z-3))/1024,(590-48*(y-2.7))/1024)
@@ -22,14 +26,44 @@ def glass(x,y,z):
 sections=[
     (-9.46,.014,2.31,2.326,2.296,.006),(-9.03,.256,2.34,2.517,2.13,.098),
     (-8.38,.486,2.39,2.746,2.012,.21),(-7.85,.61,2.43,2.89,1.97,.25),
-    (-7.29,.708,2.49,3.012,1.943,.32),(-6.86,.771,2.52,3.106,1.922,.368),
-    (-6.35,.846,2.56,3.18,1.9,.384),(-5.4,.946,2.61,3.211,1.87,.45),
-    (-4.65,1.014,2.65,3.232,1.84,.475),(-4.05,1.058,2.69,3.264,1.795,.55),
-    (-3.46,1.15,2.71,3.422,1.765,.726),(-2.87,1.43,2.75,3.543,1.714,1.06),
+    (-7.29,.708,2.49,3.012,1.895,.32),(-6.86,.771,2.52,3.106,1.823,.368),
+    (-6.35,.846,2.56,3.18,1.823,.384),(-5.4,.946,2.61,3.211,1.823,.45),
+    (-4.65,1.014,2.65,3.232,1.823,.475),(-4.05,1.058,2.69,3.264,1.812,.55),
+    (-3.46,1.15,2.71,3.422,1.765,.603),(-2.87,1.43,2.75,3.543,1.714,.80),
     (-2.35,1.84,2.77,3.59,1.68,1.37),(-1.1,2.14,2.78,3.533,1.68,1.37),
     (.3,2.20,2.76,3.424,1.68,1.37),(2.05,2.205,2.74,3.287,1.68,1.37),
-    (3.64,2.155,2.69,3.142,1.742,1.30),(4.79,2.1,2.63,3.008,1.84,1.19),
-    (5.84,1.93,2.58,2.908,1.93,1.09),(6.34,1.70,2.55,2.846,1.99,1.06)]
+    (2.14,2.202,2.74,3.28,1.755,1.37),(3.64,2.155,2.69,3.142,1.755,1.37),
+    (4.76,2.1,2.63,3.008,1.755,1.37),(5.52,1.99,2.59,2.935,1.80,1.37),
+    (6.31,1.70,2.55,2.846,1.89,1.37)]
+
+# Half sections from the centre channel across one engine to the intake skin.
+# The shared last vertex is also the inboard edge of the main gear surrounds.
+stations=(0,.105,.245,.44,.68,.90,1.10,1.275,1.37)
+underside={
+    2.05: (1.68,)*9,
+    2.14: (1.70,1.70,1.69,1.68,1.672,1.672,1.68,1.71,1.755),
+    3.64: (2.05,2.01,1.85,1.64,1.515,1.48,1.52,1.646,1.755),
+    4.76: (2.22,2.17,1.96,1.71,1.565,1.53,1.58,1.675,1.755),
+    5.52: (2.25,2.18,1.935,1.779,1.69,1.67,1.70,1.765,1.80),
+    6.31: (2.14,2.04,1.90,1.89,1.89,1.89,1.89,1.89,1.89)
+}
+def keel(z):
+    half=[(x,y,z) for x,y in zip(stations,underside[z],strict=True)]
+    return [(-x,y,z) for x,y,z in half[:0:-1]]+half
+
+def fairings(front,rear):
+    # Shade the recessed inner facets more deeply than the engine crowns.
+    colors=(0x90979f,0xaab1bb,0xc3c9ce,0xdbe0e5,0xf6f7fa,0xeaedf0,0xdfe3e6,0xcbd1d7)
+    a,b=keel(front),keel(rear)
+    for i,shade in enumerate(colors[::-1]+colors):
+        face([a[i],a[i+1],b[i+1],b[i]],shade,uv)
+
+def chin(row):
+    x,y,z=row[8]
+    depth={-4.65:0,-4.05:.067,-3.46:.132,-2.87:.091,-2.35:0}[z]
+    return [(x*t,y-depth*f,z) for t,f in
+            [(-1,0),(-.46,.24),(-.14,.89),(0,1),(.14,.89),(.46,.24),(1,0)]]
+
 def section(z,w,y,h,b,k):
     # Reduce the crown behind the cockpit, retain the belly opening.
     if z< -2.35:
@@ -39,17 +73,39 @@ def section(z,w,y,h,b,k):
         h-=.145 if z<2.1 else .08
     side=[(0,h),(.24*w,h-.045*(h-y)),(.46*w,h-.18*(h-y)),(.66*w,h-.425*(h-y)),
           (.83*w,h-.745*(h-y)),(w,y),(.95*w,y-.16*(y-b)),((w+k)/2,b+.26*(y-b)),(k,b)]
+    # Narrow the cheeks behind the nose so the belly cannot project into
+    # either opening. The upper canopy stations keep their original width.
+    if z in (-4.65,-4.05,-3.46,-2.87):
+        cheek={-4.65:.845,-4.05:.824,-3.46:.805,-2.87:.93}[z]
+        side[4:8]=[(min(u,cheek*f),v) for (u,v),f in
+                   zip(side[4:8],(.96,1,.985,.94))]
+    if z>=-2.35:
+        # Keep the inner return inside the duct, clear of the lower fairing.
+        side[-2]=(1.38,2.12)
     return [A([x,a,z]) for x,a in side]+[A([-x,a,z]) for x,a in side[:0:-1]]
 part('airframe')
 rows=[section(*q)[::-1] for q in sections]
 for i,(a,b) in enumerate(zip(rows,rows[1:])):
     for j in range(len(a)):
         k=(j+1)%len(a)
-        if -2.35<=a[0][2]<2.05 and j==7:continue  # actual opening in the floor
+        if j==7 and -4.65<=a[0][2]<-2.35:
+            bridge(chin(a),chin(b),0xe2e4e6,uv,False)
+            continue
+        if j==7 and a[0][2]>=-2.35:
+            # Leave the three moving door pairs free. Continue with a single
+            # contoured surface behind them instead of overlapping the floor.
+            if a[0][2]>=2.05:
+                fairings(a[0][2],b[0][2])
+            continue
         v=[a[j],a[k],b[k],b[j]]
         if i<3:face(v,0x939ca5)
         else:face(v,0xe2e4e6 if 4<=j<=10 else paint,uv)
-cap(rows[0][::-1],trim);cap(rows[-1],edge)
+cap(rows[0][::-1],trim)
+# Close the tail along the same scalloped contour, including the centre valley.
+tail=rows[-1][:7]+keel(rows[-1][0][2])+rows[-1][9:]
+centre=(0,2.55,6.31)
+for a,b in zip(tail,tail[1:]+tail[:1]):
+    face([centre,a,b],edge)
 parts['airframe'][3]=smooth_shell(parts['airframe'][3])
 # Cockpit tub and the gold single-piece hood, with a raised sill.
 part('pilot_seat')
@@ -88,9 +144,9 @@ parts['glass'][3]=smooth_shell(parts['glass'][3])
 # Separate wells and door pivots. Slot order matches RaptorBay.center.
 part('weapons_well')
 box(0,2.38,-.15,2.74,.048,4.4,dark)
-for z in [-2.345,2.045]:box(0,2.035,z,2.738,.69,.024,steel)
+for z in [-2.345,2.045]:box(0,2.035,z,2.738,.69,.019,steel)
 for x in [-1.359,-.455,.455,1.359]:
-    box(x,2.04,-.15,.019,.7,4.36,edge)
+    box(x,2.065,-.15,.019,.65,4.36,edge)
 for slot,cx in enumerate([0,-.91,.91]):
     for s,side in [(-1,'l'),(1,'r')]:
         part('weapons_well')
@@ -99,7 +155,16 @@ for slot,cx in enumerate([0,-.91,.91]):
         for z in [-.81,.32]:box(x,2.193,z,.112,.128,.16,trim)
         part('move_bay_'+str(slot)+'_'+side,(cx+s*.449,1.68,-.15))
         x=cx+s*.226
-        box(x,1.699,-.15,.445,.038,4.36,0xd4d8dc,uv)
+        # Fold the lower skin toward the joint. The inner face remains
+        # level for the stiffeners, with clearance along the hinge axis.
+        a,b=cx+s*.005,cx+s*.444
+        z0,z1=-2.33,2.03
+        profile=[(a,1.644),(cx+s*.26,1.653),(b,1.68),(b,1.718),(a,1.718)]
+        front=[(u,v,z0) for u,v in profile[::s]]
+        rear=[(u,v,z1) for u,v in profile[::s]]
+        bridge(front,rear,0xd4d8dc,door_uv)
+        cap(front[::-1],edge)
+        cap(rear,edge)
         box(x,1.731,-.15,.366,.026,4.21,edge)
         for z in [-1.96,-1.02,-.08,.86,1.64]:box(x,1.752,z,.333,.016,.051,trim)
 
@@ -113,16 +178,37 @@ for s,side in [(-1,'l'),(1,'r')]:
         pts=[(.87,2.896),(1.24,2.886),(2.044,2.729),(1.913,2.33),(1.65,1.836),(1.12,1.82),(.947,1.842),(.843,2.382)]
         row=[A([s*(1.45+scale*(x-1.45)),2.35+scale*(y-2.35),-3.605-.825*(y-2.35)+.14*(x-1.4)+dz]) for x,y in pts]
         return row if s<0 else row[::-1]
-    lip=inlet(1,0);throat=inlet(.884,.05);inner=inlet(.708,.626)
-    bridge(throat,lip,trim);bridge(inner,throat,0x3e4a55);cap(inner[::-1],black)
-    last=lip
-    for z,w,h,b in [(-2.61,2.36,3.092,1.704),(-1.51,2.56,3.194,1.694),(.16,2.72,3.224,1.708),
-                    (2.12,2.70,3.235,1.742),(4.32,2.54,3.22,1.77),(5.52,2.265,3.14,1.81),(6.31,1.834,3.042,1.855)]:
+    lip=inlet(1,0);throat=inlet(.884,.05);inner=inlet(.68,.42)
+    bridge(throat,lip,trim)
+    part('intake_shadow_'+side)
+    bridge(inner,throat,0x28313c)
+    cap(inner[::-1],black)
+    part('duct_'+side)
+    # Keep a flat land only at each wheel opening. The outside cheek
+    # rounds over into the shoulder and runs out into the nozzle bevel.
+    def bevel(row,offset):
+        # Split the existing edge at the lip so the extra shoulder facet
+        # starts flush. Preserve the opposite winding on the right intake.
+        a,b=row[3:5][::-s]
+        corner=.32*a+.68*b+A([s*offset,-offset,0])
+        return row[:4]+[corner]+row[4:]
+    last=bevel(lip,0)
+    for z,w,h,b in [(-2.61,2.36,3.092,1.704),(-2.35,2.41,3.115,1.68),
+                    (-1.51,2.56,3.194,1.68),(.16,2.72,3.224,1.68),
+                    (2.05,2.70,3.235,1.68),(2.14,2.695,3.235,1.755),
+                    (4.76,2.45,3.20,1.755),(5.52,2.265,3.14,1.80),(6.31,1.834,3.042,1.89)]:
         w-=.26*min(1,(6.31-z)/1.8)
         h-=.115*min(1,(6.31-z)/1.8)
-        pts=[(.735,h-.092),(1.166,h),(w,2.682),(w*.905,2.241),(1.617,b),(1.384,b+.055),(1.38,1.98),(1.38,2.442)]
+        if z in underside:
+            b=underside[z][-1]
+        outer=min(1.875,w*.87)
+        pts=[(.735,h-.092),(1.166,h),(w,2.682),(w*.905,2.241),
+             (outer,b if z>=2.14 else b+.115),(1.37,b),(1.38,1.98),(1.38,2.442)]
+        if z==-2.61:
+            pts[5:]=[(1.067,b),(.85,1.88),(.814,2.42)]
         row=[A([x*s,y,z]) for x,y in pts]
         if s>0:row.reverse()
+        row=bevel(row,.073 if z<2.14 else .035)
         bridge(last,row,paint,uv)
         last=row
     cap(last,edge)
@@ -232,3 +318,4 @@ for s in [0,-1,1]:
     part('move_fb_wheel_'+str(s),(x,r,z),key,3)
     wheel(x,r,z,.221 if s else .167,steel)
 save('f22')
+covers('f22')
