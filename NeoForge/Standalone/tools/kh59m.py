@@ -1,7 +1,7 @@
 """Original, symmetrical GeckoLib display replacement for the bundled AMW skin."""
 import json
 from pathlib import Path
-from math import sqrt, atan2, cos, sin, hypot, degrees
+from math import atan2, cos, sin, hypot, degrees
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -15,7 +15,8 @@ vanes = [(8,148,72,43,-23,5.6),(104,148,160,103,21,12.6)]
 
 
 def uv(x,y,w=4,h=4):
-    return {'uv':[x,y],'uv_size':[w,h]}
+    # Original 512 x 256 atlas, reduced to a square with the same layout.
+    return {'uv':[x/4,y/2],'uv_size':[w/4,h/2]}
 
 
 def block(y,z,w,h,d,paint,roll=0,side=None,end=None):
@@ -29,40 +30,31 @@ def block(y,z,w,h,d,paint,roll=0,side=None,end=None):
                       pivot=[0,axis,z], rotation=[0,0,roll], uv=faces))
 
 
-def barrel(y,z,r,d,paint,markings=None,end=None):
-    # Four rectangles share the same centre. Each supplies two opposite
-    # flats of the octagon. Only the vertical pair carries the name.
-    for angle in (0,45,90,135):
-        block(y,z,2*r,2*r*(sqrt(2)-1),d,paint,angle,
-              markings if angle==0 else None,end)
-        cubes[-1]['pivot'][1] = y
-        # Hide interior faces. End caps are coplanar and share solid paint.
-        for f in ('up','down'):
-            del cubes[-1]['uv'][f]
-
-
 def build():
     cubes.clear()
     light,grey,dark,glass = [uv(x,232) for x in (4,16,28,40)]
     main = uv(8,8,480,22)
     blockside = (uv(8,40,480,22),uv(8,72,480,22))
-    barrel(axis,0,2.55,59,light,blockside,(grey,grey))
-    for cube in cubes[1:]:
-        cube['uv']['west'] = main
-        cube['uv']['east'] = uv(488,8,-480,22)
+    block(axis,0,5.1,5.1,59,main,side=blockside)
+    cubes[-1]['uv'].update(north=grey,south=grey)
     # A short, dark cap and a stepped tail collar.
     for z,r,d,colour in [(-30.1,2.46,1.2,grey),(-31.45,2.22,1.5,light),
                          (-32.77,1.96,1.14,glass),(-33.68,1.53,.68,glass),
                          (30.55,2.31,2.1,grey),(32.4,2.15,1.6,light),
                          (33.57,1.87,.74,dark)]:
-        barrel(axis,z,r,d,colour)
+        block(axis,z,2*r,2*r,d,colour)
+        # Keep the exposed shoulder. The inner end of the narrower box is hidden.
+        del cubes[-1]['uv']['south' if z<0 else 'north']
     # Cut the swept outlines from the two broad faces. Close the leading
     # edge with a rotated strip so the vane also reads from straight ahead.
     for angle in (45,135,225,315):
         for x,y,w,cut,z,d in vanes:
             shift = d*cut/w
             block(axis+5.1,z,.26,5.5,d,light,angle)
-            cubes[-1]['uv'] = dict(east=uv(x+w,y,-w,64),west=uv(x,y,w,64),south=grey)
+            # Inset the masked faces by half an output pixel to prevent opaque
+            # neighbouring texels from outlining the transparent corners.
+            cubes[-1]['uv'] = dict(east=uv(x+w-2,y+1,4-w,62),
+                                    west=uv(x+2,y+1,w-4,62),south=grey)
             block(axis+7.82,z+shift/2,.27,.12,d-shift,grey,angle)
             tilt = atan2(shift,5.5)
             offset = 5.1*sin(tilt)
@@ -70,13 +62,13 @@ def build():
             cubes[-1]['pivot'][2] += offset
             cubes[-1]['rotation'][0] = -degrees(tilt)
     block(axis-3.1,9.3,1.74,2.35,12.7,grey)
-    barrel(axis-6,9,2,12,light,(uv(8,112,96,16),uv(8,112,96,16)),(dark,dark))
-    block(axis,0,1.9,5.34,16,grey)
+    block(axis-6,9,4,4,12,light,0,(uv(8,112,96,16),uv(8,112,96,16)),(dark,dark))
+    block(axis+2.61,0,1.9,.12,16,grey)
     # The upper contact pads sit flush with the rack on both sides.
     for z,h in ((-6.56,.48),(6.56,.87)):
         block(axis+2.48+h/2,z,1.85,h,1.9,dark)
     model = {'description':{'identifier':'geometry.flightblocks.kh59m',
-             'texture_width':512,'texture_height':256,'visible_bounds_width':6,
+             'texture_width':128,'texture_height':128,'visible_bounds_width':6,
              'visible_bounds_height':3,'visible_bounds_offset':[0,.6,0]},
              'bones':[dict(name='kh_59m',pivot=[0,axis,0],cubes=cubes)]}
     path = root/'geo/missile_kh59m.geo.json'
@@ -125,7 +117,7 @@ def paint():
     noise[220:] = 0
     image = Image.fromarray((np.asarray(skin)+noise[:,:,None]).astype('uint8'))
     image.putalpha(alpha)
-    image.save(path)
+    image.resize((128,128),Image.Resampling.BOX).save(path)
 
 
 if __name__ == '__main__':

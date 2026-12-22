@@ -148,14 +148,17 @@ public final class AssetTest {
             var png=AssetTest.class.getResourceAsStream("/assets/cruisemissiles/textures/entity/missile/kh59m.png")){
             assert geo!=null && geo.read()>0 && png!=null;
             var skin=ImageIO.read(png);
-            assert skin.getWidth()==512 && skin.getHeight()==256 && skin.getColorModel().hasAlpha();
+            assert skin.getWidth()==128 && skin.getHeight()==128 && skin.getColorModel().hasAlpha();
         }
         for(String id:List.of("r27","r60","r73","r77","storm_shadow","scalp_eg","meteor","mica_ir","raven","aim120c","aim9","kab500")){
             for(String file:List.of("bedrock/projectile/","item/","overlay/")){
                 try(var in=resource("textures/"+file+id+".png")){
                     var img=ImageIO.read(in);
                     assert img!=null:id;
-                    if(id.equals("kab500")&&file.startsWith("bedrock"))assert img.getWidth()==512&&img.getHeight()==512;
+                    if(file.startsWith("bedrock")){
+                        int size=id.equals("kab500")||id.equals("scalp_eg")?512:128;
+                        assert img.getWidth()==size && img.getHeight()==size:id;
+                    }
                     if(file.equals("overlay/")){
                         assert img.getWidth()==300&&img.getHeight()==64;
                         for(int y=0;y<64;y++)for(int x=0;x<300;x++)
