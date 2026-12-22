@@ -1,4 +1,5 @@
 """Rebuild close cockpit inserts from each aircraft's actual screen planes."""
+from cabin_trim import trim, furniture, paint as paints
 from airframe import A,part,face,bridge,cap,emit,save,root
 
 from PIL import Image
@@ -31,6 +32,7 @@ def tile(i):
 def build(id):
  model=id.replace('_ua','')
  paint,count,rounds,lamps=profiles[id]
+ paint=paints[id]
  key,panels=screens(model)
  def mount(q,index,uv=None):
   centre=q.mean(0)
@@ -102,6 +104,8 @@ def build(id):
    bridge(b,o,black);bridge(o,f,0x80939a);bridge(f,l,black)
    part(key,mat=2)
    cap(l,0xffffff,lambda X,Y,Z:((64*j+32-64*(X-x)/(.81*size))/512,(288-64*(Y-y)/(.81*size))/512))
+ furniture(id)
+ trim(id)
  save('cab_'+id)
 for id in profiles:build(id)
 Image.new('RGB',(2,2),'white').save(root/'textures/avionics.png')
