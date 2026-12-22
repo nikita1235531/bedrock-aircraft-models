@@ -251,6 +251,12 @@ public final class Tactical {
         if(sound!=null){sound.gain=gain;sound.tone=pitch;}
         return sound;
     }
+    private static void speak(Minecraft mc,String event){
+        stopVoice(mc);
+        float gain=JetAudio.radio*FlightAlerts.voiceGain(event);
+        voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(event).get(),1,gain);
+        mc.getSoundManager().play(voice);
+    }
     static void audio(Minecraft mc,Jet j){
         var s=j.systems;
         boolean air=!s.gunMode&&!s.weapon().ground()&&s.ammo[s.selected]>0;
@@ -267,18 +273,13 @@ public final class Tactical {
         if(s.flares<previousFlares)cue(mc,"flare_burst",.6f);
         previousFlares=s.flares;
         String signal=alerts.tick(threat,s.incomingIR>0,s.tracked>0,!j.onGround()&&Math.abs(j.load)>6);
-        // The existing English recordings peak well below the other packs.
-        String pack=FlightAlerts.voice(j.variant);
-        float speech=JetAudio.radio*(pack.equals("us_")?.98f:.56f);
-        if((quiet||speech==0)&&voice!=null)stopVoice(mc);
+        if((quiet||JetAudio.radio==0)&&voice!=null)stopVoice(mc);
         if(signal!=null&&!quiet){
             signal=FlightAlerts.radio(j.variant,signal);
-            if(signal.equals("rafale_g_limit"))alerts.reserve(47);
+            if(signal.equals("su_33_lock"))alerts.reserve(31);
             if(threat)cue(mc,"threat_beep",.23f);
             if(JetAudio.radio==0)return;
-            stopVoice(mc);
-            voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(signal).get(),1,speech);
-            mc.getSoundManager().play(voice);
+            speak(mc,signal);
         }
         if(alarm>0){alarm--;return;}
         if(alerts.speaking()||threat)return;
@@ -290,10 +291,8 @@ public final class Tactical {
             if(height>=36)return;
             warning=height<16?"pull_up":j.gear<.1?"too_low_gear":"sink_rate";
         }else return;
-        if(!quiet&&speech>0){
-            stopVoice(mc);
-            voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(pack+warning).get(),1,speech);
-            mc.getSoundManager().play(voice);
+        if(!quiet&&JetAudio.radio>0){
+            speak(mc,FlightAlerts.warning(j.variant,warning));
             alerts.reserve(39);
         }
         alarm=50;

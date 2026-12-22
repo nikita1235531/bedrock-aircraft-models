@@ -14,15 +14,31 @@ final class FlightAlerts {
         return airborne?EngineLights.ease((Math.abs(load)-2.9f)/4.3f):0;
     }
     static String radio(int variant,String id){
-        String pack=voice(variant);
-        return id.startsWith("radio_")?pack+id.substring(6):id;
+        return id.startsWith("radio_")?warning(variant,id.substring(6)):id;
     }
-    static String voice(int variant){
+    static String warning(int variant,String cue){
         return switch(variant){
-            case FlightBlocks.F22,FlightBlocks.F16C->"us_";
-            case FlightBlocks.RAFALE->"rafale_";
-            case 1,3->"ua_";
-            default->"ru_";
+            case FlightBlocks.F22,FlightBlocks.F16C,FlightBlocks.RAFALE -> "us_"+cue;
+            case 1,3 -> "ua_"+cue;
+            default -> switch(cue){
+                case "attack" -> "su_33_lock";
+                case "threat" -> "su_33_incoming";
+                case "g_limit" -> "radio_g_limit";
+                case "pull_up","sink_rate","too_low_gear" -> "su_33_"+cue;
+                // The old radio_decoy take ends with a loud impact.
+                default -> "ru_"+cue;
+            };
+        };
+    }
+    static float voiceGain(String event){
+        // Match the existing recordings to the level of the synthetic prompts.
+        if(event.startsWith("us_"))return .98f;
+        return switch(event){
+            case "su_33_incoming" -> .90f;
+            case "su_33_lock","su_33_sink_rate" -> .78f;
+            case "su_33_pull_up","su_33_too_low_gear" -> .70f;
+            case "radio_g_limit" -> .52f;
+            default -> .56f;
         };
     }
     boolean speaking(){return busy>0;}

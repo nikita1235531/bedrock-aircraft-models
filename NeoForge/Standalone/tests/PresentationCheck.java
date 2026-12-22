@@ -66,13 +66,27 @@ final class PresentationCheck {
             String gun=JetMix.gun(variant);
             assert gun.equals(variant==7?"giat":variant>=8?"vulcan":"gsh");
             for(String suffix:List.of("_1","_2","_3","_far"))sound(gun+suffix);
-            String prefix=variant==7?"rafale_":variant>=8?"us_":variant==1||variant==3?"ua_":"ru_";
-            assert FlightAlerts.voice(variant).equals(prefix);
-            for(String cue:List.of("engine","fuel","hot","pull_up","sink_rate","too_low_gear"))sound(prefix+cue);
-            for(String cue:List.of("radio_threat","radio_decoy","radio_attack","radio_g_limit")){
-                String voice=FlightAlerts.radio(variant,cue);
-                assert voice.equals(prefix+cue.substring(6));
-                sound(voice);
+            String prefix=variant>=7?"us_":variant==1||variant==3?"ua_":"ru_";
+            for(String cue:List.of("engine","fuel","hot","pull_up","sink_rate","too_low_gear",
+                    "threat","decoy","attack","g_limit")){
+                String event=FlightAlerts.warning(variant,cue);
+                String expected=prefix.equals("ru_")?switch(cue){
+                    case "threat" -> "su_33_incoming";
+                    case "attack" -> "su_33_lock";
+                    case "g_limit" -> "radio_g_limit";
+                    case "pull_up","sink_rate","too_low_gear" -> "su_33_"+cue;
+                    default -> prefix+cue;
+                }:prefix+cue;
+                assert event.equals(expected):id+" "+cue;
+                assert FlightAlerts.radio(variant,"radio_"+cue).equals(event);
+                assert FlightAlerts.voiceGain(event)>0&&FlightAlerts.voiceGain(event)<=1;
+                // The existing Su-33 events use different filenames for terrain alerts.
+                sound(switch(event){
+                    case "su_33_pull_up" -> "su_33_climb";
+                    case "su_33_sink_rate" -> "su_33_low";
+                    case "su_33_too_low_gear" -> "su_33_gear";
+                    default -> event;
+                });
             }
         }
         for(String id:List.of("burner","burner_on","burner_off","intake","spool_stop","engine_fault",
