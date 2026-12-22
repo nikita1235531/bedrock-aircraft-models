@@ -4,6 +4,7 @@ import flanker_finish
 import subprocess
 import numpy as np
 from PIL import Image
+from raptor_cockpit import canopy
 from airframe import A, parts, root, part, face, box, cap, bridge, ring, tube, beam, plate, save
 from airbrakes import load
 from fleet_detail import PROFILES, clean
@@ -267,7 +268,10 @@ def paint(path):
 def build(model):
     load(model,SOURCE)
     reshape(model)
-    glazing(model)
+    if model=='f22':
+        canopy()
+    else:
+        glazing(model)
     simplify_hubs()
     for s,side in [(-1,'l'),(1,'r')]:
         simplify_exhaust(model,side)

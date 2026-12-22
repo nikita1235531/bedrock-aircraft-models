@@ -30,8 +30,47 @@ def check_nozzles(parts):
         check(f"nozzle {opening:.3f}", moved[moved[:, :, 2].min(1) > 6.44], fixed)
 
 
+def check_cockpit(parts):
+    cabin = mesh("cab_f22")
+    hinge, rim = parts["move_fb_canopy"]
+    pivot, glass = parts["glass"]
+    assert np.array_equal(hinge, pivot) and hinge[0] == 0
+    assert "canopy_sill" in parts
+    for name, tri, width in [("glass", glass, 1.432),
+                             ("panel", cabin["fine_legacy_panel"][1], .881),
+                             ("consoles", cabin["fine_legacy_sides"][1], .929)]:
+        left, right = tri[:,:,0].min(), tri[:,:,0].max()
+        assert abs(left + right) < 1e-5 and abs(right - left - width) < .002, name
+    # Both tips should converge to a point, without a flat end face.
+    points = glass.reshape(-1, 3)
+    stations = np.unique(points[:,2])
+    assert len(stations) >= 30
+    for z in (stations[0], stations[-1]):
+        assert np.ptp(points[points[:,2] == z, 0]) < 1e-5
+
+    # Perspective from Jet.eye: check all edges of the seven active screens
+    # against the curved brow, including the two outboard corners.
+    screens = cabin["move_fb_dials"][1]
+    assert len(screens) == 14
+    eye = np.array([0, 3.55, -5.22])
+    rays = np.array([[eye, a, b] for tri in screens for a,b in zip(tri, np.roll(tri, 1, axis=0))])
+    check("F-22 display sightlines", rays, {"brow": cabin["fine_avionics"][1]})
+
+    obstacles = {name: tri for name,(_,tri) in cabin.items()}
+    obstacles["ready"] = parts["move_fb_ready"][1]
+    roof = max(tri[:,:,1].max() for tri in obstacles.values())
+    hood = np.concatenate([glass, rim])
+    for angle in np.linspace(0, 45, 19):
+        moved = rotate(hood, hinge, 0, np.radians(angle))
+        near = moved[moved[:,:,1].min(1) <= roof]
+        if len(near):
+            check(f"F-22 canopy at {angle} degrees", near, obstacles)
+    print("F-22: rounded hood, 7 display sightlines and 19 opening angles OK")
+
+
 def validate():
     parts = mesh("f22")
+    check_cockpit(parts)
     check_nozzles(parts)
     body = parts["airframe"][1]
     for side in ("l", "r"):

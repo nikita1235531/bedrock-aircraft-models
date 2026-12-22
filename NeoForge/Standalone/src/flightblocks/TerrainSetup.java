@@ -24,7 +24,7 @@ public final class TerrainSetup {
             var connection=url.toURL().openConnection();
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(60000);
-            connection.setRequestProperty("User-Agent","FlightBlocks/0.9.31 client installer");
+            connection.setRequestProperty("User-Agent","FlightBlocks/0.9.32 client installer");
             try(var in=connection.getInputStream()){
                 Files.copy(in,file);
             }

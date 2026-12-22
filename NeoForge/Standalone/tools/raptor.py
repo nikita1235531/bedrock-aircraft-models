@@ -1,7 +1,8 @@
 """Run from Standalone with python -B tools/raptor.py. Includes the wheel wells."""
-from math import sin,cos,pi
+from math import sin,cos
 from gear_doors import covers
 from raptor_nozzles import divider, nozzle
+from raptor_cockpit import canopy
 from airframe import A,parts,part,face,bridge,cap,plate,box,tube,beam,save,wheel,smooth_shell
 
 paint=0xffffff
@@ -19,8 +20,6 @@ def fin(x,y,z):
     # Keep identification on the two outside faces only.
     if abs(x)<1.91+.48*(y-2.7):return ((540+75*(z-3))/1024,(590-48*(y-2.7))/1024)
     return ((550+85*((z-3) if x<0 else (7.9-z)))/1024,(626-89*y)/1024)
-def glass(x,y,z):
-    return ((780+x*310)/1024,(726+(z+7)*61)/1024)
 
 # A continuous section down the spine, with a folded chine on either side.
 # z, half width, chine height, crown, keel, half width of the belly.
@@ -124,24 +123,7 @@ part('move_fb_dials',mat=2)
 for i in range(5):box((i-2)*.131,3.361,-5.676,.12,.136,.015,paint,i)
 part('move_fb_ready')
 box(0,3.57,-5.842,.081,.006,.008,0x4afcb8)
-arcs=[]
-for z,y,w,h in [(-6.91,3.063,.073,.043),(-6.58,3.098,.32,.222),(-6.15,3.125,.48,.474),
-                 (-5.69,3.13,.56,.699),(-5.21,3.143,.587,.821),(-4.75,3.165,.567,.834),
-                 (-4.32,3.196,.51,.73),(-3.951,3.239,.435,.521),(-3.59,3.31,.298,.26),(-3.39,3.414,.108,.056)]:
-    arcs.append([A([w*cos(pi*i/20),y+h*sin(pi*i/20),z]) for i in range(21)])
-hinge=(0,3.42,-3.39)
-part('move_fb_canopy',hinge)
-for a,b in zip(arcs,arcs[1:]):
-    for i in (0,-1):
-        beam(a[i],b[i],.046,trim)
-        beam(a[i]+[0,.045,0],b[i]+[0,.045,0],.017,black)
-        face([a[i],b[i],b[i]*[.68,1,1]-[0,.132,0],a[i]*[.68,1,1]-[0,.132,0]],steel)
-for a in [arcs[0],arcs[-1]]:
-    cap(a,edge)
-    for v,w in zip(a,a[1:]):beam(v,w,.019,dark)
-part('glass',hinge,'move_fb_canopy',1)
-for a,b in zip(arcs,arcs[1:]):bridge(a,b,paint,glass,False)
-parts['glass'][3]=smooth_shell(parts['glass'][3])
+canopy()
 # Separate wells and door pivots. Slot order matches RaptorBay.center.
 part('weapons_well')
 box(0,2.38,-.15,2.74,.048,4.4,dark)

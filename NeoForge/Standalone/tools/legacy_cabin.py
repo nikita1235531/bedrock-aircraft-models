@@ -4,11 +4,12 @@ import gzip
 import struct
 import numpy as np
 from airframe import A, emit, part, root
+from raptor_cockpit import WIDTH as RAPTOR_WIDTH, console_body, instrument_hood
 from cabin_trim import pad, paint, shade
 
 # Centre of instrument brow, width/height/depth factors, floor, rear seat edge.
 layouts = {
-    'f22':     ((0,3.434,-5.70), (.90,.446,.51), 3.248,-4.68),
+    'f22':     ((0,3.434,-5.70), (1.05,.446,.51), 3.248,-4.68),
     'rafale_c':((0,3.302,-5.056), (.914,.79,.403),2.910,-3.96),
     'f16c':    ((0,3.120,-4.253), (.754,.79,.43), 2.720,-2.91),
     'su_30':   ((0,3.873,-3.57), (1.04,1.,.20), 3.171,-2.16),
@@ -66,6 +67,7 @@ def floor(id,y,start,end,width):
 
 def interior(id):
     (_,_,z),_,y,end=layouts[id]
+    width=RAPTOR_WIDTH if id=='f22' else 1.
     if id=='su_30':
         # The front seat and both K-36 meshes are already present.
         floor(id,3.131,-5.344,-4.56,.471)
@@ -74,12 +76,12 @@ def interior(id):
         height={'f22':.565,'rafale_c':.765,'f16c':.705}[id]
         part('fine_legacy_seat')
         seat=transform(original()['seat_center'],(0,2.671,-3.803),
-                       (.96,height/.832,1.),(0,y+.001,end))
+                       (1.06 if id=='f22' else .96,height/.832,1.),(0,y+.001,end))
         for v in seat.reshape(-1,9):
             emit(v)
-        floor(id,y,z+.126,end+.012,.515)
+        floor(id,y,z+.126,end+.012,.515*width)
     if id in ('su_30','f22'):
-        scale=(1.,.72, (end-z-.16)/.512)
+        scale=(width,.72, (end-z-.16)/.512)
         console=original()['console_center']
         # Reserve the outer indicator lanes for the new switches.
         sides=transform(np.concatenate((console[6:48],console[54:102],console[108:114])),(0,2.687,-4.412),scale,(0,y,z+.15))
@@ -87,10 +89,18 @@ def interior(id):
             part("fine_avionics",mat=3)
             for i in range(6):
                 zz=z+.20+(end-z-.27)*i/5
-                xx=sign*(.353 if sign<0 else .293)
+                xx=sign*width*(.353 if sign<0 else .293)
                 pad(xx,y+.171,zz,.029,.008,.038,0x222c34)
                 pad(xx,y+.178,zz,.017,.006,.023,(0x8db6bc,0xc0c9c5,0xd39847)[i%3])
         part('fine_legacy_sides')
+        if id=='f22':
+            # Each console begins with six faces of its rectangular base.
+            left,right=np.split(sides,2)
+            for bank in (left,right):
+                console_body(bank[:6])
+            sides=np.concatenate((left[6:],right[6:]))
+            instrument_hood()
+            part('fine_legacy_sides')
         for v in sides.reshape(-1,9):
             emit(v)
 
