@@ -56,7 +56,10 @@ def check(skin):
             assert not np.any((abs(v[:,0])>2.2)&(v[:,2]<-.48)), 'duplicate fixed canards'
         # Only the vertical tails still have transparent star overlays.
         if model=='su_33' and name.startswith(('pilot_fin_', 'move_fb_rudder_')):
-            uv = uv[~np.all((uv>=[935,436]) & (uv<=[984,467]),axis=(1,2))]
+            # Insignia.java moved the high-resolution decal, leaving some
+            # triangles on the original sheet. Never exempt unrelated skin.
+            for lo,hi in (([935,436],[984,467]), ([90,355],[194,475])):
+                uv = uv[~np.all((uv>=lo) & (uv<=hi),axis=(1,2))]
         for weights in ((1/3,1/3,1/3),(.8,.1,.1),(.1,.8,.1),(.1,.1,.8)):
             u,w = np.clip(np.einsum('ijk,j->ik',uv,weights),0,1027).astype(int).T
             missing = tex[w,u,3]<26

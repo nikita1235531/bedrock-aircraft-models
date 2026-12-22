@@ -34,12 +34,17 @@ final class BlockStrikeCheck {
             var runway=new AABB(-20,-1,-25,20,0,20);
             var roll=scan(state(id,1,0,0),new Vec3(0,-.01,-1),runway);
             assert roll.isEmpty():id+" taxi "+roll;
-            assert !scan(s,new Vec3(0,-4,0),runway).isEmpty():id+" belly";
+            var drop=new Vec3(0,-4,0);
+            var belly=scan(s,drop,runway);
+            assert !belly.isEmpty()&&belly.getFirst().hull():id+" belly "+belly;
+            assert Math.abs(belly.getFirst().point().y)<1e-5:id+" sparks inside runway";
+            var gear=BlockStrike.sweep(state(id,1,0,0),new Quaterniond(),Vec3.ZERO,drop,List.of(runway),false);
+            assert !gear.isEmpty()&&!gear.getFirst().hull():id+" gear mistaken for hull";
             for(int side=0;side<2;side++){
                 double x=(side==0?-1:1)*(wing.span-.12);
                 var post=new AABB(x-.06,2,-6,x+.06,3.1,-5.95);
                 var hits=scan(s,fast,post);
-                assert !hits.isEmpty()&&hits.getFirst().zone()==side*3+2:id+" tip "+hits;
+                assert !hits.isEmpty()&&hits.getFirst().zone()==side*3+2&&!hits.getFirst().hull():id+" tip "+hits;
                 var broken=state(id,0,0,WingDamage.impact(0,side*3+2,40));
                 assert scan(broken,fast,post).isEmpty():id+" detached tip";
                 double mid=(side==0?-1:1)*(wing.mid+wing.cut)*.5;

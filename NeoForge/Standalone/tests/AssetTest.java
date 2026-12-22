@@ -34,6 +34,9 @@ public final class AssetTest {
             String model=id.replace("_ua","");
             var parents=new HashMap<String,String>();
             int wheels=0,rings=0,panels=0,scars=0;
+            String deck="detail_panel_display"+(id.endsWith("_ua")?"_ua":
+                    model.equals("mig_29")||model.equals("su_24m")?"_base":"");
+            int pages=0;
             int[] crowns=new int[2];
             int[] cost=new int[3];
             try(var in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(resource("aircraft/"+model+".mesh"))))){
@@ -57,6 +60,7 @@ public final class AssetTest {
                     if(name.startsWith("pilot_rim_"))assert vertices/4==160:id;
                     if(model.equals("f22")&&name.startsWith("rim_"))assert vertices/4==32;
                     if(mat==2)panels+=vertices/4;
+                    if(name.equals(deck))assert mat==2&&vertices>=16:id;
                     if(mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
                     boolean rafaleGlass=id.equals("rafale_c")&&(name.equals("glass")||name.equals("fixed_glass"));
@@ -67,6 +71,11 @@ public final class AssetTest {
                             float v=in.readFloat();
                             assert Float.isFinite(v):name;
                             if(k<3)assert Math.abs(v)<32:name;
+                            if(mat==2&&k==3)firstU=v;
+                            if(mat==2&&k==4){
+                                assert v*PanelPixels.SIZE<PanelPixels.ROWS:name+" unpainted panel UV";
+                                if(name.equals(deck)&&v<.25f)pages|=1<<(int)(firstU*4);
+                            }
                             if(id.equals("f22")&&name.startsWith("duct_")){
                                 if(k<3)center[k]=(j%4==0?0:center[k])+v/4;
                                 if(k==6&&j%4==3&&center[1]>2.85f&&center[2]>0&&center[2]<6.3f){
@@ -88,6 +97,8 @@ public final class AssetTest {
                 }
                 assert in.read()==-1;
             }
+            assert pages==15:id+" missing display page, mask "+pages;
+            if(id.equals("su_30"))assert parents.containsKey("detail_panel_display_rear");
             assert cost[0]>cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
             assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;

@@ -1,7 +1,6 @@
 package flightblocks;
 
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -54,12 +53,7 @@ final class Cannon {
         s.rounds--;s.gunDelay=2;
         source.playSound(SoundEvents.FIREWORK_ROCKET_BLAST,1.05f,.66f+source.getRandom().nextFloat()*.1f);
         if(point.distanceToSqr(axis)>muzzle.distanceToSqr(axis)){
-            level.sendParticles(ParticleTypes.FLAME,muzzle.x,muzzle.y,muzzle.z,5,.11,.11,.11,.065);
-            int steps=(int)Math.ceil(point.distanceTo(muzzle)/4);
-            for(int i=1;i<=steps;i++){
-                var pos=muzzle.lerp(point,(double)i/steps);
-                level.sendParticles(ParticleTypes.CRIT,pos.x,pos.y,pos.z,1,0,0,0,0);
-            }
+            JetParticles.shot(level,muzzle,point);
         }
         if(target!=null||block.getType()!=HitResult.Type.MISS)
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,point.x,point.y,point.z,6,.12,.12,.12,.12);

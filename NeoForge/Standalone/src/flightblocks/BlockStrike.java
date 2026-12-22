@@ -4,6 +4,7 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPInputStream;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4d;
@@ -12,7 +13,7 @@ import org.joml.Vector3d;
 
 /** Server block contacts use the baked surfaces, never the player's coarse walking boxes. */
 final class BlockStrike {
-    record Hit(int zone,double time,Vec3 point){}
+    record Hit(int zone,double time,Vec3 point,boolean hull){}
     record State(int id,float gear,float fold,double speed,long wings,int lost,
                  float brake,float flaps,float hood,float bank,float elevator){}
     private record Bone(String name,String parent,Vector3d pivot,float[] xyz,Vector3d min,Vector3d max){}
@@ -143,7 +144,11 @@ final class BlockStrike {
             var pose=poses[i];
             var start=jet.position().add(step.scale(i));
             for(var hit:sweep(s,pose,start,step,blocks,landing)){
-                hits.add(new Hit(hit.zone,(i+hit.time)/slices,hit.point));
+                hits.add(new Hit(hit.zone,(i+hit.time)/slices,hit.point,hit.hull));
+                // Only the first blocking contact survives this sweep. Gear
+                // also has zone -1, even though it is not part of the hull.
+                if(hit.hull && jet.level() instanceof ServerLevel level)
+                    JetParticles.scrape(level,hit.point,movement);
                 if(hit.zone<0)return hits;
             }
         }
@@ -194,7 +199,14 @@ final class BlockStrike {
                                     if(zone%3==2&&WingDamage.broken(s.wings,group-1)){b.set(c);continue;}
                                 }
                                 Hit old=first[zone+1];
-                                if(old==null||old.time>t)first[zone+1]=new Hit(zone,t,point);
+                                if(old==null||old.time>t){
+                                    // The block centre buries sparks inside the runway.
+                                    if(group==0)point=new Vec3(
+                                        Math.clamp((a.x+b.x+c.x)/3+t*step.x,block.minX,block.maxX),
+                                        Math.clamp((a.y+b.y+c.y)/3+t*step.y,block.minY,block.maxY),
+                                        Math.clamp((a.z+b.z+c.z)/3+t*step.z,block.minZ,block.maxZ));
+                                    first[zone+1]=new Hit(zone,t,point,group==0);
+                                }
                             }
                         }
                         b.set(c);

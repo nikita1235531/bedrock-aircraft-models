@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 final class PanelPixels {
-    static final int SIZE=512, ROWS=232;
+    static final int SIZE=512, ROWS=296;
     final int[] pixels = new int[SIZE*ROWS];
     static final int MINT = 5570510;
     static final int ICE = 0xe6f8ff;
@@ -200,7 +200,24 @@ final class PanelPixels {
     }
 
     enum Layout {
-        RAFALE(0x77ffd8), NAVY(0x8bf6e2), FULLBACK(0xb7dcff), MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79);
+        RAFALE(0x77ffd8), NAVY(0x8bf6e2), FULLBACK(0xb7dcff), MIG(0x61f5aa), FLANKER(0x68ddff), FENCER(0xffcc79),
+        MIG_UA(0x9be5ff), FENCER_UA(0x8de8d1), VIPER(0xa6ff83), RAPTOR(0x77ffa9);
+
+        static Layout of(int id){
+            return switch(id){
+                case 0 -> MIG;
+                case 1 -> MIG_UA;
+                case 2 -> FENCER;
+                case 3 -> FENCER_UA;
+                case 4 -> FLANKER;
+                case 5 -> NAVY;
+                case 6 -> FULLBACK;
+                case FlightBlocks.RAFALE -> RAFALE;
+                case FlightBlocks.F16C -> VIPER;
+                case FlightBlocks.F22 -> RAPTOR;
+                default -> throw new IllegalArgumentException("Unknown cockpit "+id);
+            };
+        }
         final int accent;
         Layout(int color){accent=color;}
     }
@@ -318,6 +335,37 @@ final class PanelPixels {
             if(variant==6){swap(0,1);swap(2,3);}
             if(variant==3)swap(1,2);
         }
+    }
+
+    // Eight 64 px tiles below the flight display. These independent needles
+    // stay visible when the crew change pages on the four digital displays.
+    void standby(double heading,int knots,int altitude,double power,double fuel,double climb,double load,double gear){
+        dial(0,"KT",knots/300.);
+        dial(1,"ALT",altitude/2000.);
+        dial(2,"THR",power/1.1);
+        dial(3,"FUEL",fuel);
+        dial(4,"V/S",.5+climb/100.);
+        dial(5,"G",(load+3)/12.);
+        dial(6,"HDG",heading/360.);
+        dial(7,"GEAR",gear);
+    }
+
+    private void dial(int tile,String label,double fraction){
+        int cx=tile*64+32,cy=264;
+        boolean compass=tile==6;
+        int arc=compass?360:270;
+        for(int i=0;i<=arc;i+=5){
+            double a=Math.toRadians(i-arc/2.);
+            int inner=i%45==0?20:i%15==0?23:26;
+            int color=!compass&&i>240&&tile!=3&&tile!=7?AMBER:ICE;
+            for(int r=inner;r<28;r++)
+                fill(cx+(int)Math.round(Math.sin(a)*r),cy-(int)Math.round(Math.cos(a)*r),i%15==0?2:1,2,color);
+        }
+        text(cx/2-2*label.length(),137,label,1,MINT);
+        double angle=Math.toRadians(compass?360*fraction:arc*(Math.clamp(fraction,0.,1.)-.5));
+        for(int r=-6;r<23;r++)
+            fill(cx+(int)Math.round(Math.sin(angle)*r),cy-(int)Math.round(Math.cos(angle)*r),2,2,ICE);
+        fill(cx-2,cy-2,5,5,AMBER);
     }
 
     void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){

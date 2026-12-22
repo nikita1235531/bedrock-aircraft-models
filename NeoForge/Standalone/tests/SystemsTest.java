@@ -6,6 +6,18 @@ public final class SystemsTest {
     public static void main(String[] args) throws Exception {
         PlaneCollisionCheck.main(args);
         BlockStrikeCheck.run();
+        var layouts=EnumSet.noneOf(PanelPixels.Layout.class);
+        for(int i=0;i<FlightBlocks.IDS.length;i++)assert layouts.add(PanelPixels.Layout.of(i));
+        var panel=new PanelPixels();
+        panel.standby(0,0,0,0,0,0,0,0);
+        var idle=panel.pixels.clone();
+        panel.standby(90,180,1200,.8,.5,20,5,1);
+        for(int tile=0;tile<8;tile++){
+            int changes=0;
+            for(int y=232;y<PanelPixels.ROWS;y++)for(int x=tile*64;x<tile*64+64;x++)
+                if(idle[y*512+x]!=panel.pixels[y*512+x])changes++;
+            assert changes>10:"frozen instrument "+tile;
+        }
         assert Dynamics.groundCrash(false,true,-.66,1,0,0);
         assert Dynamics.groundCrash(false,true,-.1,0,0,0);
         assert Dynamics.groundCrash(false,true,-.1,1,40,0);
