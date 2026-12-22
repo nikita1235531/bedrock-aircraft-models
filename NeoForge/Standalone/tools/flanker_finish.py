@@ -3,6 +3,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from airframe import parts, part, face
 from fleet_detail import fit_uv
+import flanker_livery
 
 # Two unused rectangles in the original 1028 atlas. Stay clear of the landing
 # lights at (442,163) and the existing fuselage islands starting at u=514.
@@ -16,14 +17,8 @@ def chart(model, lower):
     j, i = np.indices((H, W))
     x, z = X0+(i+.5)/SCALE, Z0+(j+.5)/SCALE
     naval = model == 'su_33'
-    if naval:
-        # Keep the light underside and the three blue tones of the deck aircraft.
-        a, b = i//4, j//4
-        field = np.sin(.27*a+.19*b)+.68*np.sin(.39*b-.16*a)+.35*np.cos(.51*a-.32*b)
-        rgb = np.array([[54,126,160], [97,174,211], [155,215,239], [174,211,235]])
-        paint = rgb[np.full_like(i,3) if lower else (field>-.46).astype(int)+(field>.90)]
-    else:
-        paint = np.where((x>5.04+.026*z)[...,None], [232,118,43], [69,73,81])
+    height = np.full_like(x, 2.72 if lower else 2.89)
+    paint = flanker_livery.field(model, x, height, z)
 
     # Staggered panels, spars and fasteners in metres. None of the individual
     # triangles or overlapping boxes gets its own outline.
@@ -35,6 +30,21 @@ def chart(model, lower):
     shade += np.where((np.floor(x)+np.floor(spar))%2,3,-2)
     shade -= 19*(gap<.019)+7*((gap>=.019)&(gap<.045))
     shade -= 17*((joints<.07)&(j%6==0))
+    # Fastener rows and recessed inspection covers between the spars.
+    fore = np.abs(spar-.56)
+    shade -= 11*(fore<.024)+16*((fore<.073)&(i%5==1))
+    for cx,cz in [(3.07,1.52),(4.20,2.24),(5.30,2.97)]:
+        dx, dz = x-cx, z-cz
+        ring = np.hypot(dx,dz)
+        shade -= 24*((ring>.114)&(ring<.15))
+        shade -= 10*(ring<.114)
+        shade += 13*((ring<.108)&(dz<-.062))
+    for cx,cz in [(3.25,2.5),(4.46,3.04),(5.36,3.42)]:
+        dx, dz = x-cx, z-cz-.407*(x-cx)
+        cover = np.maximum(abs(dx)-.31,abs(dz)-.145)
+        shade -= 22*(abs(cover)<.016)
+        shade += 9*((cover<-.016)&(cover>-.04))
+        shade -= 24*((abs(abs(dx)-.22)<.016)&(abs(dz)<.05))
     paint = np.clip(paint+shade[:,:,None],0,255).astype('uint8')
     im = Image.fromarray(paint)
     pen = ImageDraw.Draw(im)
@@ -59,8 +69,8 @@ def paint(model, tex):
         tex[ROW:ROW+H,u:u+W,:3] = chart(model,u==BOTTOM)
         tex[ROW:ROW+H,u:u+W,3] = 255
     # Dedicated solid swatches for the rim, pylon rails and exposed fold ribs.
-    colours = ([(171,210,234),(112,159,189),(77,121,154),(46,84,108)]
-               if model=='su_33' else [(78,82,89),(94,100,109),(63,68,76),(45,49,56)])
+    colours = ([(151,183,203),(112,159,189),(77,121,154),(33,57,83)]
+               if model=='su_33' else [(72,80,93),(94,100,109),(63,68,76),(45,49,56)])
     for i, colour in enumerate(colours):
         tex[370:378,20+8*i:28+8*i] = (*colour,255)
     r,g,b = tex[:,:,:3].astype(int).transpose(2,0,1)
@@ -84,6 +94,8 @@ def paint(model, tex):
         # The horizontal tails also sampled narrow orange island borders.
         for side in 'lr':
             fit_uv(parts['move_fb_tail_'+side][3],(r<g+32)&(tex[:,:,3]>250))
+
+    flanker_livery.exterior(model, tex)
 
 
 def swatch(index):

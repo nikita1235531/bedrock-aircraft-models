@@ -4,7 +4,22 @@
 
 [Установка](#установка) · [Первый полёт](#первый-полёт)
 
-## Су-30СМ и Су-33 в 0.9.18
+## Новые окраски Су-30СМ и Су-33
+
+[Оба самолёта](preview/airframe-0918/liveries.jpg) · [Су-30СМ «Графит и пламя»](preview/airframe-0918/livery-su-30.jpg) · [Су-33 «Полярный камуфляж»](preview/airframe-0918/livery-su-33.jpg)
+
+Су-30СМ получил графитовый камуфляж с красными и оранжевыми полосами, Су-33 — сине-белый рисунок с тёмными законцовками и красными звёздами. На крыльях видны лючки и ряды заклёпок. Рендеры сделаны вне Minecraft.
+
+[PNG Су-30СМ](resources/assets/flightblocks/textures/bedrock/vehicle/su_30.png) и [PNG Су-33](resources/assets/flightblocks/textures/bedrock/vehicle/su_33.png) используют развёртку 0.9.18. Рисунок рассчитывается в координатах модели в `tools/flanker_livery.py`. Для сборки только этих двух самолётов из каталога Standalone выполните
+
+```sh
+PYTHONPATH=tools python3 -c 'from fleet_finish import build; build("su_30"); build("su_33")'
+python3 tools/check_fleet.py
+```
+
+## Геометрия Су-30СМ и Су-33 в 0.9.18
+
+На сравнительных снимках ниже показаны предыдущие окраски.
 
 [Су-30СМ до и после](preview/airframe-0918/su-30.jpg) · [Су-33 до и после](preview/airframe-0918/su-33.jpg) · [Уборка шасси](preview/airframe-0918/gear.jpg) · [Складывание крыла](preview/airframe-0918/fold.jpg)
 
