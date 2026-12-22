@@ -143,12 +143,19 @@ public final class AssetTest {
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
+        // Both the parked AMW renderer and the native model use this asset pair.
+        try(var geo=AssetTest.class.getResourceAsStream("/assets/cruisemissiles/geo/missile_kh59m.geo.json");
+            var png=AssetTest.class.getResourceAsStream("/assets/cruisemissiles/textures/entity/missile/kh59m.png")){
+            assert geo!=null && geo.read()>0 && png!=null;
+            var skin=ImageIO.read(png);
+            assert skin.getWidth()==512 && skin.getHeight()==256 && skin.getColorModel().hasAlpha();
+        }
         for(String id:List.of("r27","r60","r73","r77","storm_shadow","scalp_eg","meteor","mica_ir","raven","aim120c","aim9","kab500")){
             for(String file:List.of("bedrock/projectile/","item/","overlay/")){
                 try(var in=resource("textures/"+file+id+".png")){
                     var img=ImageIO.read(in);
                     assert img!=null:id;
-                    if(id.equals("kab500")&&file.startsWith("bedrock"))assert img.getWidth()==128&&img.getHeight()==128;
+                    if(id.equals("kab500")&&file.startsWith("bedrock"))assert img.getWidth()==512&&img.getHeight()==512;
                     if(file.equals("overlay/")){
                         assert img.getWidth()==300&&img.getHeight()==64;
                         for(int y=0;y<64;y++)for(int x=0;x<300;x++)
@@ -175,7 +182,7 @@ public final class AssetTest {
                 }
                 assert total>0&&in.read()==-1;
             }
-            if(id.equals("kab500"))assert bones.containsAll(List.of("carrier_rack","case","planes"));
+            if(id.equals("kab500"))assert bones.containsAll(List.of("carrier_rack","case","planes","glass","fittings"));
             if(id.equals("storm_shadow")||id.equals("scalp_eg"))assert bones.containsAll(List.of("move_panel_-1","move_panel_1","move_tail_upper","move_tail_lower"));
             System.out.printf("%s: %d vertices, UV, textures OK%n",id,total);
         }
