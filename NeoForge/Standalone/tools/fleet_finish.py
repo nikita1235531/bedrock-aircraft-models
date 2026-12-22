@@ -1,28 +1,14 @@
 """Rebake the eight flight models and ten liveries from the 0.9.15 meshes."""
 import io
 import subprocess
-from math import sin, cos, tau
 import numpy as np
 from PIL import Image
 from airframe import A, parts, root, part, face, box, cap, bridge, ring, tube, beam, plate, save
 from airbrakes import load
 from fleet_detail import PROFILES, clean
-from gear_doors import bays
 
 SOURCE = 'da32b9e8b570366f0c4e1dc9ba9147f03fcd2ee8'
-LIGHT, STEEL, DARK, BLACK = 0xbfcbd1, 0x7d8c99, 0x404d59, 0x18202a
-# Duct centre, recessed compressor plane, compressor radius, nozzle lip offset
-# and outer radius in the local coordinates of each baked model.
-ENGINES = {
-    'mig_29': (1.15, 2.03, -3.225, .343, .32, .58),
-    'su_24m': (1.54, 2.34, -3.84, .292, .34, .53),
-    'su_30': (1.11, 1.99, -.38, .346, .30, .64),
-    'su_33': (1.11, 1.99, -.42, .346, .30, .64),
-    'su_34': (1.22, 1.965, -.61, .325, .30, .64),
-    'rafale_c': (1.31, 2.21, -2.71, .302, 0, .489),
-    'f16c': (0, 1.693, -3.64, .273, .02, .66),
-    'f22': (1.43, 2.32, -3.48, .323, 0, .62)
-}
+STEEL, DARK, BLACK = 0x7d8c99, 0x404d59, 0x18202a
 
 
 def detail(name, parent='', pivot=(0,0,0)):
@@ -30,109 +16,65 @@ def detail(name, parent='', pivot=(0,0,0)):
     part(name, pivot, parent, 3)
 
 
-def sleeve(a,b,r,c,axis=2,n=10):
-    """Both ends terminate inside solid mounts. No interior discs."""
-    bridge(ring(*a,r,r,n,axis),ring(*b,r,r,n,axis),c)
+def simplify_exhaust(model, side):
+    """Keep the original animated nozzle shell and a single dark back wall.
 
-
-def annulus(x,y,z,r,inner,c,n=16):
-    bridge(ring(x,y,z,r,r,n), ring(x,y,z,inner,inner,n), c)
-
-
-def fan(x,y,z,r,direction):
-    # Open liner with a single end face. All blades sit ahead of that face.
-    def row(scale, offset):
-        return ring(x,y,z+offset*direction*r,r*scale,r*scale,16)
-    a,b = row(1,.32),row(.945,0)
-    bridge(a,b,0x26303b)
-    cap(b,0x090e14)
-    bridge(row(.97,.18),row(.86,.18),DARK)
-    for i in range(16):
-        def point(rad,turn,depth):
-            t=tau*(i+turn)/16
-            return (x+r*rad*cos(t),y+r*rad*sin(t),z+direction*r*depth)
-        face([point(.18,0,.03),point(.87,.64,.04),point(.87,1.35,.13),
-              point(.18,.75,.1)],0x515e69 if i%2 else 0x3e4b57)
-    bridge(row(.225,.02),row(.145,.245),STEEL)
-    cap(row(.145,.245),DARK)
-
-
-def engines(model,s,side):
-    cx,cy,cz,rad,offset,r=ENGINES[model]
-    if model=='f16c' and s>0:
+    The section counts are specific to the pinned source mesh. Check them
+    before slicing so a changed exporter cannot silently truncate a nozzle.
+    """
+    jet='move_fb_jet_'+side
+    if jet not in parts:
         return
-    detail('fine_compressor_'+side)
-    fan(s*cx,cy,cz,rad,-1)
-    port='move_fb_jet_'+side
-    x,y,z=parts[port][1]
-    z+=offset
-    detail('fine_exhaust_'+side,port)
     if model=='f22':
-        fan(x,y,6.65,.325,1)
-        for t in (-1,1):
-            for i in range(-3,4):
-                beam((x+i*.185,y+t*.38,7.10),(x+i*.185,y+t*.29,7.64),.018,STEEL)
-        return
-    fan(x,y,z-.32 if model!='f16c' else z-.48,r*.66,1)
-    for i in range(3):
-        annulus(x,y,z-.07-i*.068,r*(.91-.034*i),r*(.821-.034*i),[STEEL,DARK,STEEL][i])
-    count=20 if model=='su_30' else 16
-    for i in range(count):
-        def point(t,k,d):
-            a=tau*(i+t)/count
-            return (x+r*k*cos(a),y+r*k*sin(a),z+d)
-        # Face sheets, returns and lip. Omit the buried root of each petal.
-        blade=[point(.02,.993,-.237),point(.968,.993,-.237),
-               point(.919,.943,.052),point(.081,.943,.052)]
-        lining=[point(.02,.93,-.237),point(.968,.93,-.237),
-                point(.919,.889,.052),point(.081,.889,.052)]
-        face(blade,0x818993 if i%2 else 0x6a737c)
-        face(lining[::-1],DARK)
-        bridge(blade[1:]+blade[:1],lining[1:]+lining[:1],LIGHT,close=False)
-        if model=='su_30':
-            face([point(.41,1.006,-.21),point(.59,1.006,-.21),
-                  point(.59,.963,-.01),point(.41,.963,-.01)],LIGHT)
+        # The rectangular duct is sealed separately. Keep its outer cuff only.
+        rim=parts['rim_'+side]
+        assert len(rim[3])==120*4
+        rim[3]=rim[3][:32*4]
+    elif model=='rafale_c':
+        # Three collars, the outer shell and a flat blank behind the rim.
+        v=parts[jet][3].reshape(-1,4,9)
+        assert len(v)==308 and np.allclose(v[196:220,:,2],6.558)
+        parts[jet][3]=v[:196].reshape(-1,9)
+    elif model=='f16c':
+        # Discard the raised petal overlays and internal vanes.
+        v=parts[jet][3].reshape(-1,4,9)
+        assert len(v)==408 and np.allclose(v[288:360,:,2],6.439,atol=.002)
+        parts[jet][3]=np.concatenate([v[:120],v[216:288]]).reshape(-1,9)
+    else:
+        # Legacy meshes have five shell bands made from pairs of triangles.
+        # Seal the liner exactly at its own vertices, including tilted outlets.
+        name='pilot_rim_'+side
+        v=parts[name][3].reshape(-1,4,9)
+        assert len(v)==380
+        parts[name][3]=v[:160].reshape(-1,9)
+        del parts['detail_'+name]
+        liner=v[128:160,:,:3].reshape(-1,3)
+        edge=np.unique(liner[liner[:,2]<liner[:,2].mean()],axis=0)
+        assert len(edge)==16,(model,side,len(edge))
+        x,y,_=edge.mean(0)
+        angle=np.arctan2(edge[:,1]-y,edge[:,0]-x)
+        detail('rim_back_'+side,name)
+        cap(edge[np.argsort(angle)],0x151b22)
 
 
-def gear(model,leg):
-    key=str(leg)
-    strut='move_fb_strut_'+key
-    bogie='move_fb_bogie_'+key
-    wheel='move_fb_wheel_'+key
-    start,end=[A(parts[k][1]) for k in (strut,bogie)]
-    detail('fine_hydraulic_'+key,strut)
-    def rod(t,dz=0):
-        return start+(end-start)*t+[0,0,dz]
-    beam(rod(.19),rod(.405),.085,STEEL)
-    beam(rod(.405),rod(.44),.092,DARK)
-    beam(rod(.44),rod(.72),.074,LIGHT)
-    for t in (.26,.68):
-        beam(rod(t,.05),rod(.48,.16),.024,DARK)
-    beam(rod(.17,-.067),rod(.58,-.095),.015,BLACK)
-    beam(rod(.58,-.095),rod(.81,-.048),.015,STEEL)
-    detail('fine_rotor_'+key,wheel)
-    verts=parts[wheel][3][:,:3]
-    lo,hi=verts.min(0),verts.max(0)
-    sign=leg or 1
-    hub=parts.get('detail_wheel_'+key,parts[wheel])[3][:,0]
-    x=(hub.min() if leg<0 else hub.max())+sign*.0007
-    y,z=parts[wheel][1][1:]
-    r=(hi[1]-lo[1])*.25
-    for f,g,c in ((1,.86,DARK),(.86,.46,LIGHT),(.46,.29,STEEL)):
-        bridge(ring(x,y,z,r*f,r*f,16,0),ring(x,y,z,r*g,r*g,16,0),c)
-    for i in range(8):
-        a=tau*i/8
-        # Dark drill recesses need just one face, not capped cylinders.
-        cy,cz=y+cos(a)*r*.69,z+sin(a)*r*.69
-        cap(ring(x+sign*.0008,cy,cz,r*.081,r*.081,6,0),DARK)
-    detail('fine_caliper_'+key,bogie)
-    inset=.028 if model=='rafale_c' and not leg else .014
-    box(x-sign*inset,y+r*.72,z,.047,r*.46,r*.79,DARK)
-    cx,w,front,aft,_,roof,_=bays[model][int(bool(leg))]
-    detail('fine_gear_plumbing_'+key,'gear_well_'+key)
-    for t in (-1,1):
-        x=cx*leg+t*(w-.036)
-        sleeve((x,roof-.032,front),(x,roof-.032,aft),.018,STEEL,n=6)
+def simplify_hubs():
+    # Keep the tyres and axles. Replace the bolt arrays by two-tone hubs.
+    for name,(parent,_,_,v) in list(parts.items()):
+        if not name.startswith(('detail_move_fb_wheel_', 'detail_move_fb_aft_wheel_')):
+            continue
+        lo,hi=v[:,:3].min(0),v[:,:3].max(0)
+        _,y,z=(lo+hi)*.5
+        r=(hi[1]-lo[1])*.264
+        del parts[name]
+        detail(name,parent)
+        for x,sign in ((lo[0],-1),(hi[0],1)):
+            # Cover the coloured edge of the old wheel UV with one tyre band.
+            wall=ring(x-sign*.011,y,z,r*1.72,r*1.72,12,0)
+            outer=ring(x-sign*.004,y,z,r,r,12,0)
+            bridge(wall,outer,0x24272b)
+            inner=ring(x,y,z,r*.58,r*.58,12,0)
+            bridge(outer,inner,STEEL)
+            cap(inner,DARK)
 
 
 def fracture(model,s,side):
@@ -148,20 +90,13 @@ def fracture(model,s,side):
             x,y,a,b=s*5.875,parts['move_fb_fold_'+side][1][1],2.27,4.59
     detail('move_fb_breakcap_torn_'+side,'move_fb_flex_'+side if model!='su_24m' else 'move_fb_sweep_'+side)
     box(x+s*.014,y,(a+b)/2,.043,.107,b-a,BLACK)
-    for i in range(12):
-        z=a+i*(b-a)/12
-        h=(b-a)/12
-        u=.065+.19*((7*i+3)%11)/10
-        for t in [-1,1]:
-            face([(x,y+t*.053,z),(x+s*u,y+t*(.066+.023*(i%3)),z+.37*h),
-                  (x,y+t*.053,z+h)],0x785746 if i%3 else STEEL)
-        if i%3==1:
-            box(x+s*.08,y,z,.174,.075,.039,STEEL)
-    for i,c in enumerate([0x8e482f,0x21242a,0xb3996a]):
-        p=(x+s*.033,y,a+(.32+.116*i)*(b-a))
-        q=(x+s*(.185+i*.037),y-.045,p[2]+.06)
-        beam(p,q,.012,c)
-        beam(q,(q[0]+s*.03,y-.23-i*.058,q[2]-.047),.012,c)
+    for i in range(5):
+        h=(b-a)/5
+        z=a+i*h
+        u=.085+.042*(i%3)
+        for t in (-1,1):
+            face([(x,y+t*.053,z),(x+s*u,y+t*.074,z+.37*h),
+                  (x,y+t*.053,z+h)],0x785746 if i%2 else STEEL)
 
 
 def surfaces(model,s,side):
@@ -171,35 +106,8 @@ def surfaces(model,s,side):
     x,y,z=(lo+hi)/2
     z=lo[2]+(hi[2]-lo[2])*.27
     if model=="rafale_c": x-=s*.072
-    detail('fine_socket_'+side,tip)
-    box(x,hi[1]-.014,z,.104,.056,.205,DARK)
     detail('nav_lens_'+side,tip)
-    a=ring(x,hi[1]+.014,z,.094,.047,8,1)
-    b=ring(x,hi[1]+.064,z,.06,.03,8,1)
-    col=0xff4240 if s<0 else 0x34f68b
-    bridge(a,b,col)
-    cap(b,col)
-    a,b,_,_,_=PROFILES[model]
-    parent=('move_fb_sweep_' if model=='su_24m' else 'move_fb_flex_')+side
-    detail('fine_slat_'+side,parent)
-    for t in (.21,.51,.81):
-        x,y,z=A(a)*(1-t)+A(b)*t
-        beam((s*x,y-.022,z+.027),(s*x,y-.085,z+.31),.029,STEEL)
-        tube(s*x-.057,y-.062,z+.21,.038,.114,DARK,0,8)
-    for stem in ('flap','ail'):
-        joint='move_fb_'+stem+'_'+side
-        if joint not in parts:continue
-        v=parts[joint][3][:,:3]
-        detail('fine_link_'+stem+'_'+side,joint)
-        for t in (.21,.74):
-            x=v[:,0].min()+np.ptp(v[:,0])*t
-            # Interpolate the swept hinge line along the front hull.
-            a=v[v[:,0].argmin()]
-            b=v[v[:,0].argmax()]
-            z=min(q[2] for q in v if q[0]==a[0])*(1-t)+min(q[2] for q in v if q[0]==b[0])*t
-            y=v[:,1].min()
-            tube(x-.073,y,z+.055,.038,.146,DARK,0,8)
-            beam((x,y-.025,z+.054),(x,y+.01,z+.295),.035,STEEL)
+    box(x,hi[1]+.012,z,.087,.048,.161,0xff4240 if s<0 else 0x34f68b)
     fracture(model,s,side)
 
 
@@ -252,72 +160,16 @@ def glazing(model):
     normal=avg[idx.ravel()]
     ok=(normal*v[:,5:8]).sum(axis=1)>.57
     v[ok,5:8]=normal[ok]
-    # A thin bow following a real cross-section of the transparent shell.
-    detail('fine_arch',key)
-    z=pts[:,2].max()-.138*np.ptp(pts[:,2])
-    a,b=(pts+offset)[pairs].transpose(1,0,2)
-    use=(a[:,2]<z)!=(b[:,2]<z)
-    a,b=a[use],b[use]
-    arc=a+(b-a)*((z-a[:,2])/(b[:,2]-a[:,2]))[:,None]
-    centre=arc[:,1].min()
-    arc=arc[np.argsort(np.arctan2(arc[:,1]-centre,arc[:,0]))]
-    prev=None
-    for p in arc:
-        if prev is not None and np.linalg.norm(p-prev)<.072:continue
-        axis=p-[0,centre,z]
-        axis*=.016/max(.01,np.linalg.norm(axis))
-        section=[p+axis*i+[0,0,.014*j] for i,j in [(-1,-1),(-1,1),(1,1),(1,-1)]]
-        if prev is not None and np.linalg.norm(p-prev)<.55:bridge(last,section,STEEL)
-        prev,last=p,section
-
-
-def fittings(model):
-    hull='pilot_shell_body' if 'pilot_shell_body' in parts else 'airframe'
-    z={'su_24m':-8.28,'su_30':-7.38,'su_33':-7.38,'su_34':-7.58,
-       'mig_29':-6.64,'rafale_c':-6.08,'f16c':-5.31,'f22':-7.54}[model]
-    detail('fine_service')
-    def at(x,z):
-        return (x,skin_height(hull,x,z)+.009,z)
-    corners=[at(i*.132,z+j*.205) for i,j in [(-1,-1),(-1,1),(1,1),(1,-1)]]
-    for a,b in zip(corners,corners[1:]+corners[:1]):
-        beam(a,b,.008,DARK)
-    for x in (-.11,.11):
-        for d in (-.16,0,.16):
-            tube(*at(x,z+d),.012,.006,STEEL,1,6)
-    x,y,z=at(0,z+.31)
-    box(x,y,z,.097,.038,.193,STEEL)
-    plate([(-.016,y,z-.076),(-.016,y+.135,z+.027),
-           (-.016,y+.135,z+.078),(-.016,y,z+.08)],(.032,0,0),DARK)
-    tube(0,y+.045,z-.097,.026,.076,LIGHT,2,8)
-
-
-def pylons(model,s,side):
-    if model=='f22':
-        return
-    if model=='rafale_c':
-        parent='pylons_'+side
-        mounts=[(2.16,1.94,.97,.07),(3.5,2.025,1.87,.07)]
-    elif model=='f16c':
-        parent='move_fb_flex_'+side
-        mounts=[(2.86,2.08,1.147,.071)]
-    else:
-        parent='move_fb_extra_pylon_'+side
-        v=parts[parent][3][:,:3]
-        mounts=[(abs((v[:,0].min()+v[:,0].max())*.5),v[:,1].min()+.065,parts[parent][1][2],.103)]
-    detail(('pylon_' if model=='f16c' else 'fine_latches_')+side,parent)
-    for x,y,z,w in mounts:
-        x*=s
-        if model=='f16c':
-            plate([(x-w,2.35,z-.59),(x-w,2.35,z+.61),(x-w,y,z+.38),
-                   (x-w,y,z-.313)],(2*w,0,0),STEEL)
-        box(x,y,z,2*w+.027,.045,.838,DARK)
-        for t in [-1,1]:
-            box(x,y+.017,z+t*.307,2*w+.054,.093,.083,STEEL)
-            tube(x-w-.034,y+.026,z+t*.307,.022,2*w+.068,LIGHT,0,6)
 
 
 def reshape(model):
     if model=='su_34':
+        # The forward face of the well doubles as the intake back wall.
+        for leg in ('-1','1'):
+            well=parts['gear_well_'+leg][3].reshape(-1,4,9)
+            front=well[:,:,2].max(1)==well[:,:,2].min()
+            assert front.sum()==1
+            well[front,:,8]=0x111820
         for _,_,_,v in parts.values():
             if not len(v):continue
             x,y,z=v[:,:3].T
@@ -353,13 +205,6 @@ def reshape(model):
 def specific(model,s,side):
     wing='move_fb_flex_'+side
     if model=='su_33':
-        detail('fine_hinge_'+side,'move_fb_fold_'+side)
-        for z in [2.78,3.54,4.27]:
-            tube(s*5.875,2.868,z-.161,.064,.322,STEEL,2,10)
-            for t in [-1,1]:
-                point=(s*5.875,2.868,z+t*.117)
-                sleeve(A(point)-[0,0,.019],A(point)+[0,0,.019],.069,DARK)
-            box(s*5.991,2.886,z,.169,.026,.188,STEEL)
         if s<0:
             detail('move_fb_hook','',(0,2.2,7.42))
             tube(-.145,2.2,7.42,.09,.29,STEEL,0,10)
@@ -374,26 +219,11 @@ def specific(model,s,side):
                (s*2.76,2.92,-1.805),(s*1.245,2.904,-2.207)],(0,-.071,0),0x48515e)
         plate([(s*1.41,2.911,-3.12),(s*2.844,2.925,-2.047),
                (s*2.829,2.925,-2.006),(s*1.41,2.911,-3.07)],(0,-.015,0),0xc86a32)
-        beam((s*1.59,2.906,-2.91),(s*1.59,2.906,-2.13),.008,0x2d3542)
-        beam((s*1.296,2.849,-3.097),(s*1.296,2.849,-2.374),.047,DARK)
-    elif model=='su_24m':
-        p='move_fb_sweep_'+side
-        detail('fine_sweep_'+side,p)
-        # A low sector cover at the wing root. The telescoping link remains
-        # on the rotating side of the joint, following the sweep deformation.
-        x,z=s*2.854,2.143
-        rows=[ring(x,y,z,r,r,16,1) for y,r in
-              [(3.006,.25),(3.031,.235),(3.04,.205),(3.04,.116),(3.056,.109)]]
-        for a,b,col in zip(rows,rows[1:],[DARK,STEEL,0x939fa9,DARK]):
-            bridge(a,b,col)
-        cap(rows[-1],LIGHT)
-        for t in (-1,1):
-            a=(x+s*.201,3.032,z+t*.073)
-            b=(x+s*.505,3.031,z+.212+t*.088)
-            c=(x+s*.699,3.012,z+.326+t*.095)
-            beam(a,b,.026,STEEL)
-            beam(b,c,.018,DARK)
-            box(*c,.082,.041,.093,STEEL)
+    elif model=='f16c':
+        x=s*2.86
+        detail('pylon_'+side,wing)
+        plate([(x-.071,2.35,.557),(x-.071,2.35,1.757),
+               (x-.071,2.08,1.527),(x-.071,2.08,.834)],(.142,0,0),STEEL)
     elif model=='mig_29':
         for i in range(5):
             z=-2.95+.179*i
@@ -405,22 +235,6 @@ def specific(model,s,side):
             box(s*1.135,y-.028,z,.494,.056,.16,DARK)
             detail('move_fb_louvre_'+str(i)+'_'+side,'',(s*1.135,y+.029,z-.073))
             box(s*1.135,y+.034,z,.465,.023,.144,0xa9bbc4)
-    elif model=='f22':
-        detail('fine_bay_rail_'+side,'weapons_well')
-        for centre in (-.91,0,.91):
-            x=centre+s*.216
-            box(x,2.377,-.15,.095,.07,3.84,DARK)
-            for z in (-1.35,.96):
-                box(x,2.32,z,.155,.091,.149,STEEL)
-            k='move_bay_'+str((0,-.91,.91).index(centre))+'_'+side
-            # Bake the reinforcement into the leaf so the collision sweep and
-            # the opening animation use precisely the same geometry.
-            parts[k][3]=list(parts[k][3])
-            part(k)
-            for z in (-1.91,-.9,.45,1.64):
-                box(x,1.638,z,.318,.023,.077,0x89969f, (.001,.001,.003,.003))
-            parts[k][3]=A(parts[k][3])
-            part('fine_bay_rail_'+side)
 
 
 def paint(path):
@@ -451,13 +265,10 @@ def build(model):
     load(model,SOURCE)
     reshape(model)
     glazing(model)
-    fittings(model)
-    for leg in [-1,0,1]:
-        gear(model,leg)
+    simplify_hubs()
     for s,side in [(-1,'l'),(1,'r')]:
-        engines(model,s,side)
+        simplify_exhaust(model,side)
         surfaces(model,s,side)
-        pylons(model,s,side)
         specific(model,s,side)
     for name,p in parts.items():
         if isinstance(p[3],list) and p[3]:

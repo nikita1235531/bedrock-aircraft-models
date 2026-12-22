@@ -41,6 +41,12 @@ public final class AssetTest {
                         else assert !name.startsWith("move_fb_jet_")&&!name.startsWith("move_fb_door_")
                                 &&!name.startsWith("move_bay_")&&!name.startsWith("move_fb_wheel_"):name;
                     }
+                    if(name.startsWith("move_fb_jet_")){
+                        int limit=switch(model){case "rafale_c" -> 196; case "f16c" -> 192; case "f22" -> 552; default -> 0;};
+                        assert vertices/4==limit:id+" "+name;
+                    }
+                    if(name.startsWith("pilot_rim_"))assert vertices/4==160:id;
+                    if(model.equals("f22")&&name.startsWith("rim_"))assert vertices/4==32;
                     if(mat==2)panels+=vertices/4;
                     if(mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
@@ -75,15 +81,15 @@ public final class AssetTest {
             }
             assert cost[0]>cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
-            assert parents.get("fine_arch").equals(id.startsWith("su_")||id.startsWith("mig_")?"move_fb_glass":"glass");
+            assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;
             for(String side:List.of("l","r")){
                 assert ("move_fb_tip_"+side).equals(parents.get("nav_lens_"+side));
                 assert parents.containsKey("move_fb_breakcap_torn_"+side);
-                assert ("move_fb_ail_"+side).equals(parents.get("fine_link_ail_"+side));
-                if(!model.equals("f16c")||side.equals("l")){
-                    assert parents.containsKey("fine_compressor_"+side);
-                    assert ("move_fb_jet_"+side).equals(parents.get("fine_exhaust_"+side));
-                }
+                assert !parents.containsKey("fine_link_ail_"+side);
+                assert !parents.containsKey("fine_compressor_"+side);
+                assert !parents.containsKey("fine_exhaust_"+side);
+                if(parents.containsKey("pilot_rim_"+side))
+                    assert ("pilot_rim_"+side).equals(parents.get("rim_back_"+side));
             }
             for(String bone:parents.keySet()){
                 var seen=new HashSet<String>();
@@ -102,8 +108,8 @@ public final class AssetTest {
                 }
             }
             for(String suffix:List.of("0","-1","1")){
-                assert ("move_fb_strut_"+suffix).equals(parents.get("fine_hydraulic_"+suffix));
-                assert ("move_fb_wheel_"+suffix).equals(parents.get("fine_rotor_"+suffix));
+                assert !parents.containsKey("fine_hydraulic_"+suffix);
+                assert !parents.containsKey("fine_rotor_"+suffix);
                 assert parents.containsKey("gear_well_"+suffix):id+" well "+suffix;
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_strut_"+suffix)):id+" strut "+suffix;
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_bogie_"+suffix)):id+" bogie "+suffix;
