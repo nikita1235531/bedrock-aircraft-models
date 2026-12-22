@@ -108,6 +108,15 @@ def western(name, length, radius, colour, nose, panels):
             fins(pi/4+k*pi/2,[(start,radius),(lead,span),(trail,span),(finish,radius)],
                  .021,colour)
     if name=='meteor':
+        # Continue the body panels across both intakes. Sample below the
+        # stencil so the lettering stays on the main body only.
+        start_z = rows[-1][0][2]
+        end_z = tail[0][2]
+        def fairing_uv(x,y,z):
+            u = 2.25 + 95.5*(z-start_z)/(end_z-start_z)
+            v = 10.25 + 7.5*(.005-y)/.17
+            return u/128,v/128
+
         for side in (-1,1):
             # Paired box fairings, sloping lips and recessed dark openings.
             x = side*.101
@@ -116,16 +125,16 @@ def western(name, length, radius, colour, nose, panels):
             for p in outer+inner:
                 p[2]+=(p[1]+.08)*.47
             throat = section(-.56,.052,x,-.08)
-            bridge(inner,outer,STEEL)
+            bridge(inner,outer,WHITE,chip(0))
             bridge(throat,inner,DARK)
             cap(throat[::-1],DARK)
             shoulder = section(-.39,.085,x,-.08)
             aft = section(.85,.068,x,-.075)
             tip = section(1.29,.029,x,-.044)
-            bridge(outer,shoulder,colour)
-            bridge(shoulder,aft,colour)
-            bridge(aft,tip,colour)
-            cap(tip,colour)
+            bridge(outer,shoulder,WHITE,fairing_uv)
+            bridge(shoulder,aft,WHITE,fairing_uv)
+            bridge(aft,tip,WHITE,fairing_uv)
+            cap(tip,WHITE,fairing_uv)
     skin(name).save(SKINS/(name+'.png'))
     save(name)
 
