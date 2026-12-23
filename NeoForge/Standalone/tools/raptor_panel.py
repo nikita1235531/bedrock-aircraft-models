@@ -37,6 +37,11 @@ def screen(x,y,w,h,uv,n):
         bridge(ring,inner,c)
         ring=inner
     for side in (-1,1):
+        for sign in (-1,1):
+            u=x+sign*(w-edge)/2
+            v=y+side*(h-edge)/2
+            block(u,v,.013,.45*edge,.45*edge,.001,0x89969b)
+            block(u,v,.014,.32*edge,.11*edge,.0004,CHARCOAL)
         for i in range(n):
             t=(i+.5)/n-.5
             size=edge*.54

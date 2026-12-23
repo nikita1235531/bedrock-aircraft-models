@@ -20,28 +20,68 @@ ALLOY=0x929e9f
 BRASS=0xdeb54b
 
 def atlas():
-    # Pixel fabric, pressed leather, webbing and ribbed rubber. One texel
-    # of padding at each edge keeps the UVs inside their own swatch.
-    image=Image.new('L',(128,32),245)
-    ink=ImageDraw.Draw(image)
-    for i in range(4):
+    # 32px swatches with a one-pixel gutter. Material colours multiply
+    # the fabric tiles, while the equipment plates carry their own paint.
+    image=Image.new('RGB',(256,32))
+    for i in range(8):
+        tile=Image.new('RGB',(32,32))
+        ink=ImageDraw.Draw(tile)
+        def rect(x,y,r,b,c):
+            ink.rectangle((x,y,r,b),fill='#'+c)
         for y in range(32):
             for x in range(32):
-                p=(x+32*i,y)
+                grain=((x//2*17+y//2*31+x//2*(y//2))%5)*4
                 if i==0:
-                    val=243 if (x+y)%8 else 216
-                    if (x-y)%8==0:val-=20
-                elif i==1:val=242 if y%8 else 198
-                elif i==2:val=255 if (x//2+y//3)%2 else 232
-                else:val=[172,192,238,244][y%4]
-                image.putpixel(p,val)
-        ink.rectangle((32*i+1,1,32*i+30,30),outline=164)
-        for a in range(3,29,4):
-            for b in (3,28):
-                ink.line((32*i+b,a,32*i+b,a+1),fill=255)
-    image.convert('RGB').save(root/'textures/cockpit/trim.png')
+                    val=230+grain-(46 if (x+y)%16<2 or (x-y)%16<2 else 0)
+                elif i==1:
+                    val=228+grain-(34 if y%10==0 else 0)
+                elif i==2:
+                    val=(242 if (x//2+y//3)%2 else 215)-(40 if x in (4,27) else 0)
+                elif i==3:
+                    val=(146,183,224,247)[y%4]
+                else:
+                    val=52+grain
+                tile.putpixel((x,y),(val,)*3)
+        if i<4:
+            ink.rectangle((1,1,30,30),outline='#888888')
+            for a in range(3,29,4):
+                for b in (3,28):
+                    rect(b,a,b,a+1,'ffffff')
+        else:
+            rect(1,1,30,30,'151e26')
+            rect(2,2,29,28,'667780')
+            rect(3,4,29,28,'354450')
+            for x in (4,26):
+                for y in (5,25):
+                    rect(x,y,x+1,y+1,'afbec0')
+        if i==4: # louvres
+            for y in range(7,26,4):
+                rect(7,y,24,y+2,'101821')
+                rect(8,y,23,y,'819197')
+        if i==5: # guarded emergency release
+            for x in range(7,24,6):
+                for j in range(4):
+                    rect(x+j,6+j,x+j+2,6+j,'ffc34e')
+            rect(9,12,22,25,'171c24')
+            rect(11,14,20,22,'a8352c')
+            rect(12,14,19,16,'fa8051')
+            rect(14,17,17,20,'ffc981')
+        if i==6: # fused circuits, ivory stencil marks
+            for x,c in zip((6,13,20),('72d4b8','f5b758','718590')):
+                rect(x,8,x+4,10,c)
+                rect(x,13,x+5,21,'15212b')
+                rect(x+1,14,x+3,18,'a5b4b8')
+                rect(x+1,14,x+3,15,'f2edd3')
+                rect(x,23,x+4,23,'b5c5c8')
+        if i==7: # harness latch
+            rect(7,8,24,24,'a5afb0')
+            rect(7,8,24,10,'e3e3d2')
+            rect(10,12,21,21,'18262d')
+            rect(13,13,18,19,'e3b448')
+        image.paste(tile,(32*i,0))
+    image.save(root/'textures/cockpit/trim.png')
 
-def block(x,y,z,w,h,d,c,tile=1,r=.009):
+def block(x,y,z,w,h,d,c,tile=1,r=.009,front=None):
     """Watertight chamfered prism. Cap UVs use planar projection across
     triangles so that quilting does not restart at each bevel."""
     a,b=w/2,d/2
@@ -49,8 +89,8 @@ def block(x,y,z,w,h,d,c,tile=1,r=.009):
     edge=[(a-r,b),(a,b-r),(a,-b+r),(a-r,-b),(-a+r,-b),(-a,-b+r),(-a,b-r),(-a+r,b)]
     lower=A([(x+i,y-h/2,z+j) for i,j in edge])
     upper=lower+(0,h,0)
-    def tex(u,v):
-        return ((tile*32+1.5+29*u)/128,(1.5+29*v)/32)
+    def tex(u,v,index=tile):
+        return ((index*32+1.5+29*u)/256,(1.5+29*v)/32)
     def flat(X,Y,Z):
         return tex(.5+(X-x)/w,.5+(Z-z)/d)
     for i in range(1,7):
@@ -59,6 +99,12 @@ def block(x,y,z,w,h,d,c,tile=1,r=.009):
     uv=(*tex(0,1),*tex(1,0))
     for j in range(8):
         i=(j-1)%8
+        if front and j==front[0]:
+            # Apply markings only to the broad face, leaving bevels metallic.
+            index=front[1]
+            face([lower[i],lower[j],upper[j],upper[i]],0xffffff,
+                 (*tex(0,1,index),*tex(1,0,index)))
+            continue
         face([lower[i],lower[j],upper[j],upper[i]],c if j%2==0 else shade(c,1.12),uv)
 
 def seat(model,index,station):
@@ -81,8 +127,7 @@ def seat(model,index,station):
         pad(s*.400,.514,.195,.10,.55,.13,RUBBER)
         pad(s*.315,.860,.071,.061,.038,.03,ALLOY)
         pad(s*.226,.533,.266,.092,.606,.032,0xb7ab8e,2)
-        pad(s*.226,.621,.293,.123,.064,.022,ALLOY)
-        pad(s*.226,.621,.311,.074,.027,.014,RUBBER)
+        block(x+s*.226*w,y+.621*h,z-.30*d,.123*w,.064*h,.036*d,ALLOY,front=(4,7))
         pad(s*.290,.227,.552,.111,.026,.55,0xa69b82,2)
         pad(s*.29,.249,.790,.134,.018,.128,ALLOY)
         pad(s*.29,.266,.79,.073,.016,.075,0xb53f32)
@@ -123,6 +168,16 @@ def lining(model):
                 z=a+(i+.5)*step
                 block(sign*(x-.011),(lo+hi)/2,z,.012,hi-lo-.012,step-.007,
                       shade(paint[model],.72),0)
+                # Recess the service plate into the upholstery. Its rim
+                # stays within the depth of the existing sill fasteners.
+                plate=(5 if sign<0 else 6) if i==0 else 4 if i==n-1 else None
+                if plate:
+                    size=min(hi-lo-.032,step-.015)
+                    # Clear the raised selector knobs in the rear Su-30 station.
+                    if base=="su_30" and j==1:
+                        size=.075
+                    block(sign*(x-.019),(lo+hi)/2+(.03 if base=="su_30" and j==1 else 0),z,.004,size,size,IRON,
+                          front=(6 if sign>0 else 2,plate))
                 for side in (-1,1):
                     block(sign*(x-.019),hi-.021,z+side*(step/2-.022),.004,.012,.012,ALLOY)
     if base=='su_30':

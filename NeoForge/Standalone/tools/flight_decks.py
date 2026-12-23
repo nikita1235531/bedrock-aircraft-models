@@ -77,6 +77,12 @@ class Panel:
             bridge(a,b,c)
             a=b
         for sign in (-1,1):
+            # Captive corner screws with a dark slot, outside the live UVs.
+            for side in (-1,1):
+                u=x+side*(w-edge)/2
+                v=y+sign*(h-edge)/2
+                self.bar(u,v,.45*edge,.45*edge,STEEL,.001,base+.015)
+                self.bar(u,v,.32*edge,.11*edge,BLACK,.0004,base+.016)
             for i in range(buttons):
                 t=(i+.5)/buttons-.5
                 size=.51*edge
