@@ -251,8 +251,12 @@ public final class Tactical {
         if(sound!=null){sound.gain=gain;sound.tone=pitch;}
         return sound;
     }
-    private static void speak(Minecraft mc,String event){
+    private static void speak(Minecraft mc,Jet j,String event){
         stopVoice(mc);
+        if(AirframeAudio.supports(j.variant)){
+            boolean urgent=event.endsWith("_threat")||event.endsWith("_pull_up")||event.endsWith("_engine")||event.endsWith("_decoy");
+            AirframeAudio.panel(j,urgent?"urgent":"caution",JetAudio.radio*.27f);
+        }
         float gain=JetAudio.radio*FlightAlerts.voiceGain(event);
         voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(event).get(),1,gain);
         mc.getSoundManager().play(voice);
@@ -277,9 +281,9 @@ public final class Tactical {
         if(signal!=null&&!quiet){
             signal=FlightAlerts.radio(j.variant,signal);
             if(signal.equals("su_33_lock"))alerts.reserve(31);
-            if(threat)cue(mc,"threat_beep",.23f);
+            if(threat&&!AirframeAudio.supports(j.variant))cue(mc,"threat_beep",.23f);
             if(JetAudio.radio==0)return;
-            speak(mc,signal);
+            speak(mc,j,signal);
         }
         if(alarm>0){alarm--;return;}
         if(alerts.speaking()||threat)return;
@@ -292,7 +296,7 @@ public final class Tactical {
             warning=height<16?"pull_up":j.gear<.1?"too_low_gear":"sink_rate";
         }else return;
         if(!quiet&&JetAudio.radio>0){
-            speak(mc,FlightAlerts.warning(j.variant,warning));
+            speak(mc,j,FlightAlerts.warning(j.variant,warning));
             alerts.reserve(39);
         }
         alarm=50;

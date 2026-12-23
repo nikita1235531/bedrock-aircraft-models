@@ -43,6 +43,12 @@ final class PresentationCheck {
             RaptorExhaust.glow(heat,flame,-1,16,(x,y,z,r,g,b,a)->{throw new AssertionError("front glow");});
         }
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
+            assert AirframeAudio.supports(variant)==(variant>=7);
+            if(AirframeAudio.supports(variant)){
+                for(String key:List.of("stop","decel","intake","exhaust","burner","burn_on","burn_off",
+                        "wind","fault","hood_open","hood_close","gear_open","gear_close","latch","switch",
+                        "touch","hit","crash","caution","urgent"))sound(FlightAlerts.engine(variant,key));
+            }
             String id=FlightBlocks.IDS[variant].replace("_ua","");
             float closed=AircraftEffects.aperture(variant,0,0);
             assert closed>.8f&&closed<AircraftEffects.aperture(variant,.5f,.5f);

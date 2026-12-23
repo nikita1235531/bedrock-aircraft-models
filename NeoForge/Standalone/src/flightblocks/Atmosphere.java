@@ -14,6 +14,16 @@ public final class Atmosphere {
     private static final WeakHashMap<Jet, Atmosphere> states = new WeakHashMap<>();
     private final EngineLights lights;
     private final JetAudio audio;
+    @SubscribeEvent public static void onLeave(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event){
+        if(!event.getLevel().isClientSide||!(event.getEntity() instanceof Jet jet))return;
+        var state=states.remove(jet);
+        if(state==null||state.audio.bank==null)return;
+        // A replacement may start playing before the usual stale-source fade ends.
+        var manager=Minecraft.getInstance().getSoundManager();
+        if(state.airflow!=null)manager.stop(state.airflow);
+        if(state.flyby!=null)manager.stop(state.flyby);
+        state.audio.stopEngineLoops();
+    }
     static void cannon(Jet jet){
         states.computeIfAbsent(jet,Atmosphere::new).audio.shot(jet);
     }
@@ -34,7 +44,7 @@ public final class Atmosphere {
         if (crew && airborne && speed > .65 && !Tactical.follow && distance < 32) {
             if (airflow == null || airflow.isStopped() ||
                     (plane.tickCount % 20 == 0 && !manager.isActive(airflow))) {
-                airflow = new AirflowSound();
+                airflow = new AirflowSound(plane.variant);
                 manager.play(airflow);
             }
             airflow.update(speed);
@@ -114,7 +124,7 @@ public final class Atmosphere {
     }
     private void step(Jet p) {
         if(p.tickCount>2&&!Tactical.quiet){
-            if(p.oldGear!=p.gear){
+            if(audio.bank==null&&p.oldGear!=p.gear){
                 if(p.oldGear==0||p.oldGear==1)actuator(p,"gear_servo",.52f);
                 if(p.gear==0||p.gear==1)actuator(p,"gear_latch",.6f);
             }
@@ -140,6 +150,7 @@ public final class Atmosphere {
         if(!p.onGround()||p.gear<.999f)compression=0;
         if (landing && mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position()) < 128*128) {
             cooldown = 24;
+            if(audio.bank!=null)AirframeAudio.play(p,"touch",.7f);
             touchdown(p);
         }
         ground = p.onGround();

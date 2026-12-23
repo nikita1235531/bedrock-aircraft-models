@@ -227,5 +227,7 @@
   "flightblocks.ui.audio_engines": "Engines",
   "flightblocks.ui.audio_guns": "Cannons",
   "flightblocks.ui.audio_radio": "Voice alerts",
-  "flightblocks.ui.audio_hint": "Click to cycle volume in 25% steps"
+  "flightblocks.ui.audio_hint": "Click to cycle volume in 25% steps",
+  "flightblocks.ui.audio_auto": "Camera audio",
+  "flightblocks.ui.audio_cabin": "Cockpit audio"
 }

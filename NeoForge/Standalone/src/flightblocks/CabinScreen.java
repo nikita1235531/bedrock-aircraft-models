@@ -44,7 +44,14 @@ final class CabinScreen extends Screen {
             button(x,top+104,250,tr("audio_radio")+"   "+Math.round(JetAudio.radio*100)+"%",()->{
                 JetAudio.radio=cycleVolume(JetAudio.radio);rebuildWidgets();
             });
-            button(x,top+144,250,tr("settings"),()->change(3));
+            if(AirframeAudio.supports(jet.variant)){
+                button(x,top+144,120,tr(AirframeAudio.cabinMix?"audio_cabin":"audio_auto"),()->{
+                    AirframeAudio.cabinMix=!AirframeAudio.cabinMix;
+                    AirframeAudio.panel(jet,"switch",.35f);
+                    rebuildWidgets();
+                });
+                button(x+130,top+144,120,tr("settings"),()->change(3));
+            }else button(x,top+144,250,tr("settings"),()->change(3));
         }else if(page==4){
             button(x,top+146,120,tr("reset"),()->Tactical.resetPages(jet));
         }else if(page==2){

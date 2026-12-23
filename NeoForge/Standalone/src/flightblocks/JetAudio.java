@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 final class JetAudio {
     static float engines=1,guns=1,radio=1;
     private final JetMix mix=new JetMix();
+    final AirframeAudio bank;
     private final String profile;
     private static final float tuning=1f;
     private Emitter turbine,intake,exhaust,burner,fault;
@@ -21,7 +22,14 @@ final class JetAudio {
     private int lastShot=-100,echoUntil;
 
     JetAudio(int variant){
+        bank=AirframeAudio.supports(variant)?new AirframeAudio():null;
         profile=JetMix.profile(variant);
+    }
+
+    void stopEngineLoops(){
+        var manager=Minecraft.getInstance().getSoundManager();
+        for(Emitter sound:new Emitter[]{turbine,intake,exhaust,burner,fault})
+            if(sound!=null)manager.stop(sound);
     }
 
     private void spool(String id,Vec3 pos,float gain){
@@ -50,7 +58,7 @@ final class JetAudio {
         private int stale;
         private final String sample;
         Emitter(String id){
-            super(FlightBlocks.AUDIO.get(id).get(),SoundSource.NEUTRAL,SoundInstance.createUnseededRandom());
+            super(AirframeAudio.event(id),SoundSource.NEUTRAL,SoundInstance.createUnseededRandom());
             sample=id;
             looping=true;
             attenuation=Attenuation.NONE;
@@ -92,6 +100,7 @@ final class JetAudio {
             if(gun.equals("vulcan"))cue("vulcan_down",muzzle(jet),guns*.52f*JetMix.range(distance,54,130),1,0);
             firing=false;
         }
+        if(bank!=null)bank.update(jet,crew);
         if(distance>90&&!crew){
             if(spool!=null)Minecraft.getInstance().getSoundManager().stop(spool);
             spool=null;
@@ -107,6 +116,29 @@ final class JetAudio {
         float pitch=crew?1:doppler;
         // Leave the distant pass to FlybySound. Avoid five voices per remote jet.
         if(!crew)gain*=Math.clamp((86f-(float)distance)/24f,0f,1f);
+        if(bank!=null){
+            if(Tactical.quiet)gain=0;
+            if(crew&&AirframeAudio.inside()){
+                mix.intake*=.18f;
+                mix.turbine*=.57f;
+                mix.exhaust*=.45f;
+                mix.burner*=.38f;
+                mix.fault*=.57f;
+            }
+            if(power<=.005f)mix.exhaust=0;
+            float tone=switch(jet.variant){
+                case FlightBlocks.F16C -> 1.19f;
+                case FlightBlocks.RAFALE -> 1.13f;
+                default -> .92f;
+            };
+            turbine=loop(turbine,profile+"_engine",centre,gain*mix.turbine,mix.pitch*pitch,jet.tickCount);
+            intake=loop(intake,profile+"_intake",nose,gain*mix.intake,tone*mix.pitch*pitch,jet.tickCount);
+            exhaust=loop(exhaust,profile+"_exhaust",tail,gain*mix.exhaust,tone*(.8f+.2f*power)*pitch,jet.tickCount);
+            burner=loop(burner,profile+"_burner",tail,gain*mix.burner,tone*pitch,jet.tickCount);
+            fault=loop(fault,profile+"_fault",tail,gain*mix.fault,mix.pitch*pitch,jet.tickCount);
+            bank.transition(jet,transition);
+            return;
+        }
         turbine=loop(turbine,profile+(cabin?"_cab_idle":"_engine"),centre,gain*mix.turbine,mix.pitch*pitch,jet.tickCount);
         intake=loop(intake,profile+"_intake",nose,cabin?0:gain*mix.intake,tuning*mix.pitch*pitch,jet.tickCount);
         exhaust=loop(exhaust,profile+(cabin?"_cab_max":"_exhaust"),tail,gain*(mix.exhaust+(cabin?mix.intake*.65f:0)),tuning*(.8f+.2f*power)*pitch,jet.tickCount);
@@ -155,6 +187,10 @@ final class JetAudio {
         double distance=listener().distanceTo(pos);
         float gain=JetMix.range(distance,85,256);
         int delay=JetMix.delay(distance);
+        if(AirframeAudio.supports(jet.variant)){
+            cue(FlightAlerts.engine(jet.variant,"crash"),pos,gain,distance>70?.79f:1f,delay);
+            return;
+        }
         cue(distance>70?"blast_far":"aircraft_crash",pos,gain,1,delay);
         if(distance<100)echo(jet,pos,"blast_far",gain,.88f,delay);
     }

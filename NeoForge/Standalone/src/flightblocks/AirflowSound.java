@@ -11,9 +11,12 @@ final class AirflowSound extends AbstractTickableSoundInstance {
     private int stale;
     private float target;
 
-    AirflowSound() {
-        super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks", "airflow")),
+    private final boolean custom;
+    AirflowSound(int variant) {
+        super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("flightblocks",
+                        AirframeAudio.supports(variant)?FlightAlerts.engine(variant,"wind"):"airflow")),
                 SoundSource.NEUTRAL, RandomSource.create());
+        custom=AirframeAudio.supports(variant);
         relative = true;
         looping = true;
         attenuation = Attenuation.NONE;
@@ -23,7 +26,7 @@ final class AirflowSound extends AbstractTickableSoundInstance {
     void update(double speed) {
         stale = 0;
         float flow = EngineLights.ease((float)(speed - .55) / 4.3f);
-        target = .26f * flow;
+        target = (custom&&AirframeAudio.inside()?.14f:.26f) * flow;
         pitch = .76f + .42f * flow;
     }
 
