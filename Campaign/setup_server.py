@@ -8,13 +8,13 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parent
 SERVER = ROOT / "test-server"
-FLIGHT = "FlightBlocks-Standalone-0.9.40.jar"
-CAMPAIGN = "FlightBlocks-Campaign-0.3.4.jar"
-BASE = "https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/0fbe81b2b9ae77f274ab77cf79b810e00f5c3419/NeoForge/Standalone/"
+FLIGHT = "FlightBlocks-Standalone-0.9.41.jar"
+CAMPAIGN = "FlightBlocks-Campaign-0.3.5.jar"
+BASE = "https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/c67d3149436de8c086f9f9ff1a8bf0ab436febd1/NeoForge/Standalone/"
 FILES = [
     ("installer.jar", "https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-installer.jar",
      "25bbe66e82205abeccdfd23bdac61e6a8e9ff1333885f3c9f31d392a5ec97e60"),
-    ("mods/"+FLIGHT, BASE+FLIGHT, "7a110d0bc26a0b57e5e66812d8c07087c8328f6e2bb436dc1bf3593dca3debff"),
+    ("mods/"+FLIGHT, BASE+FLIGHT, "82979879de64e99bfe6917e81cd0a92f1026561f47782b1dddb6838eae34ae71"),
     ("mods/create-1.21.1-6.0.10.jar", "https://cdn.modrinth.com/data/LNytGWDc/versions/UjX6dr61/create-1.21.1-6.0.10.jar",
      "ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a"),
     ("mods/geckolib-neoforge-1.21.1-4.9.4.jar", "https://cdn.modrinth.com/data/8BmcQJ2H/versions/nxAPSFAR/geckolib-neoforge-1.21.1-4.9.4.jar",
