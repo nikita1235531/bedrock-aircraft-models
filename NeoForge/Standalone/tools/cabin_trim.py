@@ -12,7 +12,7 @@ def shade(c,f):
 
 def pad(x,y,z,w,h,d,c):
     # Octagonal footprint with chamfered shoulders. Dimensions are full extents.
-    r=min(w,d)*.15
+    r=min(w,d)*.08
     def rim(dy,inset):
         a,b=w/2-inset,d/2-inset
         return A([(x+i,y+dy,z+j) for i,j in [(a-r,b),(a,b-r),(a,-b+r),(a-r,-b),(-a+r,-b),(-a,-b+r),(-a,b-r),(-a+r,b)]])
@@ -60,7 +60,7 @@ def bevel(q):
     inv=inv.reshape(6,4)
     d=np.roll(q[:,:,:3],-1,axis=1)-q[:,:,:3]
     lengths=np.linalg.norm(d,axis=2)
-    if lengths.min()<.002 or not np.allclose(d[:,:2],-d[:,2:],atol=1.e-5):return False
+    if lengths.min()<.014 or not np.allclose(d[:,:2],-d[:,2:],atol=1.e-5):return False
     if np.max(abs((d[:,0]*d[:,1]).sum(1)))>1e-5:return False
     edge=defaultdict(list);corners=defaultdict(list)
     for i,verts in enumerate(inv):
@@ -69,7 +69,7 @@ def bevel(q):
             edge[tuple(sorted((a,b)))].append((i,j))
             corners[a].append((i,j))
     if len(edge)!=12 or any(len(e)!=2 for e in edge.values()):return False
-    delta=d/lengths[:,:,None]*min(.012,lengths.min()*.19)
+    delta=d/lengths[:,:,None]*min(.006,lengths.min()*.1)
     q=q.copy()
     q[:,:,:3]+=delta-np.roll(delta,1,axis=1)
     for vertex in q.reshape(-1,9):emit(vertex)
@@ -93,7 +93,7 @@ def trim(id,retain):
             name,parent=[f.read(read('>H')[0]).decode() for i in range(2)]
             x,y,z,mat,n=read('>fffii')
             q=np.frombuffer(f.read(n*36),'>f4').reshape(-1,4,9).astype(float)
-            if not n or mat not in (0,3) or not name.startswith(('pilot_seat','pilot_panel','pilot_side_consoles','seat_','console','cockpit','instrument_','move_fb_stick','move_fb_power','move_fb_panel_trim','hud_frame')):continue
+            if not n or mat not in (0,3) or not name.startswith(('pilot_seat','pilot_panel','pilot_side_consoles','seat_','console','cockpit','instrument_','move_fb_stick','move_fb_power','move_fb_panel_trim','hud_frame','move_fb_ready')):continue
             part(name,(x,y,z),parent,mat)
             q=retain(id,name,q)
             for a in q:

@@ -1,4 +1,4 @@
-"""Fit the original MiG-29 instruments and seat to shorter cockpit wells."""
+"""Fit the original MiG-29 consoles and seat to shorter cockpit wells."""
 from functools import lru_cache
 import gzip
 import struct
@@ -6,11 +6,11 @@ import numpy as np
 from airframe import A, emit, part, root
 from cabin_trim import pad, paint, shade
 
-# Centre of instrument brow, width/height/depth factors, floor, rear seat edge.
+# Forward extent, floor height and rear seat edge.
 layouts = {
-    'rafale_c':((0,3.302,-5.056), (.914,.79,.403),2.910,-3.96),
-    'f16c':    ((0,3.120,-4.253), (.754,.79,.43), 2.720,-2.91),
-    'su_30':   ((0,3.873,-3.57), (1.04,1.,.20), 3.171,-2.16),
+    'rafale_c':(-5.056,2.910,-3.96),
+    'f16c':    (-4.253,2.720,-2.91),
+    'su_30':   (-3.57,3.171,-2.16),
 }
 
 @lru_cache(None)
@@ -23,7 +23,7 @@ def original():
             name,parent=[f.read(read('>H')[0]).decode() for i in range(2)]
             *_,count=read('>fffii')
             raw=f.read(count*36)
-            if name in ('pilot_panel','move_fb_panel_trim','move_fb_displays','seat_center','console_center'):
+            if name in ('seat_center','console_center'):
                 result[name]=np.frombuffer(raw,'>f4').reshape(-1,4,9).astype(float)
     return result
 
@@ -34,19 +34,6 @@ def transform(q,anchor,scale,target):
     n/=scale
     n/=np.maximum(np.linalg.norm(n,axis=2,keepdims=True),1e-8)
     return q
-
-def panel(id):
-    target,scale,_,_=layouts[id]
-    def fit(q):
-        return transform(q,(0,3.297,-5.13),scale,target)
-    src=original()
-    # Omit the side walls and the donor's long centre pedestal.
-    q=src['pilot_panel']
-    part('fine_legacy_panel')
-    for section in (q[:492],q[498:636],q[744:768],src['move_fb_panel_trim'][:480]):
-        for vertex in fit(section).reshape(-1,9):
-            emit(vertex)
-    return fit(src["move_fb_displays"])
 
 def floor(id,y,start,end,width):
     part('fine_avionics',mat=3)
@@ -65,7 +52,7 @@ def floor(id,y,start,end,width):
             pad(x,y+.007,start+.055+i*.042,width*.235,.002,.009,shade(c,.66))
 
 def interior(id):
-    (_,_,z),_,y,end=layouts[id]
+    z,y,end=layouts[id]
     if id=='su_30':
         # The front seat and both K-36 meshes are already present.
         floor(id,3.131,-5.344,-4.56,.471)

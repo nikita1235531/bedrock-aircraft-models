@@ -7,6 +7,19 @@ import net.minecraft.nbt.CompoundTag;
 
 final class PresentationCheck {
     static void run() throws Exception {
+        var panel=new PanelPixels();
+        panel.standby(300,600,.75,97,1,false);
+        var previous=panel.pixels.clone();
+        panel.flightDials(-45,-8,0,false);
+        int start=256*PanelPixels.SIZE;
+        assert java.util.Arrays.equals(previous,0,start,panel.pixels,0,start);
+        for(int y=start;y<previous.length;y+=PanelPixels.SIZE)
+            assert java.util.Arrays.equals(previous,y,y+320,panel.pixels,y,y+320);
+        previous=panel.pixels.clone();
+        panel.flightDials(315,-8,0,false);
+        assert java.util.Arrays.equals(previous,panel.pixels);
+        panel.flightDials(80,21,1,true);
+        assert !java.util.Arrays.equals(previous,panel.pixels);
         assert RaptorExhaust.travel(-1)==0 && RaptorExhaust.travel(0)==1;
         assert RaptorExhaust.opening(0,0)<RaptorExhaust.opening(1,0);
         assert RaptorExhaust.opening(1,0)<RaptorExhaust.opening(1,1);
@@ -71,6 +84,10 @@ final class PresentationCheck {
             sound(gun+"_attack");
             sound(gun+"_release");
             assert PresentationCheck.class.getResource("/assets/flightblocks/aircraft/cab_"+FlightBlocks.IDS[variant]+".mesh")!=null;
+            try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/textures/cockpit/"+FlightBlocks.IDS[variant]+".png")){
+                var skin=javax.imageio.ImageIO.read(in);
+                assert skin.getWidth()==256 && skin.getHeight()==256;
+            }
             assert gun.equals(variant==7?"giat":variant>=8?"vulcan":"gsh");
             for(String suffix:List.of("_1","_2","_3","_far"))sound(gun+suffix);
             String prefix=variant>=7?"us_":variant==1||variant==3?"ua_":"ru_";

@@ -83,11 +83,9 @@ def dashboard():
     face([front(x,y,.010) for x,y in [(.075,3.501),(.001,3.501),(.001,3.482),(.075,3.482)]],
          0xffffff,(167/512,130/512,90/512,156/512))
     trim()
-    # Rounded HUD frame around the original luminous ready cue.
-    curve=[(-.094,3.519),(-.094,3.632)]
-    for i in range(1,7):
-        a=pi-i*pi/12
-        curve.append((-.051+.043*cos(a),3.632+.043*sin(a)))
+    # Three square steps on either side leave the ready cue unobstructed.
+    curve=[(-.094,3.519),(-.094,3.642),(-.082,3.642),(-.082,3.661),
+           (-.065,3.661),(-.065,3.675)]
     curve.extend([(-x,y) for x,y in reversed(curve[:])])
     rim=[(x,y,-5.827-(y-3.52)*.28) for x,y in curve]
     for a,b in zip(rim,rim[1:]):
@@ -101,7 +99,7 @@ def joint(x,y,z,r):
     for i in range(-4,4):
         def row(j):
             a=pi*j/8
-            return [(x+r*cos(a)*sin(t*pi/6),y+r*sin(a),z+r*cos(a)*cos(t*pi/6)) for t in range(12)]
+            return [(x+r*cos(a)*sin(t*pi/4),y+r*sin(a),z+r*cos(a)*cos(t*pi/4)) for t in range(8)]
         bridge(row(i),row(i+1),CHARCOAL)
 
 
@@ -115,16 +113,16 @@ def controls(side):
     pad(x,3.388,-5.583,.127,.046,.089,SLATE)
     for i in (-1,0,1):
         xx=x+.035*i
-        tube(xx,3.388,-5.538,.012,.007,CHARCOAL,2,10)
-        tube(xx,3.388,-5.531,.008,.006,IVORY if i else RED,2,10)
+        tube(xx,3.388,-5.538,.012,.007,CHARCOAL,2,8)
+        tube(xx,3.388,-5.531,.008,.006,IVORY if i else RED,2,8)
     if side==-1:
         for xx in (x-.028,x+.028):
             beam((xx,3.411,-5.597),(xx,3.442,-5.597),.004,YELLOW)
         beam((x-.028,3.442,-5.597),(x+.028,3.442,-5.597),.005,YELLOW)
     else:
         for xx in (x-.025,x+.025):
-            tube(xx,3.411,-5.588,.013,.012,CHARCOAL,1,10)
-            tube(xx,3.423,-5.588,.008,.002,IVORY,1,10)
+            tube(xx,3.411,-5.588,.013,.012,CHARCOAL,1,8)
+            tube(xx,3.423,-5.588,.008,.002,IVORY,1,8)
     pad(x,3.301,-5.163,.169,.114,.932,0x252f3c)
     pad(x,3.361,-5.163,.154,.006,.914,EDGE)
     for z,d in [(-5.502,.076),(-5.312,.286),(-5.067,.181),(-4.846,.238)]:
@@ -140,13 +138,13 @@ def controls(side):
                 pad(xx,3.383,z,.012,.006,.014,(IVORY,EDGE,YELLOW,EDGE)[(row*5+col)%4])
     if side==1:
         for i in range(4):
-            tube(x,3.372+.008*i,-5.312,.061-.009*i,.008,0x141820 if i%2 else 0x30353a,1)
+            tube(x,3.372+.008*i,-5.312,.061-.009*i,.008,0x141820 if i%2 else 0x30353a,1,8)
         part('move_fb_stick_raptor_controls',(x,3.424,-5.312),mat=3)
         joint(x,3.424,-5.312,.020)
         beam((x,3.424,-5.312),(x,3.515,-5.294),.020,0x22252c)
         pad(x,3.516,-5.299,.065,.057,.058,0x343b46)
         for i,(dx,dy) in enumerate([(-.017,0),(.002,.014),(.017,-.008)]):
-            tube(x+dx,3.516+dy,-5.270,.008,.006,(RED,IVORY,EDGE)[i],2,10)
+            tube(x+dx,3.516+dy,-5.270,.008,.006,(RED,IVORY,EDGE)[i],2,8)
     else:
         for q in (-1,1):
             pad(x+q*.029,3.376,-5.31,.048,.008,.227,CHARCOAL)
@@ -155,9 +153,9 @@ def controls(side):
         for q in (-1,1):
             xx=x+q*.029
             beam((xx,3.396,-5.297),(xx,3.462,-5.297),.012,0x191e26)
-            tube(xx-.027,3.465,-5.297,.033,.054,0x1d2129,0,12)
+            tube(xx-.027,3.465,-5.297,.033,.054,0x1d2129,0,8)
             pad(xx,3.496,-5.297,.034,.006,.013,IVORY)
-        tube(x+.056,3.465,-5.297,.014,.006,RED,0,10)
+        tube(x+.056,3.465,-5.297,.014,.006,RED,0,8)
 
 
 def build():

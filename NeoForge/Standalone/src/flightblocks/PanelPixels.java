@@ -328,6 +328,25 @@ final class PanelPixels {
         dial(3,"FUEL",fuel/100.,night);
         dial(4,"G",(g+3)/12.,night);
     }
+    // Last three 64px cells of the standby strip. The main four MFD pages
+    // are independent of these needles, including when a page is reassigned.
+    void flightDials(double heading,double climb,double gear,boolean night){
+        dial(5,"V/S",Math.clamp(.5+climb/100,0.,1.),night);
+        dial(6,"GEAR",gear,night);
+        int x=480;
+        fill(448,256,64,64,0x101a22);
+        int ink=night?MINT:ICE;
+        for(int i=0;i<36;i++){
+            double angle=Math.toRadians(i*10-heading);
+            for(int r=i%3==0?20:25;r<=28;r++)
+                fill(x+(int)(r*Math.sin(angle)),288-(int)(r*Math.cos(angle)),2,2,ink);
+        }
+        int degrees=Math.floorMod(Math.round(heading),360);
+        String digits=Integer.toString(degrees);
+        text(240-2*digits.length(),141,digits,1,ink);
+        fill(479,261,3,8,AMBER);
+    }
+
     private void dial(int column,String label,double fraction,boolean night){
         int x=32+column*64;
         int ink=night?MINT:ICE;
@@ -366,6 +385,12 @@ final class PanelPixels {
 
     void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){
         int accent=layout.accent;
+        if(layout==Layout.FENCER){
+            for(int y=0;y<128;y++)for(int x=384;x<512;x++){
+                int i=y*SIZE+x;
+                pixels[i]=pixels[i]==DARK?0x7d3904:0xffcd48;
+            }
+        }
         if(analog){
             gauge(96,russian?"УЗ":"KT",speed,(Double.isNaN(indicatedSpeed)?speed:indicatedSpeed)/250.,accent);
             gauge(160,power>1?(russian?"ФОРСАЖ":"WEP"):(russian?"ТЯГА":"POWER"),

@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 
-def mesh(name):
+def mesh(name, materials=None):
     parts = {}
     with gzip.open(Path("resources/assets/flightblocks/aircraft") / (name + ".mesh")) as f:
         def unpack(fmt):
@@ -18,6 +18,8 @@ def mesh(name):
         for _ in range(unpack(">i")[0]):
             key, parent = string(), string()
             *pivot, material, count = unpack(">fffii")
+            if materials is not None:
+                materials[key] = material
             q = np.frombuffer(f.read(count * 36), ">f4").reshape(-1, 4, 9)
             # Same quad diagonal as the game renderer.
             tri = q[:, (0, 1, 2, 0, 2, 3), :3].reshape(-1, 3, 3).astype(float)
