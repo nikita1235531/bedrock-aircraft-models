@@ -28,9 +28,6 @@ public final class Client {
         }else if(previousView==null){
             previousView=mc.options.getCameraType();
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        }else if(mc.options.getCameraType().isFirstPerson()){
-            // A settings change can bypass the normal F5 keybind.
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event){
@@ -87,8 +84,8 @@ public final class Client {
             course=(float)Math.toDegrees(Math.atan2(-v.x,v.z));
             climb=(float)-Math.toDegrees(Math.atan2(v.y,v.horizontalDistance()));
         }
-        camYaw=Mth.rotLerp(.19f,camYaw,course);
-        camPitch=Mth.rotLerp(.17f,camPitch,Mth.clamp(climb,-68,68));
+        camYaw=Mth.rotLerp(.32f,camYaw,course);
+        camPitch=Mth.rotLerp(.30f,camPitch,Mth.clamp(climb,-68,68));
         float dx=Mth.wrapDegrees(player.getYRot()-lastYaw),dy=player.getXRot();
         lastYaw=player.getYRot();
         player.setXRot(0);player.xRotO=0;
@@ -98,19 +95,25 @@ public final class Client {
         camera.turn(o.getCameraType()==CameraType.THIRD_PERSON_FRONT);
         if(j.getFirstPassenger()!=player)return;
         int keys=0;
+        float rollCommand=0;
         if(mc.screen==null&&mc.isWindowActive()&&!Tactical.follow){
             // Mouse steers towards a bank angle. A/D bypass that limit for full rolls.
             stickX=Pursuit.input(stickX,look?0:dx,true);
             stickY=Pursuit.input(stickY,look?0:dy,false);
             boolean keyboard=o.keyRight.isDown()!=o.keyLeft.isDown();
-            if(keyboard)stickX=o.keyRight.isDown()?1:-1;
-            if(keyboard)keys|=32;
+            // Do not feed a held key into the mouse accumulator on release.
+            rollCommand=stickX;
+            if(keyboard){
+                rollCommand=o.keyRight.isDown()?1:-1;
+                stickX=0;
+                keys|=32;
+            }
             if(o.keyUp.isDown())keys|=1;
             if(o.keyDown.isDown())keys|=2;
             if(o.keyJump.isDown())keys|=4;
             if(o.keySprint.isDown())keys|=16;
         }else stickX=stickY=0;
-        PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(stickX*127),(byte)Math.round(stickY*127),(byte)keys));
+        PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(rollCommand*127),(byte)Math.round(stickY*127),(byte)keys));
     }
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
         if(event.isAttack()&&mount()!=null&&Minecraft.getInstance().screen==null){
@@ -146,6 +149,16 @@ public final class Client {
         if(j==null||rider!=mc.player)return null;
         var follow=Tactical.camera(j,t);
         if(follow!=null)return follow;
+        if(!detached){
+            // Seat and attitude use the very same interpolated pose as JetRenderer.
+            var pose=j.rotation(t);
+            var angles=pose.getEulerAnglesYXZ(new org.joml.Vector3f());
+            Vec3 eye=j.getPosition(t).add(Jet.transform(j.eye(rider!=j.getFirstPassenger()),pose));
+            float look=Mth.lerp(t,camera.oldOrbit,camera.orbit);
+            float tilt=Mth.lerp(t,camera.oldTilt,camera.tilt);
+            return new View(eye,180-angles.y*Mth.RAD_TO_DEG+look,
+                Mth.clamp(-angles.x*Mth.RAD_TO_DEG+tilt,-89,89),angles.z*Mth.RAD_TO_DEG);
+        }
         // A mount can be rendered just before its first client tick.
         boolean ready=active==j.getId();
         float course=ready?Mth.rotLerp(t,prevYaw,camYaw):j.getYRot();

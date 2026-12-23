@@ -10,7 +10,7 @@ final class Pursuit {
     private int previousTurn,turn;
 
     static CameraType allowedView(CameraType selected,boolean aboard){
-        return aboard&&selected.isFirstPerson()?CameraType.THIRD_PERSON_BACK:selected;
+        return selected;
     }
 
     void reset(){

@@ -7,6 +7,23 @@ import org.joml.Vector3f;
 public final class FlightTest {
     public static void main(String[] args) {
         packetGap();
+        for(int variant:new int[]{0,2,6,7,9}){
+            Dynamics launch=new Dynamics(variant);
+            double height=0;
+            boolean airborne=false;
+            for(int i=0;i<80;i++){
+                launch.step(0,i<42?-.51:i<60?-.1:0,Math.clamp((i-9)*.04,0.,1.1),false,1,!airborne);
+                if(!airborne&&launch.velocity.y>0){
+                    assert launch.velocity.y<.13;
+                    airborne=true;
+                }
+                if(airborne){
+                    height+=launch.velocity.y;
+                    assert height>0 : "settled after rotation "+variant;
+                }else launch.velocity.y=0;
+            }
+            assert airborne;
+        }
         var empty=new Dynamics(6);
         var heavy=new Dynamics(6);
         heavy.fuel=1;
@@ -160,6 +177,14 @@ public final class FlightTest {
             assert Math.abs(display.elevator(1)-display.elevator(0))<=.14501;
             assert Math.abs(display.bank(.5f)-(display.bank(0)+display.bank(1))*.5f)<1e-6;
         }
+        // A small correction after a long pause must not snap a parked plane.
+        var parked=new FlightPlayback();
+        var zero=new Vector3f();
+        parked.update(new Quaternionf(),zero,0);
+        for(int tick=0;tick<8;tick++)parked.position(0,0,0,zero);
+        parked.receive(2,0,0);
+        double correction=parked.position(0,0,0,zero).x;
+        assert correction>0 && correction<=.32;
         display.receive(50,5,0);
         assert display.position(p.x,p.y,p.z,motion).distance(50,5,0)<.001;
     }

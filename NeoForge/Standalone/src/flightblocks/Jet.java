@@ -106,7 +106,7 @@ public final class Jet extends Entity {
         boolean wasOnGround=onGround();
         if(landingRoll){
             // Keep the wheels on the runway until the pilot commands another takeoff.
-            boolean takeoff=(keys&1)!=0&&power>=.65f&&y<-.1f;
+            boolean takeoff=power>=.65f&&y<-.1f;
             if(!wasOnGround||v.x*v.x+v.z*v.z<.85*.85||takeoff)landingRoll=false;
             else v.y=Math.min(v.y,-.01);
         }
@@ -123,16 +123,16 @@ public final class Jet extends Entity {
         move(MoverType.SELF,motion);
         // Keep vanilla wheel support, entity contacts and world borders. Empty corners
         // of the network tracking box must not arrest flight or trigger a crash.
-        if((horizontalCollision||verticalCollision&&!landing)&&level().getWorldBorder().isWithinBounds(path)
+        if((horizontalCollision||verticalCollision&&!landing&&v.y>=0)&&level().getWorldBorder().isWithinBounds(path)
                 &&level().getEntityCollisions(this,path).isEmpty()){
-            setPos(destination.x,landing?getY():destination.y,destination.z);
+            setPos(destination.x,landing||v.y<0?getY():destination.y,destination.z);
             horizontalCollision=false;
-            if(!landing){
+            if(!landing&&v.y>=0){
                 verticalCollision=verticalCollisionBelow=false;
                 setOnGround(false);
             }
         }
-        if(variant==FlightBlocks.F16C&&!wasOnGround&&onGround()&&landing&&v.y<0)
+        if(!wasOnGround&&onGround()&&landing&&v.y<0)
             landingRoll=true;
         if(bot!=null&&(horizontalCollision||verticalCollision)){discard();return;}
         if(horizontalCollision){v.x=v.z=0;power=0;}

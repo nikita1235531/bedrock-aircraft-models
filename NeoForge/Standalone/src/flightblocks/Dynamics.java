@@ -14,7 +14,9 @@ final class Dynamics {
     double fuel;
     private final double agility,engine;
     double yaw,pitch,roll,load=1;
-    private double bank,elevator,asymmetry;
+    private double bank,elevator,asymmetry,thrust,brakeTravel;
+    private final double response;
+    private int rotationTicks;
     private double finAuthority=1;
     void damage(float difference,float fins){
         asymmetry+=.16*(difference-asymmetry);
@@ -26,13 +28,15 @@ final class Dynamics {
         x=clamp(x,0.,1.);
         return x*x*(3-2*x);
     }
-    private static double servo(double current,double target){
+    private double servo(double current,double target){
         // Limit travel on abrupt key reversals but keep small mouse corrections responsive.
-        return current+clamp(.31*(clamp(target,-1.,1.)-current),-.155,.155);
+        return current+response*clamp(.31*(clamp(target,-1.,1.)-current),-.155,.155);
     }
     Dynamics(int type){
         delta=type==FlightBlocks.RAFALE;
         agility=switch(type){case 0,1->1.12;case 2,3->.74;case 4->1.04;case 5->.98;case 7->1.19;case FlightBlocks.F22->1.16;default->.85;};
+        // Arcade classes only. Loaded strike aircraft take longer to spool and reverse.
+        response=switch(type){case 2,3,6 -> .78; case 4,5 -> .90; default -> 1;};
         engine=delta?1.11:.82+.18*agility;
         double wing=(type==2||type==3)?.014:.016;
         left=new AeroSurface(1.45,.045,wing,4,.28,false);
@@ -45,7 +49,7 @@ final class Dynamics {
         pose.rotationYXZ(-toRadians(yaw),toRadians(pitch),toRadians(roll));
     }
     private record Forces(Vector3d force,Vector3d torque){}
-    private Forces sample(Vector3d v,Vector3d w,double power,boolean braking,double gear){
+    private Forces sample(Vector3d v,Vector3d w,double power,double braking,double gear){
         Vector3d force=new Vector3d(), torque=new Vector3d();
         double trim=clamp(G/(.059*max(3,v.z*v.z)),.018,.16);
         double authority=agility/(1+stores*.018+.075*v.lengthSquared());
@@ -55,7 +59,7 @@ final class Dynamics {
         tail.add(v,w,elevator*.64*authority,0,force,torque);
         fin.add(v,w,0,0,force,torque);
         force.z+=engine*(.078*min(power,1)+.022*clamp((power-1)*10,0.,1.));
-        force.fma(-(.0011+.0016*gear+stores*.000055+(delta?.00032*abs(elevator):0)+(braking?(delta?.005:.004):0))*v.length(),v);
+        force.fma(-(.0011+.0016*gear+stores*.000055+(delta?.00032*abs(elevator):0)+braking*(delta?.005:.004))*v.length(),v);
         double mass=1+.009*stores+.055*clamp(fuel,0.,1.);
         force.div(mass);
         force.add(pose.transformInverse(new Vector3d(0,-G,0)));
@@ -92,10 +96,14 @@ final class Dynamics {
         double turn=ground?0:ease((abs(roll)-8)/42)*ease((85-abs(roll))/25)
             *ease((velocity.length()-1.6)/2)*ease((.35-abs(y))/.35);
         elevator=servo(elevator,y-.12*turn);
-        double power=clamp(throttle,0.,1.1);
+        // One envelope per fixed server tick, shared by both integration samples.
+        double target=clamp(throttle,0.,1.1);
+        thrust+=(target-thrust)*response*(target>thrust?.43:.52);
+        brakeTravel+=((brake?1:0)-brakeTravel)*.4;
+        double power=thrust;
         Vector3d v=pose.transformInverse(velocity,new Vector3d());
-        Forces first=sample(v,rates,power,brake,gear);
-        Forces next=sample(v.fma(.5,first.force,new Vector3d()),rates.fma(.5,first.torque,new Vector3d()),power,brake,gear);
+        Forces first=sample(v,rates,power,brakeTravel,gear);
+        Forces next=sample(v.fma(.5,first.force,new Vector3d()),rates.fma(.5,first.torque,new Vector3d()),power,brakeTravel,gear);
         Vector3d a=first.force.add(next.force).mul(.5);
         load+=.15*((a.y+G)/G-load);
         velocity.add(pose.transform(a));
@@ -114,11 +122,24 @@ final class Dynamics {
             yaw+=(bank+.18*asymmetry)*min(speed*2,2);
             pitch+=.2*(ease((speed-.85)/.55)*min(0,elevator)*14-pitch);
             orient(yaw,pitch,roll*.7);
-            rates.zero();
+            rates.mul(.58);
             Vector3d track=new Vector3d(-sin(toRadians(yaw)),0,cos(toRadians(yaw)));
-            double drive=max(0,track.dot(velocity)-(brake?(delta?.115:.095):.009));
-            velocity.set(track.x*drive,speed>1.15 && pitch< -2?max(.2,velocity.y):min(velocity.y,-.01),track.z*drive);
+            double drive=max(0,track.dot(velocity)-.009-brakeTravel*(delta?.106:.086));
+            // Preserve some lateral momentum while the tyres align with the strip.
+            double slip=clamp(track.z*velocity.x-track.x*velocity.z,-drive*.22,drive*.22)*.56;
+            double lift=.076+.028*ease((-pitch-2)/6);
+            double vertical=speed>1.15&&pitch< -2?max(lift,velocity.y):min(velocity.y,-.01);
+            rotationTicks=vertical>0&&power>.65?22:0;
+            velocity.set(track.x*drive+track.z*slip,vertical,track.z*drive-track.x*slip);
         }else{
+            // Blend out runway assistance as the wings take over. Pushing forward
+            // or cutting power cancels it immediately, including on a go-around.
+            if(y>.08||power<.55)rotationTicks=0;
+            if(rotationTicks>0){
+                double climb=.136*ease(rotationTicks/11.);
+                velocity.y+=clamp(climb-velocity.y,0.,.079);
+                rotationTicks--;
+            }
             pose.rotateXYZ(rates.x,rates.y,rates.z).normalize();
             Vector3d angles=pose.getEulerAnglesYXZ(new Vector3d());
             yaw+=IEEEremainder(-toDegrees(angles.y)-yaw,360);

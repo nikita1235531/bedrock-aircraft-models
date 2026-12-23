@@ -16,7 +16,7 @@ final class FlightPlayback {
 
     void aileronStep(float command){
         oldAileron=aileron;
-        aileron+=Math.clamp(.38f*(command-aileron),-.20f,.20f);
+        aileron+=Math.clamp(command-aileron,-.20f,.20f);
         if(command==0 && Math.abs(aileron)<.001f)aileron=0;
     }
     float aileronAngle(int side,float t){
@@ -44,7 +44,7 @@ final class FlightPlayback {
         buffered=Math.clamp(received-1-missed,0,8);
         received=0;
         double dx0=target.x-x-buffered*velocity.x,dy0=target.y-y-buffered*velocity.y,dz0=target.z-z-buffered*velocity.z;
-        if(missed>5||dx0*dx0+dy0*dy0+dz0*dz0>24*24){
+        if(dx0*dx0+dy0*dy0+dz0*dz0>24*24){
             missed=buffered=0;
             return next.set(target);
         }
@@ -52,7 +52,10 @@ final class FlightPlayback {
         if(!started)return next.set(target).sub(velocity.x,velocity.y,velocity.z);
         missed=0;
         double speed=velocity.length();
-        if(speed<.15)return next.lerp(target,.5);
+        if(speed<.15){
+            double distance=next.distance(target);
+            return next.lerp(target,Math.min(.5,.32/Math.max(.001,distance)));
+        }
         // The current velocity is the displacement from the previous server sample.
         // Follow turns immediately; spread small timing errors over multiple ticks.
         double dx=target.x-x-2*velocity.x,dy=target.y-y-2*velocity.y,dz=target.z-z-2*velocity.z;
@@ -71,11 +74,14 @@ final class FlightPlayback {
             started=true;
         }
         before.set(current);
-        current.slerp(attitude,.56f).normalize();
+        // Interpolate between ticks at render time. Only soften batched attitude jumps.
+        float dot=Math.abs(current.dot(attitude));
+        if(dot>.995f)current.set(attitude);
+        else current.slerp(attitude,.64f).normalize();
         oldBank=bank;oldElevator=elevator;oldBrake=brake;oldSpeed=speed;
         // Batched packets can contain several ticks of surface travel.
         bank+=Math.clamp(.6f*(controls.x-bank),-.145f,.145f);
-        elevator+=Math.clamp(.6f*(controls.y-elevator),-.145f,.145f);
+        elevator+=Math.clamp(controls.y-elevator,-.145f,.145f);
         brake=Airbrake.step(brake,controls.z);
         speed+=.55f*(airspeed-speed);
     }

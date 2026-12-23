@@ -44,11 +44,11 @@ final class PerspectiveCheck {
     }
 
     static void run(){
-        assert Pursuit.allowedView(THIRD_PERSON_FRONT.cycle(),true)==THIRD_PERSON_BACK;
+        assert Pursuit.allowedView(THIRD_PERSON_FRONT.cycle(),true)==FIRST_PERSON;
         assert Pursuit.allowedView(THIRD_PERSON_BACK.cycle(),true)==THIRD_PERSON_FRONT;
         for(var type:net.minecraft.client.CameraType.values()){
             assert Pursuit.allowedView(type,false)==type;
-            assert !Pursuit.allowedView(type,true).isFirstPerson();
+            assert Pursuit.allowedView(type,true)==type;
         }
         boolean enabled=Pursuit.enabled;
         for(boolean chase:new boolean[]{false,true}){
