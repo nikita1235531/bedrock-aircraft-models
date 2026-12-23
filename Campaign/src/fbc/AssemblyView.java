@@ -67,7 +67,7 @@ public final class AssemblyView {
                     if(part.phase()>code%5+1||part.material()!=m)continue;
                     float[] v=part.data();
                     for(int i=0;i<v.length;i+=9)
-                        out.addVertex(pose.last(),v[i],v[i+1],v[i+2]).setColor(m==1?0x88ffffff:0xff000000|(int)v[i+8])
+                        out.addVertex(pose.last(),v[i],v[i+1],v[i+2]).setColor(m==1?0xebffffff:0xff000000|(int)v[i+8])
                             .setUv(v[i+3],v[i+4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
                             .setNormal(pose.last(),v[i+5],v[i+6],v[i+7]);
                 }
