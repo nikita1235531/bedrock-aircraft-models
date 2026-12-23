@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-/** Visual only. The server already resolved the impact and sent both endpoints. */
+/** Visual only. Each packet describes one collision-tested server tick. */
 final class Tracer {
     private record Shot(Vec3 start,Vec3 end,double born,int seed){}
     private static final ArrayDeque<Shot> shots=new ArrayDeque<>();
@@ -36,10 +36,10 @@ final class Tracer {
             double age=Math.max(0,now-shot.born);
             Vec3 delta=shot.end.subtract(shot.start);
             double distance=delta.length();
-            double flight=Math.max(1.5,distance/24.);
+            double flight=1;
             if(age>Math.max(flight,shot.seed==0?0:4)||distance<.01){it.remove();continue;}
             Vec3 axis=delta.normalize();
-            double front=Math.min(distance,1.8+24*age);
+            double front=Math.min(distance,1.8+distance*age);
             Vec3 head=shot.start.subtract(eye).add(axis.scale(front));
             Vec3 tail=head.subtract(axis.scale(Math.min(front,3.8)));
             Vec3 side=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0)).normalize();

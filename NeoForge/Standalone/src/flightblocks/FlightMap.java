@@ -589,9 +589,9 @@ final class FlightMap extends Screen {
         friendly=null;previewType=null;forget();
     }
     private void editPin(){minecraft.setScreen(new MapCoordinates(this,pin==null?"":pin.coordinates()));}
-    private void cycleStore(){
+    private void cycleStore(boolean gun){
         if(plane.getFirstPassenger()!=minecraft.player)return;
-        Tactical.order(Avionics.CYCLE);
+        Tactical.send(Avionics.CYCLE,gun?-1:0,0,0);
         previewType=null;friendly=null;
     }
 
@@ -606,7 +606,8 @@ final class FlightMap extends Screen {
             launchHeld = true;
             return true;
         }
-        if(key==GLFW.GLFW_KEY_Y){cycleStore();return true;}
+        if(Tactical.matches(89,key,scan)){cycleStore(false);return true;}
+        if(Tactical.matches(72,key,scan)){cycleStore(true);return true;}
         if(key==GLFW.GLFW_KEY_F){cycleFilter();return true;}
         if(key==GLFW.GLFW_KEY_C){
             editPin();
@@ -634,7 +635,7 @@ final class FlightMap extends Screen {
             if(ui.launch().hit(x,y)){fireSelected();return true;}
             if(ui.action(0).hit(x,y)){editPin();return true;}
             if(ui.action(1).hit(x,y)){clearSelection();return true;}
-            if(ui.action(2).hit(x,y)){cycleStore();return true;}
+            if(ui.action(2).hit(x,y)){cycleStore(false);return true;}
             if(ui.filter().hit(x,y)){cycleFilter();return true;}
             if(ui.layer().hit(x,y)){toggleSurface();return true;}
             for(int i=0;i<3;i++)if(ui.zoom(i).hit(x,y)){
@@ -805,8 +806,8 @@ final class FlightMap extends Screen {
         key(g,ui.layer(),"B  "+tr(flat?"surface":"terrain"),flat,true,mx,my);
         key(g,ui.action(0),"C  XYZ",false,true,mx,my);
         key(g,ui.action(1),"Del  "+tr("clear"),false,true,mx,my);
-        String stores="Y  "+(s.gunMode?"GUN":s.weapon().shortName()+" ×"+s.ammo[s.selected]);
-        if(font.width(stores)>ui.action(2).w()-4)stores="Y  "+(s.selected+1)+"/"+s.slots.length;
+        String stores=Tactical.keyLabel(89)+"  "+(s.gunMode?"GUN":s.weapon().shortName()+" ×"+s.selectedTotal());
+        if(font.width(stores)>ui.action(2).w()-4)stores=s.gunMode?"GUN":s.weapon().shortName()+" ×"+s.selectedTotal();
         key(g,ui.action(2),stores,false,pilot,mx,my);
         String reason=blocked();
         String launch=tr("fire")+" / "+(s.gunMode?"GUN":typed(s,s.selected));

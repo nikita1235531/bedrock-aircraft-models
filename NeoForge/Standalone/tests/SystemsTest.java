@@ -5,6 +5,7 @@ import java.util.*;
 public final class SystemsTest {
     public static void main(String[] args) throws Exception {
         PlaneCollisionCheck.main(args);
+        WeaponCheck.run();
         BlockStrikeCheck.run();
         assert Dynamics.groundCrash(false,true,-.66,1,0,0);
         assert Dynamics.groundCrash(false,true,-.1,0,0,0);

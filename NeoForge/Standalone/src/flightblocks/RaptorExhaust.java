@@ -2,14 +2,14 @@ package flightblocks;
 
 /** Local mesh and light coordinates, relative to each F-22 exhaust lip. */
 final class RaptorExhaust {
-    private static final float[] WIDTH={0,.42f,.61f,.685f};
-    private static final float[] LEVEL={0,.087f,.215f,.31f};
+    private static final float[] WIDTH={0,.285f,.435f,.51f};
+    private static final float[] LEVEL={0,.07f,.155f,.22f};
     private static final int[] GREEN={203,144,74,32}, BLUE={115,55,17,5};
     private static final float[] ALPHA={1,.84f,.43f,0};
 
     static float travel(float dz){
         // Fixed mounting collar, then a straight hinge sweep on both plates.
-        return Math.clamp((dz+1f)/.8f,0f,1f);
+        return Math.clamp((dz+.508f)/.48f,0f,1f);
     }
 
     static float opening(float heat,float flame){
@@ -28,7 +28,7 @@ final class RaptorExhaust {
                     int u=i+(k==1||k==2?1:0),v=j+(k>=2?1:0);
                     int a=Math.abs(u),b=Math.abs(v);
                     float intensity=power*ALPHA[b]*(a==3?0:a==2?.59f:a==1?.91f:1)*flicker;
-                    out.emit(Math.signum(u)*WIDTH[a],Math.signum(v)*LEVEL[b]*aperture,-.385f,
+                    out.emit(Math.signum(u)*WIDTH[a],Math.signum(v)*LEVEL[b]*aperture,-.625f,
                         255,Math.round(GREEN[b]*(.49f+.51f*flame)),Math.round(BLUE[b]*flame),
                         Math.round(250*intensity));
                 }
@@ -40,7 +40,7 @@ final class RaptorExhaust {
         // Begin inside the lining so the flame meets the glow at glancing angles.
         return (x,y,z,r,g,b,a)->{
             float flat=flatten(z);
-            out.emit(x*(1+.76f*flat),y*(1-.33f*flat),z-.36f*flat,r,g,b,a);
+            out.emit(x*(1+.37f*flat),y*(1-.47f*flat),z-.36f*flat,r,g,b,a);
         };
     }
 

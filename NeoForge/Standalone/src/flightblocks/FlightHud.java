@@ -175,8 +175,15 @@ final class FlightHud {
     private static void stores(HudInk p,HudLayout ui,Avionics s){
 
         int x=ui.stripX(),y=ui.stripY();
+        if(s.jet.variant!=FlightBlocks.F16C){
+            String hint=Tactical.keyLabel(89)+"  NEXT     "+Tactical.keyLabel(72)+"  GUN";
+            if(font().width(hint)<148)p.label(hint,x+65,y-11,.8f,GREY);
+        }
         if(s.bay.opening>0)p.label("BAY "+Math.round(100*s.bay.opening)+"%",x+70,y+4,.85f,AMBER);
+        else if(s.jet.variant==FlightBlocks.F22&&!s.gunMode&&s.weapon()==Weapon.AIM9)
+            p.label("AIM-9 ×"+s.selectedTotal(),x+73,y+4,.85f,WHITE);
         if(s.gunMode)p.box(x,y,130,17,WHITE);
+        if(s.cannon.barrel.heat>0)p.line(x,y+17,x+1.3f*s.cannon.barrel.heat,y+17,2,s.cannon.barrel.heat>=80?RED:AMBER);
         int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
         String keyName=Tactical.keyLabel(67);
         if(keyName.length()<=2)p.label(keyName,x-9,y+5,.85f,GREY);

@@ -31,9 +31,9 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,92,342,268};
+        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,92,342,268,72};
         String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor / AIM-120C","Р-73 / Р-60 / MICA IR / AIM-9","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Сброс КАБ-500С",
-            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты"};
+            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты","Выбрать пушку"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
             bindings.put(codes[i],k);e.register(k);
@@ -54,6 +54,7 @@ public final class Tactical {
     static boolean flightKey(KeyMapping chat){
         return bindings.get(84).getKey().equals(chat.getKey())||bindings.get(82).getKey().equals(chat.getKey());
     }
+    static boolean matches(int binding,int key,int scan){return bindings.get(binding).matches(key,scan);}
     static boolean mapKey(int key,int scan){return bindings.get(74).matches(key,scan);}
     private static final ViewStream stream=new ViewStream();
     private static FlightLink.ViewSample previous,latest;
@@ -198,7 +199,7 @@ public final class Tactical {
                     case 91 -> mc.setScreen(new CabinScreen(j,4));
                     case 93 -> mc.setScreen(new LoadoutScreen(j));
                     case 44 -> {if(!follow&&j.variant==6)order(BOMB);}
-                    case 89 -> order(CYCLE);
+                    case 89,72 -> {if(!follow)send(CYCLE,key==72?-1:0,0,0);}
                     case 82,84 -> {if(!follow)send(QUICK,key,0,0);}
                     case 88 -> {if(!follow)order(AUTO);}
                     case 86 -> {if(!follow)order(FIRE);}

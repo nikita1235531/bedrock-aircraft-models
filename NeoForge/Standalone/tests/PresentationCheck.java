@@ -26,6 +26,8 @@ final class PresentationCheck {
         panel.flightDials(80,21,1,true);
         assert !java.util.Arrays.equals(previous,panel.pixels);
         assert RaptorExhaust.travel(-1)==0 && RaptorExhaust.travel(0)==1;
+        assert RaptorExhaust.travel(6.47f-6.982f)==0;
+        assert RaptorExhaust.travel(6.97f-6.982f)==1;
         assert RaptorExhaust.opening(0,0)<RaptorExhaust.opening(1,0);
         assert RaptorExhaust.opening(1,0)<RaptorExhaust.opening(1,1);
         assert RaptorExhaust.flatten(0)==1 && RaptorExhaust.flatten(2)==0;
@@ -36,7 +38,7 @@ final class PresentationCheck {
             float heat=i/20f,flame=Math.max(0,2*heat-1);
             int[] count={0};
             RaptorExhaust.glow(heat,flame,1,16,(x,y,z,r,g,b,a)->{
-                assert z<0 && Math.abs(x)<.69f && Math.abs(y)<.32f*RaptorExhaust.opening(heat,flame);
+                assert z<-.51f&&z>-.73f && Math.abs(x)<.52f && Math.abs(y)<.225f*RaptorExhaust.opening(heat,flame);
                 assert a>=0 && a<=255;
                 count[0]++;
             });

@@ -54,11 +54,8 @@ final class JetParticles {
         level.sendParticles(ParticleTypes.SMOKE,origin.x,origin.y,origin.z,5,.25,.06,.25,.035);
     }
 
-    static void shot(ServerLevel level,Vec3 muzzle,Vec3 end){
-        var ray=end.subtract(muzzle);
-        double distance=ray.length();
-        var forward=ray.normalize();
-        var flash=muzzle.add(forward.scale(Math.min(.35,distance)));
+    static void flash(ServerLevel level,Vec3 muzzle,Vec3 forward){
+        var flash=muzzle.add(forward.scale(.35));
         // Keep the flash local to the barrel, even during sustained fire.
         var side=forward.cross(Math.abs(forward.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0)).normalize();
         for(int sign:new int[]{-1,1})
@@ -67,8 +64,10 @@ final class JetParticles {
         launch(level,ParticleTypes.FLAME,flash,forward.scale(.34));
         launch(level,ParticleTypes.SMOKE,muzzle,forward.scale(.06).add(0,.035,0));
         launch(level,ParticleTypes.SMOKE,flash,forward.scale(.13).add(0,.02,0));
-        // The same occasional muzzle sparks for every nearby observer.
-        int seed=level.random.nextInt(4)==0?level.random.nextInt()|1:0;
+    }
+    static void trace(ServerLevel level,Vec3 muzzle,Vec3 end,boolean first){
+        // Never spawn muzzle sparks halfway along a tracer.
+        int seed=first&&level.random.nextInt(4)==0?level.random.nextInt()|1:0;
         var trace=new Avionics.Trace(muzzle,end,seed);
         for(var observer:level.players())
             if(observer.position().distanceToSqr(muzzle)<256*256)

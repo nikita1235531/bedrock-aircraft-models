@@ -53,10 +53,16 @@ public final class Client {
         var player=Minecraft.getInstance().player;
         return player!=null && player.getVehicle() instanceof Jet j?j:null;
     }
+    private static final GunTrigger trigger=new GunTrigger();
     @SubscribeEvent public static void reserveChat(ClientTickEvent.Pre event){
         var mc=Minecraft.getInstance();
         Jet j=mount();
-        if(j!=null&&j.getFirstPassenger()==mc.player&&mc.screen==null&&!Tactical.follow&&Tactical.flightKey(mc.options.keyChat))
+        boolean active=j!=null&&j.getFirstPassenger()==mc.player&&mc.screen==null&&!Tactical.follow&&mc.isWindowActive()&&!mc.isPaused();
+        boolean pressed=false;
+        if(j!=null&&mc.screen==null)while(mc.options.keyAttack.consumeClick())pressed=true;
+        int action=trigger.poll(active,j!=null&&j.systems.gunMode,pressed,mc.options.keyAttack.isDown());
+        if(action!=0)Tactical.send(action,1,0,0);
+        if(active&&Tactical.flightKey(mc.options.keyChat))
             while(mc.options.keyChat.consumeClick()){} // Only the pilot uses T for the IR slot.
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
@@ -118,7 +124,7 @@ public final class Client {
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
         if(event.isAttack()&&mount()!=null&&Minecraft.getInstance().screen==null){
             event.setCanceled(true);event.setSwingHand(false);
-            if(!Tactical.follow)Tactical.order(Avionics.FIRE);
+            // The pre-tick handler owns the trigger, including clicks on blocks.
         }
     }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){

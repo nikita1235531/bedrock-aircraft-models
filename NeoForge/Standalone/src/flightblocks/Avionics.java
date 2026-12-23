@@ -103,6 +103,13 @@ final class Avionics {
         acquiring=e.getUUID();
         seeker.begin(e.getId());
     }
+    int selectedTotal(){return WeaponSelector.total(slots,ammo,selected);}
+    private void advanceBay(){
+        if(gunMode||ammo[selected]>0)return;
+        // Never switch types on the trigger. Keep radar guidance for the last shot.
+        int next=WeaponSelector.loaded(slots,ammo,weapon());
+        if(next>=0){bay.cancel();selected=next;}
+    }
     private void choose(int slot){
         if(gunMode||slot!=selected)lock(null);
         selected=slot;
@@ -114,7 +121,8 @@ final class Avionics {
     float oldFlaps,flaps;
     BlockPos target,waypoint;
     List<Echo> contacts=List.of();
-    int rounds,gunDelay,gunHit;
+    final Cannon cannon=new Cannon();
+    int rounds,gunHit;
     final AirframeDamage damage=new AirframeDamage();
     final EngineDamage engines;
     final FlightStress loads=new FlightStress();
@@ -142,6 +150,7 @@ final class Avionics {
     }
     void loseStores(){
         for(int i=0;i<slots.length;i++)load(i,racks[i]);
+        advanceBay();
     }
     Weapon weapon(){return slots[selected];}
     boolean blackout(){return (stress&131072)!=0;}
@@ -228,13 +237,14 @@ final class Avionics {
                     }
                 }
                 load(slot,install?racks[slot]|bit:racks[slot]&~bit);
+                advanceBay();
             }
             case SORTIE -> mission.request(p,o.a);
             case CYCLE -> {
-                if(jet.variant==FlightBlocks.F16C)break;
-                if(gunMode)choose(0);
-                else if(selected+1<slots.length)choose(selected+1);
-                else{gunMode=true;lock(null);}
+                int next=o.a<0?-1:WeaponSelector.next(slots,ammo,gunMode?-1:selected);
+                if(next<0){gunMode=true;lock(null);}
+                else choose(next);
+                note(p,gunMode?"Пушка ×"+rounds:weapon().label+" ×"+selectedTotal());
             }
             case SLOT -> {if(jet.variant!=FlightBlocks.F16C&&o.a>=0&&o.a<slots.length)choose(o.a);}
             case LOCK -> {
@@ -288,7 +298,7 @@ final class Avionics {
                 choose(3);
                 fire(p);
             }
-            case FIRE -> {if(gunMode)Cannon.fire(jet,p);else fire(p);}
+            case FIRE -> {if(!gunMode)fire(p);else if(o.a==0)Cannon.fire(jet,p);}
             case FLARE -> flare();
             case EXTINGUISH -> {
                 if(engines.extinguish()){
@@ -296,7 +306,7 @@ final class Avionics {
                     note(p,"Пожар потушен");
                 }else note(p,engines.charges==0?"Огнетушитель пуст":"Возгорания нет");
             }
-            case GUN -> Cannon.fire(jet,p);
+            case GUN -> {if(o.a==0||gunMode)Cannon.fire(jet,p);}
             case GEAR -> {if(!jet.onGround())jet.down=!jet.down;}
             case FLAPS -> flapsDown=!flapsDown;
             case FOLD -> {if(jet.variant==5&&jet.onGround()&&jet.speed()<3)folding=!folding;}
@@ -371,6 +381,7 @@ final class Avionics {
         if(m==null)return false;
         launches.add(m);
         lastShot=m.getId();cooldown=14;load(selected,racks[selected]&~(1<<station));
+        advanceBay();
         if(!weapon().cruise())jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
         return true;
     }
@@ -392,7 +403,7 @@ final class Avionics {
             jet.damageHull(fireDamage);
             if(jet.isRemoved())return;
         }
-        if(gunDelay>0)gunDelay--;
+        cannon.tick(jet);
         if(gunHit>0)gunHit--;
         if(cooldown>0)cooldown--;
         if(incoming>0)incoming--;
@@ -453,7 +464,7 @@ final class Avionics {
         mission.write(t);
         damage.save(t);
         t.putInt("faults",faults.state);t.putInt("scope",scope.mask);
-        t.putInt("rounds",rounds);t.putInt("gunHit",gunHit);
+        t.putInt("barrel",cannon.barrel.heat);t.putInt("rounds",rounds);t.putInt("gunHit",gunHit);
         t.putInt("engineL",engines.pack(0));t.putInt("engineR",engines.pack(1));t.putInt("bottle",engines.charges);
         t.putBoolean("parked",parked());
         if(jet.variant==2)t.putString("fencerStore",slots[0].id);
@@ -491,8 +502,10 @@ final class Avionics {
             load(i,legacy?RaptorBay.legacyMask(i,old,mask):mask);
         }
         selected=Math.clamp(t.getInt("slot"),0,slots.length-1);
+        if(saved)advanceBay();
         locked=saved?-1:t.getInt("lock");lastShot=saved?-1:t.getInt("shot");
         rounds=t.contains("rounds")?Math.clamp(t.getInt("rounds"),0,Cannon.capacity(jet.variant)):Cannon.capacity(jet.variant);
+        cannon.barrel.heat=Math.clamp(t.getInt("barrel"),0,100);
         gunHit=saved?0:t.getInt("gunHit");
         engines.restore(0,t.getInt("engineL"));engines.restore(1,t.getInt("engineR"));
         engines.charges=t.contains("bottle")?Math.clamp(t.getInt("bottle"),0,1):1;

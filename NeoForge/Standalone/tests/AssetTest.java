@@ -55,7 +55,12 @@ public final class AssetTest {
                 for(int i=0;i<count;i++){
                     String name=in.readUTF(),parent=in.readUTF();
                     assert parents.put(name,parent)==null:name;
-                    for(int j=0;j<3;j++)assert Float.isFinite(in.readFloat());
+                    float px=in.readFloat(),py=in.readFloat(),pz=in.readFloat();
+                    assert Float.isFinite(px)&&Float.isFinite(py)&&Float.isFinite(pz);
+                    if(model.equals("f22")&&name.startsWith("move_fb_jet_")){
+                        assert Math.abs(px-(name.endsWith("_l")?-.738f:.738f))<.001f;
+                        assert Math.abs(py-1.904f)<.001f&&Math.abs(pz-6.982f)<.001f;
+                    }
                     int mat=in.readInt(),vertices=in.readInt();
                     assert mat>=0&&mat<=3&&vertices>=0&&vertices%4==0;
                     if(name.startsWith("move_fb_scar") && vertices>0)scars++;
@@ -75,7 +80,10 @@ public final class AssetTest {
                         assert vertices/4==limit:id+" "+name;
                     }
                     if(name.startsWith("pilot_rim_"))assert vertices/4==160:id;
-                    if(model.equals("f22")&&name.startsWith("rim_"))assert vertices/4==32;
+                    if(model.equals("f22")&&name.startsWith("rim_")){
+                        assert parent.equals("move_fb_jet_"+name.substring(4));
+                        assert vertices/4==(name.endsWith("_l")?96:102);
+                    }
                     if(mat==2)panels+=vertices/4;
                     if(mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
@@ -121,6 +129,7 @@ public final class AssetTest {
                     case "f16c"->28; case "f22"->18; case "su_34"->14; case "mig_29"->34; default->24;
                 }:id;
                 assert "move_fb_canopy".equals(parents.get("glass"));
+                if(model.equals("f22"))assert parents.keySet().containsAll(List.of("rim_l","rim_r"));
                 assert parents.keySet().containsAll(tracks.keySet());
                 for(var entry:tracks.entrySet()){
                     var name=entry.getKey();

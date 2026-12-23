@@ -42,7 +42,10 @@ final class HudContacts {
     }
     static void gunSight(HudInk ink,HudLayout ui,Jet j){
         if(carrier!=j.getId()||eye==null)return;
-        Vec3 aim=j.getPosition(partial).add(Jet.transform(new Vec3(0,Jet.AXIS,-64),j.rotation(partial))).subtract(eye);
+        var rotation=j.rotation(partial);
+        var muzzle=j.getPosition(partial).add(Jet.transform(Cannon.muzzle(j.variant),rotation));
+        var direction=rotation.transform(new org.joml.Vector3f(0,0,-1));
+        Vec3 aim=muzzle.add(GunBallistics.sight(new Vec3(direction.x,direction.y,direction.z),j.flightVelocity())).subtract(eye);
         var nose=project(aim,ui);
         if(Pursuit.enabled&&j.flightVelocity().lengthSqr()>.2){
             var vector=project(j.flightVelocity().normalize().scale(256),ui);
