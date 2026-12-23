@@ -215,7 +215,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             var texture=mat==6?LEGACY_CABIN:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
-                if((p.name.startsWith("fine_legacy_")?6:p.name.equals("fine_avionics")?5:p.material)!=mat||p.vertices.length==0)continue;
+                if((p.name.startsWith("fine_legacy_")?6:(p.name.equals("fine_avionics")||p.name.endsWith("_raptor_controls"))?5:p.material)!=mat||p.vertices.length==0)continue;
                 if(!lod.visible(p.name,mat))continue;
                 if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;

@@ -344,6 +344,26 @@ final class PanelPixels {
         fill(x-2,286,5,5,0xaec4ce);
     }
 
+    // The F-22 keeps pages 0..3 selectable. The small flight data screen
+    // uses its own atlas cell, so changing a page cannot erase the airspeed.
+    private void raptorDial(int x, String label, int value, double fraction) {
+        rect(x-32,0,64,64,0x040d24);
+        for(int i=0;i<180;i++){
+            double a=Math.toRadians(2*i);
+            int dx=(int)Math.round(25*Math.sin(a)),dy=(int)Math.round(25*Math.cos(a));
+            dot(x+dx,31-dy,0x3763a3);
+            dot(x+dx/2,31-dy/2,0x193b6a);
+            if(i%15==0)dot(x+dx*9/10,31-dy*9/10,ICE);
+        }
+        double a=Math.toRadians(300*Math.clamp(fraction,0.,1.)-150);
+        int px=x+(int)(25*Math.sin(a)),py=31-(int)(25*Math.cos(a));
+        rect(px-1,py-1,3,3,MINT);
+        String digits=Integer.toString(value);
+        rect(x-17,24,34,14,0x040d24);
+        text(x-4*digits.length(),26,digits,2,ICE);
+        text(x-2*label.length(),42,label,1,MINT);
+    }
+
     void instruments(Layout layout,int speed,int altitude,double power,double energy,boolean analog,boolean night){
         int accent=layout.accent;
         if(analog){
@@ -354,6 +374,18 @@ final class PanelPixels {
             text(196,36,russian?"ВЫСОТА М":"ALT M",1,accent);
             text(196,45,Integer.toString(Math.clamp(altitude,-999,99999)),2,ICE);
             bar(196,57,energy<.18?AMBER:accent,energy);
+        }
+        if(layout==Layout.RAPTOR){
+            // Preserve a separate speed/altitude readout in both MFD modes.
+            rect(192,64,64,64,DARK);
+            text(196,68,russian?"УЗ":"KT",1,MINT);
+            text(196,77,Integer.toString(Math.clamp(speed,0,9999)),2,ICE);
+            text(196,97,russian?"ВЫСОТА М":"ALT M",1,MINT);
+            text(196,106,Integer.toString(Math.clamp(altitude,-999,99999)),2,ICE);
+            if(!analog){
+                raptorDial(96,russian?"ТЯГА":"THR",(int)Math.round(power*100),power/1.1);
+                raptorDial(160,russian?"ТОПЛ":"FUEL",(int)Math.round(energy*100),energy);
+            }
         }
         for(int i=0;i<pixels.length;i++){
             int c=pixels[i]==MINT?accent:pixels[i];

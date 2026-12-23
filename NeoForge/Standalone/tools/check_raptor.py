@@ -62,8 +62,7 @@ def check_cockpit(parts):
     assert np.array_equal(hinge, pivot) and hinge[0] == 0
     shell = check_opening(parts)
     for name, tri, width in [("glass", glass, 1.432),
-                             ("panel", cabin["fine_legacy_panel"][1], .881),
-                             ("consoles", cabin["fine_legacy_sides"][1], .929)]:
+                             ("seat", cabin["fine_legacy_seat"][1], .511)]:
         left, right = tri[:,:,0].min(), tri[:,:,0].max()
         assert abs(left + right) < 1e-5 and abs(right - left - width) < .002, name
     # Both tips should converge to a point, without a flat end face.
@@ -77,15 +76,29 @@ def check_cockpit(parts):
     # against the curved brow, including the two outboard corners.
     screens = cabin["move_fb_dials"][1]
     assert len(screens) == 14
-    # Four side displays must retain their height under the curved brow.
-    for display in screens[:8].reshape(4, 6, 3):
-        assert np.ptp(display[:,1]) > .055, "F-22 display flattened"
-    assert cabin["fine_avionics"][1][:,:,1].max() < 3.53, "brow obscures forward view"
+    # Three large displays, two upper instruments, lower status and keypad strip.
+    centres = screens.reshape(7,6,3).mean(1)
+    assert centres[1,0] < centres[0,0] < centres[2,0]
+    assert centres[3,1] > centres[0,1] > centres[5,1]
+    assert centres[4,1] > centres[2,1] and centres[6,1] > centres[0,1]
+    for display in screens[:6].reshape(3,6,3):
+        assert np.ptp(display[:,1]) > .085, "F-22 display flattened"
+    # Check combinations of pitch and roll, and the complete throttle stroke.
+    for kind in ("stick", "power"):
+        name = "move_fb_"+kind+"_raptor_controls"
+        origin, control = cabin[name]
+        limits = (-.24,.24) if kind=="stick" else (-.572,0)
+        fixed = {k:v[1] for k,v in cabin.items() if k!=name and len(v[1])}
+        for pitch in np.linspace(*limits,5):
+            for roll in ([-.24,0,.24] if kind=="stick" else [0]):
+                posed = rotate(rotate(control,origin,2,roll),origin,0,pitch)
+                check(name, posed, fixed)
     eye = np.array([0, 3.55, -5.22])
+    check("HUD aperture", np.array([[eye, [-.04,3.55,-6], [.04,3.55,-6]]]), {"rim":cabin["fine_avionics"][1]})
     rays = np.array([[eye, a, b] for tri in screens for a,b in zip(tri, np.roll(tri, 1, axis=0))])
     check("F-22 display sightlines", rays, shell | {"brow": cabin["fine_avionics"][1]})
 
-    obstacles = {name: tri for name,(_,tri) in cabin.items()}
+    obstacles = {name: tri for name,(_,tri) in cabin.items() if len(tri)}
     obstacles.update(shell)
     obstacles["ready"] = parts["move_fb_ready"][1]
     roof = max(tri[:,:,1].max() for tri in obstacles.values())

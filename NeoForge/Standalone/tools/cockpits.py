@@ -31,6 +31,11 @@ def tile(i):
  return ((128*(i%4)+127)/512,1/512,(128*(i%4)+1)/512,127/512)
 
 def build(id):
+ if id=="f22":
+  from raptor_panel import build as raptor
+  raptor()
+  save("cab_f22")
+  return
  model=id.replace('_ua','')
  paint,count,rounds,lamps=profiles[id]
  paint=paints[id]
