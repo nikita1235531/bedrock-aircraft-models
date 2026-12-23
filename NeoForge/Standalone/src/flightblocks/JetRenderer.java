@@ -241,7 +241,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     boolean bell=AircraftEffects.nozzle(p.name);
                     boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||AircraftEffects.exterior(p.name));
                     for(int i=0;i<v.length;i+=9){
-                        int color=mat==1?0x84ffffff:0xff000000|(int)v[i+8];
+                        int color=mat==1?0xebffffff:0xff000000|(int)v[i+8];
                         int vertexLight=packed;
                         float x=v[i],y=v[i+1],z=v[i+2];
                         if(bell||wash){

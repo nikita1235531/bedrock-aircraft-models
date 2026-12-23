@@ -22,6 +22,17 @@ public final class AssetTest {
         assert AircraftLod.at(47*47)==AircraftLod.CLOSE;
         assert AircraftLod.at(48*48)==AircraftLod.MEDIUM;
         assert AircraftLod.at(128*128)==AircraftLod.FAR;
+        try(var in=resource("textures/canopy.png")){
+            var glass=ImageIO.read(in);
+            assert glass.getWidth()==512&&glass.getHeight()==512;
+            int clear=0,glints=0;
+            for(int y=0;y<glass.getHeight();y++)for(int x=0;x<glass.getWidth();x++){
+                int alpha=glass.getRGB(x,y)>>>24;
+                if(alpha==0)clear++;
+                if(alpha>200)glints++;
+            }
+            assert clear>glass.getWidth()*glass.getHeight()*.90 && glints>500;
+        }
         for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22")){
             String model=id.replace("_ua","");
             var tracks=ImportedRig.tracks(model);
@@ -32,7 +43,7 @@ public final class AssetTest {
                     var image=ImageIO.read(in);
                     assert image!=null:file;
                     if(file.startsWith("bedrock/vehicle/"))
-                        assert image.getWidth()==(imported?1024:1028)&&image.getHeight()==image.getWidth():file;
+                        assert image.getWidth()==(imported?1024:2048)&&image.getHeight()==image.getWidth():file;
                 }
             }
             var parents=new HashMap<String,String>();
@@ -123,6 +134,7 @@ public final class AssetTest {
                 System.out.println(id+" "+panes+" glass panels, "+wheels+" wheel groups");
                 continue;
             }
+            assert panes==(model.equals("rafale_c")?28:21):id;
             assert cost[0]>cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
             assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;
