@@ -1,11 +1,9 @@
 """F-22 front office. Coordinates in airframe space, +Z towards the pilot."""
 from math import sin, cos, pi
 from airframe import A, part, face, bridge, plate, tube, beam
-from cabin_trim import pad
+from cabin_trim import (pad, rectangular_frame, key_size, BEZEL, CHARCOAL, SLATE,
+                        EDGE, KEY, INK, RED, AMBER)
 from legacy_cabin import floor
-
-CHARCOAL, SLATE, EDGE = 0x161b22, 0x333e4b, 0x59636b
-IVORY, RED, YELLOW = 0xd8d1b9, 0xb34536, 0xe7a941
 
 
 def trim():
@@ -31,23 +29,18 @@ def screen(x,y,w,h,uv,n):
                   for i,j in [(1,1),(-1,1),(-1,-1),(1,-1)]])
     trim()
     edge=min(w,h)*.132
-    ring=rim(0,0)
-    for off,z,c in [(0,.010,CHARCOAL),(.002,.013,EDGE),(edge,.013,0x242932),(edge+.002,.010,0x090d14)]:
-        inner=rim(off,z)
-        bridge(ring,inner,c)
-        ring=inner
+    ring=rectangular_frame(rim,edge,.013,.003,BEZEL)
     for side in (-1,1):
         for sign in (-1,1):
             u=x+sign*(w-edge)/2
             v=y+side*(h-edge)/2
-            block(u,v,.013,.45*edge,.45*edge,.001,0x89969b)
-            block(u,v,.014,.32*edge,.11*edge,.0004,CHARCOAL)
+            block(u,v,.013,.30*edge,.30*edge,.001,EDGE)
         for i in range(n):
             t=(i+.5)/n-.5
-            size=edge*.54
-            color=IVORY if i%3 else 0xaca99d
-            block(x+t*(w-2*edge),y+side*(h-edge)/2,.013,size,size,.003,color)
-            block(x+side*(w-edge)/2,y+t*(h-2*edge),.013,size,size,.003,color)
+            # Short rectangular keys follow the orientation of their rail.
+            length,thickness=key_size(w,h,edge,n)
+            block(x+t*(w-2*edge),y+side*(h-edge)/2,.013,length,thickness,.003,KEY)
+            block(x+side*(w-edge)/2,y+t*(h-2*edge),.013,thickness,length,.003,KEY)
     part('move_fb_dials',mat=2)
     u,v,r,b=uv
     face(ring,0xffffff,(r/512,v/512,u/512,b/512))
@@ -59,44 +52,63 @@ def dashboard():
     # both pedal wells open. The rear surface ends inside the cockpit liner.
     outline=[(.298,3.305),(.303,3.39),(.212,3.514),(.195,3.520),
              (-.195,3.520),(-.212,3.514),(-.303,3.39),(-.298,3.305)]
-    plate([front(x,y) for x,y in outline],(0,0,-.116),SLATE)
-    plate([front(x,y) for x,y in [(.084,3.215),(.088,3.305),(-.088,3.305),(-.084,3.215)]],
-          (0,0,-.115),0x424953)
+    # Split the upper shroud into a centre pod and two sloping wings.
+    plate([front(x,y,-.009) for x,y in outline],(0,0,-.107),CHARCOAL)
     for side in (-1,1):
-        # Shallow light shield, swept into the side rail.
-        rail=[(.195,3.520),(.212,3.514),(.303,3.39),(.298,3.305)]
-        for a,b in zip(rail,rail[1:]):
-            p,q=front(side*a[0],a[1]),front(side*b[0],b[1])
-            plate([p,q,q+[0,0,.026],p+[0,0,.026]],(side*.006,.003,0),EDGE)
+        wing=[(.099,3.307),(.263,3.307),(.298,3.332),(.298,3.389),
+              (.208,3.511),(.098,3.515)]
+        plate([front(side*x,y) for x,y in wing],(0,0,-.009),SLATE)
+    centre=[(-.096,3.306),(.096,3.306),(.096,3.503),(.080,3.519),
+            (-.080,3.519),(-.096,3.503)]
+    plate([front(x,y) for x,y in centre],(0,0,-.009),0x363e45)
+    plate([front(x,y) for x,y in [(.069,3.215),(.085,3.241),(.088,3.305),(-.088,3.305),(-.085,3.241),(-.069,3.215)]],
+          (0,0,-.115),SLATE)
+    for side in (-1,1):
+        # Follow the same straight runs as the shroud, from brow to side.
+        for a,b in zip(reversed(outline[1:4]),reversed(outline[:3])):
+            start=front(side*a[0],a[1],-.009)
+            end=front(side*b[0],b[1],-.009)
+            plate([start,end,end+[0,0,.030],start+[0,0,.030]],
+                  (side*.007,.002,0),CHARCOAL)
+        block(side*.070,3.266,0,.009,.054,.005,EDGE)
+        # Recessed footwell liners hide the lighter sill beneath both MFDs.
+        # The liners sit behind the lower centre display.
+        x=side*.19
+        block(x,3.257,-.049,.242,.096,.018,0x1d2227)
+        block(x,3.277,-.031,.154,.038,.003,SLATE)
+        for row in range(3):
+            block(x,3.267+row*.010,-.028,.138,.006,.001,0x0d1115)
     # Live map, power, fuel, flight data, attitude, gear and heading.
     screen(0,3.379,.184,.146,(1,1,127,127),6)
-    screen(-.183,3.377,.168,.126,(129,1,255,127),5)
-    screen(.183,3.377,.168,.126,(257,1,383,127),5)
+    screen(-.180,3.379,.164,.126,(129,1,255,127),5)
+    screen(.180,3.379,.164,.126,(257,1,383,127),5)
     screen(-.139,3.479,.091,.070,(385,129,511,255),4)
     screen(.139,3.479,.091,.070,(77,158,179,231),4)
-    screen(0,3.260,.124,.084,(385,1,511,127),5)
+    screen(0,3.260,.117,.084,(385,1,511,127),5)
     trim()
     block(0,3.486,0,.174,.064,.008,CHARCOAL)
+    for s in (-1,1):
+        for j in range(4):
+            block(s*.282,3.328+j*.018,0,.014,.006,.003,KEY if j==2 else EDGE)
     for i in range(10):
-        block((i-4.5)*.016,3.510,.008,.012,.008,.004,IVORY)
+        block((i-4.5)*.016,3.510,.008,.011,.006,.004,KEY)
     for row in range(4):
         for col in range(4):
-            block(-.069+.018*col,3.498-.0115*row,.008,.013,.008,.004,0xb7b6ac)
+            block(-.069+.018*col,3.498-.0115*row,.008,.013,.008,.004,KEY)
     for row in range(3):
-        block(.036,3.463+.008*row,.008,.064,.005,.002,EDGE)
+        block(.038,3.463+.008*row,.008,.072,.003,.002,EDGE)
     part('move_fb_dials',mat=2)
     face([front(x,y,.010) for x,y in [(.075,3.501),(.001,3.501),(.001,3.482),(.075,3.482)]],
          0xffffff,(167/512,130/512,90/512,156/512))
     trim()
-    # Three square steps on either side leave the ready cue unobstructed.
-    curve=[(-.094,3.519),(-.094,3.642),(-.082,3.642),(-.082,3.661),
-           (-.065,3.661),(-.065,3.675)]
+    # Straight HUD uprights with a single bevel at the top.
+    curve=[(-.094,3.519),(-.094,3.648),(-.068,3.675)]
     curve.extend([(-x,y) for x,y in reversed(curve[:])])
     rim=[(x,y,-5.827-(y-3.52)*.28) for x,y in curve]
     for a,b in zip(rim,rim[1:]):
-        beam(a,b,.006,0x24262a)
+        beam(a,b,.006,CHARCOAL)
     for s in (-1,1):
-        pad(s*.094,3.524,-5.827,.028,.008,.052,0x191d22)
+        pad(s*.094,3.524,-5.827,.028,.008,.052,CHARCOAL)
 
 
 def joint(x,y,z,r):
@@ -113,43 +125,53 @@ def controls(side):
     trim()
     # Angled transition between the forward bulkhead and each switch deck.
     cheek=[(side*u,v,-5.629) for u,v in ((.285,3.236),(.476,3.236),(.476,3.355),(.285,3.405))]
-    plate(cheek,(0,0,-.099),0x212933)
+    plate(cheek,(0,0,-.099),0x20262b)
     # A chamfered switch pod fills the inboard corner of each side console.
     pad(x,3.388,-5.583,.127,.046,.089,SLATE)
     for i in (-1,0,1):
         xx=x+.035*i
         tube(xx,3.388,-5.538,.012,.007,CHARCOAL,2,8)
-        tube(xx,3.388,-5.531,.008,.006,IVORY if i else RED,2,8)
+        tube(xx,3.388,-5.531,.008,.006,RED if side<0 and i==0 else KEY,2,8)
     if side==-1:
         for xx in (x-.028,x+.028):
-            beam((xx,3.411,-5.597),(xx,3.442,-5.597),.004,YELLOW)
-        beam((x-.028,3.442,-5.597),(x+.028,3.442,-5.597),.005,YELLOW)
+            beam((xx,3.411,-5.597),(xx,3.442,-5.597),.004,AMBER)
+        beam((x-.028,3.442,-5.597),(x+.028,3.442,-5.597),.005,AMBER)
     else:
         for xx in (x-.025,x+.025):
             tube(xx,3.411,-5.588,.013,.012,CHARCOAL,1,8)
-            tube(xx,3.423,-5.588,.008,.002,IVORY,1,8)
-    pad(x,3.301,-5.163,.169,.114,.932,0x252f3c)
+            tube(xx,3.423,-5.588,.008,.002,INK,1,8)
+    pad(x,3.301,-5.163,.169,.114,.932,0x20262b)
     pad(x,3.361,-5.163,.154,.006,.914,EDGE)
     for z,d in [(-5.502,.076),(-5.312,.286),(-5.067,.181),(-4.846,.238)]:
         pad(x,3.368,z,.148,.008,d,SLATE)
-    for row,z in enumerate((-5.513,-5.485,-5.128,-5.075,-5.022,-4.922,-4.875,-4.828,-4.781)):
+    # Repeated positions mark the same switch type on both consoles.
+    # Keep the lever travel area free between the first and second banks.
+    for z,rows in ((-5.502,2),(-5.067,3),(-4.846,4)):
+        pitch=.028 if rows==2 else .050
+        first=z-(rows-1)*pitch/2
         for col in range(4):
             xx=x+(col-1.5)*.033
-            if (row+col)%4==0:
-                tube(xx,3.372,z,.012,.008,CHARCOAL,1,8)
-                tube(xx,3.380,z,.008,.008,EDGE if col else RED,1,8)
-            else:
-                pad(xx,3.376,z,.021,.008,.026,CHARCOAL)
-                pad(xx,3.383,z,.012,.006,.014,(IVORY,EDGE,YELLOW,EDGE)[(row*5+col)%4])
+            if rows>2:
+                pad(xx,3.373,first-.022,.020,.002,.003,KEY)
+            for row in range(rows):
+                zz=first+row*pitch
+                if rows==3 and col in (0,3):
+                    tube(xx,3.372,zz,.012,.013,CHARCOAL,1,8)
+                    pad(xx,3.386,zz-.004,.003,.002,.010,INK)
+                else:
+                    pad(xx,3.376,zz,.022,.008,.022,CHARCOAL)
+                    pad(xx,3.383,zz,.014,.006,.009,KEY if row==0 else EDGE)
+        if rows>2:
+            pad(x,3.373,z+rows*pitch/2,.122,.002,.004,CHARCOAL)
     if side==1:
         for i in range(4):
-            tube(x,3.372+.008*i,-5.312,.061-.009*i,.008,0x141820 if i%2 else 0x30353a,1,8)
+            tube(x,3.372+.008*i,-5.312,.061-.009*i,.008,CHARCOAL if i%2 else SLATE,1,8)
         part('move_fb_stick_raptor_controls',(x,3.424,-5.312),mat=3)
         joint(x,3.424,-5.312,.020)
-        beam((x,3.424,-5.312),(x,3.515,-5.294),.020,0x22252c)
-        pad(x,3.516,-5.299,.065,.057,.058,0x343b46)
+        beam((x,3.424,-5.312),(x,3.515,-5.294),.020,CHARCOAL)
+        pad(x,3.516,-5.299,.065,.057,.058,SLATE)
         for i,(dx,dy) in enumerate([(-.017,0),(.002,.014),(.017,-.008)]):
-            tube(x+dx,3.516+dy,-5.270,.008,.006,(RED,IVORY,EDGE)[i],2,8)
+            tube(x+dx,3.516+dy,-5.270,.008,.006,(RED,INK,EDGE)[i],2,8)
     else:
         for q in (-1,1):
             pad(x+q*.029,3.376,-5.31,.048,.008,.227,CHARCOAL)
@@ -157,9 +179,9 @@ def controls(side):
         part('move_fb_power_raptor_controls',(x,3.396,-5.297),mat=3)
         for q in (-1,1):
             xx=x+q*.029
-            beam((xx,3.396,-5.297),(xx,3.462,-5.297),.012,0x191e26)
-            tube(xx-.027,3.465,-5.297,.033,.054,0x1d2129,0,8)
-            pad(xx,3.496,-5.297,.034,.006,.013,IVORY)
+            beam((xx,3.396,-5.297),(xx,3.462,-5.297),.012,CHARCOAL)
+            tube(xx-.027,3.465,-5.297,.033,.054,SLATE,0,8)
+            pad(xx,3.496,-5.297,.034,.006,.013,INK)
         tube(x+.056,3.465,-5.297,.014,.006,RED,0,8)
 
 

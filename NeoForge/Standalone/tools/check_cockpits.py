@@ -1,7 +1,42 @@
 """Check rendered cockpit inserts against the effective (overridden) hull."""
 from cabin_lining import stations
-from check_rafale import mesh, check, rotate
+from check_rafale import mesh, check, rotate, pierces
 import numpy as np
+
+
+# Jet.eye coordinates in baked space. Rafale gear settlement cancels out
+# between the passenger transform and the hull transform.
+eyes={
+    'mig_29':[(0,3.478,-4.418)],
+    'su_24m':[(x,3.572,-5.54) for x in (-.338,.338)],
+    'su_30':[(0,3.91,-4.935),(0,4.035,-3.06)],
+    'su_33':[(0,3.91,-4.935)],
+    'f22':[(0,3.55,-5.22)],
+    'rafale_c':[(0,3.54,-4.42)],
+    'f16c':[(0,3.38,-3.56)],
+    'su_34':[(x,3.47,-4.62) for x in (-.20,.20)],
+}
+
+def sightlines(model,hull,materials,screen):
+    # A degenerate triangle supplies both directions of the same ray.
+    # Sample every live triangle, including the analogue instrument fans.
+    base=model.replace('_ua','')
+    for index,eye in enumerate(eyes[base]):
+        targets=hull[screen][1].mean(1)
+        if base=='su_30':
+            # The tandem seats have separate displays on the same mesh.
+            targets=targets[(targets[:,2]>-4)==bool(index)]
+        assert len(targets), (model,eye,'missing instruments')
+        rays=np.array([[eye,p,p] for p in targets])
+        low,high=rays.min(1),rays.max(1)
+        for key,(_,tri) in hull.items():
+            if materials[key] in (1,2) or not len(tri):
+                continue
+            lo,hi=tri.min(1),tri.max(1)
+            near=((lo<=high.max(0))&(hi>=low.min(0))).all(1)
+            t=tri[near]
+            i,j=np.where(((low[:,None]<=hi[near])&(high[:,None]>=lo[near])).all(2))
+            assert not pierces(rays[i],t[j]),(model,eye,key,'obstructed instrument')
 
 
 def clearance(label, triangles, obstacles):
@@ -82,6 +117,7 @@ for model in 'mig_29 mig_29_ua su_24m su_24m_ua su_30 su_33 su_34 rafale_c f16c 
     # crossing its triangles (e.g. the Rafale's move_fb_dials).
     screens = [k for k in hull if materials[k]==2 and len(hull[k][1])]
     assert len(screens)==1 and screens[0] in cab, (model, screens)
+    sightlines(model,hull,materials,screens[0])
     instruments = [hull.pop(k)[1] for k in ('fine_avionics', 'move_fb_dials', 'move_fb_displays') if k in cab]
     clearance(model, np.concatenate(instruments), hull)
     for key,(pivot,triangles) in cab.items():

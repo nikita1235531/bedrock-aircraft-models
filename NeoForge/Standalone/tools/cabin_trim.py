@@ -4,11 +4,37 @@ import numpy as np
 from airframe import A,part,face,bridge,cap,emit,root
 from collections import defaultdict
 
-paint={'mig_29':0x82959e,'mig_29_ua':0x839fb9,'su_24m':0x8b99a0,'su_24m_ua':0x849ab1,
-       'su_30':0x48515f,'su_33':0x6889a8,'su_34':0x325671,'rafale_c':0x738399,'f16c':0x62707d,'f22':0x515e6b}
+# Shared graphite finish. Instrument faces use the live display atlas.
+CHARCOAL, SLATE, EDGE = 0x14171b, 0x2b3137, 0x515b63
+KEY, INK = 0x77848d, 0xb4bfc3
+RED, AMBER = 0xad4236, 0xc48e38
+BEZEL = 0x242a30
+
+def key_size(w,h,edge,count):
+    # Keep the short end on the rail, and leave space between adjacent keys.
+    return min(.76*edge,.65*(min(w,h)-2*edge)/count),.44*edge
+
+paint={'mig_29':0x495258,'mig_29_ua':0x47535d,'su_24m':0x465158,'su_24m_ua':0x45535e,
+       'su_30':0x465259,'su_33':0x46535e,'su_34':0x45525a,'rafale_c':0x454e56,'f16c':0x454e56,'f22':0x454e56}
 
 def shade(c,f):
     return sum(min(255,round(((c>>s)&255)*f))<<s for s in (16,8,0))
+
+def rectangular_frame(rect,edge,depth,lip,ink):
+    """Continuous straight rails with a light top and left edge."""
+    front=rect(0,depth)
+    bridge(rect(0,0),front,0x151b21)
+    border=rect(edge*.18,depth)
+    for i in range(4):
+        j=(i+1)%4
+        face([front[i],front[j],border[j],border[i]],
+             shade(ink,1.85 if i<2 else .60))
+    inside=rect(edge,depth)
+    bridge(border,inside,ink)
+    window=rect(edge*1.14,depth-lip)
+    bridge(inside,window,0x10161c)
+    return window
+
 
 def pad(x,y,z,w,h,d,c):
     # Octagonal footprint with chamfered shoulders. Dimensions are full extents.
@@ -27,7 +53,7 @@ def furniture(id):
     c=paint[id];dark=shade(c,.36)
     x,level=.317,3.425
     for sign in (-1,1):
-        for i,z in enumerate((-5.445,-5.24,-5.035)):
+        for i,z in enumerate((-5.405,-5.24,-5.035)):
             w=.112
             h=.022
             pad(sign*x,level+h/2,z,w,h,.142,shade(c,.58))
@@ -35,10 +61,10 @@ def furniture(id):
             for k in range(3):
                 for j in range(2):
                     xx=sign*x+(j-.5)*.043;zz=z+(k-1)*.040
-                    accent=0xc65b42 if i==0 and k==0 else 0xbecac8 if j else 0x7bb6a5
-                    pad(xx,level+h+.013,zz,.026,.014,.026,shade(c,1.1))
-                    pad(xx,level+h+.026,zz,.012,.012,.018,accent)
-            pad(sign*x,level+h+.008,z+.056,.065,.004,.005,0xb4c5c6)
+                    accent=KEY if k==0 else EDGE
+                    pad(xx,level+h+.013,zz,.028,.014,.026,SLATE)
+                    pad(xx,level+h+.024,zz,.018,.008,.011,accent)
+            pad(sign*x,level+h+.008,z+.057,.065,.004,.003,KEY)
 
 def bevel(q):
     # A cuboid is six consecutive quads sharing exactly eight corners.

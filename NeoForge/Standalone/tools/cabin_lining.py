@@ -2,7 +2,7 @@
 width, height and cushion depth. No seat geometry is shared across stations."""
 from PIL import Image, ImageDraw
 from airframe import A, part, face, root
-from cabin_trim import shade, paint
+from cabin_trim import shade, paint, CHARCOAL, SLATE, EDGE, KEY, INK
 
 stations={
     'mig_29':[(0,2.799,-3.824,.454,.724,.452)],
@@ -16,14 +16,14 @@ stations={
 }
 IRON=0x323d45
 RUBBER=0x192129
-ALLOY=0x929e9f
-BRASS=0xdeb54b
+ALLOY=0x859195
+BRASS=0xc49b44
 
 def atlas():
     # 32px swatches with a one-pixel gutter. Material colours multiply
     # the fabric tiles, while the equipment plates carry their own paint.
-    image=Image.new('RGB',(256,32))
-    for i in range(8):
+    image=Image.new('RGB',(384,32))
+    for i in range(12):
         tile=Image.new('RGB',(32,32))
         ink=ImageDraw.Draw(tile)
         def rect(x,y,r,b,c):
@@ -78,10 +78,35 @@ def atlas():
             rect(7,8,24,10,'e3e3d2')
             rect(10,12,21,21,'18262d')
             rect(13,13,18,19,'e3b448')
+        if i==8: # service chart, two columns of stencilled limits
+            rect(6,7,25,24,'1b242c')
+            for j,width in enumerate((16,8,11,7,10)):
+                y=9+3*j
+                rect(8,y,7+width,y,'c29b54' if j==0 else '9ba9ac')
+                if j:rect(21,y,23,y,'ccd0bc')
+        if i==9: # stepped selector and position ticks
+            for x,y in ((7,19),(7,13),(10,9),(15,7),(20,9),(23,13),(23,19)):
+                rect(x,y,x+1,y+1,'c9cec6')
+            rect(10,13,21,20,'101820')
+            rect(12,11,19,22,'101820')
+            rect(12,14,19,19,'56636b')
+            rect(15,11,16,16,'e2bd73')
+            rect(10,24,21,24,'97a6a8')
+        if i==10: # grip plate with countersunk screws
+            for y in range(7,26,4):
+                for x in range(6+(y//4%2)*2,25,5):
+                    rect(x,y,x+2,y+1,'222d33')
+                    rect(x,y,x+1,y,'738086')
+        if i==11: # quick release, enamel stripe and recessed pull tab
+            rect(7,6,24,24,'19232a')
+            rect(9,8,22,19,'973c32')
+            rect(9,8,22,10,'cc6948')
+            rect(12,13,19,15,'e0d7b6')
+            rect(10,21,21,22,'818c8e')
         image.paste(tile,(32*i,0))
     image.save(root/'textures/cockpit/trim.png')
 
-def block(x,y,z,w,h,d,c,tile=1,r=.009,front=None):
+def block(x,y,z,w,h,d,c,tile=1,r=.009,front=None,top=None):
     """Watertight chamfered prism. Cap UVs use planar projection across
     triangles so that quilting does not restart at each bevel."""
     a,b=w/2,d/2
@@ -90,11 +115,11 @@ def block(x,y,z,w,h,d,c,tile=1,r=.009,front=None):
     lower=A([(x+i,y-h/2,z+j) for i,j in edge])
     upper=lower+(0,h,0)
     def tex(u,v,index=tile):
-        return ((index*32+1.5+29*u)/256,(1.5+29*v)/32)
+        return ((index*32+1.5+29*u)/384,(1.5+29*v)/32)
     def flat(X,Y,Z):
-        return tex(.5+(X-x)/w,.5+(Z-z)/d)
+        return tex(.5+(X-x)/w,.5+(Z-z)/d,top if top and Y>y else tile)
     for i in range(1,7):
-        face(upper[[0,i,i+1]],c,flat)
+        face(upper[[0,i,i+1]],0xffffff if top else c,flat)
         face(lower[[0,i+1,i]],shade(c,.74),flat)
     uv=(*tex(0,1),*tex(1,0))
     for j in range(8):
@@ -107,30 +132,35 @@ def block(x,y,z,w,h,d,c,tile=1,r=.009,front=None):
             continue
         face([lower[i],lower[j],upper[j],upper[i]],c if j%2==0 else shade(c,1.12),uv)
 
-def seat(model,index,station):
+def seat(index,station):
     x,y,z,w,h,d=station
     part('fine_trim_seat_'+str(index),mat=3)
     def pad(u,v,t,width,height,depth,color,tile=1):
         block(x+u*w,y+v*h,z-t*d,width*w,height*h,depth*d,color,tile)
-    fabric={'rafale_c':0x8c816a,'f16c':0x616d66,'f22':0x505b5e,
-            'su_34':0x48515a,'su_33':0x536672}.get(model,0x596556)
+    fabric=0x30363b
+    shoulder,lap=0x616d74,0x59646b
     # Bucket, backplate, raised cheek pads and individual upholstered ribs.
     pad(0,.067,.5,1,.134,1,RUBBER)
     pad(0,.482,.065,.88,.696,.13,IRON)
-    pad(0,.174,.565,.82,.080,.87,fabric,0)
+    pad(0,.174,.565,.82,.080,.87,fabric)
     for i in range(4):
-        pad(0,.29+i*.147,.19,.70,.142,.12,shade(fabric,.94 if i%2 else 1),0)
+        pad(0,.29+i*.147,.19,.70,.142,.12,shade(fabric,.94 if i%2 else 1))
     pad(0,.915,.102,.724,.17,.204,RUBBER)
     pad(0,.911,.256,.61,.136,.104,shade(fabric,.81),1)
     for s in (-1,1):
         pad(s*.455,.183,.54,.09,.098,.78,IRON)
         pad(s*.400,.514,.195,.10,.55,.13,RUBBER)
         pad(s*.315,.860,.071,.061,.038,.03,ALLOY)
-        pad(s*.226,.533,.266,.092,.606,.032,0xb7ab8e,2)
+        pad(s*.226,.533,.266,.092,.606,.032,shoulder,2)
         block(x+s*.226*w,y+.621*h,z-.30*d,.123*w,.064*h,.036*d,ALLOY,front=(4,7))
-        pad(s*.290,.227,.552,.111,.026,.55,0xa69b82,2)
+        pad(s*.290,.227,.552,.111,.026,.55,lap,2)
         pad(s*.29,.249,.790,.134,.018,.128,ALLOY)
-        pad(s*.29,.266,.79,.073,.016,.075,0xb53f32)
+        block(x+s*.29*w,y+.266*h,z-.79*d,.073*w,.016*h,.075*d,RUBBER,top=11)
+        # Webbing keepers and contrasting seams on the shoulder pads.
+        for v in (.405,.773):
+            pad(s*.226,v,.291,.104,.021,.018,IRON)
+            pad(s*.226,v,.303,.065,.009,.006,ALLOY)
+        pad(s*.40,.514,.264,.039,.47,.008,shade(fabric,.8),2)
         pad(s*.12,.167,1.018,.044,.071,.036,BRASS)
     for i in range(7):
         pad((i-3)*.04,.119,1.018,.040,.026,.036,BRASS if i%2==0 else RUBBER)
@@ -138,8 +168,11 @@ def seat(model,index,station):
 def build(model):
     base=model.replace('_ua','')
     for index,station in enumerate(stations[base]):
-        seat(base,index,station)
+        seat(index,station)
     lining(model)
+    kick_panels(base)
+    if base in wells:
+        fit_well(base)
 
 # Edge of inner sill, lower and upper edges, forward and aft stops.
 walls={
@@ -163,14 +196,15 @@ def lining(model):
         for sign in (-1,1):
             # One continuous backing behind the quilted panels and fasteners.
             block(sign*x,(hi+lo)/2,(a+b)/2,.010,hi-lo,b-a,dark)
-            block(sign*(x-.006),hi+.006,(a+b)/2,.022,.012,b-a,RUBBER)
+            return_length=.15 if base in wells else 0
+            block(sign*(x-.006),hi+.006,(a+b)/2,.022,.012,b-a-2*return_length,RUBBER)
             for i in range(n):
                 z=a+(i+.5)*step
                 block(sign*(x-.011),(lo+hi)/2,z,.012,hi-lo-.012,step-.007,
                       shade(paint[model],.72),0)
                 # Recess the service plate into the upholstery. Its rim
                 # stays within the depth of the existing sill fasteners.
-                plate=(5 if sign<0 else 6) if i==0 else 4 if i==n-1 else None
+                plate=(5 if sign<0 else 6) if i==0 else 4 if i==n-1 else (8 if sign<0 else 9) if i==1 else None
                 if plate:
                     size=min(hi-lo-.032,step-.015)
                     # Clear the raised selector knobs in the rear Su-30 station.
@@ -185,9 +219,19 @@ def lining(model):
     if base=='su_33':
         part('fine_trim_stands',mat=3)
         for s in (-1,1):
-            for z in (-5.463,-5.008):
-                block(s*.317,3.370,z,.099,.110,.08,dark)
-            block(s*.317,3.415,-5.24,.099,.02,.34,dark)
+            # Continuous console plinth and inner sill hide the light outer
+            # skin behind the switches. Leave room for the original levers.
+            block(s*.317,3.415,-5.24,.112,.020,.472,dark)
+            for z in (-5.409,-5.052):
+                block(s*.317,3.336,z,.110,.138,.096,dark)
+            if s>0:
+                block(s*.317,3.336,-5.2305,.110,.138,.261,dark)
+            block(s*.382,3.377,-5.245,.016,.274,.626,RUBBER)
+            block(s*.382,3.518,-5.245,.018,.008,.626,IRON)
+            block(s*.344,3.1875,-4.732,.013,.165,.188,RUBBER)
+            block(s*.356,3.295,-4.728,.018,.050,.408,dark)
+            block(s*.322,3.430,-4.728,.008,.012,.408,IRON)
+            block(s*.352,3.490,-4.735,.014,.108,.394,RUBBER)
     if base=='su_34':
         part('fine_trim_stands',mat=3)
         block(0,3.006,-4.80,.046,.049,.390,IRON)
@@ -210,7 +254,7 @@ def operator_box():
         block(x,3.391,-2.822,.138,.016,1.302,RUBBER)
         for i in range(6):
             z=-3.361+i*.213
-            block(x,3.405,z,.128,.012,.201,0x41616a)
+            block(x,3.405,z,.128,.012,.201,SLATE)
             if i==0 or i==4:
                 # Vent grille and a pair of projecting selector knobs.
                 block(x,3.415,z-.044,.101,.008,.088,RUBBER,3)
@@ -218,13 +262,13 @@ def operator_box():
                     xx=x+side*.029
                     block(xx,3.421,z+.046,.044,.020,.046,IRON)
                     block(xx,3.441,z+.046,.029,.020,.030,RUBBER)
-                    block(xx,3.452,z+.046,.006,.002,.023,BRASS if i==0 else ALLOY)
+                    block(xx,3.452,z+.046,.006,.002,.023,INK)
                 continue
             if i==2 and sign>0:
                 block(x,3.416,z,.102,.010,.168,RUBBER)
                 for row in range(6):
                     for col in (-1,1):
-                        color=0x75b3a5 if row<2 else BRASS if row==3 else IRON
+                        color=KEY if row<2 else EDGE
                         block(x+col*.022,3.424,z+(row-2.5)*.026,.038,.006,.020,color)
                 continue
             if i==2 and sign<0:
@@ -240,7 +284,111 @@ def operator_box():
                     xx=x+(col-1)*.037
                     zz=z+(row-1)*.052+.012
                     block(xx,3.417,zz,.032,.012,.038,RUBBER)
-                    color=(0xcb5641,BRASS,0x84b9a3)[row] if col==1 and i%2 else ALLOY
-                    block(xx,3.432,zz,.015,.018,.022,color)
-        block(sign*.215,3.347,-3.526,.072,.227,.017,0x466671,0)
+                    color=KEY if row==0 else EDGE
+                    block(xx,3.432,zz,.021,.018,.013,color)
+        block(sign*.215,3.347,-3.526,.072,.227,.017,SLATE,0)
         block(sign*.197,3.421,-3.510,.010,.047,.015,BRASS)
+
+# Edge widths are measured inside the moving canopy, independently of
+# console height. The forward and rear returns narrow the opening in steps.
+wells={
+    # console x, top, bank centres, pedal x, heel plate y, pedal z
+    'f16c':(.309,2.917,(-4.035,-3.55,-3.32),.114,2.728,-4.04),
+    'rafale_c':(.39,3.145,(-4.872,-4.44,-4.26),.114,2.918,-4.84),
+    'f22':(.393,3.372,(),.139,3.252,-5.48),
+    'su_33':(.317,3.453,(),.211,3.126,-5.445),
+    'su_34':(.353,3.101,(-5.09,-4.91),.237,2.987,-5.10),
+}
+
+def fit_well(model):
+    cx,level,banks,toe,deck,front=wells[model]
+    base=0x36434f
+    x,lo,hi,a,b=walls[model][0]
+    part('fine_trim_coaming',mat=3)
+    if model=='f16c':
+        hi=2.911
+    for s in (-1,1):
+        taper={'su_34':.001,'f22':.003}.get(model,.009)
+        for end,direction in ((a,1),(b,-1)):
+            for step in range(3):
+                z=end+direction*(.025+step*.05)
+                inset=.008+(2-step)*taper
+                block(s*(x-inset),hi+.006,z,.018,.012,.05,RUBBER)
+                block(s*(x-inset),hi+.014,z,.012,.004,.046,base)
+            block(s*(x-(.008+2*taper)),hi+.019,end+direction*.025,.008,.006,.008,BRASS)
+        for t in (.26,.74):
+            z=a+t*(b-a)
+            block(s*(x-.007),hi+.015,z,.018,.006,.069,IRON)
+            for dz in (-.023,.023):
+                block(s*(x-.007),hi+.021,z+dz,.009,.006,.009,ALLOY)
+    part('fine_trim_pedals',mat=3)
+    for s in (-1,1):
+        # The Fullback has two pairs of pedals, one per seat.
+        for offset in ((-.068,.068) if model=='su_34' else (0,)):
+            xx=s*toe+offset
+            block(xx,deck+.004,front+.066,.102,.008,.216,IRON,3,top=10)
+            block(xx,deck+.021,front,.064,.026,.037,RUBBER)
+            block(xx,deck+.038,front,.098,.008,.068,ALLOY,3)
+            for edge in (-1,1):
+                block(xx+edge*.045,deck+.047,front,.008,.010,.066,IRON)
+            for row in range(3):
+                block(xx,deck+.044,front+(row-1)*.019,.075,.004,.008,RUBBER)
+    if not banks:
+        return
+    part('fine_trim_switchbanks',mat=3)
+    for s in (-1,1):
+        for i,z in enumerate(banks):
+            xx=s*cx
+            # Channel section bolted beneath the selector panel.
+            foot={'su_34':2.985,'rafale_c':3.133,'f16c':2.902}[model]
+            if level-.012>foot+.001:
+                post=xx+s*.028 if model=="su_34" else xx
+                block(post,(level-.012+foot)/2,z,.026,level-.012-foot,.135,IRON,3)
+            block(xx,level-.006,z,.093,.012,.154,base)
+            block(xx,level+.002,z,.082,.004,.143,SLATE)
+            block(xx,level+.005,z-.061,.062,.002,.003,KEY)
+            for row in range(3):
+                zz=z-.033+row*.044
+                for col in (-1,1):
+                    u=xx+col*.019
+                    block(u,level+.008,zz,.032,.008,.033,CHARCOAL)
+                    if i%2==0:
+                        block(u,level+.017,zz,.021,.010,.012,KEY if row==0 else EDGE)
+                    else:
+                        block(u,level+.019,zz,.025,.014,.025,RUBBER)
+                        block(u,level+.027,zz-.004,.005,.002,.013,INK)
+
+def kick_panels(model):
+    # Stepped kick panels bridge the space under the fascia. The service
+    # hatches face aft, clear of the pedals and the console tops.
+    layouts={
+        'rafale_c':(.286,2.911,3.048,-4.978,.130),
+        'f16c':(.233,2.721,2.855,-4.177,.136),
+        'su_24m':(.380,2.904,3.019,-6.277,.614),
+    }
+    if model not in layouts:
+        return
+    x,lo,hi,z,width=layouts[model]
+    part('fine_trim_knees',mat=3)
+    for sign in (-1,1):
+        block(sign*x,(lo+hi)/2,z,width,hi-lo,.030,RUBBER)
+        w=min(.098,width-.028)
+        block(sign*x,(lo+hi)/2,z+.020,w,hi-lo-.020,.010,IRON,
+              front=(0,4 if sign<0 else 8))
+        for side in (-1,1):
+            u=sign*x+side*(width/2-.009)
+            block(u,(lo+hi)/2,z+.019,.012,hi-lo-.008,.008,IRON)
+            for y in (lo+.016,hi-.016):
+                block(u,y,z+.025,.008,.008,.004,ALLOY)
+            if model=='su_24m':
+                block(sign*x+side*.152,(lo+hi)/2,z+.020,.177,.087,.010,IRON,3)
+    if model=='su_24m':
+        # Close the view of the exterior collar below the outboard dials.
+        for s in (-1,1):
+            block(s*.535,3.059,-6.299,.306,.080,.016,RUBBER)
+            block(s*.535,3.110,-6.299,.306,.022,.016,RUBBER)
+            block(s*.535,3.057,-6.288,.199,.048,.006,SLATE)
+            for row in range(3):
+                block(s*.535,3.045+row*.012,-6.284,.175,.006,.002,CHARCOAL)
+        block(0,2.961,-6.277,.146,.114,.030,IRON)
+        block(0,2.961,-6.257,.118,.098,.010,RUBBER,front=(0,6))
