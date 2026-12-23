@@ -21,8 +21,8 @@ def profile():
 
 
 def amber(x, y, z):
-    # Stay inside the original gold atlas island as the glass gets wider.
-    return ((780 + x*310/WIDTH)/1024, (726 + (z+7)*61)/1024)
+    # Avoid the painted glints at x=653..740 and x=865..890 in the pilot view.
+    return ((798 + x*80/WIDTH)/1024, (726 + (z+7)*61)/1024)
 
 
 def cockpit_opening(path, outer):
@@ -147,7 +147,7 @@ def console_body(box):
     bridge(front, back, 0xffffff, swatch(4))
 
 
-def instrument_hood():
+def instrument_hood(brow, height):
     """A continuous curved brow around the upper and outboard displays."""
     part('fine_avionics', mat=3)
     # Follow the two instrument rows. Tuck the lower edge behind the
@@ -169,6 +169,8 @@ def instrument_hood():
         section = np.array([(x,y,-5.782), (x,y,z-.006), (x,bottom,z-.006),
                             (x,bottom,z), (x,y,z), (x,y+.004,z+.005),
                             (x,y+.011,z+.005), (x,y+.015,z), (x,y+.009,-5.782)])
+        offset=section[:,1]-3.434
+        section[:,1]=brow+np.where(offset>0,offset*.59,offset*height/.446)
         if last is None:
             close_end(section, True)
         else:

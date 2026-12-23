@@ -77,6 +77,10 @@ def check_cockpit(parts):
     # against the curved brow, including the two outboard corners.
     screens = cabin["move_fb_dials"][1]
     assert len(screens) == 14
+    # Four side displays must retain their height under the curved brow.
+    for display in screens[:8].reshape(4, 6, 3):
+        assert np.ptp(display[:,1]) > .055, "F-22 display flattened"
+    assert cabin["fine_avionics"][1][:,:,1].max() < 3.53, "brow obscures forward view"
     eye = np.array([0, 3.55, -5.22])
     rays = np.array([[eye, a, b] for tri in screens for a,b in zip(tri, np.roll(tri, 1, axis=0))])
     check("F-22 display sightlines", rays, shell | {"brow": cabin["fine_avionics"][1]})
