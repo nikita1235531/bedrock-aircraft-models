@@ -62,7 +62,7 @@ def check_cockpit(parts):
     assert np.array_equal(hinge, pivot) and hinge[0] == 0
     shell = check_opening(parts)
     for name, tri, width in [("glass", glass, 1.432),
-                             ("seat", cabin["fine_legacy_seat"][1], .511)]:
+                             ("seat", cabin["fine_trim_seat_0"][1], .511)]:
         left, right = tri[:,:,0].min(), tri[:,:,0].max()
         assert abs(left + right) < 1e-5 and abs(right - left - width) < .002, name
     # Both tips should converge to a point, without a flat end face.

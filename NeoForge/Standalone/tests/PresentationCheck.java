@@ -7,6 +7,10 @@ import net.minecraft.nbt.CompoundTag;
 
 final class PresentationCheck {
     static void run() throws Exception {
+        try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/textures/cockpit/trim.png")){
+            var trim=javax.imageio.ImageIO.read(in);
+            assert trim.getWidth()==128 && trim.getHeight()==32;
+        }
         var panel=new PanelPixels();
         panel.standby(300,600,.75,97,1,false);
         var previous=panel.pixels.clone();

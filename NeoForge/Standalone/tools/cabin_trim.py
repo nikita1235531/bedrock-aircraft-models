@@ -24,34 +24,21 @@ def pad(x,y,z,w,h,d,c):
 def furniture(id):
     if id!='su_33':return
     part('fine_avionics',mat=3)
-    c=paint[id];dark=shade(c,.36);belt=0xb6ab8e
-    stations={
-        'su_33':[(-4.56,3.21,3.79,.317,3.425,[-5.445,-5.24,-5.035])]}
-    for back,floor,head,x,level,rows in stations[id]:
-        height=head-floor-.093
-        length=.28 if id.startswith('su') else .36
-        for j in range(3):
-            pad(0,floor+.015,back-(j+.5)*length/3,.343,.030,length/3-.004,shade(c,.64))
-            pad(0,floor+.04+(j+.5)*height/3,back,.346,height/3-.006,.045,shade(c,.56))
-        pad(0,head,back,.281,.103,.057,dark)
-        pad(0,head,back-.032,.226,.083,.012,shade(c,.84))
-        for sign in (-1,1):
-            pad(sign*.107,floor+.04+height/2,back-.03,.041,height,.015,belt)
-            pad(sign*.107,floor+.14,back-.044,.059,.046,.013,0x737e83)
-            pad(sign*.107,floor+.14,back-.052,.033,.019,.004,dark)
-            pad(sign*.14,floor+.04,back-length*.63,.049,.019,.12,belt)
-            for i,z in enumerate(rows):
-                w=.096 if id=='f22' else .112
-                h=.022
-                pad(sign*x,level+h/2,z,w,h,.142,shade(c,.58))
-                pad(sign*x,level+h+.003,z,w-.009,.006,.128,dark)
-                for k in range(3):
-                    for j in range(2):
-                        xx=sign*x+(j-.5)*.043;zz=z+(k-1)*.040
-                        accent=0xc65b42 if i==0 and k==0 else 0xbecac8 if j else 0x7bb6a5
-                        pad(xx,level+h+.013,zz,.026,.014,.026,shade(c,1.1))
-                        pad(xx,level+h+.026,zz,.012,.012,.018,accent)
-                pad(sign*x,level+h+.008,z+.056,.065,.004,.005,0xb4c5c6)
+    c=paint[id];dark=shade(c,.36)
+    x,level=.317,3.425
+    for sign in (-1,1):
+        for i,z in enumerate((-5.445,-5.24,-5.035)):
+            w=.112
+            h=.022
+            pad(sign*x,level+h/2,z,w,h,.142,shade(c,.58))
+            pad(sign*x,level+h+.003,z,w-.009,.006,.128,dark)
+            for k in range(3):
+                for j in range(2):
+                    xx=sign*x+(j-.5)*.043;zz=z+(k-1)*.040
+                    accent=0xc65b42 if i==0 and k==0 else 0xbecac8 if j else 0x7bb6a5
+                    pad(xx,level+h+.013,zz,.026,.014,.026,shade(c,1.1))
+                    pad(xx,level+h+.026,zz,.012,.012,.018,accent)
+            pad(sign*x,level+h+.008,z+.056,.065,.004,.005,0xb4c5c6)
 
 def bevel(q):
     # A cuboid is six consecutive quads sharing exactly eight corners.

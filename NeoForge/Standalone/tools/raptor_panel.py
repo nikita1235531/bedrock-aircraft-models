@@ -1,8 +1,8 @@
 """F-22 front office. Coordinates in airframe space, +Z towards the pilot."""
 from math import sin, cos, pi
-from airframe import A, part, face, bridge, emit, plate, tube, beam
+from airframe import A, part, face, bridge, plate, tube, beam
 from cabin_trim import pad
-from legacy_cabin import original, transform, floor
+from legacy_cabin import floor
 
 CHARCOAL, SLATE, EDGE = 0x161b22, 0x333e4b, 0x59636b
 IVORY, RED, YELLOW = 0xd8d1b9, 0xb34536, 0xe7a941
@@ -165,7 +165,3 @@ def build():
     for side in (-1,1):
         controls(side)
     floor('f22',3.244,-5.574,-4.668,.628)
-    part('fine_legacy_seat')
-    seat=transform(original()['seat_center'],(0,2.671,-3.803),(1.06,.565/.832,1.),(0,3.245,-4.68))
-    for v in seat.reshape(-1,9):
-        emit(v)

@@ -1,6 +1,7 @@
 """Generate the close-up cockpit meshes for every livery."""
 from airframe import root,save
 from cabin_trim import paint
+import cabin_lining
 import flight_decks
 import raptor_panel
 from PIL import Image
@@ -10,6 +11,7 @@ def build(model):
         raptor_panel.build()
     else:
         flight_decks.build(model)
+    cabin_lining.build(model)
     save('cab_'+model)
 
 def pixels():
@@ -36,3 +38,4 @@ if __name__=='__main__':
     for model in paint:
         build(model)
     pixels()
+    cabin_lining.atlas()

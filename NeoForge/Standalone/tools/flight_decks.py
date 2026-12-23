@@ -235,8 +235,8 @@ def fencer(ua):
     p.bar(.469,.102,.009,.152,YELLOW)
 
 
-def flanker(rear=False):
-    p=Panel(3.514,-3.530) if rear else Panel(3.318,-5.634)
+def flanker():
+    p=Panel(3.318,-5.634)
     shell(p,.404,.337,.215,0x73a9ae)
     p.screen(-.289,.137,.177,.176,'horizon',5)
     p.screen(-.101,.137,.176,.176,0,5)
@@ -247,13 +247,48 @@ def flanker(rear=False):
     p.screen(-.174,.267,.098,.067,1)
     p.dial(-.242,.265,.031,4)
     keys(p,0,.261,.169,.059)
-    if not rear:
-        p.sight(0,.307,.168,.126)
+    p.sight(0,.307,.168,.126)
     for i in range(3):
         for j in range(2):
             p.bar(.159+i*.037,.254+j*.028,.030,.021,IVORY if i!=1 else RED)
     switches(p,-.357,.021,9,.036)
     switches(p,.216,.021,5,.036)
+
+
+def operator():
+    # The second crew member has a large central repeater, separate
+    # instrument rails and a keypad below the three main monitors.
+    p=Panel(3.496,-3.532)
+    shell(p,.40,.364,.266,0x598e9a)
+    p.screen(0,.217,.240,.224,0,7)
+    for s,cell in ((-1,'horizon'),(1,3)):
+        x=s*.226
+        p.screen(x,.190,.189,.172,cell,5)
+        p.bar(x,.299,.165,.033,BLACK)
+        for i in range(6):
+            p.bar(x+(i-2.5)*.026,.299,.018,.014,
+                  (STEEL,STEEL,RED,0x70c6a9,YELLOW,STEEL)[i if s>0 else 5-i],.003,.002)
+        p.dial(s*.358,.196,.032,2 if s>0 else 0)
+        p.dial(s*.358,.116,.031,4 if s>0 else 1)
+        switches(p,x-.061,.078,5,.030)
+        p.bar(x,.032,.144,.035,RIM,.005)
+        for j in range(4):
+            p.knob(x+(j-1.5)*.032,.032,.008,IVORY if j==2 else BLACK,.012,.005)
+    keys(p,0,.052,.129,.085)
+    p.screen(-.110,.051,.080,.072,1)
+    p.screen(.110,.051,.080,.072,2)
+    p.bar(0,.345,.207,.016,BLACK)
+    p.bar(0,.345,.146,.005,0x90d1be,.002,.002)
+    metal()
+    # Dedicated stick with the same pivot convention as the front seat.
+    pad(0,3.239,-2.974,.104,.136,.111,BLACK)
+    pad(0,3.317,-2.974,.087,.020,.096,RIM)
+    part('move_fb_stick_operator',(0,3.328,-2.974),mat=3)
+    pad(0,3.419,-2.974,.040,.152,.044,RIM)
+    pad(0,3.530,-2.974,.068,.071,.064,BLACK)
+    pad(-.013,3.572,-2.970,.025,.013,.024,RED)
+    pad(.017,3.553,-2.937,.019,.016,.010,STEEL)
+    metal()
 
 
 def naval():
@@ -350,6 +385,8 @@ def build(model):
             # strips on the side consoles must still follow aircraft power.
             groups=q.reshape(-1,6,4,9)
             return groups[groups[:,:,:,2].mean((1,2))>limit[base]+.035].reshape(-1,4,9)
+        if base in limit and name.startswith(('pilot_seat','seat_')):
+            return q[:0]
         if name=='pilot_panel':
             assert len(q)==882
             return np.concatenate((q[636:744],q[768:]))
@@ -368,7 +405,7 @@ def build(model):
         interior(model)
     if base=='su_30':
         flanker()
-        flanker(True)
+        operator()
     elif base=='su_33':
         furniture(model)
         naval()

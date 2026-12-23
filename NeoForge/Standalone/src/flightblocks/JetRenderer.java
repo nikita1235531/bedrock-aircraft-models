@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 
 final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation TRIM=FlightBlocks.id("textures/avionics.png");
+    private static final ResourceLocation LINING=FlightBlocks.id("textures/cockpit/trim.png");
     private static final ResourceLocation GLASS=FlightBlocks.id("textures/canopy.png");
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
@@ -25,7 +26,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private DynamicTexture display;
     private ResourceLocation displayId;
     private int frame=-1,plane=-1;
-    private static final ResourceLocation LEGACY_CABIN=FlightBlocks.id("textures/cockpit/mig_29.png");
     private final ResourceLocation skin,cabinSkin;
     JetRenderer(EntityRendererProvider.Context context,int variant){
         super(context);
@@ -56,6 +56,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 for(int j=0;j<data.length;j++)data[j]=stream.readFloat();
                 // Cabin inserts have their own pixel atlas. Keep the exterior UVs untouched.
                 if(material==0&&path.getPath().startsWith("aircraft/cab_"))material=7;
+                if(name.startsWith("fine_trim_"))material=6;
+                else if(name.equals("fine_avionics")||name.endsWith("_raptor_controls")
+                        ||name.equals("move_fb_stick_operator"))material=5;
                 parts.put(name,new Part(name,parent,x,y,z,material,data));
             }
         }catch(IOException ex){throw new UncheckedIOException(path.toString(),ex);}
@@ -217,10 +220,10 @@ final class JetRenderer extends EntityRenderer<Jet> {
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
         for(int mat:new int[]{0,3,5,6,7,2,1}){
             if(!near&&(mat==2||mat==5||mat==6))continue;
-            var texture=mat==7?cabinSkin:mat==6?LEGACY_CABIN:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
+            var texture=mat==7?cabinSkin:mat==6?LINING:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
-                if((p.name.startsWith("fine_legacy_")?6:(p.name.equals("fine_avionics")||p.name.endsWith("_raptor_controls"))?5:p.material)!=mat||p.vertices.length==0)continue;
+                if(p.material!=mat||p.vertices.length==0)continue;
                 if(!lod.visible(p.name,mat))continue;
                 if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;

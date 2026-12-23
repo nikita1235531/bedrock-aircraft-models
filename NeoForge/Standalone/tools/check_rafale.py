@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 
-def mesh(name, materials=None):
+def mesh(name, materials=None, parents=None):
     parts = {}
     with gzip.open(Path("resources/assets/flightblocks/aircraft") / (name + ".mesh")) as f:
         def unpack(fmt):
@@ -17,6 +17,8 @@ def mesh(name, materials=None):
 
         for _ in range(unpack(">i")[0]):
             key, parent = string(), string()
+            if parents is not None:
+                parents[key] = parent
             *pivot, material, count = unpack(">fffii")
             if materials is not None:
                 materials[key] = material

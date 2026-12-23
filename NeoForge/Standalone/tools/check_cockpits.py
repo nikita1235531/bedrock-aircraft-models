@@ -1,4 +1,5 @@
 """Check rendered cockpit inserts against the effective (overridden) hull."""
+from cabin_lining import stations
 from check_rafale import mesh, check, rotate
 import numpy as np
 
@@ -20,11 +21,63 @@ def clearance(label, triangles, obstacles):
             check(label, group, {name: b[mask]})
 
 
+def closed(name,tri):
+    # In the baked stream each 8-sided pad has 12 padded cap triangles
+    # and eight side quads. Verify opposite edge windings per solid, even
+    # where two adjacent pads touch.
+    assert np.isfinite(tri).all(), name
+    groups=tri.reshape(-1,40,3,3)
+    for group in groups:
+        real=group[(group[:,1]!=group[:,2]).any(1)]
+        assert len(real)==28, name
+        edges=set()
+        for a,b,c in real:
+            for u,v in ((a,b),(b,c),(c,a)):
+                pair=(u.tobytes(),v.tobytes())
+                assert pair not in edges, name
+                edges.add(pair)
+        assert all((v,u) in edges for u,v in edges), name
+
+
+def footwells(model,hull):
+    front_edges={'mig_29':-5.1,'su_24m':-6.4,'su_30':-5.68,'su_33':-5.68,
+                 'su_34':-5.25,'rafale_c':-5.06,'f16c':-4.25,'f22':-5.8}
+    tri=np.concatenate([q for k,(p,q) in hull.items() if not k.startswith(('gear_','move_fb_door_','move_fb_wheel_','move_fb_bogie_'))])
+    for j,(cx,y,z,w,h,d) in enumerate(stations[model]):
+        front=front_edges[model] if model!='su_30' or j==0 else -3.49
+        # project into a rectangular grid between the inner footwell and the end of the seat
+        xz=np.mgrid[cx-w*.49:cx+w*.49:37j,front+.045:z-.015:81j].reshape(2,-1).T
+        low,high=tri.min(1),tri.max(1)
+        mask=((high>=[cx-w/2,y-.30,front])&(low<=[cx+w/2,y+.46,z])).all(1)
+        t=tri[mask]
+        a,b,c=t[:,:,::2].transpose(1,0,2)
+        def cross(u,v):return u[...,0]*v[...,1]-u[...,1]*v[...,0]
+        det=cross(b-a,c-a)
+        idx=np.abs(det)>1e-10
+        a,b,c,det,t=[v[idx] for v in (a,b,c,det,t)]
+        gaps=[]
+        for samples in np.array_split(xz,35):
+            q=samples[:,None,:]-a
+            u=cross(q,c-a)/det
+            v=cross(b-a,q)/det
+            yy=t[:,0,1]+u*(t[:,1,1]-t[:,0,1])+v*(t[:,2,1]-t[:,0,1])
+            cover=(u>=-1.e-6)&(v>=-1.e-6)&(u+v<=1.000001)&(yy>y-.30)&(yy<y+.46)
+            gaps.extend(samples[~cover.any(1)])
+        assert not gaps, (model,j,len(gaps),'uncovered floor samples')
+
+
 for model in 'mig_29 mig_29_ua su_24m su_24m_ua su_30 su_33 su_34 rafale_c f16c f22'.split():
-    materials = {}
-    hull = mesh(model.replace('_ua', ''), materials)
+    materials, parents = {}, {}
+    hull = mesh(model.replace('_ua', ''), materials, parents)
     cab = mesh('cab_'+model, materials)
     hull.update(cab)
+    base=model.replace('_ua','')
+    footwells(base,hull)
+    lining={k:v for k,v in cab.items() if k.startswith('fine_trim_')}
+    assert sum(k.startswith('fine_trim_seat_') for k in lining)==len(stations[base])
+    for name,(_,tri) in lining.items():
+        closed(name,tri)
+        clearance(model+' '+name,tri,{k:v for k,v in hull.items() if name!=k})
     # A legacy screen may float in front of a replacement without ever
     # crossing its triangles (e.g. the Rafale's move_fb_dials).
     screens = [k for k in hull if materials[k]==2 and len(hull[k][1])]
@@ -41,8 +94,13 @@ for model in 'mig_29 mig_29_ua su_24m su_24m_ua su_30 su_33 su_34 rafale_c f16c 
         for x,z in angles:
             moved = rotate(rotate(triangles,pivot,2,z),pivot,0,x)
             clearance(f'{model} {key} {x} {z}', moved,
-                      {'panel': (None,np.concatenate(instruments))})
-    for name in sorted(cab):
-        if name.startswith('fine_legacy_'):
-            clearance(model+' '+name, hull.pop(name)[1], hull)
+                      lining | {'panel': (None,np.concatenate(instruments))})
+    hinge=hull['move_fb_canopy'][0]
+    hood=np.concatenate([q for k,(_,q) in hull.items()
+                         if k=='move_fb_canopy' or parents.get(k)=='move_fb_canopy'])
+    axis=2 if base=='rafale_c' else 0
+    maximum={'rafale_c':76,'f16c':43,'su_30':34,'su_33':48}.get(base,45)
+    for angle in np.linspace(0,maximum,19):
+        moved=rotate(hood,hinge,axis,np.radians(angle))
+        clearance(f'{model} hood {angle}',moved,lining)
     print(model, 'clear')
