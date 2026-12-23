@@ -23,15 +23,18 @@ public final class AssetTest {
         assert AircraftLod.at(48*48)==AircraftLod.MEDIUM;
         assert AircraftLod.at(128*128)==AircraftLod.FAR;
         for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22")){
+            String model=id.replace("_ua","");
+            var tracks=ImportedRig.tracks(model);
+            boolean imported=!tracks.isEmpty();
+            int panes=0;
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
                 try(var in=resource("textures/"+file+".png")){
                     var image=ImageIO.read(in);
                     assert image!=null:file;
                     if(file.startsWith("bedrock/vehicle/"))
-                        assert image.getWidth()==1028&&image.getHeight()==1028:file;
+                        assert image.getWidth()==(imported?1024:1028)&&image.getHeight()==image.getWidth():file;
                 }
             }
-            String model=id.replace("_ua","");
             var parents=new HashMap<String,String>();
             int wheels=0,rings=0,panels=0,scars=0;
             int[] crowns=new int[2];
@@ -50,8 +53,14 @@ public final class AssetTest {
                         else assert !name.startsWith("move_fb_jet_")&&!name.startsWith("move_fb_door_")
                                 &&!name.startsWith("move_bay_")&&!name.startsWith("move_fb_wheel_"):name;
                     }
+                    if(mat==1)panes+=vertices/4;
+                    if(imported&&name.startsWith("move_fb_wheel_")){
+                        assert tracks.containsKey(parent)&&vertices>0;
+                        wheels++;
+                    }
+                    if(imported&&name.startsWith("move_bb_"))assert tracks.containsKey(name);
                     if(name.startsWith("move_fb_jet_")){
-                        int limit=switch(model){case "rafale_c" -> 196; case "f16c" -> 192; case "f22" -> 552; default -> 0;};
+                        int limit=imported?0:switch(model){case "rafale_c" -> 196; case "f16c" -> 192; case "f22" -> 552; default -> 0;};
                         assert vertices/4==limit:id+" "+name;
                     }
                     if(name.startsWith("pilot_rim_"))assert vertices/4==160:id;
@@ -88,6 +97,32 @@ public final class AssetTest {
                 }
                 assert in.read()==-1;
             }
+            for(String bone:parents.keySet()){
+                var seen=new HashSet<String>();
+                for(String b=bone;!b.isEmpty();b=parents.get(b)){
+                    assert parents.containsKey(b)&&seen.add(b):bone;
+                }
+            }
+            if(imported){
+                assert cost[2]>1500&&cost[2]<=cost[1]&&cost[1]<=cost[0]:id;
+                assert wheels==(model.equals("su_34")?5:3):id;
+                assert panes==switch(model){
+                    case "f16c"->28; case "f22"->18; case "su_34"->14; case "mig_29"->34; default->24;
+                }:id;
+                assert "move_fb_canopy".equals(parents.get("glass"));
+                assert parents.keySet().containsAll(tracks.keySet());
+                for(var entry:tracks.entrySet()){
+                    var name=entry.getKey();
+                    var keys=entry.getValue();
+                    assert keys.length>=2&&keys[0][0]==0;
+                    for(int i=1;i<keys.length;i++)assert keys[i][0]>keys[i-1][0];
+                    for(int i=0;i<=100;i++)assert Math.abs(ImportedRig.pose(id,name,i*.01f).lengthSquared()-1)<1e-5;
+                    if(!name.contains("Hatch"))assert Math.abs(ImportedRig.pose(id,name,0).w-1)<1e-5;
+                    if(!name.contains("Hatch"))assert Math.abs(ImportedRig.pose(id,name,1).w)<.95;
+                }
+                System.out.println(id+" "+panes+" glass panels, "+wheels+" wheel groups");
+                continue;
+            }
             assert cost[0]>cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
             assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;
@@ -99,12 +134,6 @@ public final class AssetTest {
                 assert !parents.containsKey("fine_exhaust_"+side);
                 if(parents.containsKey("pilot_rim_"+side))
                     assert ("pilot_rim_"+side).equals(parents.get("rim_back_"+side));
-            }
-            for(String bone:parents.keySet()){
-                var seen=new HashSet<String>();
-                for(String b=bone;!b.isEmpty();b=parents.get(b)){
-                    assert parents.containsKey(b)&&seen.add(b):bone;
-                }
             }
             for(String suffix:List.of("_l","_r")){
                 for(String part:id.equals("f16c")?List.of("move_fb_ail","leading_edge"):List.of("move_fb_ail","move_fb_flap")){

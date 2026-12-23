@@ -2,11 +2,11 @@ package flightblocks;
 
 /** Six independent bytes of accumulated damage. The first three belong to the left wing. */
 enum WingDamage {
-    RAPTOR(2.1,3.9,5.55,6.85,2.64),
-    FALCON(1.04,2.4,3.8,4.98,2.4),
+    RAPTOR(2.1,3.9,5.55,6.67,1.82),
+    FALCON(1.04,2.4,3.8,4.93,1.86),
     DELTA(1.15,2.5,4.2,5.45,2.41),
-    MIG(1.7,3.2,4.72,5.80,2.52),
-    FLANKER(2.1,3.9,5.875,7.42,2.8),
+    MIG(1.7,3.2,4.72,5.51,1.98),
+    FLANKER(2.1,3.9,5.875,7.18,2.66),
     FENCER(2.56,4.55,6.80,8.96,2.89);
 
     final double root,mid,cut,span,height;

@@ -42,7 +42,7 @@ final class BlockStrikeCheck {
             assert !gear.isEmpty()&&!gear.getFirst().hull():id+" gear mistaken for hull";
             for(int side=0;side<2;side++){
                 double x=(side==0?-1:1)*(wing.span-.12);
-                var post=new AABB(x-.06,2,-6,x+.06,3.1,-5.95);
+                var post=new AABB(x-.06,wing.height-.55,-6,x+.06,wing.height+.55,-5.95);
                 var hits=scan(s,fast,post);
                 assert !hits.isEmpty()&&hits.getFirst().zone()==side*3+2&&!hits.getFirst().hull():id+" tip "+hits;
                 var broken=state(id,0,0,WingDamage.impact(0,side*3+2,40));
@@ -59,7 +59,7 @@ final class BlockStrikeCheck {
                     assert scan(swept,fast,post).isEmpty();
                 }
                 var rotated=new Quaterniond().rotateZ(Math.PI/2);
-                var high=new AABB(-.68,2.4+x-.06,-6,.62,2.4+x+.06,-5.95);
+                var high=new AABB(2.4-wing.height-.55,2.4+x-.06,-6,2.4-wing.height+.55,2.4+x+.06,-5.95);
                 var banked=BlockStrike.sweep(s,rotated,Vec3.ZERO,fast,List.of(high),false);
                 assert !banked.isEmpty()&&banked.getFirst().zone()==side*3+2:id+" roll "+banked;
             }

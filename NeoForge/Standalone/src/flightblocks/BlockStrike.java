@@ -70,7 +70,11 @@ final class BlockStrike {
         int side=n.endsWith("_l")?-1:1;
         var p=b.pivot;
         m.translate(p);
-        if(LandingGear.moving(n)){
+        if(n.startsWith("move_bb_")){
+            if(!n.contains("Hatch")&&1-s.gear>=.7f)return -1;
+            m.rotate(new Quaterniond(ImportedRig.pose(FlightBlocks.IDS[s.id],n,1-s.gear)));
+            group=3;
+        }else if(LandingGear.moving(n)){
             var local=LandingGear.pose(s.id,n,1-s.gear);
             if(local==null)return -1;
             m.translate(local.x(),local.y(),0).rotate(new Quaterniond(local.rotation())).scale(local.scaleX(),local.scaleYZ(),local.scaleYZ());

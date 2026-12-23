@@ -113,7 +113,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
         stack.translate(p.x,p.y,p.z);
         boolean falcon=j.variant==FlightBlocks.F16C;
         boolean raptor=j.variant==FlightBlocks.F22;
-        if(n.equals("move_fb_hook")){
+        if(n.startsWith("move_bb_")){
+            if(!n.contains("Hatch")){
+                if(retract>=.7f)return false;
+                stack.translate(0,Atmosphere.compression(j,time),0);
+            }
+            stack.mulPose(ImportedRig.pose(FlightBlocks.IDS[j.variant],n,retract));
+        }else if(n.equals("move_fb_hook")){
             stack.mulPose(Axis.XP.rotation(.64f*ease(1-retract)));
         }else if(n.startsWith("move_fb_louvre_")){
             stack.mulPose(Axis.XP.rotation(-.51f*ease(1-retract)*ease(Mth.lerp(time,j.oldPower,j.power))));
@@ -220,7 +226,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
         for(int mat:new int[]{0,3,5,6,7,2,1}){
             if(!near&&(mat==2||mat==5||mat==6))continue;
-            var texture=mat==7?cabinSkin:mat==6?LINING:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?(j.variant==FlightBlocks.F22?skin:GLASS):METAL;
+            var texture=mat==7?cabinSkin:mat==6?LINING:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
                 if(p.material!=mat||p.vertices.length==0)continue;
@@ -235,7 +241,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     boolean bell=AircraftEffects.nozzle(p.name);
                     boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||AircraftEffects.exterior(p.name));
                     for(int i=0;i<v.length;i+=9){
-                        int color=mat==1?(j.variant==FlightBlocks.F22?0x8cffffff:0x84ffffff):0xff000000|(int)v[i+8];
+                        int color=mat==1?0x84ffffff:0xff000000|(int)v[i+8];
                         int vertexLight=packed;
                         float x=v[i],y=v[i+1],z=v[i+2];
                         if(bell||wash){
