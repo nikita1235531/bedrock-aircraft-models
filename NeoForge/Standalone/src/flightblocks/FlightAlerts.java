@@ -2,7 +2,15 @@ package flightblocks;
 
 /** One radio channel. A new missile warning takes precedence over advisory repeats. */
 final class FlightAlerts {
+    static boolean eastern(int variant){
+        return switch(variant){
+            case 0,2,4,5,6 -> true;
+            default -> false;
+        };
+    }
     static String engine(int variant){
+        // Keep the shared legacy samples for the two UA variants.
+        if(eastern(variant))return "ru_"+FlightBlocks.IDS[variant];
         return FlightBlocks.IDS[variant==1?0:variant==3?2:variant];
     }
     static String engine(int variant,String cue){return engine(variant)+"_"+cue;}

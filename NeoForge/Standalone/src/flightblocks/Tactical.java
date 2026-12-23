@@ -254,7 +254,7 @@ public final class Tactical {
     private static void speak(Minecraft mc,Jet j,String event){
         stopVoice(mc);
         if(AirframeAudio.supports(j.variant)){
-            boolean urgent=event.endsWith("_threat")||event.endsWith("_pull_up")||event.endsWith("_engine")||event.endsWith("_decoy");
+            boolean urgent=event.equals("su_33_incoming")||event.endsWith("_threat")||event.endsWith("_pull_up")||event.endsWith("_engine")||event.endsWith("_decoy");
             AirframeAudio.panel(j,urgent?"urgent":"caution",JetAudio.radio*.27f);
         }
         float gain=JetAudio.radio*FlightAlerts.voiceGain(event);

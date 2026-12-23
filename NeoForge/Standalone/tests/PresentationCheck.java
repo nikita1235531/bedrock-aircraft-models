@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 
 final class PresentationCheck {
     static void run() throws Exception {
+        checkSoundBanks();
         try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/textures/cockpit/trim.png")){
             var trim=javax.imageio.ImageIO.read(in);
             assert trim.getWidth()==384 && trim.getHeight()==32;
@@ -43,7 +44,12 @@ final class PresentationCheck {
             RaptorExhaust.glow(heat,flame,-1,16,(x,y,z,r,g,b,a)->{throw new AssertionError("front glow");});
         }
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
-            assert AirframeAudio.supports(variant)==(variant>=7);
+            assert AirframeAudio.supports(variant)==(variant!=1&&variant!=3);
+            String base=FlightBlocks.IDS[variant].replace("_ua","");
+            if(variant<7&&variant!=1&&variant!=3){
+                assert FlightAlerts.engine(variant).equals("ru_"+base);
+                sound(FlightAlerts.engine(variant,"ready"));
+            }else assert FlightAlerts.engine(variant).equals(base);
             if(AirframeAudio.supports(variant)){
                 for(String key:List.of("stop","decel","intake","exhaust","burner","burn_on","burn_off",
                         "wind","fault","hood_open","hood_close","gear_open","gear_close","latch","switch",
@@ -168,6 +174,24 @@ final class PresentationCheck {
         assert mix.fault+mix.turbine+mix.exhaust+mix.intake==0;
         assert JetMix.range(192,56,192)==0&&JetMix.range(10,56,192)>JetMix.range(60,56,192);
         assert JetMix.delay(20)==0&&JetMix.delay(120)>0&&JetMix.delay(200)>JetMix.delay(120);
+    }
+
+    private static void checkSoundBanks() throws Exception {
+        try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/sounds.json")){
+            var manifest=com.google.gson.JsonParser.parseReader(
+                new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for(String plane:List.of("mig_29","su_24m","su_30","su_33","su_34")){
+                for(String cue:List.of("engine","intake","exhaust","burner","wind","flyby","fault",
+                        "start","stop","decel","burn_on","burn_off","gear_open","gear_close",
+                        "hood_open","hood_close","latch","switch","ready","touch","hit","crash",
+                        "caution","urgent")){
+                    String id="ru_"+plane+"_"+cue;
+                    var sounds=manifest.getAsJsonObject(id).getAsJsonArray("sounds");
+                    assert sounds.size()==1 && sounds.get(0).getAsString().equals("flightblocks:"+id):id;
+                    sound(id);
+                }
+            }
+        }
     }
 
     private static void sound(String id) throws Exception {

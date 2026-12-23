@@ -10,7 +10,7 @@ import net.minecraft.sounds.SoundSource;
 /** Client-only sound bank. All edges come from replicated state, never pilot packets. */
 final class AirframeAudio {
     static boolean supports(int variant){
-        return variant==FlightBlocks.F16C||variant==FlightBlocks.F22||variant==FlightBlocks.RAFALE;
+        return FlightAlerts.eastern(variant)||variant==FlightBlocks.F16C||variant==FlightBlocks.F22||variant==FlightBlocks.RAFALE;
     }
     static SoundEvent event(String id){
         var registered=FlightBlocks.AUDIO.get(id);
@@ -43,6 +43,9 @@ final class AirframeAudio {
             hitDelay=5;
         }
         hull=jet.systems.hull;
+        if(ready&&crew&&aboard&&FlightAlerts.eastern(jet.variant)&&inside()
+                &&jet.oldPower<=.005f&&jet.power>.005f&&jet.systems.fuel>0)
+            panel(jet,"ready",.28f*JetAudio.radio);
         boolean click=mode!=nextMode;
         mode=nextMode;
         int g=Float.compare(jet.gear,jet.oldGear),h=Float.compare(jet.hood,jet.oldHood);

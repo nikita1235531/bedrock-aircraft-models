@@ -23,7 +23,7 @@ final class JetAudio {
 
     JetAudio(int variant){
         bank=AirframeAudio.supports(variant)?new AirframeAudio():null;
-        profile=JetMix.profile(variant);
+        profile=bank==null?JetMix.profile(variant):FlightAlerts.engine(variant);
     }
 
     void stopEngineLoops(){
@@ -129,7 +129,8 @@ final class JetAudio {
             float tone=switch(jet.variant){
                 case FlightBlocks.F16C -> 1.19f;
                 case FlightBlocks.RAFALE -> 1.13f;
-                default -> .92f;
+                case FlightBlocks.F22 -> .92f;
+                default -> 1f;
             };
             turbine=loop(turbine,profile+"_engine",centre,gain*mix.turbine,mix.pitch*pitch,jet.tickCount);
             intake=loop(intake,profile+"_intake",nose,gain*mix.intake,tone*mix.pitch*pitch,jet.tickCount);

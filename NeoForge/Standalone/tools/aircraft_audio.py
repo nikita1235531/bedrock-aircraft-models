@@ -3,6 +3,12 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 import json
+import argparse
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--fleet',choices=['west','ru'],default='west')
+ru = parser.parse_args().fleet=='ru'
+
 
 root = Path("resources/assets/flightblocks")
 manifest = root / "sounds.json"
@@ -58,13 +64,36 @@ def save(name,y,level=.152,loop=False):
     if event not in entries:
         extra[event] = {'sounds':['flightblocks:'+event]}
 
-for seed,(plane,bass,whine,twin,key,bell) in enumerate([
+west = [
     ('f16c',106,948,0,1.08,880), ('f22',66,477,9,.78,554), ('rafale_c',137,711,19,1.25,740)
-]):
-    rng = np.random.default_rng(5760+seed)
+]
+# Each row sets core resonance, compressor band, rotor beating, mechanical
+# pitch and annunciator fundamental. These are sound design parameters.
+eastern = [
+    ('ru_mig_29', 128,1120,24,1.19, 988),
+    ('ru_su_24m',  72, 388, 7, .74, 440),
+    ('ru_su_30',   93, 615,14, .94, 659),
+    ('ru_su_33',  109, 847,10,1.06, 784),
+    ('ru_su_34',   58, 516, 5, .83, 523),
+]
+fleet = eastern if ru else west
+for seed,(plane,bass,whine,twin,key,bell) in enumerate(fleet):
+    rng = np.random.default_rng((8210 if ru else 5760)+seed)
     time(6)
     flutter = 1+.08*band(36,.16)+.05*np.sin(tau*5*u)
     core = band(bass,.42)+.47*rotor(bass)+.53*band(whine,.24)
+    if ru:
+        # Distinguish the bright MiG compressor, Su-24 grinding low mids,
+        # Su-30 open roar, Su-33 narrow singing band and Su-34 low pulse.
+        texture = [
+            .38*rotor(whine*1.52)+.25*band(2780,.15),
+            .59*band(188,.29)*(1+.29*rotor(13)),
+            .46*band(470,.57)+.33*rotor(2.5*bass),
+            .51*rotor(whine*.66)+.22*band(1350,.23),
+            .66*band(86,.32)*(1+.24*rotor(6)),
+        ][seed]
+        core += texture
+        flutter *= 1+(.09,.17,.13,.08,.19)[seed]*rotor(twin/3)
     save('engine',core+.29*rotor(whine)+.38*band(3300),loop=True)
     save('intake',band(1250*key)+.47*band(3400)+.22*rotor(whine*1.72),loop=True)
     save('exhaust',flutter*band(bass*1.32)+.64*band(395*key)+.27*band(1800),loop=True)
@@ -97,12 +126,16 @@ for seed,(plane,bass,whine,twin,key,bell) in enumerate([
     time(3.2)
     save('crash',pulse(.012,.62)*(band(bass*.78)+.77*band(310))+pulse(.02,.23)*band(2400)
         +sum(.43*snap(at,3) for at in [.09,.29,.49,.8,1.16])+pulse(.18,.92)*.55*band(139),.127)
-    for name,intervals in [('caution',[(1,1.25),(1,.75),(1,1.5,1.25)][seed]),
-                           ('urgent',[(1.5,1,1.5),(1,1.5,2),(1.5,1.25,1.5)][seed])]:
+    if ru:
+        time(.48)
+        save('ready',.36*snap(.01)+sum(pulse(.05+i*.13,.058)*np.sin(tau*bell*r*t)
+            for i,r in enumerate((.5,.75))),.093)
+    for name,intervals in [('caution',[(1,1.25),(1,.75),(1,1.5,1.25),(1.25,1),(.75,1,1.25)][seed]),
+                           ('urgent',[(1.5,1,1.5),(1,1.5,2),(1.5,1.25,1.5),(1,1.5,1),(1.25,1,1.75)][seed])]:
         time(.44)
         save(name,sum(pulse(.012+i*.112,.063)*np.sin(tau*bell*r*t) for i,r in enumerate(intervals)),.135)
 
 if extra:
     body = manifest.read_text().rstrip()[:-1].rstrip()
     manifest.write_text(body+',\n'+',\n'.join('  "'+k+'": '+json.dumps(v,separators=(',',':')) for k,v in extra.items())+'\n}\n')
-print('Validated 3 x 23 mono sounds')
+print('Validated', len(fleet), 'banks of',24 if ru else 23,'mono sounds')
