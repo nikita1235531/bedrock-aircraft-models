@@ -3,7 +3,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.3.3'
+version = '0.3.4'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.267' }
 sourceSets.main.java.srcDirs = ['src']
@@ -34,7 +34,7 @@ tasks.register('meshTest', JavaExec) {
     dependsOn testClasses
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'fbc.MeshTest'
-    args file('../NeoForge/Standalone/FlightBlocks-Standalone-0.9.39.jar')
+    args file('../NeoForge/Standalone/FlightBlocks-Standalone-0.9.40.jar')
     enableAssertions = true
 }
 check.dependsOn meshTest
