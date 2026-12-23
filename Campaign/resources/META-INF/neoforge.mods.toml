@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0-only"
+[[mods]]
+modId="fb_campaign"
+version="0.3.1"
+displayName="Flight Blocks • Водораздел"
+description="Two-faction industrial test region"
+[[dependencies.fb_campaign]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+[[dependencies.fb_campaign]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.267]"
+side="BOTH"
+[[dependencies.fb_campaign]]
+modId="create"
+type="required"
+versionRange="[6.0.10]"
+side="BOTH"
+[[dependencies.fb_campaign]]
+modId="flightblocks"
+type="required"
+versionRange="[0.9.37]"
+side="BOTH"
