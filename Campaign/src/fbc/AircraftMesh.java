@@ -29,7 +29,7 @@ final class AircraftMesh {
                 for(int k=0;k<v.length;k+=36){
                     float x=Math.abs(v[k]+v[k+9]+v[k+18]+v[k+27])/4;
                     int phase=cabin||mat==1||name.contains("canopy")?5:
-                        name.contains("wheel")||name.contains("gear")||name.contains("strut")?4:
+                        name.startsWith("move_bb_")||name.contains("wheel")||name.contains("gear")||name.contains("strut")?4:
                         x>2||name.contains("wing")?3:x>.7?2:1;
                     if(phase!=previous){
                         if(k>start)parts.add(new Part(mat,previous,Arrays.copyOfRange(v,start,k)));

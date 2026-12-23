@@ -8,13 +8,13 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parent
 SERVER = ROOT / "test-server"
-FLIGHT = "FlightBlocks-Standalone-0.9.37.jar"
-CAMPAIGN = "FlightBlocks-Campaign-0.3.1.jar"
-BASE = "https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/34a6157e5472c8c2dd41adebd1d314dc4dc61a43/NeoForge/Standalone/"
+FLIGHT = "FlightBlocks-Standalone-0.9.38.jar"
+CAMPAIGN = "FlightBlocks-Campaign-0.3.2.jar"
+BASE = "https://raw.githubusercontent.com/nikita1235531/bedrock-aircraft-models/7deaae9ba9f5541d3c9747bff8402232efa43da7/NeoForge/Standalone/"
 FILES = [
     ("installer.jar", "https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-installer.jar",
      "25bbe66e82205abeccdfd23bdac61e6a8e9ff1333885f3c9f31d392a5ec97e60"),
-    ("mods/"+FLIGHT, BASE+FLIGHT, "16bcafaea2b34dcac558a39e985634fd79bd3b1b794a6a83a1e470a515c76f0d"),
+    ("mods/"+FLIGHT, BASE+FLIGHT, "4fbceac9df98348890d0ebbce3922459fbb904c82f2e46b11e459ae6cdb22876"),
     ("mods/create-1.21.1-6.0.10.jar", "https://cdn.modrinth.com/data/LNytGWDc/versions/UjX6dr61/create-1.21.1-6.0.10.jar",
      "ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a"),
     ("mods/geckolib-neoforge-1.21.1-4.9.4.jar", "https://cdn.modrinth.com/data/8BmcQJ2H/versions/nxAPSFAR/geckolib-neoforge-1.21.1-4.9.4.jar",
@@ -27,6 +27,8 @@ def obtain(relative, url, expected):
     if not target.exists():
         temp = target.with_suffix(".part")
         candidate = ROOT.parent / "NeoForge" / "Standalone" / FLIGHT
+        if (ROOT / FLIGHT).is_file():
+            candidate = ROOT / FLIGHT
         if target.name == FLIGHT and candidate.exists():
             shutil.copyfile(candidate, temp)
         else:

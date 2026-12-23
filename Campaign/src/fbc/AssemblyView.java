@@ -16,11 +16,13 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 @EventBusSubscriber(modid="fb_campaign",value=Dist.CLIENT)
 public final class AssemblyView {
     private static String cached="";
+    private static boolean legacyRaptor;
     private static List<AircraftMesh.Part> parts=List.of();
     private static ResourceLocation path(String s){return ResourceLocation.fromNamespaceAndPath("flightblocks",s);}
     private static void load(String name){
         var res=Minecraft.getInstance().getResourceManager();
         try{
+            legacyRaptor=name.equals("f22") && res.getResource(path("aircraft/f22.gear.json")).isEmpty();
             var mesh=AircraftMesh.read(res.open(path("aircraft/"+name.replace("_ua","")+".mesh")),false);
             mesh.addAll(AircraftMesh.read(res.open(path("aircraft/cab_"+name+".mesh")),true));
             parts=mesh;
@@ -51,7 +53,7 @@ public final class AssemblyView {
             pose.translate(p.getX()+.5-eye.x,p.getY()+1.03-eye.y,p.getZ()+.5-eye.z);
             for(int m:new int[]{0,3,5,6,7,1}){
                 String file=switch(m){
-                    case 1->id.equals("f22")?"bedrock/vehicle/f22":"canopy";
+                    case 1->legacyRaptor?"bedrock/vehicle/f22":"canopy";
                     case 3->"metal";
                     case 5->"avionics";
                     case 6->"cockpit/trim";
