@@ -76,6 +76,7 @@ final class Breakup extends Particle {
                 v.set(data[i+5],data[i+6],data[i+7]).mul(stack.last().normal());
                 data[i+5]=v.x;data[i+6]=v.y;data[i+7]=v.z;
             }
+            if(wreck)scorchFaces(data);
             faces.add(data);
         }
         if(faces.isEmpty())return;
@@ -85,6 +86,29 @@ final class Breakup extends Particle {
         }
         var center=jet.position().add(Jet.transform(new Vec3(pivot.x,pivot.y,pivot.z),jet.rotation(1)));
         mc.particleEngine.add(new Breakup(jet,piece,center,renderer.getTextureLocation(jet),faces,wreck));
+    }
+    private static void scorchFaces(float[] vertices){
+        for(int face=0;face<vertices.length;face+=36){
+            float x=0,y=0,z=0;
+            for(int i=face;i<face+36;i+=9){
+                x+=vertices[i];y+=vertices[i+1];z+=vertices[i+2];
+            }
+            // Use one tint for the entire quad and group nearby faces into scorch patches.
+            int tint=scorchTint(Mth.floor(x*.31f),Mth.floor(y*.31f),Mth.floor(z*.31f));
+            for(int i=face+8;i<face+36;i+=9){
+                int paint=(int)vertices[i];
+                int red=((paint>>16)&255)*((tint>>16)&255)/255;
+                int green=((paint>>8)&255)*((tint>>8)&255)/255;
+                int blue=(paint&255)*(tint&255)/255;
+                vertices[i]=red<<16|green<<8|blue;
+            }
+        }
+    }
+    static int scorchTint(int x,int y,int z){
+        int hash=x*73428767^y*912931^z*19349663;
+        hash=(hash^(hash>>>13))*0x5bd1e995;
+        int patch=(hash^(hash>>>15))&255;
+        return patch<115?0x2e2822:patch<215?0x503c2d:0x76543a;
     }
     private void settle(){
         var angles=attitude.getEulerAnglesYXZ(new Vector3f());
