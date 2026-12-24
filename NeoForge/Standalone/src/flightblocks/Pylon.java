@@ -36,12 +36,13 @@ record Pylon(Jet jet,int slot,int station,Weapon store,boolean removing){
         for(var j:world.getEntitiesOfClass(Jet.class,new AABB(eye,end).inflate(9),v->v.bot==null&&v.isAlive())){
             var rotation=Jet.attitude(j.getYRot(),j.getXRot(),j.roll);
             for(int i=0;i<j.systems.slots.length;i++)for(int n=0;n<Weapon.capacity(j.variant,i);n++){
-                var local=Weapon.mount(j.variant,i,n,j.speed()).add(0,-LandingGear.settle(j.variant,j.gear),0);
+                var store=remove?j.systems.slots[i]:w;
+                var local=store.storePosition(j.variant,i,n,j.speed()).add(0,-LandingGear.settle(j.variant,j.gear),0);
                 var center=j.position().add(Jet.transform(local,rotation));
                 double rank=score(eye,ray,center,reach);
                 if(remove&&(j.systems.racks[i]&(1<<n))==0)continue;
                 if(rank>=best)continue;
-                var candidate=new Pylon(j,i,n,remove?j.systems.slots[i]:w,remove);
+                var candidate=new Pylon(j,i,n,store,remove);
 
                 best=rank;
                 result=candidate;

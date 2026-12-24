@@ -60,6 +60,7 @@ public final class AssetTest {
             var parents=new HashMap<String,String>();
             int variant=Arrays.asList(FlightBlocks.IDS).indexOf(id);
             var anchors=new HashSet<String>();
+            var pivots=new HashMap<String,Float>();
             int wheels=0,rings=0,panels=0,scars=0;
             int[] crowns=new int[2];
             int[] cost=new int[3];
@@ -70,9 +71,14 @@ public final class AssetTest {
                     assert parents.put(name,parent)==null:name;
                     float px=in.readFloat(),py=in.readFloat(),pz=in.readFloat();
                     assert Float.isFinite(px)&&Float.isFinite(py)&&Float.isFinite(pz);
+                    pivots.put(name,px);
                     if(name.startsWith("move_fb_pylon_")||name.startsWith("move_fb_tip_rail_")){
                         int side=name.endsWith("_l")?0:1;
-                        assert parent.equals("move_fb_flex_"+(side==0?"l":"r"));
+                        String suffix=side==0?"l":"r";
+                        if(model.equals("su_24m")){
+                            assert parent.endsWith("_"+suffix)&&Math.abs(pivots.get(parent)-px)<.0001:name;
+                            assert parent.matches("move_fb_(inner|mid|outer)_[lr]"):parent;
+                        }else assert parent.equals("move_fb_flex_"+suffix):name;
                         int before=anchors.size();
                         for(int slot=0;slot<Weapon.layout(variant).length;slot++){
                             for(int n=side;n<Weapon.capacity(variant,slot);n+=2){
@@ -146,9 +152,8 @@ public final class AssetTest {
                 assert in.read()==-1;
             }
             int expected=switch(model){
-                case "mig_29","su_30","su_33" -> 6;
+                case "mig_29","su_24m","su_30","su_33","rafale_c","f16c" -> 6;
                 case "su_34" -> 8;
-                case "rafale_c","f16c" -> 2;
                 default -> 0;
             };
             assert anchors.size()==expected:id;

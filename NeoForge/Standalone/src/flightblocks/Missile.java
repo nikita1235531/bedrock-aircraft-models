@@ -42,7 +42,7 @@ final class Missile extends Entity {
     static Entity launch(Jet jet,int slot,int index,Entity target,BlockPos mark){
         var level=(ServerLevel)jet.level();
         var w=jet.systems.slots[slot];
-        var mount=Weapon.mount(jet.variant,slot,index,jet.speed());
+        var mount=w.storePosition(jet.variant,slot,index,jet.speed());
         if(jet.variant==FlightBlocks.F22)mount=mount.add(0,-.78,0);
         var pos=jet.position().add(Jet.transform(mount,Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)));
         if(w==Weapon.KAB500)return Kab500.drop(level,jet,pos,mark);

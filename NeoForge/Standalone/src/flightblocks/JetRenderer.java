@@ -71,7 +71,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             for(int i=0;i<Weapon.capacity(jet.variant,slot);i++){
                 var station=new Pylon(jet,slot,i,weapon,false);
                 if(station.problem()!=null)continue;
-                var at=Weapon.mount(jet.variant,slot,i,jet.speed());
+                var at=weapon.storePosition(jet.variant,slot,i,jet.speed());
                 boolean selected=station.equals(target);
                 double r=selected?.23:.15;
                 LevelRenderer.renderLineBox(pose,buffers.getBuffer(RenderType.lines()),
@@ -236,13 +236,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(!n.equals("move_fb_recess"))stack.mulPose(Axis.XP.rotationDegrees(Airbrake.degrees(j.variant,n,travel)));
         }
         else if(n.startsWith("move_fb_inner_")||n.startsWith("move_fb_mid_")||n.startsWith("move_fb_outer_")){
-            // Move the three pylons along the swept edge while keeping each parallel to the body.
-            Part root=parts.get(side==1?"move_fb_span_l":"move_fb_span_r");
-            if(root!=null){
-                double a=.49*Math.clamp((j.playback.speed(time)-230)/190.,0.,1.);
-                double dx=p.x-root.x;
-                stack.translate(dx*(Math.cos(a)-.46*Math.sin(a)-1),0,-side*dx*(Math.sin(a)+.46*(Math.cos(a)-1)));
-            }
+            var offset=Weapon.sweepOffset(p.x,j.playback.speed(time));
+            stack.translate(offset.x,0,offset.z);
         }else if(n.startsWith("move_fb_span_")||n.startsWith("move_fb_sweep_")){
             double angle=.49*Math.clamp((j.playback.speed(time)-230)/190.,0.,1.);
             if(angle>0){
@@ -365,7 +360,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 boolean loaded=(j.systems.racks[slot]&(1<<i))!=0;
                 boolean rack=j.systems.slots[slot]==Weapon.KAB500&&!WingDamage.missing(j.systems.wings,i);
                 if(!loaded&&!rack)continue;
-                var at=Weapon.mount(j.variant,slot,i,j.playback.speed(time));
+                var at=j.systems.slots[slot].storePosition(j.variant,slot,i,j.playback.speed(time));
                 stack.pushPose();
                 if(j.variant==5&&Math.abs(at.x)>5.875){
                     var wing=parts.get(at.x<0?"move_fb_fold_l":"move_fb_fold_r");

@@ -1,79 +1,127 @@
-"""Rebake only Flight Blocks external rack parts, keeping the imported airframes intact."""
+"""Bake external pylons and their shared Java anchors from the actual wing sections."""
 import gzip
 import io
+import math
 import struct
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]/'resources/assets/flightblocks/aircraft'
-# Absolute X, wing underside, station Y and Z, saddle height and rail length.
-FLANKER = [(3.30,2.49,2.09,1.63,.105,1.48),(5.34,2.49,2.18,3.06,.07,1.16),
-           (4.31,2.49,2.12,2.28,.092,1.34)]
-STATIONS = {
-    'mig_29':[(2.86,1.933,1.53,1.18,.105,1.38),(2.23,1.977,1.57,.739,.105,1.38),
-              (3.49,1.889,1.59,1.621,.06,1.06)],
+MOD = Path(__file__).resolve().parents[1]
+ROOT = MOD/'resources/assets/flightblocks/aircraft'
+# Station pairs in loadout order. A four-store slot takes the first two pairs.
+# X, fixed skin, distance below skin to rail, rail length, default store centre offset.
+WING = 'pilot_wing'
+SWEEP = 'move_fb_sweep'
+FLANKER = [(3.30,WING,.38,1.42,.119),(5.34,WING,.31,1.10,.133),(4.31,WING,.34,1.24,.115)]
+LAYOUTS = {
+    'mig_29':[(3.06,WING,.34,1.26,.119),(2.23,WING,.35,1.26,.119),(3.89,WING,.30,1.0,.085)],
+    'su_24m':[(3.31,SWEEP,.57,1.56,.302),(5.93,SWEEP,.38,1.16,.119),(4.62,SWEEP,.36,1.05,.085)],
     'su_30':FLANKER, 'su_33':FLANKER,
-    'su_34':[(x,2.74,y,z+.55,h,l) for x,_,y,z,h,l in FLANKER]+[(2.35,2.74,2.05,.88,.18,1.68)],
-    'rafale_c':[(5.562,2.41,2.41,2.95,0,1.32)],
-    'f16c':[(5.02,1.825,1.825,1.69,0,1.34)]
+    'su_34':[(3.65,WING,.43,1.5,.119),(5.34,WING,.37,1.12,.133),
+             (4.49,WING,.40,1.32,.115),(2.81,WING,.48,1.62,.206)],
+    'rafale_c':[(2.16,'move_fb_flex',.46,1.58,.30),(3.50,'move_fb_midwing',.36,1.25,.105),
+                (4.78,'move_fb_break',.30,.98,.105)],
+    'f16c':[(2.18,WING,.34,1.20,.107),(3.23,WING,.32,1.1,.107),(4.42,'move_fb_tip',.29,.94,.083)]
 }
+SWEEP_PARENTS = ('move_fb_inner','move_fb_outer','move_fb_mid')
+
 
 def utf(name):
     return struct.pack('>H',len(name))+name.encode()
 
-def part(model,index,station,side):
-    x,top,y,z,height,length=station
+
+def section(vertices,x):
+    # Intersect the actual quads with a vertical plane at the station.
+    hits=[]
+    for i in range(0,len(vertices),4):
+        quad=vertices[i:i+4]
+        for a,b in zip(quad,quad[1:]+quad[:1]):
+            if a[0]!=b[0] and min(a[0],b[0])<=x<=max(a[0],b[0]):
+                t=(x-a[0])/(b[0]-a[0])
+                hits.append((a[2]+t*(b[2]-a[2]),a[1]+t*(b[1]-a[1])))
+    return min(hits)[0],max(hits)[0],min(y for _,y in hits)
+
+
+def part(model,index,station,side,skins):
+    x,skin,depth,length,offset=station
     suffix='l' if side<0 else 'r'
     x*=side
+    wing=skins[skin+'_'+suffix]
+    front,rear,top=section(wing,x)
+    z=round((front+rear)/2,3)
+    top=round(top,3)
+    base=round(top-depth,3)
+    y=round(base-offset,3)
+    # Both sides of the mounting plate must sit inside the wing planform.
+    for dx in (-.105,.105):
+        a,b,h=section(wing,x+dx)
+        assert a<z-length*.33 and z+length*.33<b and abs(h-top)<.03,(model,x,a,b,h)
     vertices=[]
-    def beam(cx,width,lo,hi,front,rear,sweep=0):
-        # Front and rear edges can sweep aft towards the wing skin.
-        points=[(cx+sx*width/2,yy,zz+shift) for yy,shift in [(lo,0),(hi,sweep)]
-                for zz in [front,rear] for sx in [-1,1]]
-        for order,normal,tint in [
-            ((0,1,3,2),(0,-1,0),dark),((4,6,7,5),(0,1,0),light),
-            ((0,4,5,1),(0,0,-1),light),((2,3,7,6),(0,0,1),dark),
-            ((0,2,6,4),(-1,0,0),paint),((1,5,7,3),(1,0,0),paint)]:
-            for i,u,v in zip(order,[2,14,14,2],[3,3,12,12]):
-                vertices.append(struct.pack('>9f',*points[i],u/16,v/16,*normal,tint))
+    def beam(width,lo,hi,start,end,leading=0,trailing=0,paint=0xb6cbd3):
+        points=[(x+sx*width/2,yy,z+zz) for yy,f,r in [(lo,start,end),(hi,start+leading,end+trailing)]
+                for zz in [f,r] for sx in (-1,1)]
+        for order,shade in [((0,1,3,2),.72),((4,6,7,5),1),((0,4,5,1),.92),
+                            ((2,3,7,6),.82),((0,2,6,4),1),((1,5,7,3),1)]:
+            tint=sum(round((paint>>n&255)*shade)<<n for n in (16,8,0))
+            a,b,c=[points[i] for i in order[:3]]
+            u,v,w=[j-i for i,j in zip(a,b)]
+            r,s,t=[j-i for i,j in zip(a,c)]
+            normal=(v*t-w*s,w*r-u*t,u*s-v*r)
+            normal=tuple(i/math.hypot(*normal) for i in normal)
+            for i,tu,tv in zip(order,[2,14,14,2],[3,3,12,12]):
+                vertices.append(struct.pack('>9f',*points[i],tu/16,tv/16,*normal,tint))
 
-    paint=0xb6cbd3 if model.startswith('su') else 0xb0bcc4
-    light,dark=0xd4dfe2,0x697b87
-    if height:
-        base=y+height
-        beam(x,.144,base+.068,top+.035,z-length*.34,z+length*.41,.18)
-        beam(x,.19,top-.038,top+.018,z-.07,z+length*.53)
-        paint,light,dark=0x8497a2,0xaabdc7,0x485965
-        beam(x,.114,base+.025,base+.08,z-length*.49,z+length*.49)
-        beam(x,.162,base,base+.032,z-length*.5,z+length*.5)
-        for offset in (-.26,.26):
-            beam(x,.176,base-.035,base+.059,z+offset-.064,z+offset+.064)
-        name='move_fb_pylon_'
-    else:
-        # A horizontal shoe joins the existing wingtip to the outboard store.
-        beam(x-side*.15,.18,y-.057,y+.057,z-.35,z+length*.55)
-        paint,light,dark=0x718493,0x97a8b2,0x485965
-        beam(x-side*.075,.06,y-.075,y+.075,z-length*.5,z+length*.5)
-        name='move_fb_tip_rail_'
-    return (utf(name+str(index)+'_'+suffix)+utf('move_fb_flex_'+suffix)+
-            struct.pack('>fffii',x,y,z,3,len(vertices))+b''.join(vertices))
+    paint=0xb5cdd6 if model.startswith('su') else 0xb4bdc4
+    # Flush shoulder, swept fairing, stepped shoe, recessed runner and two clamps.
+    beam(.208,top-.037,top+.035,-length*.33,length*.33,paint=paint)
+    beam(.146,base+.075,top-.027,-length*.44,length*.25,length*.14,length*.06,paint)
+    beam(.164,base+.044,base+.084,-length*.47,length*.34,.025,-.03,paint)
+    beam(.114,base+.016,base+.048,-length*.50,length*.50,paint=0x536675)
+    beam(.15,base,base+.019,-length*.49,length*.49,paint=0x8c9faa)
+    for dz in (-length*.27,length*.22):
+        beam(.18,base-.018,base+.063,dz-.036,dz+.036,paint=0x738794)
+    tip=skin in ('move_fb_break','move_fb_tip')
+    name=('move_fb_tip_rail_' if tip else 'move_fb_pylon_')+str(index)+'_'+suffix
+    parent=(SWEEP_PARENTS[index] if skin==SWEEP else 'move_fb_flex')+'_'+suffix
+    return (utf(name)+utf(parent)+struct.pack('>fffii',x,y,z,3,len(vertices))+b''.join(vertices)),(x,y,z)
+
 
 def bake(model,stations):
     path=ROOT/(model+'.mesh')
     data=gzip.decompress(path.read_bytes())
     stream=io.BytesIO(data)
     parts=[]
+    skins={}
     for _ in range(int.from_bytes(stream.read(4),'big')):
         start=stream.tell()
         name=stream.read(int.from_bytes(stream.read(2),'big')).decode()
         stream.read(int.from_bytes(stream.read(2),'big'))
+        header=stream.tell()
         count=struct.unpack('>fffii',stream.read(20))[-1]
-        stream.read(count*36)
-        if not name.startswith(('move_fb_pylon_','move_fb_tip_rail_')):
+        raw=stream.read(count*36)
+        if name.startswith(('move_fb_pylon_','move_fb_tip_rail_','pylons_','viper_racks_','move_fb_extra_pylon_')):
+            continue
+        if model=='su_24m' and name[:-2] in SWEEP_PARENTS:
+            # Keep the animated pivot and its children, replacing only the old geometry.
+            parts.append(data[start:header+16]+struct.pack('>i',0))
+        else:
             parts.append(data[start:stream.tell()])
+        if name[:-2] in {row[1] for row in stations}:
+            skins[name]=list(struct.iter_unpack('>fff24x',raw))
     assert stream.tell()==len(data)
-    parts.extend(part(model,i,station,side) for i,station in enumerate(stations) for side in (-1,1))
+    anchors=[]
+    for index,station in enumerate(stations):
+        left,a=part(model,index,station,-1,skins)
+        right,b=part(model,index,station,1,skins)
+        assert a==(-b[0],b[1],b[2]),(model,a,b)
+        parts.extend([left,right])
+        anchors.append('new Vec3(%s,%s,%s)'%b)
     path.write_bytes(gzip.compress(struct.pack('>i',len(parts))+b''.join(parts),mtime=0))
+    return '    static final Vec3[] '+model.upper()+'={'+', '.join(anchors)+'};'
+
 
 if __name__=='__main__':
-    for model,stations in STATIONS.items():
-        bake(model,stations)
+    rows=[bake(model,stations) for model,stations in LAYOUTS.items()]
+    (MOD/'src/flightblocks/WingStations.java').write_text(
+        'package flightblocks;\n\nimport net.minecraft.world.phys.Vec3;\n\n'
+        '// Generated by tools/pylons.py from fixed wing sections. Positive X, in loadout order.\n'
+        'final class WingStations {\n'+'\n'.join(rows)+'\n}\n')

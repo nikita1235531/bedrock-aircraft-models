@@ -116,28 +116,41 @@ enum Weapon {
         if(WingDamage.missing(wings,1))all&=0b0101;
         return all;
     }
+    // The Fencer's swept panel translates the anchors while the rails stay parallel to the fuselage.
+    static Vec3 sweepOffset(double x,double speed){
+        double a=.49*Math.clamp((speed-230)/190.,0.,1.);
+        double dx=Math.abs(x)-2.56;
+        return new Vec3(Math.signum(x)*dx*(Math.cos(a)-.46*Math.sin(a)-1),0,
+            dx*(Math.sin(a)+.46*(Math.cos(a)-1)));
+    }
     static Vec3 mount(int v,int slot,int n,double speed){
         double side=n%2==0?-1:1;
-        if(v==FlightBlocks.F16C){
-            if(slot==1)return new Vec3(side*5.02,1.825,1.69);
-            return n<2?new Vec3(side*2.18,1.42,.78):new Vec3(side*3.23,1.42,1.29);
-        }
-        if(v==6&&slot==3)return new Vec3(side*2.35,2.05,.88);
         if(v==FlightBlocks.F22)return new Vec3(RaptorBay.center(slot)+side*.22,2.035,-.15);
-        if(v==FlightBlocks.RAFALE)return new Vec3(side*(slot==0?2.16:slot==1?3.5:5.562),
-            slot==0?1.54:slot==1?1.82:2.41,slot==0?.92:slot==1?1.76:2.95);
-        if(v<2){
-            double x=slot==1?3.49:n>=2?2.23:2.86;
-            return new Vec3(x*side,slot==1?1.59:n>=2?1.57:1.53,1.18+(x-2.86)*.7);
-        }
-        if(v<4){
-            double x=slot==0?3.31:slot==1?5.93:4.62;
-            double a=.49*Math.clamp((speed-230)/190.,0.,1.);
-            double z=2.98+(x-3.31)*.393;
-            return new Vec3(side*(x+(x-2.56)*(Math.cos(a)-.46*Math.sin(a)-1)),
-                slot==0?1.89:2.17,z+(x-2.56)*(Math.sin(a)+.46*(Math.cos(a)-1)));
-        }
-        return new Vec3(side*(slot==0?3.3:slot==1?5.34:4.31),slot==0?2.09:slot==1?2.18:2.12,
-            (v==6?.55:0)+(slot==0?1.63:slot==1?3.06:2.28));
+        Vec3[] stations=switch(v){
+            case 0,1 -> WingStations.MIG_29;
+            case 2,3 -> WingStations.SU_24M;
+            case 4 -> WingStations.SU_30;
+            case 5 -> WingStations.SU_33;
+            case 6 -> WingStations.SU_34;
+            case FlightBlocks.RAFALE -> WingStations.RAFALE_C;
+            case FlightBlocks.F16C -> WingStations.F16C;
+            default -> throw new IllegalArgumentException("Invalid aircraft "+v);
+        };
+        // MiG-29 and F-16 carry two pairs in slot zero.
+        int pair=capacity(v,0)==4?(slot==0?n/2:2):slot;
+        Vec3 point=stations[pair].multiply(side,1,1);
+        return v==2||v==3?point.add(sweepOffset(point.x,speed)):point;
+    }
+    Vec3 storePosition(int variant,int slot,int station,double speed){
+        Vec3 point=mount(variant,slot,station,speed);
+        // Keep the upper contact surface against the same rail on mixed loadouts.
+        double height=switch(this){
+            case KH29 -> .183;
+            case KH31 -> .187;
+            case AGM65 -> .195;
+            case R73 -> variant<2?.048:0;
+            default -> 0;
+        };
+        return point.add(0,-height,0);
     }
 }
