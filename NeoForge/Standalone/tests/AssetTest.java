@@ -37,7 +37,7 @@ public final class AssetTest {
             String model=id.replace("_ua","");
             var tracks=ImportedRig.tracks(model);
             boolean imported=!tracks.isEmpty();
-            int panes=0;
+            int panes=0,fixedPanes=0;
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
                 try(var in=resource("textures/"+file+".png")){
                     var image=ImageIO.read(in);
@@ -69,7 +69,11 @@ public final class AssetTest {
                         else assert !name.startsWith("move_fb_jet_")&&!name.startsWith("move_fb_door_")
                                 &&!name.startsWith("move_bay_")&&!name.startsWith("move_fb_wheel_"):name;
                     }
-                    if(mat==1)panes+=vertices/4;
+                    if(mat==1){
+                        panes+=vertices/4;
+                        if(parent.isEmpty())fixedPanes+=vertices/4;
+                        else assert parent.equals("move_fb_canopy"):id+" floating glass "+name;
+                    }
                     if(imported&&name.startsWith("move_fb_wheel_")){
                         assert tracks.containsKey(parent)&&vertices>0;
                         wheels++;
@@ -128,7 +132,13 @@ public final class AssetTest {
                 assert panes==switch(model){
                     case "f16c"->28; case "f22"->18; case "su_34"->14; case "mig_29"->34; default->24;
                 }:id;
-                assert "move_fb_canopy".equals(parents.get("glass"));
+                assert (model.equals("su_34")?"":"move_fb_canopy").equals(parents.get("glass")):id;
+                assert fixedPanes==switch(model){
+                    case "su_34"->14; case "su_30","su_33"->6; case "mig_29"->18;
+                    case "f16c"->7; default->0;
+                }:id+" fixed panes "+fixedPanes;
+                if(model.equals("su_30")||model.equals("su_33"))
+                    assert "move_fb_canopy".equals(parents.get("canopy_arch")):id;
                 if(model.equals("f22"))assert parents.keySet().containsAll(List.of("rim_l","rim_r"));
                 assert parents.keySet().containsAll(tracks.keySet());
                 for(var entry:tracks.entrySet()){
@@ -144,6 +154,7 @@ public final class AssetTest {
                 continue;
             }
             assert panes==(model.equals("rafale_c")?28:21):id;
+            assert fixedPanes==(model.equals("rafale_c")?14:0):id;
             assert cost[0]>cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
             assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;
