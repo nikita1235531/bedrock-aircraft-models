@@ -128,7 +128,7 @@ enum Weapon {
             slot==0?1.54:slot==1?1.82:2.41,slot==0?.92:slot==1?1.76:2.95);
         if(v<2){
             double x=slot==1?3.49:n>=2?2.23:2.86;
-            return new Vec3(x*side,slot==1?1.91:1.86,1.18+(x-2.86)*.7);
+            return new Vec3(x*side,slot==1?1.59:n>=2?1.57:1.53,1.18+(x-2.86)*.7);
         }
         if(v<4){
             double x=slot==0?3.31:slot==1?5.93:4.62;
@@ -138,6 +138,6 @@ enum Weapon {
                 slot==0?1.89:2.17,z+(x-2.56)*(Math.sin(a)+.46*(Math.cos(a)-1)));
         }
         return new Vec3(side*(slot==0?3.3:slot==1?5.34:4.31),slot==0?2.09:slot==1?2.18:2.12,
-            slot==0?1.63:slot==1?2.45:2);
+            (v==6?.55:0)+(slot==0?1.63:slot==1?3.06:2.28));
     }
 }
