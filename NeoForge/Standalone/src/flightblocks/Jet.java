@@ -15,7 +15,7 @@ import org.joml.Vector3f;
 import org.joml.Quaternionf;
 
 public final class Jet extends Entity {
-    private int canopyHold;
+    final Boarding boarding;
     private static final EntityDataAccessor<Vector3f> STATE=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3f> MOTION=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3f> STICK=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
@@ -50,6 +50,7 @@ public final class Jet extends Entity {
     Jet(EntityType<? extends Jet> type,Level level,int variant){
         super(type,level);
         this.variant=variant;
+        boarding=new Boarding(this);
         flight=new Dynamics(variant==FlightBlocks.F16C?0:variant);systems=new Avionics(this);
         setNoGravity(true);
     }
@@ -163,10 +164,7 @@ public final class Jet extends Entity {
         if(systems.hull<35)power=Math.min(power,.72f);
         if(onGround())down=true;
         gear=Mth.approach(gear,down?1:0,.022f*systems.faults.pressure());
-        if(isVehicle())canopyHold=90;
-        else if(canopyHold>0)canopyHold--;
-        boolean parked=!isVehicle()&&onGround()&&flight.velocity.length()<.1;
-        hood=Mth.approach(hood,parked&&(variant!=FlightBlocks.RAFALE||canopyHold>0)?1:0,.035f);
+        boarding.tick();
         float steering=manualRoll||onGround()?x:flight.mouseBank(x);
         float bank=AirframeHealth.authority(systems.modules,steering);
         bank*=systems.faults.pressure()*WingDamage.control(systems.wings,bank<0?0:1);
@@ -310,6 +308,7 @@ public final class Jet extends Entity {
             boolean explodes=bot==null||crash;
             var crew=getPassengers();
             if(explodes)world.broadcastEntityEvent(this,CRASH_SOUND);
+            boarding.emergency=true;
             ejectPassengers();
             // Remove first so the same blast cannot destroy the jet recursively.
             discard();
@@ -350,8 +349,15 @@ public final class Jet extends Entity {
     @Override public InteractionResult interact(Player player,InteractionHand hand){
         if(bot!=null)return InteractionResult.PASS;
         if(player.isShiftKeyDown())return InteractionResult.sidedSuccess(level().isClientSide);
-        if(!level().isClientSide&&!player.startRiding(this))return InteractionResult.PASS;
+        if(player instanceof net.minecraft.server.level.ServerPlayer p)boarding.use(p);
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+    @Override public Vec3 getDismountLocationForPassenger(LivingEntity rider){
+        if(boarding.ready()){
+            Vec3 foot=boarding.rung(0,0);
+            if(level().noCollision(rider,rider.getBoundingBox().move(foot.subtract(rider.position()))))return foot;
+        }
+        return super.getDismountLocationForPassenger(rider);
     }
     Vec3 eye(boolean second){
         return switch(variant){

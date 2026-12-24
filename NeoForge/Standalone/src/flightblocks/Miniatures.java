@@ -39,7 +39,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
         var glazing=new ArrayList<float[]>();
         float lo=Float.MAX_VALUE,hi=-lo,top=hi,bottom=lo;
         for(var part:JetRenderer.load(FlightBlocks.id("aircraft/"+id+".mesh")).values()){
-            if(part.name().equals("carrier_rack")||part.material()>1
+            if(part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1
                     ||part.name().startsWith("move_fb_scar")||part.name().startsWith("move_fb_breakcap"))continue;
             float[] v=part.vertices();
             (part.material()==1?glazing:hull).add(v);

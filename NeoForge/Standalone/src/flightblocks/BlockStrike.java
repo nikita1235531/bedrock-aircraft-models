@@ -31,7 +31,7 @@ final class BlockStrike {
                 var pivot=new Vector3d(in.readFloat(),in.readFloat(),in.readFloat());
                 int material=in.readInt(),n=in.readInt();
                 if(n<0||n>500000||n%4!=0)throw new IOException(name);
-                boolean decoration=material==2||name.startsWith("move_fb_scar")||name.startsWith("detail_")
+                boolean decoration=name.startsWith("move_boarding_")||material==2||name.startsWith("move_fb_scar")||name.startsWith("detail_")
                     ||name.equals("move_fb_recess")||name.startsWith("move_fb_jet_");
                 if(decoration){in.skipNBytes(n*36L);n=0;}
                 float[] xyz=new float[3*n];
@@ -103,10 +103,10 @@ final class BlockStrike {
             m.rotateX(angle);
         }else if(n.startsWith("move_fb_rudder_")){
             m.rotateY(-.23*s.bank);
-        }else if(n.equals("move_fb_canopy")){
-            double t=s.hood*s.hood*(3-2*s.hood);
-            if(s.id==FlightBlocks.RAFALE)m.rotateZ(Math.toRadians(76*t));
-            else m.rotateX(Math.toRadians((s.id==8?43:s.id==4?34:s.id==5?48:45)*t));
+        }else if(Boarding.hatch(n)){
+            double angle=Math.toRadians(Boarding.degrees(s.id,n,s.hood));
+            if(Boarding.lateral(s.id))m.rotateZ(angle);
+            else m.rotateX(angle);
         }
         m.translate(-p.x,-p.y,-p.z);
         return group;

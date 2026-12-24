@@ -125,7 +125,23 @@ public final class Client {
         }else stickX=stickY=0;
         PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(rollCommand*127),(byte)Math.round(stickY*127),(byte)keys));
     }
+    @SubscribeEvent public static void exit(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event){
+        if(event.getEntity().getVehicle() instanceof Jet jet&&jet.hood<1&&event.getInput().shiftKeyDown){
+            event.getInput().shiftKeyDown=false;
+            Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.literal(
+                "Сначала откройте кабину на стоянке ["+Tactical.keyLabel(260)+"]"),false);
+        }
+    }
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
+        var mc=Minecraft.getInstance();
+        if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
+                &&mc.player!=null&&!mc.player.isPassenger()&&!mc.player.isShiftKeyDown()&&mc.screen==null){
+            Jet target=Boarding.target(mc.player);
+            if(target!=null){
+                event.setCanceled(true);
+                Tactical.send(Avionics.BOARD,target.getId(),0,0);
+            }
+        }
         if(event.isAttack()&&mount()!=null&&Minecraft.getInstance().screen==null){
             event.setCanceled(true);event.setSwingHand(false);
             // The pre-tick handler owns the trigger, including clicks on blocks.

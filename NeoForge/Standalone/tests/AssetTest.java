@@ -83,7 +83,7 @@ public final class AssetTest {
                     if(mat==1){
                         panes+=vertices/4;
                         if(parent.isEmpty())fixedPanes+=vertices/4;
-                        else assert parent.equals("move_fb_canopy"):id+" floating glass "+name;
+                        else assert parent.equals("move_fb_canopy")||model.equals("su_24m")&&parent.equals("move_fb_canopy_right"):id+" floating glass "+name;
                     }
                     if(imported&&name.startsWith("move_fb_wheel_")){
                         assert tracks.containsKey(parent)&&vertices>0;
@@ -131,6 +131,12 @@ public final class AssetTest {
                 }
                 assert in.read()==-1;
             }
+            assert parents.containsKey("move_boarding_0"):id;
+            assert parents.containsKey("move_boarding_1")==(model.equals("su_30")||model.equals("su_24m")):id;
+            if(model.equals("su_24m")){
+                assert "move_fb_canopy_right".equals(parents.get("door_glass_right"));
+                assert "move_fb_canopy".equals(parents.get("door_glass_left"));
+            }
             for(String bone:parents.keySet()){
                 var seen=new HashSet<String>();
                 for(String b=bone;!b.isEmpty();b=parents.get(b)){
@@ -164,8 +170,8 @@ public final class AssetTest {
                 System.out.println(id+" "+panes+" glass panels, "+wheels+" wheel groups");
                 continue;
             }
-            assert panes==(model.equals("rafale_c")?28:21):id;
-            assert fixedPanes==(model.equals("rafale_c")?14:0):id;
+            assert panes==(model.equals("rafale_c")?28:23):id;
+            assert fixedPanes==(model.equals("rafale_c")?14:7):id;
             assert cost[0]>cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
             assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;

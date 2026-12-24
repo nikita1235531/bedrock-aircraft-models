@@ -177,9 +177,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(pose.scaleX()!=1||pose.scaleYZ()!=1)stack.scale(pose.scaleX(),pose.scaleYZ(),pose.scaleYZ());
         }else if(n.startsWith("move_fb_fold_")){
             stack.mulPose(Axis.ZP.rotation(-side*1.57f*Mth.lerp(time,j.systems.oldFold,j.systems.fold)));
-        }else if(n.equals("move_fb_canopy")){
-            float angle=falcon?43:j.variant==4?34:j.variant==5?48:45;
-            stack.mulPose((j.variant==FlightBlocks.RAFALE?Axis.ZP:Axis.XP).rotationDegrees((j.variant==FlightBlocks.RAFALE?76:angle)*ease(Mth.lerp(time,j.oldHood,j.hood))));
+        }else if(Boarding.hatch(n)){
+            float angle=Boarding.degrees(j.variant,n,Mth.lerp(time,j.oldHood,j.hood));
+            stack.mulPose((Boarding.lateral(j.variant)?Axis.ZP:Axis.XP).rotationDegrees(angle));
+        }else if(n.startsWith("move_boarding_")){
+            float extension=ease(Mth.clamp((Mth.lerp(time,j.oldHood,j.hood)-.15f)/.85f,0,1));
+            if(extension<.01f||j.gear<.95f)return false;
+            stack.scale(1,extension,1);
         }else if(n.contains("wheel_")){
             float radius=falcon?(side==0?.239f:.342f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));

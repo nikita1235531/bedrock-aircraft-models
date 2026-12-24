@@ -5,6 +5,7 @@ import java.util.*;
 public final class SystemsTest {
     public static void main(String[] args) throws Exception {
         PlaneCollisionCheck.main(args);
+        BoardingCheck.run();
         WeaponCheck.run();
         MissileMotionCheck.run();
         AirRoundTest.main(args);

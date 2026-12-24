@@ -31,9 +31,9 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,92,342,268,72};
+        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,92,342,268,72,260};
         String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor / AIM-120C","Р-73 / Р-60 / MICA IR / AIM-9","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Сброс КАБ-500С",
-            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты","Выбрать пушку"};
+            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты","Выбрать пушку","Открыть / закрыть кабину"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
             bindings.put(codes[i],k);e.register(k);
@@ -210,6 +210,7 @@ public final class Tactical {
                     case 86 -> {if(!follow)order(FIRE);}
                     case 77 -> order(FLARE);
                     case 66 -> order(EXTINGUISH);
+                    case 260 -> {if(!follow)order(CANOPY);}
                     case 71 -> {if(!follow)order(GEAR);}
                     case 90 -> {if(!follow)order(FLAPS);}
                     case 259 -> {

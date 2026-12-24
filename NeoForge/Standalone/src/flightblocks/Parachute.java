@@ -34,7 +34,10 @@ public final class Parachute extends Entity {
         var velocity=jet.getDeltaMovement();
         chute.setDeltaMovement(velocity.x*.22,.91,velocity.z*.22);
         if(!level.addFreshEntity(chute))return;
-        if(!pilot.startRiding(chute,true)){chute.discard();return;}
+        jet.boarding.emergency=true;
+        try{
+            if(!pilot.startRiding(chute,true)){chute.discard();return;}
+        }finally{jet.boarding.emergency=false;}
         pilot.resetFallDistance();
         pilot.setDeltaMovement(Vec3.ZERO);
         level.sendParticles(ParticleTypes.POOF,pos.x,pos.y,pos.z,22,.45,.32,.45,.15);

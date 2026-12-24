@@ -1,0 +1,127 @@
+package flightblocks;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.*;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityMountEvent;
+
+/** Model-space dimensions in blocks. UA variants use their parent airframe's hinges. */
+@EventBusSubscriber(modid="flightblocks")
+final class Boarding {
+    record Profile(float degrees,int ticks,double x,double top,double z) {
+        float step(float progress,boolean open){
+            float next=progress+(open?1f:-1f)/ticks;
+            return next>.99999f?1:next<.00001f?0:next;
+        }
+        float angle(float progress){
+            float t=progress*progress*(3-2*progress);
+            return degrees*t;
+        }
+    }
+    static Profile profile(int variant){
+        return switch(variant){
+            case 0,1 -> new Profile(47,39,.98,2.66,-4.18);
+            case 2,3 -> new Profile(81,42,1.08,3.10,-5.9);
+            case 4 -> new Profile(34,54,.96,3.12,-4.89);
+            case 5 -> new Profile(44,46,.93,3.17,-4.95);
+            case 6 -> new Profile(-88,36,0,2.38,-2.97);
+            case 7 -> new Profile(76,38,.96,2.94,-4.46);
+            case 8 -> new Profile(42,44,1.02,2.14,-2.98);
+            case 9 -> new Profile(36,50,.93,2.21,-5.92);
+            default -> throw new IllegalArgumentException("airframe "+variant);
+        };
+    }
+    static boolean lateral(int id){return id==2||id==3||id==6||id==7;}
+    static boolean hatch(String bone){return bone.equals("move_fb_canopy")||bone.equals("move_fb_canopy_right");}
+    static float degrees(int id,String bone,float progress){
+        return (bone.endsWith("_right")?-1:1)*profile(id).angle(progress);
+    }
+    final Jet jet;
+    final Profile spec;
+    boolean requested,emergency;
+    private ServerPlayer climber;
+    private int ladder,step;
+    private Vec3 start,last;
+    Boarding(Jet j){jet=j;spec=profile(j.variant);}
+    boolean ready(){return jet.hood==1&&requested;}
+    boolean parked(){return jet.onGround()&&jet.gear>.95f&&jet.flight.velocity.length()<.1;}
+    private int count(){return jet.variant>=2&&jet.variant<=4?2:1;}
+    private Vec3 world(Vec3 local){
+        return jet.position().add(Jet.transform(local,Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)));
+    }
+    Vec3 rung(int index,double t){
+        boolean bottom=jet.variant==6;
+        double side=index==1&&jet.variant!=4?-1:1;
+        double x=bottom?0:side*(spec.x+(index==1&&jet.variant==4?.46:0)+.43*(1-t));
+        double z=spec.z+(index==1&&jet.variant==4?1.49:0)+(bottom?.38*(1-t):0);
+        return world(new Vec3(x,(spec.top-LandingGear.settle(jet.variant,jet.gear))*t,z));
+    }
+    // The cockpit is several blocks ahead of the vanilla four-block body hitbox.
+    static Jet target(Player player){
+        Vec3 a=player.getEyePosition(),end=a.add(player.getLookAngle().scale(player.entityInteractionRange()));
+        var wall=player.level().clip(new ClipContext(a,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player));
+        double limit=a.distanceToSqr(wall.getLocation());
+        Jet closest=null;
+        for(var j:player.level().getEntitiesOfClass(Jet.class,new AABB(a,end).inflate(9),v->v.bot==null&&v.isAlive())){
+            Boarding b=j.boarding;
+            for(int i=-1;i<b.count();i++){
+                AABB box;
+                if(i<0){
+                    Vec3 eye=b.world(j.eye(false));
+                    box=AABB.ofSize(eye,1.85,1.5,1.85);
+                }else if(j.hood>.01f||j.variant==6)box=new AABB(b.rung(i,0),b.rung(i,1)).inflate(.34);
+                else continue;
+                Vec3 hit=box.contains(a)?a:box.clip(a,end).orElse(null);
+                if(hit!=null&&a.distanceToSqr(hit)<limit){limit=a.distanceToSqr(hit);closest=j;}
+            }
+        }
+        return closest;
+    }
+    void toggle(ServerPlayer p){
+        if(!parked()){Avionics.note(p,"Открытие доступно на стоянке");return;}
+        if(climber==null)requested=!requested;
+    }
+    void use(ServerPlayer p){
+        if(!parked()||p.isPassenger()||p.isSpectator()||p.isShiftKeyDown()||climber!=null||jet.bot!=null)return;
+        if(!requested){requested=true;Avionics.note(p,"Открытие кабины");return;}
+        if(!ready()||!jet.canAddPassenger(p))return;
+        ladder=count()==2&&p.distanceToSqr(rung(1,0))<p.distanceToSqr(rung(0,0))?1:0;
+        if(p.distanceToSqr(rung(ladder,0))>2.25){
+            Avionics.note(p,jet.variant==6?"Подойдите к лестнице за носовым колесом":"Подойдите к лестнице и нажмите ПКМ");
+            return;
+        }
+        start=last=p.position();climber=p;step=0;
+    }
+    void tick(){
+        if(!parked())requested=false;
+        jet.hood=spec.step(jet.hood,requested);
+        ServerPlayer p=climber;
+        if(p==null)return;
+        if(!ready()||!p.isAlive()||p.isRemoved()||p.level()!=jet.level()||p.isPassenger()||p.isShiftKeyDown()
+                ||p.position().distanceToSqr(last)>1||!jet.canAddPassenger(p)){
+            climber=null;return;
+        }
+        int duration=(int)Math.ceil(spec.top*10);
+        ++step;
+        Vec3 next=step<=8?start.lerp(rung(ladder,0),step/8.):rung(ladder,(step-8.)/duration);
+        Vec3 delta=next.subtract(p.position());
+        if(!jet.level().noCollision(p,p.getBoundingBox().expandTowards(delta).deflate(.005))){
+            climber=null;Avionics.note(p,"Лестница перекрыта");return;
+        }
+        p.teleportTo(next.x,next.y,next.z);
+        p.resetFallDistance();last=next;
+        if(step>=8+duration){
+            climber=null;
+            if(p.startRiding(jet))requested=false;
+        }
+    }
+    @SubscribeEvent public static void lock(EntityMountEvent event){
+        if(event.isDismounting()&&event.getEntityBeingMounted() instanceof Jet j
+                &&event.getEntityMounting() instanceof Player p&&p.isAlive()&&j.isAlive()
+                &&!j.boarding.emergency&&p.isShiftKeyDown()&&j.hood<1)
+            event.setCanceled(true);
+    }
+}
