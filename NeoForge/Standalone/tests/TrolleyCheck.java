@@ -1,36 +1,29 @@
 package flightblocks;
 
-import java.io.*;
-import java.util.zip.GZIPInputStream;
-import net.minecraft.world.phys.Vec3;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
 
 final class TrolleyCheck {
-    static void run() throws Exception{
-        var fits=new java.util.HashSet<CartFit>();
-        for(var w:Weapon.values()){
-            var fit=CartFit.of(w);
-            assert fits.add(fit);
-            assert fit.height()>.6&&fit.scale()>0;
-            try(var stream=new DataInputStream(new GZIPInputStream(TrolleyCheck.class.getResourceAsStream(
-                    "/assets/flightblocks/trolley/"+w.id+".mesh")))){
-                assert stream.readInt()==5;
-                for(int n=0;n<5;n++){
-                    assert stream.readUTF().startsWith(n==0?"frame":"wheel_");
-                    stream.readUTF();
-                    stream.skipNBytes(16);
-                    int count=stream.readInt();
-                    assert count>0&&count%4==0;
-                    stream.skipNBytes(36L*count);
-                }
-                assert stream.read()==-1;
-            }
-            Vec3 rest=new Vec3(0,0,CartPush.distance(w));
-            assert CartPush.step(rest,Vec3.ZERO,0,w).length()<.001;
-            assert CartPush.step(rest,new Vec3(0,0,.2),0,w).z>0;
-            assert CartPush.step(rest,new Vec3(0,0,-.2),0,w).z<0;
-            assert CartPush.step(rest,Vec3.ZERO,90,w).x<0;
-            assert CartPush.step(rest,Vec3.ZERO,180,w).length()<.29;
+    private static com.google.gson.JsonObject read(String path)throws Exception{
+        try(var stream=TrolleyCheck.class.getResourceAsStream("/"+path+".json")){
+            return JsonParser.parseReader(new InputStreamReader(stream)).getAsJsonObject();
         }
-        System.out.println(fits.size()+" distinct trolley profiles, wheel meshes, push, reverse and steering OK");
+    }
+    static void run() throws Exception{
+        var states=read("assets/flightblocks/blockstates/store_cart").getAsJsonObject("variants");
+        for(String facing:new String[]{"north","east","south","west"})
+            assert states.getAsJsonObject("facing="+facing).get("model").getAsString().equals("flightblocks:block/store_cart");
+        var model=read("assets/flightblocks/models/block/store_cart");
+        assert !model.getAsJsonArray("elements").isEmpty();
+        for(var element:model.getAsJsonArray("elements")){
+            var box=element.getAsJsonObject();
+            for(int i=0;i<3;i++){
+                double a=box.getAsJsonArray("from").get(i).getAsDouble(),b=box.getAsJsonArray("to").get(i).getAsDouble();
+                assert 0<=a&&a<b&&b<=16;
+            }
+        }
+        var pool=read("data/flightblocks/loot_table/blocks/store_cart").getAsJsonArray("pools").get(0).getAsJsonObject();
+        assert pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString().equals("flightblocks:store_cart");
+        System.out.println("Decorative trolley facing, model bounds and drop OK");
     }
 }

@@ -127,6 +127,13 @@ public final class Client {
         PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(rollCommand*127),(byte)Math.round(stickY*127),(byte)keys));
     }
     @SubscribeEvent public static void exit(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event){
+        if(MissileItem.restricted(event.getEntity())){
+            var input=event.getInput();
+            if(input.forwardImpulse!=0||input.leftImpulse!=0)
+                Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("flightblocks.heavy_missile"),false);
+            input.forwardImpulse=input.leftImpulse=0;
+            input.up=input.down=input.left=input.right=false;
+        }
         if(event.getEntity().getVehicle() instanceof Jet jet&&jet.hood<1&&event.getInput().shiftKeyDown){
             event.getInput().shiftKeyDown=false;
             Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.literal(
@@ -137,15 +144,6 @@ public final class Client {
         var mc=Minecraft.getInstance();
         if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
                 &&mc.player!=null&&!mc.player.isPassenger()&&mc.screen==null){
-            if(StoreCart.heldBy(mc.player)!=null){
-                event.setCanceled(true);
-                event.setSwingHand(false);
-                var station=Pylon.target(mc.player);
-                if(station==null)Tactical.order(Avionics.DROP_HANDLE);
-                else Tactical.send(Avionics.PYLON,station.jet().getId(),station.slot(),station.station());
-                return;
-            }
-            if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart)return;
             var hit=Pylon.target(mc.player);
             if(hit!=null){
                 event.setCanceled(true);
@@ -164,16 +162,11 @@ public final class Client {
             // The pre-tick handler owns the trigger, including clicks on blocks.
         }
     }
-    public static float grip(net.minecraft.world.entity.LivingEntity entity,float time){
-        if(!(entity instanceof net.minecraft.world.entity.player.Player p))return 0;
-        var cart=StoreCart.heldBy(p);
-        return cart==null?0:cart.gripProgress(time-p.tickCount);
-    }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
         if(event.getEntity().getVehicle() instanceof Jet)event.setCanceled(true);
     }
     @SubscribeEvent public static void hand(RenderHandEvent event){
-        if(mount()!=null||StoreCart.heldBy(Minecraft.getInstance().player)!=null)event.setCanceled(true);
+        if(mount()!=null)event.setCanceled(true);
     }
     @SubscribeEvent public static void layer(RenderGuiLayerEvent.Pre event){
         var layer=event.getName();
@@ -237,18 +230,6 @@ public final class Client {
         else{
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.screen!=null)return;
-            if(StoreCart.heldBy(mc.player)!=null){
-                var station=Pylon.target(mc.player);
-                if(station!=null)g.drawCenteredString(mc.font,"ПКМ • установить "+station.store().label+" • "+station.name(),
-                    g.guiWidth()/2,g.guiHeight()/2+18,0xffabffcb);
-                else g.drawCenteredString(mc.font,"ПКМ / Shift • отпустить ручку",g.guiWidth()/2,g.guiHeight()-58,0xfff5d27a);
-                return;
-            }
-            if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart cart){
-                var w=CartLoad.at(cart.cargo(),0);
-                String label=w==null?"ПКМ • взять за ручку":w.label+" • Shift + ПКМ снять";
-                g.drawCenteredString(mc.font,label,g.guiWidth()/2,g.guiHeight()/2+18,0xfff5d27a);return;
-            }
             var hit=Pylon.target(mc.player);
             if(hit==null)return;
             String error=hit.problem();

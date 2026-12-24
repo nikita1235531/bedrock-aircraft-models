@@ -64,8 +64,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static void highlightStations(Jet jet,PoseStack pose,MultiBufferSource buffers){
         var player=Minecraft.getInstance().player;
         if(player==null||player.isPassenger()||player.isSpectator()||player.isShiftKeyDown())return;
-        var cart=StoreCart.heldBy(player);
-        var weapon=cart==null?Pylon.held(player):CartLoad.at(cart.cargo(),0);
+        var weapon=Pylon.held(player);
         if(weapon==null)return;
         var target=Pylon.target(player);
         for(int slot=0;slot<jet.systems.slots.length;slot++){

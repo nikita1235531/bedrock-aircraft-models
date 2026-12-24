@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"flightblocks:block/store_cart","y":0},"facing=east":{"model":"flightblocks:block/store_cart","y":90},"facing=south":{"model":"flightblocks:block/store_cart","y":180},"facing=west":{"model":"flightblocks:block/store_cart","y":270}}}

@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, STATION=22, BOMB=23, CANOPY=24, BOARD=25, CHAFF=26, FIT=27, PYLON=28, DROP_HANDLE=29;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, STATION=22, BOMB=23, CANOPY=24, BOARD=25, CHAFF=26, FIT=27, PYLON=28;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -76,10 +76,6 @@ final class Avionics {
         r.playToServer(Order.TYPE,Order.CODEC,(o,c)->{
             if(!(c.player() instanceof ServerPlayer p))return;
             if(p.getVehicle() instanceof Jet j)j.systems.action(p,o);
-            else if(o.action==DROP_HANDLE){
-                var cart=StoreCart.heldBy(p);
-                if(cart!=null)cart.release();
-            }
             else if(o.action==PYLON)Pylon.install(p,o);
             else if(o.action==BOARD&&!p.isPassenger()&&p.level().getEntity(o.a) instanceof Jet target
                     &&Boarding.target(p)==target)target.boarding.use(p);

@@ -244,5 +244,7 @@
   "item.flightblocks.kh25": "Х-25",
   "entity.flightblocks.kh25": "Х-25",
   "entity.flightblocks.store_cart": "Тележка для ракет",
-  "item.flightblocks.store_cart": "Тележка для ракет"
+  "item.flightblocks.store_cart": "Тележка (декор)",
+  "block.flightblocks.store_cart": "Тележка (декор)",
+  "flightblocks.heavy_missile": "С ракетой нельзя идти. Установите её или освободите инвентарь от ракет."
 }

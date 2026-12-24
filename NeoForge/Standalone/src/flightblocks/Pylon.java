@@ -25,9 +25,7 @@ record Pylon(Jet jet,int slot,int station,Weapon store,boolean removing){
     }
     static Pylon target(Player p){
         if(p.isPassenger()||p.isSpectator())return null;
-        var cart=StoreCart.heldBy(p);
-        if(cart!=null&&(p.isShiftKeyDown()||!p.getMainHandItem().isEmpty()||!p.getOffhandItem().isEmpty()))return null;
-        var w=cart==null?held(p):CartLoad.at(cart.cargo(),0);
+        var w=held(p);
         boolean remove=p.isShiftKeyDown()&&p.getMainHandItem().isEmpty();
         if(!remove&&(w==null||p.isShiftKeyDown()))return null;
         var world=p.level();
@@ -44,7 +42,7 @@ record Pylon(Jet jet,int slot,int station,Weapon store,boolean removing){
                 if(remove&&(j.systems.racks[i]&(1<<n))==0)continue;
                 if(rank>=best)continue;
                 var candidate=new Pylon(j,i,n,remove?j.systems.slots[i]:w,remove);
-                if(cart!=null&&candidate.problem()!=null)continue;
+
                 best=rank;
                 result=candidate;
             }
@@ -87,9 +85,7 @@ record Pylon(Jet jet,int slot,int station,Weapon store,boolean removing){
             s.slots[hit.slot]=hit.store;
         }
         s.load(hit.slot,s.racks[hit.slot]|(1<<hit.station));
-        var cart=StoreCart.heldBy(p);
-        if(cart!=null)cart.unloadOne();
-        else if(!p.isCreative())p.getMainHandItem().shrink(1);
+        if(!p.isCreative())p.getMainHandItem().shrink(1);
         hit.jet.syncSystems();
         Avionics.note(p,hit.name()+" • "+hit.store.label+" ✓");
     }
