@@ -7,6 +7,7 @@ public final class SystemsTest {
         PlaneCollisionCheck.main(args);
         BoardingCheck.run();
         WeaponCheck.run();
+        PylonCheck.run();
         MissileMotionCheck.run();
         AirRoundTest.main(args);
         BlockStrikeCheck.run();

@@ -115,7 +115,14 @@ final class Boarding {
         p.resetFallDistance();last=next;
         if(step>=8+duration){
             climber=null;
-            if(p.startRiding(jet))requested=false;
+            if(p.startRiding(jet)){
+                requested=false;
+                if(p.isCreative()&&jet.getFirstPassenger()==p){
+                    jet.systems.refill();
+                    jet.syncSystems();
+                    Avionics.note(p,"Вооружение загружено");
+                }
+            }
         }
     }
     @SubscribeEvent public static void lock(EntityMountEvent event){

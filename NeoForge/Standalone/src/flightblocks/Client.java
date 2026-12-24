@@ -136,6 +136,12 @@ public final class Client {
         var mc=Minecraft.getInstance();
         if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
                 &&mc.player!=null&&!mc.player.isPassenger()&&!mc.player.isShiftKeyDown()&&mc.screen==null){
+            var hit=Pylon.target(mc.player);
+            if(hit!=null){
+                event.setCanceled(true);
+                Tactical.send(Avionics.PYLON,hit.jet().getId(),hit.slot(),hit.station());
+                return;
+            }
             Jet target=Boarding.target(mc.player);
             if(target!=null){
                 event.setCanceled(true);
@@ -212,5 +218,14 @@ public final class Client {
         if(Minecraft.getInstance().options.hideGui)return;
         var g=event.getGuiGraphics();
         if(j!=null)Tactical.hud(g,j);
+        else{
+            var mc=Minecraft.getInstance();
+            if(mc.player==null||mc.screen!=null)return;
+            var hit=Pylon.target(mc.player);
+            if(hit==null)return;
+            String error=hit.problem();
+            g.drawCenteredString(mc.font,hit.name()+"  "+(error==null?"ПКМ • "+hit.store().label:error),
+                g.guiWidth()/2,g.guiHeight()/2+18,error==null?0xffabffcb:0xffffb869);
+        }
     }
 }
