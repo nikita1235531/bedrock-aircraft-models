@@ -18,15 +18,23 @@ final class Missile extends Buk9M317MissileEntity {
     final Weapon weapon;
     private UUID carrier,initialContact;
     private double travelled;
+    private final LaunchTrail trail=new LaunchTrail();
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> LAUNCH_AGE=
+        net.minecraft.network.syncher.SynchedEntityData.defineId(Missile.class,net.minecraft.network.syncher.EntityDataSerializers.INT);
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> PRACTICE=
         net.minecraft.network.syncher.SynchedEntityData.defineId(Missile.class,net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);
         builder.define(PRACTICE,false);
+        builder.define(LAUNCH_AGE,0);
     }
     @Override public boolean shouldBeSaved(){return !entityData.get(PRACTICE)&&super.shouldBeSaved();}
     @Override public void tick(){
-        if(!entityData.get(PRACTICE)){super.tick();return;}
+        if(!entityData.get(PRACTICE)){
+            super.tick();
+            if(level().isClientSide())trail.draw(this,entityData.get(LAUNCH_AGE)-AirRole.RELEASE,1.35);
+            return;
+        }
         // Training rounds never enter the AMW launch, chunk-loading or explosion paths.
         baseTick();
         if(!(level() instanceof ServerLevel world))return;
@@ -124,7 +132,9 @@ final class Missile extends Buk9M317MissileEntity {
     @Override public void drivenFlightTick(ServerLevel world){
         if(entityData.get(PRACTICE))return;
         Entity contact=world.getEntity(engagementTargetId());
-        boolean held=weapon.mode!=Weapon.Mode.SARH ||
+        int age=(int)getFlightTicks();
+        entityData.set(LAUNCH_AGE,age);
+        boolean held=weapon.role().independent(age)||weapon.mode!=Weapon.Mode.SARH ||
             carrier!=null && world.getEntity(carrier) instanceof Jet source && source.isAlive()
             && source.systems.tracking(initialContact,engagementTargetId());
         if(weapon.mode.lost(held,contact instanceof Jet target && target.systems.flareTicks>0)){

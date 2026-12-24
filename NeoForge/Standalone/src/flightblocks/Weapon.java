@@ -14,7 +14,9 @@ enum Weapon {
     net.minecraft.resources.ResourceLocation itemId(){
         return this==KH59M?Missile.KH59M:FlightBlocks.id(id);
     }
-    int airRange(){return FlightScale.limit(this==R73||this==R60);}
+    private final AirRole role;
+    AirRole role(){return role;}
+    int airRange(){return ground()?0:role.range;}
     static boolean parked(boolean ground,double speed,float power,float gear,float fold,boolean folding){
         return ground && speed<.001 && power==0 && gear>=.999f && fold==0 && !folding;
     }
@@ -40,7 +42,9 @@ enum Weapon {
     }
     final String id,label;
     final Mode mode;
-    Weapon(String id,String label,Mode mode){this.id=id;this.label=label;this.mode=mode;}
+    Weapon(String id,String label,Mode mode){
+        role=mode==Mode.XYZ?null:AirRole.valueOf(name());
+        this.id=id;this.label=label;this.mode=mode;}
     // Stable identifiers shared by the SBW map, labels and camera.
     int mapCode(){
         return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;case AIM120C->10;case AIM9->11;case RAVEN->12;case KH59M->13;case KAB500->14;};

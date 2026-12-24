@@ -156,11 +156,18 @@ public final class Tactical {
         var weapon=remote?Weapon.values()[latest.kind()]:Missile.store(m);
         float yaw=remote?yaw(t):Mth.rotLerp(t,m.yRotO,m.getYRot());
         float pitch=(remote?pitch(t):Mth.lerp(t,m.xRotO,m.getXRot()))+10;
+        double distance=8;
         if(weapon.ground()){
             float blend=Mth.clamp((remote?age(t):StoreRenderer.age(m,t))/45,0,1);
             yaw+=cameraSide*65*(1-blend*blend*(3-2*blend));
-        }else yaw+=32;
-        Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(weapon.ground()?8:6));
+        }else{
+            float u=Mth.clamp((remote?age(t):StoreRenderer.age(m,t))/32,0,1);
+            float ease=u*u*(3-2*u);
+            yaw+=cameraSide*(38-29*ease);
+            pitch+=5-8*ease;
+            distance=6+2*ease;
+        }
+        Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(distance));
         return new Client.View(pos,yaw,pitch,0);
     }
     private static int ejectUntil=-1;
