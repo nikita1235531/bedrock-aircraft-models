@@ -26,16 +26,8 @@ final class FlightAlerts {
     }
     static String warning(int variant,String cue){
         return switch(variant){
-            case FlightBlocks.F22,FlightBlocks.F16C,FlightBlocks.RAFALE -> "us_"+cue;
-            case 1,3 -> "ua_"+cue;
-            default -> switch(cue){
-                case "attack" -> "su_33_lock";
-                case "threat" -> "su_33_incoming";
-                case "g_limit" -> "radio_g_limit";
-                case "pull_up","sink_rate","too_low_gear" -> "su_33_"+cue;
-                // The old radio_decoy take ends with a loud impact.
-                default -> "ru_"+cue;
-            };
+            case FlightBlocks.F16C,FlightBlocks.F22,FlightBlocks.RAFALE -> "us_"+cue;
+            default -> "ru_"+cue;
         };
     }
     static float voiceGain(String event){
