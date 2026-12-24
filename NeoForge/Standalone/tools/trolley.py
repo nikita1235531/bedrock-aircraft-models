@@ -1,7 +1,7 @@
 """Bake original pixel-art trolley meshes in the Flight Blocks format. Requires Pillow."""
 from pathlib import Path
-from PIL import Image,ImageDraw,ImageFont
-import math,struct,gzip,random
+from PIL import Image,ImageDraw
+import math,struct,gzip
 root=Path(__file__).resolve().parents[1]
 assets=root/'resources/assets/flightblocks'
 dest=assets/'trolley'
@@ -32,33 +32,76 @@ kab500 2.13 .88 1 .67 .83 KAB-500
 storm_shadow 2.72 1.52 3 .50 .85 STORM
 scalp_eg 2.68 1.44 4 .49 .85 SCALP"""
 rows=[x.split() for x in rows.splitlines()]
-atlas=Image.new('RGB',(512,256));draw=ImageDraw.Draw(atlas)
-random.seed(13)
-for i,col in enumerate(['566449','42665f','69736b','526272','616c79','232830','c3c9c4','c78a24','11161c','983f32','3a424a','c4b580','364247','899397','dedfca','656953']):
- x=i%8*64;y=i//8*32
- rgb=bytes.fromhex(col)
- for yy in range(32):
-  for xx in range(64):
-   shade=random.choice([-5,-2,0,0,3,5])+(20 if yy<2 else -22 if yy>28 else 0)
-   if i==5 and (xx+yy//3)%7<2:shade-=12
-   if i==7 and ((xx+yy)//10)%2:shade-=135
-   atlas.putpixel((x+xx,y+yy),tuple(max(0,min(255,a+shade)) for a in rgb))
+atlas=Image.new('RGB',(512,256))
+# Match Flight Blocks store skins: flat enamel, stepped panel edges and pixel stencils.
+from store_pixels import PAINT, GLYPHS, shade
+from PIL import ImageColor
+palette=['546275','496776','788693','515d70','626f87',PAINT['r73'][1],
+         PAINT['aim120c'][2],PAINT['aim120c'][4],'141a23',PAINT['r27'][4],
+         PAINT['r27'][2],'c4b580','303e4c','899397','dedfca','656953']
+def tile(i):
+ return Image.new('RGB',(64,32),'#'+palette[i])
+def paste(i,im):
+ atlas.paste(im,(i%8*64,i//8*32))
+for i in range(16):
+ im=tile(i)
+ d=ImageDraw.Draw(im)
+ c=ImageColor.getrgb('#'+palette[i])
+ def band(y1,y2,level):
+  d.rectangle((0,y1,63,y2),shade(c,level))
+ band(0,2,32);band(3,6,13);band(24,28,-15);band(29,31,-33)
  if i<5:
-  for u in [3,59]:
-   for v in [4,26]:
-    draw.rectangle((x+u-1,y+v-1,x+u+2,y+v+2),'#283238')
-    draw.rectangle((x+u,y+v,x+u+1,y+v+1),'#a8afa7')
-  for _ in range(14):
-   u=random.randrange(4,58);v=random.choice([2,3,28])
-   draw.line((x+u,y+v,x+u+2,y+v),'#92978b')
+  # C-channel, pressed panel seams and riveted end plates.
+  band(8,9,-30);band(10,11,-12);band(21,22,20)
+  for a in (0,52):
+   d.rectangle((a,2,a+11,28),shade(c,-25))
+   d.rectangle((a+1,3,a+10,26),shade(c,9))
+   for v in (6,20):
+    d.rectangle((a+4,v,a+7,v+4),'#293343')
+    d.rectangle((a+4,v,a+6,v+2),'#bdc9d0')
+  for x in (18,45):
+   d.line((x,3,x,28),shade(c,-32));d.line((x+1,3,x+1,27),shade(c,16))
+  d.rectangle((13,5,16,25),'#a14641' if i<2 else '#d7ac4c')
+  d.rectangle((48,5,50,25),'#c3cfd2')
+ elif i==5:
+  for a in range(0,64,16):
+   d.rectangle((a,0,a+2,31),'#11161b')
+   for y in (5,22):d.rectangle((a+3,y,a+12,y+3),'#343944')
+ elif i==7:
+  for a in range(-32,80,24):
+   d.polygon([(a,31),(a+12,31),(a+32,0),(a+20,0)],'#202932')
+  d.line((0,0,63,0),'#edcd7b')
+ elif i==9:
+  band(4,8,53);band(19,22,-27)
+ elif i in (6,10,12):
+  band(12,14,9);band(26,27,6)
+  for x in (5,57):
+   d.line((x,0,x,31),shade(c,-24),2)
+ paste(i,im)
+
+glyphs={**GLYPHS,'D':'65556','1':'26227','2':'71747','3':'71717','4':'55711','6':'74757',
+        '7':'71111','8':'75757','B':'65656','F':'74644','G':'74557','K':'55655',
+        'H':'55755','X':'55255','V':'55552','N':'57775','S':'74717','L':'44447',
+        'P':'75744','R':'75655','M':'57555'}
+def plate(index,text):
+ im=Image.new('RGB',(64,32),'#192330')
+ d=ImageDraw.Draw(im)
+ d.rectangle((0,0,63,31),outline='#8394a2',width=2)
+ d.rectangle((3,3,60,5),'#bd9044')
+ x=(64-(len(text)*4-1)*2)//2
+ for ch in text:
+  for y,bits in enumerate(glyphs[ch]):
+   for j in range(3):
+    if int(bits)&(4>>j):d.rectangle((x+j*2,9+3*y,x+j*2+1,11+3*y),'#e1e6e9')
+  x+=8
+ for x in (4,56):d.rectangle((x,26,x+3,27),'#afbfc9')
+ paste(index+16,im)
 def bake(index,row):
  name,length,spacing,paint,scale,height,label=row
  L,S,H=map(float,(length,spacing,height));paint=int(paint)
  heavy=name.startswith(('kh','agm','kab','storm','scalp'))
  W=.55 if heavy else .44
- x=index%8*64;y=64+index//8*32
- draw.rectangle((x,y,x+63,y+31),'#202930',outline='#939c99',width=2)
- draw.text((x+32,y+15),label,fill='#efeccd',anchor='mm',font=ImageFont.load_default())
+ plate(index,label)
  parts={}
  def box(tex,x,y,z,w,h,d,angle=0,axis=0):
   def point(a,b,c):
@@ -127,9 +170,9 @@ atlas.save(assets/'textures/trolley.png')
 icon=Image.new('RGBA',(32,32));d=ImageDraw.Draw(icon)
 for x in (6,23):
  d.rectangle((x-3,21,x+3,26),'#13191e');d.rectangle((x-1,22,x+1,24),'#949f9b')
-d.line((1,9,4,20,29,20),'#28353a',3);d.line((1,8,4,19,29,19),'#778868',2)
-for x in (9,22):d.rectangle((x,14,x+2,18),'#3b4841')
-d.rectangle((6,12,27,14),'#a9b6b4');d.line((6,12,27,12),'#e3e5da');d.rectangle((7,18,10,19),'#efae27')
+d.line((1,9,4,20,29,20),'#202932',3);d.line((1,8,4,19,29,19),'#65778b',2)
+for x in (9,22):d.rectangle((x,14,x+2,18),'#465159')
+d.rectangle((6,12,27,14),'#a9b6b4');d.line((6,12,27,12),'#e3e5da');d.rectangle((7,18,10,19),'#d7ac4c')
 icon.save(assets/'textures/item/store_cart.png')
 (assets/'models/item/store_cart.json').write_text('{"parent":"minecraft:item/generated","textures":{"layer0":"flightblocks:item/store_cart"}}\n')
 with (root/'src/flightblocks/CartFit.java').open('w') as f:
