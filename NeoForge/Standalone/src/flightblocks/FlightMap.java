@@ -181,11 +181,14 @@ final class FlightMap extends Screen {
     }
 
 
+    private static boolean operator(Jet plane,net.minecraft.world.entity.player.Player player){
+        return player!=null&&player.getVehicle()==plane&&(plane.variant==6||plane.getFirstPassenger()==player);
+    }
     private static void savePin(Jet plane,MapPin location,BlockPos block){
         forget();
         var crew=Minecraft.getInstance().player;
         if(crew==null||crew.getVehicle()!=plane)return;
-        navPin=plane.getFirstPassenger()!=crew;
+        navPin=!operator(plane,crew);
         markedPlane=plane.getUUID();
         if(block==null){
             // Do not keep the previous mark armed while the new Y is pending.
@@ -201,7 +204,7 @@ final class FlightMap extends Screen {
     static void height(Avionics.Height response){
         var player=Minecraft.getInstance().player;
         if(player==null || !(player.getVehicle() instanceof Jet plane) || plane.getId()!=response.plane()
-                || !plane.getUUID().equals(markedPlane) || pin==null || navPin!=(plane.getFirstPassenger()!=player)
+                || !plane.getUUID().equals(markedPlane) || pin==null || navPin!=(!operator(plane,player))
                 || !pin.matches(pinSerial,response.serial(),response.x(),response.z()))return;
         if(plane.level().isOutsideBuildHeight(response.y()) || !FlightScale.pin(plane.variant,pin.x()-plane.getX(),pin.z()-plane.getZ())){
             heightFailed=true;
@@ -274,8 +277,8 @@ final class FlightMap extends Screen {
     FlightMap(Jet plane) {
         super(Component.translatable("flightblocks.map.title"));
         this.plane=plane;
-        if(!plane.getUUID().equals(markedPlane)||navPin!=(plane.getFirstPassenger()!=Minecraft.getInstance().player))forget();
-        if(pin==null && plane.systems.target!=null && plane.getFirstPassenger()==Minecraft.getInstance().player){
+        if(!plane.getUUID().equals(markedPlane)||navPin!=(!operator(plane,Minecraft.getInstance().player)))forget();
+        if(pin==null && plane.systems.target!=null && operator(plane,Minecraft.getInstance().player)){
             BlockPos t=plane.systems.target;
             markedPlane=plane.getUUID();
             pin=new MapPin(t.getX(),t.getY(),t.getZ());
@@ -566,7 +569,7 @@ final class FlightMap extends Screen {
 
     private String blocked(){
         var s=plane.systems;
-        if(minecraft.player==null||plane.getFirstPassenger()!=minecraft.player)return "crew";
+        if(minecraft.player==null||!operator(plane,minecraft.player))return "crew";
         if(!plane.isAlive()||s.cooldown>0||s.blackout())return "wait";
         if(s.fold>.01f)return "fold";
         if(s.gunMode)return s.rounds>0?null:"noAmmo";
@@ -590,7 +593,7 @@ final class FlightMap extends Screen {
     }
     private void editPin(){minecraft.setScreen(new MapCoordinates(this,pin==null?"":pin.coordinates()));}
     private void cycleStore(boolean gun){
-        if(plane.getFirstPassenger()!=minecraft.player)return;
+        if(!operator(plane,minecraft.player))return;
         Tactical.send(Avionics.CYCLE,gun?-1:0,0,0);
         previewType=null;friendly=null;
     }
@@ -645,7 +648,7 @@ final class FlightMap extends Screen {
             }
             for(int i=0;i<plane.systems.slots.length;i++){
                 if(ui.slot(i,plane.systems.slots.length).hit(x,y)){
-                    if(plane.getFirstPassenger()!=minecraft.player)return true;
+                    if(!operator(plane,minecraft.player))return true;
                     Tactical.send(Avionics.SLOT,i,0,0);
                     friendly=null;previewType=plane.systems.slots[i].id;preview.reset();
                     return true;
@@ -672,7 +675,7 @@ final class FlightMap extends Screen {
                 friendly=null;
                 String type = FlightScale.label(dot.kind());
                 previewType = dot.kind()==0||"missile".equals(type) ? null : type;
-                if (enemyTab && dot.selectable() && button == 0 && plane.getFirstPassenger() == minecraft.player) {
+                if (enemyTab && dot.selectable() && button == 0 && operator(plane,minecraft.player)) {
                     toggleContact(dot.id());
                 } else {
                     followSelectedContact = false;
@@ -718,7 +721,7 @@ final class FlightMap extends Screen {
             for(var dot:remoteIcons){
                 if(dot.kind()<0){
                     if(button!=1)continue;
-                }else if(!dot.selectable()||plane.getFirstPassenger()!=minecraft.player)continue;
+                }else if(!dot.selectable()||!operator(plane,minecraft.player))continue;
                 Entity local=plane.level().getEntity(dot.id());
                 if(local!=null&&(contacts.contains(local)||hostile.contains(local)))continue;
                 var track=sampleTrack(dot);
@@ -734,7 +737,7 @@ final class FlightMap extends Screen {
                 return true;
             }
             Entity hit=iconAt(x,y);
-            if(hit!=null&&plane.getFirstPassenger()==minecraft.player){
+            if(hit!=null&&operator(plane,minecraft.player)){
                 toggleContact(hit.getId());
                 return true;
             }
@@ -764,7 +767,7 @@ final class FlightMap extends Screen {
 
     private void instruments(GuiGraphics g,int mx,int my){
         var s=plane.systems;
-        boolean pilot=plane.getFirstPassenger()==minecraft.player;
+        boolean pilot=operator(plane,minecraft.player);
         if(ui.rail()>0){
             int x=ui.start(),w=ui.rail();
             g.fill(x,ui.head(),x+w,ui.head()+17,DARK);
@@ -935,7 +938,7 @@ final class FlightMap extends Screen {
         if(ui.launch().hit(x,y) && blocked()==null)status=Component.translatable("flightblocks.map.launch").append("   "+(plane.systems.gunMode?"GUN":typed(plane.systems,plane.systems.selected)));
         for(int i=0;i<plane.systems.slots.length;i++){
             if(ui.slot(i,plane.systems.slots.length).hit(x,y))
-                status=Component.literal(name(plane.systems.slots[i])+"   /   "+tr(plane.getFirstPassenger()==minecraft.player?"loadHint":"crew"));
+                status=Component.literal(name(plane.systems.slots[i])+"   /   "+tr(operator(plane,minecraft.player)?"loadHint":"crew"));
         }
         for(int i=0;i<3;i++){
             if(ui.zoom(i).hit(x,y))status=Component.literal(tr(i==0?"in":i==1?"out":"center"));

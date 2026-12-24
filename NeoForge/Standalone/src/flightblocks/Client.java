@@ -42,6 +42,7 @@ public final class Client {
         }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
             Miniatures.clear();
+            event.registerEntityRenderer(FlightBlocks.CART.get(),CartRenderer::new);
             event.registerEntityRenderer(FlightBlocks.BOMB.get(),KabRenderer::new);
             event.registerEntityRenderer(FlightBlocks.PARACHUTE.get(),ParachuteRenderer::new);
             for(var type:FlightBlocks.MISSILES.values())event.registerEntityRenderer(type.get(),StoreRenderer::new);
@@ -135,13 +136,15 @@ public final class Client {
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
         var mc=Minecraft.getInstance();
         if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
-                &&mc.player!=null&&!mc.player.isPassenger()&&!mc.player.isShiftKeyDown()&&mc.screen==null){
+                &&mc.player!=null&&!mc.player.isPassenger()&&mc.screen==null){
+            if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart)return;
             var hit=Pylon.target(mc.player);
             if(hit!=null){
                 event.setCanceled(true);
                 Tactical.send(Avionics.PYLON,hit.jet().getId(),hit.slot(),hit.station());
                 return;
             }
+            if(mc.player.isShiftKeyDown())return;
             Jet target=Boarding.target(mc.player);
             if(target!=null){
                 event.setCanceled(true);
@@ -221,10 +224,11 @@ public final class Client {
         else{
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.screen!=null)return;
+            if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart)return;
             var hit=Pylon.target(mc.player);
             if(hit==null)return;
             String error=hit.problem();
-            g.drawCenteredString(mc.font,hit.name()+"  "+(error==null?"ПКМ • "+hit.store().label:error),
+            g.drawCenteredString(mc.font,hit.name()+"  "+(error==null?(hit.removing()?"Снять • ":"ПКМ • ")+hit.store().label:error),
                 g.guiWidth()/2,g.guiHeight()/2+18,error==null?0xffabffcb:0xffffb869);
         }
     }

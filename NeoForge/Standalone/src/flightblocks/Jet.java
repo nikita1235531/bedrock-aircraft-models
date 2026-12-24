@@ -32,6 +32,29 @@ public final class Jet extends Entity {
     final int variant;
     float roll,gear=1,oldGear=1,hood,oldHood,power,oldPower,wheel,oldWheel,load=1,x,y;
     boolean down=true,braking;
+    private int arrestTicks;
+    float dragChute,oldDragChute;
+    private void arrest(){
+        if(variant!=5)return;
+        var v=flight.velocity;
+        if(!onGround()||gear<.95f||power>.45f){arrestTicks=0;return;}
+        if(arrestTicks==0&&v.length()>.55){
+            Vec3 hook=position().add(transform(new Vec3(0,.08,9.72),attitude(getYRot(),0,0)));
+            int samples=(int)Math.ceil(v.length()*2);
+            for(int i=0;i<=samples;i++){
+                var point=net.minecraft.core.BlockPos.containing(hook.add(v.x*i/samples,0,v.z*i/samples));
+                if(level().getBlockState(point).is(net.minecraft.world.level.block.Blocks.TRIPWIRE)){
+                    arrestTicks=24;
+                    if(getFirstPassenger() instanceof net.minecraft.server.level.ServerPlayer p)Avionics.note(p,"Гак • трос захвачен");
+                    break;
+                }
+            }
+        }
+        if(arrestTicks>0){
+            arrestTicks--;
+            v.x*=.82;v.z*=.82;
+        }
+    }
     private int keys,timeout;
     boolean starting(){return (keys&1)!=0;}
     TrainingBot bot;
@@ -72,6 +95,7 @@ public final class Jet extends Entity {
         if(!level().isClientSide)history.sample(this);
         systems.tick();
         if(isRemoved())return;
+        oldDragChute=dragChute;
         oldGear=gear; oldPower=power; oldHood=hood; oldWheel=wheel;
         if(level().isClientSide){
             systems.read(entityData.get(SYSTEMS),false);
@@ -93,8 +117,13 @@ public final class Jet extends Entity {
         }
         if(bot!=null){
             if(!bot.fly(this))return;
-        }else pilotStep();
+        }else {pilotStep();arrest();}
         var v=flight.velocity;
+        dragChute=Mth.approach(dragChute,Handling.chute(variant,onGround(),braking,power,v.length())?1f:0f,.1f);
+        if(onGround()&&dragChute>0&&power<.22){
+            double drag=1-.055*dragChute;
+            v.x*=drag;v.z*=drag;
+        }
         if(isVehicle() && (tickCount+getId())%3==0 && v.lengthSquared()>4 && level() instanceof ServerLevel server){
             long previous=Long.MIN_VALUE;
             for(int ahead=3;ahead<=15;ahead+=3){

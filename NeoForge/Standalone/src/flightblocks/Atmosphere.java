@@ -179,7 +179,16 @@ public final class Atmosphere {
         return state==null?0:state.oldMist+(state.mist-state.oldMist)*time;
     }
     private final Vapor vapor=new Vapor();
+    private int startSmoke;
     private void wake(Jet p){
+        if(p.oldPower<=.01f&&p.power>.01f&&p.onGround())startSmoke=15;
+        if(startSmoke>0&&--startSmoke%3==0){
+            for(var port:exhausts)if(port!=null){
+                var pos=p.position().add(Jet.transform(port,p.rotation(1)));
+                var flow=p.getLookAngle().scale(-.13);
+                p.level().addParticle(ParticleTypes.SMOKE,pos.x,pos.y,pos.z,flow.x,.035,flow.z);
+            }
+        }
         var v=p.flightVelocity();
         double speed=v.length();
         boolean air=!p.onGround()&&!p.isInWater();

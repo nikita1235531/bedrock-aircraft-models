@@ -69,6 +69,14 @@ final class JetRenderer extends EntityRenderer<Jet> {
             var seat=CockpitSeat.of(jet.variant,rider!=jet.getFirstPassenger());
             var skin=person.getSkin();
             var model=skin.model()==PlayerSkin.Model.SLIM?slimPilot:pilot;
+            model.head.yRot=Mth.clamp(Mth.wrapDegrees(person.getYHeadRot()-jet.getYRot()),-58,58)*Mth.DEG_TO_RAD;
+            model.head.xRot=Mth.clamp(person.getXRot()-jet.getXRot(),-30,35)*Mth.DEG_TO_RAD;
+            model.hat.copyFrom(model.head);
+            boolean pilotSeat=rider==jet.getFirstPassenger();
+            model.rightArm.xRot=-1.1f+(pilotSeat?jet.playback.elevator(1)*.18f:0);
+            model.rightArm.zRot=pilotSeat?jet.playback.bank(1)*.17f:0;
+            model.leftArm.xRot=-1.04f-(pilotSeat?jet.power*.23f:0);
+            model.leftSleeve.copyFrom(model.leftArm);model.rightSleeve.copyFrom(model.rightArm);
             model.hat.visible=person.isModelPartShown(PlayerModelPart.HAT);
             model.jacket.visible=person.isModelPartShown(PlayerModelPart.JACKET);
             model.leftSleeve.visible=person.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
@@ -188,7 +196,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             float radius=falcon?(side==0?.239f:.342f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
-            stack.mulPose(Axis.XP.rotation(-.31f*j.playback.elevator(time)));
+            stack.mulPose(Axis.XP.rotation(-(j.variant==FlightBlocks.RAFALE?.41f:.31f)*j.playback.elevator(time)+.09f*j.playback.brake(time)));
         }else if(n.startsWith("move_fb_tail_")){
             float angle=j.playback.elevator(time)*(j.variant==2||j.variant==3?.24f:.125f)+.30f*j.playback.aileronAngle(side,time);
             if(!falcon&&!raptor&&j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
@@ -253,7 +261,10 @@ final class JetRenderer extends EntityRenderer<Jet> {
         var lod=j.tickCount==0?AircraftLod.CLOSE:AircraftLod.at(entityRenderDispatcher.distanceToSqr(j));
         boolean near=lod==AircraftLod.CLOSE;
         // Use the same aircraft transform as the seat, before translucent glazing.
-        if(lod!=AircraftLod.FAR)renderCrew(j,stack,buffers,light);
+        if(lod!=AircraftLod.FAR){
+            renderCrew(j,stack,buffers,light);
+            AirframeMotion.draw(j,time,stack,buffers,light);
+        }
         EngineLights lights=j.tickCount>0?Atmosphere.lights(j):null;
         float left=lights==null||j.systems.engines.burning(0)?0:lights.burn(false,time);
         float rightBurn=lights==null||j.systems.engines.burning(1)?0:lights.burn(true,time);
@@ -263,6 +274,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         float leftOpen=AircraftEffects.aperture(j.variant,leftHeat,left);
         float rightOpen=AircraftEffects.aperture(j.variant,rightHeat,rightBurn);
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
+        float vector=AirframeMotion.vector(j,time);
         for(int mat:new int[]{0,3,5,6,7,2,1}){
             if(!near&&(mat==2||mat==5||mat==6))continue;
             var texture=mat==7?cabinSkin:mat==6?LINING:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
@@ -292,6 +304,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
                         int color=mat==1?0xebffffff:0xff000000|(int)v[i+8];
                         int vertexLight=packed;
                         float x=v[i],y=v[i+1],z=v[i+2];
+                        if(vector!=0&&z>8.35f&&Math.abs(Math.abs(x)-1.2f)<.64f&&Math.abs(y-2.08f)<.64f)
+                            y+=vector*(z-8.35f);
                         if(bell||wash){
                             boolean useLeft=x<0||rightPort==null;
                             Part port=useLeft?leftPort:rightPort;
@@ -337,7 +351,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     var wing=parts.get(at.x<0?"move_fb_fold_l":"move_fb_fold_r");
                     if(wing!=null)apply(stack,wing,j,time,0);
                 }
-                stack.translate(at.x,at.y,at.z);
+                float raised=internal?-.75f*opening:0;
+                if(!internal&&loaded)raised-=j.systems.mountLift(slot,i,time);
+                stack.translate(at.x,at.y+raised,at.z);
                 if(internal)stack.scale(.78f,.78f,.78f);
                 if(rack)StoreRenderer.draw(Weapon.KAB500,0,stack,buffers,light,true);
                 if(loaded)StoreRenderer.draw(j.systems.slots[slot],0,stack,buffers,light);
@@ -371,7 +387,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 float heat=lights.heat(right,time);
                 float glow=heat*(.68f+.32f*ease(heat*1.6f));
                 float rear=dz/Math.max(.001f,(float)Math.sqrt(dx*dx+dy*dy+dz*dz));
-                Afterburner.Vertex emit=(x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x,nozzle.y+y,nozzle.z+z).setColor(r,g,b,a);
+                Afterburner.Vertex emit=(x,y,z,r,g,b,a)->out.addVertex(stack.last(),nozzle.x+x,nozzle.y+y+vector*(z+.76f),nozzle.z+z).setColor(r,g,b,a);
                 if(raptor)RaptorExhaust.glow(heat,flame,rear,clock+nozzle.x,emit);
                 else AircraftLights.nozzle(stack,buffers,nozzle.x,nozzle.y,nozzle.z+.025f,glow,flame,right?rightOpen:leftOpen,rear,clock+nozzle.x,detail);
                 // Fast graphics keeps only local mesh effects, with no colour-buffer copy.

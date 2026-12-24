@@ -13,6 +13,8 @@ final class Dynamics {
     int stores;
     double fuel;
     private final double agility,engine;
+    private final int variant;
+    private final Handling handling;
     double yaw,pitch,roll,load=1;
     private double bank,elevator,asymmetry,thrust,brakeTravel;
     private final double response;
@@ -30,13 +32,15 @@ final class Dynamics {
     }
     private double servo(double current,double target){
         // Limit travel on abrupt key reversals but keep small mouse corrections responsive.
-        return current+response*clamp(.31*(clamp(target,-1.,1.)-current),-.155,.155);
+        return current+clamp(response*.31*(clamp(target,-1.,1.)-current),-.155*min(response,1),.155*min(response,1));
     }
     Dynamics(int type){
         delta=type==FlightBlocks.RAFALE;
-        agility=switch(type){case 0,1->1.12;case 2,3->.74;case 4->1.04;case 5->.98;case 7->1.19;case FlightBlocks.F22->1.16;default->.85;};
+        variant=type;
+        handling=Handling.of(type);
+        agility=handling.turn();
         // Arcade classes only. Loaded strike aircraft take longer to spool and reverse.
-        response=switch(type){case 2,3,6 -> .78; case 4,5 -> .90; default -> 1;};
+        response=handling.response();
         engine=delta?1.11:.82+.18*agility;
         double wing=(type==2||type==3)?.014:.016;
         left=new AeroSurface(1.45,.045,wing,4,.28,false);
@@ -53,13 +57,13 @@ final class Dynamics {
         Vector3d force=new Vector3d(), torque=new Vector3d();
         double trim=clamp(G/(.059*max(3,v.z*v.z)),.018,.16);
         double authority=agility/(1+stores*.018+.075*v.lengthSquared());
-        double aileron=bank*.45*authority;
+        double aileron=bank*.45*authority*handling.roll();
         left.add(v,w,aileron,trim,force,torque);
         right.add(v,w,-aileron,trim,force,torque);
-        tail.add(v,w,elevator*.64*authority,0,force,torque);
+        tail.add(v,w,elevator*.64*authority*handling.pitch()*Handling.pitchBoost(variant,v.length(),power),0,force,torque);
         fin.add(v,w,0,0,force,torque);
         force.z+=engine*(.078*min(power,1)+.022*clamp((power-1)*10,0.,1.));
-        force.fma(-(.0011+.0016*gear+stores*.000055+(delta?.00032*abs(elevator):0)+braking*(delta?.005:.004))*v.length(),v);
+        force.fma(-(.0011+.0016*gear+stores*.000055+(delta?.00032*abs(elevator):0)+braking*handling.drag())*v.length(),v);
         double mass=1+.009*stores+.055*clamp(fuel,0.,1.);
         force.div(mass);
         force.add(pose.transformInverse(new Vector3d(0,-G,0)));
@@ -68,7 +72,7 @@ final class Dynamics {
         torque.mul(.58,.42*finAuthority,.48);
         torque.y-=.0038*asymmetry;
         torque.z+=.0018*asymmetry*flow;
-        torque.add(.009*elevator*flow,-.003*bank*flow,.015*bank*flow).fma(-.18,w);
+        torque.add(.009*elevator*flow*handling.pitch(),-.003*bank*flow,.015*bank*flow*handling.roll()).fma(-.18,w);
         double neutral=clamp(1-abs(elevator)*7,0.,1.)*flow;
         torque.x-=neutral*(.16*w.x+clamp(toRadians(pitch)*cos(toRadians(roll))*.06,-.015,.015));
         // Separated airflow magnifies an existing sideslip and fades on recovery.

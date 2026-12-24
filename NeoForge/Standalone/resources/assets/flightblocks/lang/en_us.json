@@ -242,5 +242,7 @@
   "item.flightblocks.mica_em": "MICA EM",
   "entity.flightblocks.mica_em": "MICA EM",
   "item.flightblocks.kh25": "Kh-25",
-  "entity.flightblocks.kh25": "Kh-25"
+  "entity.flightblocks.kh25": "Kh-25",
+  "entity.flightblocks.store_cart": "Missile trolley",
+  "item.flightblocks.store_cart": "Missile trolley"
 }

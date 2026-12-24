@@ -20,7 +20,7 @@ import net.neoforged.neoforge.registries.*;
 @Mod("flightblocks")
 public final class FlightBlocks {
     static final int RAFALE=7, F16C=8, F22=9;
-    static final String PROTOCOL="flight19pylons";
+    static final String PROTOCOL="flight20living";
     static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22"};
     static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C","F-16C","F-22 Raptor"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
@@ -29,9 +29,27 @@ public final class FlightBlocks {
     static final java.util.Map<String,java.util.function.Supplier<net.minecraft.sounds.SoundEvent>> AUDIO=new java.util.HashMap<>();
     static DeferredHolder<EntityType<?>,EntityType<Kab500>> BOMB;
     static DeferredHolder<EntityType<?>,EntityType<Parachute>> PARACHUTE;
+    static DeferredHolder<EntityType<?>,EntityType<StoreCart>> CART;
+    static java.util.function.Supplier<Item> CART_ITEM;
     public FlightBlocks(IEventBus bus){
         var entities=DeferredRegister.create(Registries.ENTITY_TYPE,"flightblocks");
         var items=DeferredRegister.createItems("flightblocks");
+        CART=entities.register("store_cart",()->EntityType.Builder.<StoreCart>of(StoreCart::new,MobCategory.MISC)
+            .sized(1.55f,1f).clientTrackingRange(10).updateInterval(1).build(id("store_cart").toString()));
+        CART_ITEM=items.register("store_cart",()->new Item(new Item.Properties().stacksTo(1)){
+            @Override public InteractionResult useOn(UseOnContext c){
+                var level=c.getLevel();
+                if(!level.isClientSide){
+                    var cart=CART.get().create(level);
+                    var pos=c.getClickedPos().relative(c.getClickedFace());
+                    if(cart==null)return InteractionResult.FAIL;
+                    cart.moveTo(pos.getX()+.5,pos.getY()+.01,pos.getZ()+.5,c.getRotation(),0);
+                    if(!level.noCollision(cart)||!level.addFreshEntity(cart))return InteractionResult.FAIL;
+                    if(c.getPlayer()==null||!c.getPlayer().isCreative())c.getItemInHand().shrink(1);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+        });
         BOMB=entities.register("kab500",()->EntityType.Builder.<Kab500>of(Kab500::new,MobCategory.MISC)
             .sized(.4f,.4f).clientTrackingRange(32).updateInterval(1).build(id("kab500").toString()));
         PARACHUTE=entities.register("parachute",()->EntityType.Builder.<Parachute>of(Parachute::new,MobCategory.MISC)

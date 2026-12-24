@@ -114,6 +114,14 @@ final class Avionics {
         return -1;
     }
     int selectedTotal(){return WeaponSelector.total(slots,ammo,selected);}
+    private boolean seenRacks;
+    private final int[][] raisedAt=new int[4][4];
+    float mountLift(int slot,int station,float partial){
+        int start=raisedAt[slot][station];
+        if(start==0)return 0;
+        float u=Math.clamp((jet.tickCount+partial-start+1)/10f,0f,1f);
+        return .85f*(1-u*u*(3-2*u));
+    }
     private void advanceBay(){
         if(gunMode||ammo[selected]>0)return;
         // Never switch types on the trigger. Keep radar guidance for the last shot.
@@ -228,7 +236,14 @@ final class Avionics {
         if(o.action==CANOPY){jet.boarding.toggle(p);return;}
         if(o.action==EJECT){Parachute.eject(jet,p);return;}
         if(blackout())return;
-        if(p!=jet.getFirstPassenger() && o.action!=WAYPOINT && o.action!=CLEAR)return;
+        if(p!=jet.getFirstPassenger()&&o.action!=WAYPOINT&&o.action!=CLEAR){
+            if(jet.variant!=6||p.getVehicle()!=jet)return;
+            switch(o.action){
+                case MARK,CLEAR_MARK,SLOT,CYCLE,LOCK,QUICK,AUTO,BOMB -> {}
+                case FIRE -> {if(gunMode)return;}
+                default -> {return;}
+            }
+        }
         switch(o.action){
             case STATION -> {
                 if(!parked()){
@@ -300,7 +315,7 @@ final class Avionics {
             }
             case CLEAR_MARK -> target=null;
             case CLEAR -> {
-                if(jet.getFirstPassenger()==p){target=null;lock(null);}
+                if(jet.getFirstPassenger()==p||jet.variant==6){target=null;lock(null);}
                 waypoint=null;
             }
             case BOMB -> {
@@ -492,6 +507,7 @@ final class Avionics {
         var t=new CompoundTag();
         int fit=0;
         for(int i=0;i<slots.length;i++)if(slots[i]!=Weapon.layout(jet.variant)[i])fit|=1<<i;
+        t.putFloat("dragChute",jet.dragChute);
         t.putInt("fit",fit);
         t.putInt("chaff",chaff);t.putInt("chaffTicks",chaffTicks);
         t.putInt("bearing",threatAngle);t.putInt("urgency",urgency);t.putBoolean("arh",activeThreat);
@@ -522,6 +538,7 @@ final class Avionics {
         // The MiG-29 has two weapon groups. A hull update is valid even
         // when there are fewer racks, or no ammo data in a legacy save.
         if(!t.contains("hull",net.minecraft.nbt.Tag.TAG_ANY_NUMERIC))return;
+        if(!saved)jet.dragChute=t.getFloat("dragChute");
         Weapon.restoreFit(slots,jet.variant,t.getInt("fit"));
         chaff=t.contains("chaff")?Math.clamp(t.getInt("chaff"),0,8):8;
         chaffTicks=saved?0:t.getInt("chaffTicks");
@@ -546,8 +563,13 @@ final class Avionics {
             int mask=Weapon.restoredMask(jet.variant,i,i<a.length?a[i]:0,savedRacks);
             // Old RU aircraft carried Storm Shadows. Never silently convert those to another item.
             if(jet.variant==2&&i==0&&!slots[0].id.equals(t.getString("fencerStore")))mask=0;
+            if(!saved&&seenRacks&&parked){
+                int added=mask&~racks[i];
+                for(int n=0;n<4;n++)if((added&(1<<n))!=0)raisedAt[i][n]=jet.tickCount+1;
+            }
             load(i,legacy?RaptorBay.legacyMask(i,old,mask):mask);
         }
+        seenRacks=!saved;
         selected=Math.clamp(t.getInt("slot"),0,slots.length-1);
         if(saved)advanceBay();
         locked=saved?-1:t.getInt("lock");lastShot=saved?-1:t.getInt("shot");
