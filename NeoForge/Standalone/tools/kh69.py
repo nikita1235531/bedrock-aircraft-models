@@ -5,26 +5,16 @@ from PIL import Image, ImageDraw
 from store_pixels import GLYPHS, label
 
 root=Path(__file__).resolve().parents[1]/'resources/assets/flightblocks'
-colors=['#c3d0d5','#9fb3bb','#8297a2','#445565','#243441','#e0e9e9','#305683','#a54c43']
+colors=['#c2d2d1','#b2c4c6','#9aafb1','#53646b','#26343a','#cbdbda','#305683','#bbcaca']
 atlas=Image.new('RGB',(128,128),colors[0])
 d=ImageDraw.Draw(atlas)
 for i,c in enumerate(colors):
     d.rectangle((i*16,64,i*16+15,79),c)
-for y in (0,20):
-    d.rectangle((0,y,111,y+15),colors[0])
-    for j,c in [(0,5),(13,1),(14,1),(15,2)]:
-        d.line((0,y+j,111,y+j),colors[c])
-    for x in (4,7,27,66,95,108):
-        d.line((x,y,x,y+15),colors[2])
-        d.line((x+1,y+1,x+1,y+12),colors[5])
-        for j in (2,12):d.point((x-1,y+j),colors[3])
-    for x in range(78,90,2):d.line((x,y+8,x,y+10),colors[2])
-    d.rectangle((99,y+5,104,y+8),colors[1])
-    d.rectangle((100,y+6,103,y+7),colors[3])
+# Unbroken satin paint. Only the side faces carry the exhibition stencil.
 GLYPHS['6']='74757'
-label(d,38,5,'Х-69',colors[6])
-d.polygon([(57,5),(62,5),(62,10)],colors[6])
-d.line((58,7,59,9),colors[6])
+label(d,44,5,'Х-69',colors[6])
+d.polygon([(62,5),(67,5),(67,10)],colors[6])
+d.line((63,7,64,9),colors[6])
 atlas.save(root/'textures/bedrock/projectile/kh69.png')
 
 parts={}
@@ -62,29 +52,62 @@ def box(x,y,z,w,h,l,c,roll=0,sweep=0):
         return [(x+u*math.cos(roll)-v*math.sin(roll),y+u*math.sin(roll)+v*math.cos(roll),z+t+v*sweep) for u,v,_ in section(0,w/2,h/2)]
     solid(end(-l/2),end(l/2),[c]*6)
 
+def ring(z,r,h,b):
+    return [(x,y,z) for x,y in [(-r+b,-h),(r-b,-h),(r,-h+b),(r,h-b),
+                               (r-b,h),(-r+b,h),(-r,h-b),(-r,-h+b)]]
+
+def join(a,b,paint):
+    for i,c in enumerate(paint):
+        j=(i+1)%8
+        face([a[i],a[j],b[j],b[i]],c)
+
+def cap(points,c):
+    for i in range(1,7,2):
+        face([points[0],*points[i:i+3]],c)
+
 part('shell')
-solid(section(-1.62,.19,.18),section(2,.19,.18),[0,2,1,8,9,8])
-for front,back in [((-2.22,.025,.02),(-1.96,.14,.12)),((-1.96,.14,.12),(-1.62,.19,.18))]:
-    solid(section(*front),section(*back),[1,0,1,0,5,0])
-box(0,0,2.045,.35,.33,.09,2)
-box(0,0,2.1,.28,.26,.04,3)
-box(0,0,2.125,.21,.19,.02,4)
-box(0,-.196,.95,.25,.04,1.51,2)
-box(0,-.215,.31,.2,.04,.22,4)
-box(0,.201,-.21,.35,.043,.47,1)
+# Narrow corner facets carry the highlights into the broad, wedge-shaped nose.
+sections=[ring(*args) for args in [
+    (-2.22,.018,.012,.005),(-2.10,.109,.066,.028),
+    (-1.91,.176,.143,.044),(-1.74,.19,.174,.035),
+    (-1.62,.19,.18,.029),(2,.19,.18,.029)]]
+cap(sections[0][::-1],0)
+for i,(a,b) in enumerate(zip(sections,sections[1:])):
+    side=8 if i==4 else 0
+    join(a,b,[1,7,side,5,0,5,side,7])
+aft=ring(2.07,.162,.151,.034)
+join(sections[-1],aft,[7]*8)
+lip=ring(2.10,.13,.124,.05)
+inner=ring(2.10,.104,.099,.042)
+well=ring(2.025,.092,.088,.038)
+join(aft,lip,[2]*8)
+join(lip,inner,[3]*8)
+join(inner,well,[4]*8)
+cap(well,4)
+box(0,-.196,.95,.25,.04,1.51,7)
+box(0,-.215,.31,.2,.04,.22,3)
+box(0,.19,-.21,.31,.025,.42,7)
 for side in (-1,1):
-    box(side*.106,.224,-.22,.053,.024,.1,3)
-for side in (-1,1):
-    part('move_panel_'+str(-side),(side*.106,.21,-.19))
-    box(side*.106,.21,.50,.153,.045,1.39,0)
-    box(side*.106,.21,1.21,.154,.046,.045,2)
-    box(side*.106,.234,1.10,.09,.005,.028,6)
+    part('move_panel_'+str(-side),(side*.094,.213,-.19))
+    root_x=side*.094
+    solid([(x+root_x,y+.213,-.29) for x,y,_ in section(0,.086,.016)],
+          [(x+root_x,y+.213,1.18+side*x*.65) for x,y,_ in section(0,.066,.012)],
+          [0,7,1,7,0,7])
+    box(root_x,.231,-.19,.062,.009,.071,7)
+
 for s,name in [(1,'upper'),(-1,'lower')]:
     part('move_tail_'+name)
     for k in (-1,1):
-        angle=-k*math.pi/4
-        box(s*k*.255,s*.255,1.83,.038,.39,.255,0,angle,s*.53)
-        box(s*k*.39,s*.39,1.932,.04,.023,.255,2,angle,s*.53)
+        # Taper each swept fin towards a clipped tip.
+        def edge(end):
+            points=[]
+            for dx,r in [(-.014,.197),(.014,.197),(.009,.553),(-.009,.553)]:
+                x=(dx+s*k*r)/math.sqrt(2)
+                y=(-k*dx+s*r)/math.sqrt(2)
+                z=(1.58 if r<.2 else 1.905) if not end else (2.01 if r<.2 else 2.062)
+                points.append((x,y,z))
+            return points if s>0 else points[::-1]
+        solid(edge(False),edge(True),[5,7,1,0,7,0])
 
 with gzip.GzipFile(root/'aircraft/kh69.mesh','wb',mtime=0) as f:
     f.write(struct.pack('>i',len(parts)))
@@ -95,10 +118,10 @@ with gzip.GzipFile(root/'aircraft/kh69.mesh','wb',mtime=0) as f:
 icon=Image.new('RGBA',(158,48))
 p=ImageDraw.Draw(icon)
 for sign in (-1,1):
-    p.polygon([(130,24),(145,24+sign*18),(154,24+sign*18),(148,24)],colors[2])
-p.polygon([(0,23),(15,16),(151,16),(157,19),(157,29),(151,32),(15,32),(0,25)],colors[1])
+    p.polygon([(130,24),(149,24+sign*18),(154,24+sign*18),(148,24)],colors[2])
+p.polygon([(0,23),(8,18),(15,16),(151,16),(157,19),(157,29),(151,32),(15,32),(8,30),(0,25)],colors[1])
 icon.paste(atlas.crop((0,0,112,16)).resize((135,16),Image.Resampling.NEAREST),(16,16))
-p.rectangle((73,14,123,15),colors[0])
+p.rectangle((73,14,123,15),colors[7])
 p.rectangle((153,19,157,29),colors[3])
 hud=Image.new('RGBA',(300,64))
 hud.paste(icon,(28,8))
