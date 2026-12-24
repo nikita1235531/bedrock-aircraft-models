@@ -137,6 +137,10 @@ public final class Client {
         var mc=Minecraft.getInstance();
         if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
                 &&mc.player!=null&&!mc.player.isPassenger()&&mc.screen==null){
+            if(StoreCart.heldBy(mc.player)!=null){
+                event.setCanceled(true);
+                Tactical.order(Avionics.DROP_HANDLE);return;
+            }
             if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart)return;
             var hit=Pylon.target(mc.player);
             if(hit!=null){
@@ -156,11 +160,14 @@ public final class Client {
             // The pre-tick handler owns the trigger, including clicks on blocks.
         }
     }
+    public static boolean pushing(net.minecraft.world.entity.LivingEntity entity){
+        return entity instanceof net.minecraft.world.entity.player.Player p&&StoreCart.heldBy(p)!=null;
+    }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
         if(event.getEntity().getVehicle() instanceof Jet)event.setCanceled(true);
     }
     @SubscribeEvent public static void hand(RenderHandEvent event){
-        if(mount()!=null)event.setCanceled(true);
+        if(mount()!=null||StoreCart.heldBy(Minecraft.getInstance().player)!=null)event.setCanceled(true);
     }
     @SubscribeEvent public static void layer(RenderGuiLayerEvent.Pre event){
         var layer=event.getName();
@@ -224,7 +231,15 @@ public final class Client {
         else{
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.screen!=null)return;
-            if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart)return;
+            if(StoreCart.heldBy(mc.player)!=null){
+                g.drawCenteredString(mc.font,"ПКМ / Shift • отпустить ручку",g.guiWidth()/2,g.guiHeight()-58,0xfff5d27a);
+                return;
+            }
+            if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart cart){
+                var w=CartLoad.at(cart.cargo(),0);
+                String label=w==null?"ПКМ • взять за ручку":w.label+" • Shift + ПКМ снять";
+                g.drawCenteredString(mc.font,label,g.guiWidth()/2,g.guiHeight()/2+18,0xfff5d27a);return;
+            }
             var hit=Pylon.target(mc.player);
             if(hit==null)return;
             String error=hit.problem();

@@ -9,6 +9,7 @@ public final class SystemsTest {
         WeaponCheck.run();
         PylonCheck.run();
         LivingCheck.run();
+        TrolleyCheck.run();
         MissileMotionCheck.run();
         AirRoundTest.main(args);
         BlockStrikeCheck.run();

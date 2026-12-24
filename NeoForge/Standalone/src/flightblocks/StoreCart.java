@@ -1,6 +1,6 @@
 package flightblocks;
 
-import java.util.UUID;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,10 +14,20 @@ import net.minecraft.core.registries.BuiltInRegistries;
 
 final class StoreCart extends Entity {
     private static final EntityDataAccessor<Integer> LOAD=SynchedEntityData.defineId(StoreCart.class,EntityDataSerializers.INT);
-    private UUID puller;
+    private static final EntityDataAccessor<Integer> GRIP=SynchedEntityData.defineId(StoreCart.class,EntityDataSerializers.INT);
+    private Vec3 wheelPos;
+    private int blocked;
+    int grip(){return entityData.get(GRIP);}
+    void release(){entityData.set(GRIP,-1);blocked=0;}
+    static StoreCart heldBy(Player player){
+        if(player==null)return null;
+        for(var cart:player.level().getEntitiesOfClass(StoreCart.class,player.getBoundingBox().inflate(5)))
+            if(cart.grip()==player.getId())return cart;
+        return null;
+    }
     float wheel,oldWheel;
     StoreCart(EntityType<? extends StoreCart> type,Level level){super(type,level);}
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder){builder.define(LOAD,0);}
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder){builder.define(LOAD,0);builder.define(GRIP,-1);}
     @Override public boolean isPickable(){return !isRemoved();}
     @Override public boolean canBeCollidedWith(){return !isRemoved();}
     int cargo(){return entityData.get(LOAD);}
@@ -29,14 +39,17 @@ final class StoreCart extends Entity {
         var stack=p.getMainHandItem();
         int load=cargo();
         var store=Pylon.held(p);
-        if(puller!=null&&!puller.equals(p.getUUID())){Avionics.note(p,"Тележка занята");return InteractionResult.CONSUME;}
-        if(store!=null){
-            if(CartLoad.size(load)==4)Avionics.note(p,"Тележка заполнена");
+        if(grip()!=-1&&grip()!=p.getId()){Avionics.note(p,"Тележка занята");return InteractionResult.CONSUME;}
+        if(grip()==p.getId()){
+            release();
+            Avionics.note(p,"Ручка отпущена");
+        }else if(store!=null){
+            if(load!=0)Avionics.note(p,"Сначала снимите груз • Shift + ПКМ");
             else if(!stack.getComponentsPatch().isEmpty())Avionics.note(p,"Нужен стандартный предмет");
             else{
                 entityData.set(LOAD,CartLoad.push(load,store));
                 if(!p.isCreative())stack.shrink(1);
-                Avionics.note(p,store.label+" • "+CartLoad.size(cargo())+"/4");
+                Avionics.note(p,"Установлены опоры • "+store.label);
             }
         }else if(stack.is(Items.STICK)&&load==0){
             if(!p.isCreative()&&!p.addItem(new ItemStack(FlightBlocks.CART_ITEM.get())))Avionics.note(p,"Нет места");
@@ -47,8 +60,17 @@ final class StoreCart extends Entity {
             else if(p.addItem(new ItemStack(BuiltInRegistries.ITEM.get(last.itemId()))))entityData.set(LOAD,load>>>8);
             else Avionics.note(p,"Нет места в инвентаре");
         }else if(stack.isEmpty()){
-            puller=puller==null?p.getUUID():null;
-            Avionics.note(p,puller==null?"Тележка остановлена":"Тележка следует за вами • ПКМ для остановки");
+            if(p.isPassenger()||!p.getOffhandItem().isEmpty()||heldBy(p)!=null){
+                Avionics.note(p,"Освободите обе руки");return InteractionResult.CONSUME;
+            }
+            Vec3 offset=position().subtract(p.position()).multiply(1,0,1);
+            if(offset.length()>2.9||offset.normalize().dot(Vec3.directionFromRotation(0,p.getYRot()))<.65||
+                    Math.abs(p.getY()-getY())>1||!p.hasLineOfSight(this)){
+                Avionics.note(p,"Подойдите ближе и повернитесь к тележке");return InteractionResult.CONSUME;
+            }
+            setYRot(p.getYRot());
+            entityData.set(GRIP,p.getId());
+            Avionics.note(p,"Ведите тележку • ПКМ или Shift — отпустить");
         }
         return InteractionResult.CONSUME;
     }
@@ -56,19 +78,30 @@ final class StoreCart extends Entity {
         super.tick();
         if(level().isClientSide){
             oldWheel=wheel;
-            wheel+=(float)Math.min(.65,Math.hypot(getX()-xo,getZ()-zo))/.19f;
+            if(wheelPos!=null){
+                var travel=position().subtract(wheelPos).dot(Vec3.directionFromRotation(0,getYRot()));
+                wheel+=(float)Math.clamp(travel,-.6,.6)/.23f;
+            }
+            wheelPos=position();
             return;
         }
         var motion=new Vec3(0,Math.max(-1,getDeltaMovement().y-.08),0);
-        if(puller!=null){
-            var p=level().getPlayerByUUID(puller);
-            if(p==null||!p.isAlive()||p.isPassenger()||p.isSpectator()||distanceToSqr(p)>64)puller=null;
-            else{
-                var d=p.position().subtract(position()).multiply(1,0,1);
-                if(d.length()>1.7){
-                    setYRot((float)Math.toDegrees(Math.atan2(-d.x,d.z)));
-                    motion=motion.add(d.normalize().scale(Math.min(.31,d.length()-1.7)));
-                }
+        if(grip()!=-1){
+            if(!(level().getEntity(grip()) instanceof ServerPlayer p)||!p.isAlive()||p.isPassenger()||p.isSpectator()
+                ||p.isShiftKeyDown()||!p.getMainHandItem().isEmpty()||!p.getOffhandItem().isEmpty()
+                ||distanceToSqr(p)>12||Math.abs(p.getY()-getY())>1||!p.hasLineOfSight(this)){
+                release();
+            }else{
+                float yaw=net.minecraft.util.Mth.approachDegrees(getYRot(),p.getYRot(),6);
+                setYRot(yaw);
+                var store=CartLoad.at(cargo(),0);
+                var step=CartPush.step(position(),p.position(),yaw,store);
+                double overhang=CartFit.of(store).length()*.5-.71;
+                Vec3 nose=Vec3.directionFromRotation(0,yaw).scale(overhang);
+                var bounds=getBoundingBox().move(step).expandTowards(nose).expandTowards(nose.scale(-1));
+                if(level().noCollision(this,bounds.deflate(.015))){
+                    blocked=0;motion=motion.add(step);
+                }else if(++blocked>8){release();Avionics.note(p,"Путь перекрыт");}
             }
         }
         move(MoverType.SELF,motion);

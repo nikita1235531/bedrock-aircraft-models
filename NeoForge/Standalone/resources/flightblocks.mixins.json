@@ -4,5 +4,5 @@
   "package": "flightblocks.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["PlaneCollisionMixin"],
-  "client": ["CacheMixin","CameraAccess","PerspectiveMixin","JetVisibility"]
+  "client": ["CacheMixin","CameraAccess","PerspectiveMixin","JetVisibility","CartPose"]
 }
