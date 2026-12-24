@@ -246,7 +246,7 @@ final class Avionics {
                 else choose(next);
                 note(p,gunMode?"Пушка ×"+rounds:weapon().label+" ×"+selectedTotal());
             }
-            case SLOT -> {if(jet.variant!=FlightBlocks.F16C&&o.a>=0&&o.a<slots.length)choose(o.a);}
+            case SLOT -> {if(o.a>=0&&o.a<slots.length)choose(o.a);}
             case LOCK -> {
                 Entity e=Missile.resolve(p.serverLevel(),o.a);
                 if(!airSelected()){note(p,"R / T");break;}
@@ -258,7 +258,7 @@ final class Avionics {
                 if(!airSelected()&&o.action==AUTO){note(p,"R / T");break;}
                 if(o.action==QUICK){
                     int slot=Weapon.shortcut(jet.variant,o.a,gunMode?-1:selected,ammo);
-                    if(slot<0||jet.variant==FlightBlocks.F16C)break;
+                    if(slot<0)break;
                     choose(slot);
                 }
                 if(locked>=0||seeker.candidate>=0){lock(null);break;}
@@ -492,7 +492,7 @@ final class Avionics {
             seeker.candidate=t.contains("candidate")?t.getInt("candidate"):-1;
             seeker.progress=t.getInt("progress");seeker.lost=t.getInt("lost");
         }
-        gunMode=jet.variant==FlightBlocks.F16C||!t.contains("gunMode")||t.getBoolean("gunMode");
+        gunMode=!t.contains("gunMode")||t.getBoolean("gunMode");
         boolean legacy=jet.variant==FlightBlocks.F22&&!t.contains("baySlot");
         for(int i=0;i<slots.length;i++){
             int old=savedRacks.length==3?savedRacks[0]:(1<<Math.clamp(a.length==0?0:a[0],0,4))-1;

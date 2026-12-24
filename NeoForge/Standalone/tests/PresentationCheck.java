@@ -66,7 +66,7 @@ final class PresentationCheck {
             var mounts=Weapon.layout(variant);
             assert !Weapon.validStation(variant,-1,0,0)&&!Weapon.validStation(variant,mounts.length,0,0);
             for(int i=0;i<mounts.length;i++){
-                for(int n=0;n<Weapon.capacity(variant,i);n++)assert Weapon.validStation(variant,i,n,0)==(variant!=FlightBlocks.F16C);
+                for(int n=0;n<Weapon.capacity(variant,i);n++)assert Weapon.validStation(variant,i,n,0);
                 assert !Weapon.validStation(variant,i,Weapon.capacity(variant,i),0);
             }
             int ports=0,painted=0,metal=0,brakes=0,doors=0,legs=0;

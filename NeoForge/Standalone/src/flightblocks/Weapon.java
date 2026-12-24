@@ -27,6 +27,7 @@ enum Weapon {
     int echo(){return ordinal()<5?-1-ordinal():-2-ordinal();}
     static Weapon fromEcho(int kind){return values()[kind < -6 ? -2-kind : -1-kind];}
     String shortName(){return this==AIM120C?"120C":this==AIM9?"A9":this==RAVEN?"RVN":this==SCALP?"EG":this==METEOR?"MET":this==MICA?"IR":this==STORM?"SS":id.toUpperCase(java.util.Locale.ROOT);}
+    static final Weapon[] VIPER={AIM120C,AIM9};
     static final Weapon[] RAPTOR={AIM120C,AIM9,AIM9};
     static final Weapon[] RAFALE={SCALP,METEOR,MICA};
 
@@ -50,7 +51,7 @@ enum Weapon {
         return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;case AIM120C->10;case AIM9->11;case RAVEN->12;case KH59M->13;case KAB500->14;};
     }
     static final Weapon[] MIG={R27,R60},FENCER_RU={KH59M,R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77},FULLBACK={R27,R73,R77,KAB500};
-    static Weapon[] layout(int v){return v==FlightBlocks.F22?RAPTOR:v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v==2?FENCER_RU:v==3?FENCER:v==6?FULLBACK:FLANKER;}
+    static Weapon[] layout(int v){return v==FlightBlocks.F16C?VIPER:v==FlightBlocks.F22?RAPTOR:v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v==2?FENCER_RU:v==3?FENCER:v==6?FULLBACK:FLANKER;}
     static int shortcut(int variant,int key){
         Weapon[] slots=layout(variant);
         for(int i=0;i<slots.length;i++){
@@ -67,19 +68,18 @@ enum Weapon {
     }
     static int restoredMask(int variant,int slot,int ammo,int[] saved){
         // Older saves only stored counts and consumed the highest station first.
-        return saved.length>=3&&slot<saved.length?saved[slot]:(1<<Math.clamp(ammo,0,capacity(variant,slot)))-1;
+        return (saved.length>=3||variant==FlightBlocks.F16C&&saved.length==2)&&slot<saved.length?saved[slot]:(1<<Math.clamp(ammo,0,capacity(variant,slot)))-1;
     }
-    static int capacity(int v,int slot){return v<2&&slot==0?4:2;}
+    static int capacity(int v,int slot){return (v<2||v==FlightBlocks.F16C)&&slot==0?4:2;}
     // Even stations belong to the left wing, odd stations to the right.
     static boolean validStation(int variant,int slot,int station,long wings){
         return slot>=0&&slot<layout(variant).length&&station>=0&&station<capacity(variant,slot)
             &&(available(variant,slot,wings)&(1<<station))!=0;
     }
     static int available(int variant,int slot,long wings){
-        if(variant==FlightBlocks.F16C)return 0;
         int all=(1<<capacity(variant,slot))-1;
         if(variant==FlightBlocks.F22)return all;
-        if(variant==FlightBlocks.RAFALE&&slot==2){
+        if((variant==FlightBlocks.RAFALE&&slot==2)||(variant==FlightBlocks.F16C&&slot==1)){
             if(WingDamage.broken(wings,0))all&=~1;
             if(WingDamage.broken(wings,1))all&=~2;
         }
@@ -89,6 +89,10 @@ enum Weapon {
     }
     static Vec3 mount(int v,int slot,int n,double speed){
         double side=n%2==0?-1:1;
+        if(v==FlightBlocks.F16C){
+            if(slot==1)return new Vec3(side*5.02,1.825,1.69);
+            return n<2?new Vec3(side*2.18,1.42,.78):new Vec3(side*3.23,1.42,1.29);
+        }
         if(v==6&&slot==3)return new Vec3(side*2.35,2.05,.88);
         if(v==FlightBlocks.F22)return new Vec3(RaptorBay.center(slot)+side*.22,2.035,-.15);
         if(v==FlightBlocks.RAFALE)return new Vec3(side*(slot==0?2.16:slot==1?3.5:5.562),

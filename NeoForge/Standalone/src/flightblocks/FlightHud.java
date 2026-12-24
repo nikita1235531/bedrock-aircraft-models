@@ -192,10 +192,8 @@ final class FlightHud {
     private static void stores(HudInk p,HudLayout ui,Avionics s){
 
         int x=ui.stripX(),y=ui.stripY();
-        if(s.jet.variant!=FlightBlocks.F16C){
-            String hint=Tactical.keyLabel(89)+"  NEXT     "+Tactical.keyLabel(72)+"  GUN";
-            if(font().width(hint)<148)p.label(hint,x+65,y-11,.8f,GREY);
-        }
+        String controls=Tactical.keyLabel(89)+"  NEXT     "+Tactical.keyLabel(72)+"  GUN";
+        if(font().width(controls)<148)p.label(controls,x+65,y-11,.8f,GREY);
         if(s.bay.opening>0)p.label("BAY "+Math.round(100*s.bay.opening)+"%",x+70,y+4,.85f,AMBER);
         else if(s.jet.variant==FlightBlocks.F22&&!s.gunMode&&s.weapon()==Weapon.AIM9)
             p.label("AIM-9 ×"+s.selectedTotal(),x+73,y+4,.85f,WHITE);
@@ -210,7 +208,6 @@ final class FlightHud {
         y+=21;
         for(int i=0;i<=s.slots.length;i++,y+=21){
             boolean flares=i==s.slots.length;
-            if(s.jet.variant==FlightBlocks.F16C&&!flares)continue;
             int count=flares?s.flares:s.ammo[i];
             int color=count==0?RED:WHITE;
             if(!s.gunMode&&i==s.selected){

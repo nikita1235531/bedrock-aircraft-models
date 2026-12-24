@@ -51,6 +51,10 @@ public final class FlightBlocks {
                         if(jet==null)return InteractionResult.FAIL;
                         jet.moveTo(p.getX()+.5,p.getY()+.01,p.getZ()+.5,c.getRotation(),0);
                         jet.flight.orient(c.getRotation(),0,0);
+                        if(variant==F16C&&c.getPlayer()!=null&&c.getPlayer().isCreative()){
+                            jet.systems.refill();
+                            jet.syncSystems();
+                        }
                         if(!level.noCollision(jet)||!level.addFreshEntity(jet))return InteractionResult.FAIL;
                         if(c.getPlayer()==null||!c.getPlayer().isCreative())c.getItemInHand().shrink(1);
                     }

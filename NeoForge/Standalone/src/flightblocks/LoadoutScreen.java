@@ -24,7 +24,7 @@ final class LoadoutScreen extends Screen {
     private boolean pilot(){return jet.getFirstPassenger()==minecraft.player;}
     protected void init(){
         x=(width-300)/2;y=(height-212)/2;
-        rows=jet.variant==FlightBlocks.F16C?0:s.slots.length;
+        rows=s.slots.length;
         stations.clear();
         for(int i=0;i<rows;i++){
             int slot=i,top=y+35+31*i;
