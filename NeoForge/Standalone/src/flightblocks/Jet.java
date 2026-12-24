@@ -303,11 +303,19 @@ public final class Jet extends Entity {
             for(int part=0;part<4;part++)if(!systems.damage.gone(part))
                 world.broadcastEntityEvent(this,(byte)(breakup+4+part));
             if(crash)world.broadcastEntityEvent(this,(byte)(GROUND_BREAKUP+Breakup.FUSELAGE));
-            // Remove first so the same blast cannot destroy the jet recursively.
-            if(bot==null||crash)world.broadcastEntityEvent(this,CRASH_SOUND);
+            boolean explodes=bot==null||crash;
+            var crew=getPassengers();
+            if(explodes)world.broadcastEntityEvent(this,CRASH_SOUND);
             ejectPassengers();
+            // Remove first so the same blast cannot destroy the jet recursively.
             discard();
-            if(bot==null||crash)AircraftBlast.detonate(world,this);
+            if(explodes){
+                var blast=world.damageSources().explosion(this,null);
+                for(var passenger:crew)
+                    if(passenger instanceof Player player&&!player.isCreative()&&!player.isSpectator())
+                        player.hurt(blast,Math.max(200f,player.getMaxHealth()*20f));
+                AircraftBlast.detonate(world,this);
+            }
         }
     }
     static final byte GUN_SOUND=98, CRASH_SOUND=99;
