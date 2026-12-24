@@ -6,6 +6,11 @@ import java.util.zip.GZIPInputStream;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.texture.*;
@@ -22,17 +27,15 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private final Scorch scorch=new Scorch();
     final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
-    private final net.minecraft.client.model.PlayerModel<net.minecraft.client.player.AbstractClientPlayer> pilot;
+    private final PlayerModel<AbstractClientPlayer> pilot, slimPilot;
     private DynamicTexture display;
     private ResourceLocation displayId;
     private int frame=-1,plane=-1;
     private final ResourceLocation skin,cabinSkin;
     JetRenderer(EntityRendererProvider.Context context,int variant){
         super(context);
-        pilot=new net.minecraft.client.model.PlayerModel<>(context.bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER),false);
-        pilot.riding=true;
-        pilot.leftArm.xRot=pilot.rightArm.xRot=-1.05f;
-        pilot.leftLeg.xRot=pilot.rightLeg.xRot=-1.39f;
+        pilot=seatedModel(context,false);
+        slimPilot=seatedModel(context,true);
         String model=FlightBlocks.IDS[variant];
         cabinSkin=FlightBlocks.id("textures/cockpit/"+model+".png");
         skin=FlightBlocks.id("textures/bedrock/vehicle/"+model+".png");
@@ -41,6 +44,45 @@ final class JetRenderer extends EntityRenderer<Jet> {
         parts.putAll(load(FlightBlocks.id("aircraft/cab_"+model+".mesh")));
         shadowRadius=2.4f;
     }
+    private static PlayerModel<AbstractClientPlayer> seatedModel(EntityRendererProvider.Context context,boolean slim){
+        var model=new PlayerModel<AbstractClientPlayer>(context.bakeLayer(slim?ModelLayers.PLAYER_SLIM:ModelLayers.PLAYER),slim);
+        model.riding=true;
+        model.head.z=CockpitSeat.HEAD_Z_PIXELS;
+        model.leftArm.xRot=model.rightArm.xRot=-1.1f;
+        model.leftLeg.xRot=model.rightLeg.xRot=-Mth.HALF_PI;
+        model.leftLeg.yRot=-.10f;
+        model.rightLeg.yRot=.10f;
+        model.hat.copyFrom(model.head);
+        model.jacket.copyFrom(model.body);
+        model.leftSleeve.copyFrom(model.leftArm);
+        model.rightSleeve.copyFrom(model.rightArm);
+        model.leftPants.copyFrom(model.leftLeg);
+        model.rightPants.copyFrom(model.rightLeg);
+        return model;
+    }
+
+    private void renderCrew(Jet jet,PoseStack stack,MultiBufferSource buffers,int light){
+        var mc=Minecraft.getInstance();
+        for(var rider:jet.getPassengers()){
+            if(!(rider instanceof AbstractClientPlayer person)||person.isInvisible())continue;
+            if(person==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow)continue;
+            var seat=CockpitSeat.of(jet.variant,rider!=jet.getFirstPassenger());
+            var skin=person.getSkin();
+            var model=skin.model()==PlayerSkin.Model.SLIM?slimPilot:pilot;
+            model.hat.visible=person.isModelPartShown(PlayerModelPart.HAT);
+            model.jacket.visible=person.isModelPartShown(PlayerModelPart.JACKET);
+            model.leftSleeve.visible=person.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
+            model.rightSleeve.visible=person.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
+            model.leftPants.visible=person.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG);
+            model.rightPants.visible=person.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
+            stack.pushPose();
+            stack.translate(seat.x(),seat.neckY(),seat.torsoZ());
+            stack.scale(seat.scale(),-seat.scale(),seat.scale());
+            model.renderToBuffer(stack,buffers.getBuffer(RenderType.entityCutoutNoCull(skin.texture())),light,OverlayTexture.NO_OVERLAY);
+            stack.popPose();
+        }
+    }
+
     static Map<String,Part> load(ResourceLocation path){
         Map<String,Part> parts=new LinkedHashMap<>();
         try(var stream=new DataInputStream(new BufferedInputStream(new GZIPInputStream(
@@ -204,17 +246,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
         var mc=Minecraft.getInstance();
         var lod=j.tickCount==0?AircraftLod.CLOSE:AircraftLod.at(entityRenderDispatcher.distanceToSqr(j));
         boolean near=lod==AircraftLod.CLOSE;
-        if(near)for(var rider:j.getPassengers()){
-            if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person.isInvisible())continue;
-            if(rider==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow)continue;
-            var eye=j.eye(person!=j.getFirstPassenger()).add(0,LandingGear.settle(j.variant,j.gear),0);
-            stack.pushPose();
-            float size=j.variant==FlightBlocks.F16C?.51f:j.variant==6?.52f:j.variant<2?.58f:.64f;
-            stack.translate(eye.x,eye.y-.24*size,eye.z+.025);
-            stack.scale(size,-size,size);
-            pilot.renderToBuffer(stack,buffers.getBuffer(RenderType.entityCutoutNoCull(person.getSkin().texture())),light,OverlayTexture.NO_OVERLAY);
-            stack.popPose();
-        }
+        // Use the same aircraft transform as the seat, before translucent glazing.
+        if(lod!=AircraftLod.FAR)renderCrew(j,stack,buffers,light);
         EngineLights lights=j.tickCount>0?Atmosphere.lights(j):null;
         float left=lights==null||j.systems.engines.burning(0)?0:lights.burn(false,time);
         float rightBurn=lights==null||j.systems.engines.burning(1)?0:lights.burn(true,time);
