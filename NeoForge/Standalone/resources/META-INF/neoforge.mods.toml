@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="flightblocks"
-version="0.13.9"
+version="0.13.10"
 displayName="Flight Blocks Standalone"
 description="Standalone jets with Aircraft Physics"
 [[mixins]]

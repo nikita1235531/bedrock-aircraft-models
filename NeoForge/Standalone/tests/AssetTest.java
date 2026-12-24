@@ -123,7 +123,12 @@ public final class AssetTest {
                     if(mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
                     boolean rafaleGlass=id.equals("rafale_c")&&(name.equals("glass")||name.equals("fixed_glass"));
+                    boolean projected=(model.equals("su_24m")||model.equals("rafale_c"))&&
+                            (name.startsWith("move_fb_door_")||name.startsWith("gear_lip_")||
+                             name.startsWith("move_fb_canard_")||name.startsWith("move_fb_brake_lower_")||
+                             name.equals("pilot_shell_body"));
                     float firstU=0,firstV=0;
+                    float x=0,z=0,u=0,uvY=0;
                     float[] center=new float[3];
                     for(int j=0;j<vertices;j++){
                         for(int k=0;k<9;k++){
@@ -135,6 +140,18 @@ public final class AssetTest {
                                 if(k==6&&j%4==3&&center[1]>2.85f&&center[2]>0&&center[2]<6.3f){
                                     assert v>0:name+" inward normal above exhaust";
                                     crowns[center[0]<0?0:1]++;
+                                }
+                            }
+                            if(projected){
+                                if(k==0)x=v;
+                                if(k==2)z=v;
+                                if(k==3)u=v;
+                                if(k==4)uvY=v;
+                                // The Su-24 radome ends at z=-8.67 and has its own paint cell.
+                                if(k==6 && (name.startsWith("move_fb_canard_")?Math.abs(v)>.9f:
+                                        name.equals("pilot_shell_body")?v<-.94f&&z> -8.67f:v<-.90f)){
+                                    assert Math.abs(u*2048-(1000+80*z))<.01f:id+" "+name+" U";
+                                    assert Math.abs(uvY*2048-(720+80*x))<.01f:id+" "+name+" V";
                                 }
                             }
                             if(rafaleGlass&&k==3){

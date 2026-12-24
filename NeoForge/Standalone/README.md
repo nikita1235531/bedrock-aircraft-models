@@ -1,6 +1,10 @@
-# Flight Blocks Standalone 0.13.9
+# Flight Blocks Standalone 0.13.10
 
-[Скачать Flight Blocks 0.13.9](FlightBlocks-Standalone-0.13.9.jar) для Minecraft Java 1.21.1, NeoForge 21.1.267 и Java 21. Установите одинаковый JAR на клиент и сервер. AMW и GeckoLib для Flight Blocks не нужны. Перед обновлением сохраните резервную копию мира и дождитесь окончания пусков. Старые сущности ракет и предметы AMW не переносятся.
+[Скачать Flight Blocks 0.13.10](FlightBlocks-Standalone-0.13.10.jar) для Minecraft Java 1.21.1, NeoForge 21.1.267 и Java 21. Установите одинаковый JAR на клиент и сервер. AMW и GeckoLib для Flight Blocks не нужны. Перед обновлением сохраните резервную копию мира и дождитесь окончания пусков. Старые сущности ракет и предметы AMW не переносятся.
+
+### Совпадение окраски в 0.13.10
+
+Переднее оперение Rafale C, низ фюзеляжа и наружные поверхности нижних тормозных щитков обеих версий Су-24М теперь используют разметку обшивки. Рисунок продолжается на закрытых створках шасси у всех трёх вариантов. Координаты деталей и оси вращения сохранены.
 
 ### Текстуры в 0.13.9
 
@@ -10,6 +14,7 @@
 
 ```sh
 python3 tools/pylons.py
+python3 tools/airframe_uv.py
 javac -encoding UTF-8 -d build/paint tools/TextureBake.java tools/StoreIcons.java
 java -cp build/paint TextureBake
 java -cp build/paint StoreIcons
