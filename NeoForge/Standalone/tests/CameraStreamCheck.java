@@ -11,7 +11,7 @@ public final class CameraStreamCheck {
         stream.start(27,true,10);
         assert stream.bridgeGap(true,5) && !stream.bridgeGap(true,6) && !stream.bridgeGap(false,0);
         assert stream.matches(27) && !stream.lost(true,15);
-        stream.start(91,true,16); // native AMW handoff
+        stream.start(91,true,16); // native missile handoff
         assert !stream.receive(27,18);
         assert stream.receive(91,25);
         assert !stream.lost(true,85) && stream.lost(false,86);

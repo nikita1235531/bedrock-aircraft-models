@@ -1,0 +1,53 @@
+package flightblocks;
+
+import net.minecraft.world.phys.Vec3;
+
+final class MissileMotionCheck {
+    static void run(){
+        var start=new Vec3(20,215,-30);
+        int routes=0;
+        for(var w:Weapon.values()){
+            assert w.itemId().getNamespace().equals("flightblocks")&&w.itemId().getPath().equals(w.id);
+            assert Weapon.fromEcho(w.echo())==w;
+            if(w==Weapon.KAB500)continue;
+            if(w.cruise()){
+                for(var offset:new Vec3[]{new Vec3(0,-95,0),new Vec3(-20,75,56),
+                        new Vec3(0,-220,FlightScale.MARK),new Vec3(-3000,-93,-4000)}){
+                    Vec3 end=start.add(offset);
+                    int n=MissileMotion.duration(w,start,end);
+                    assert n<=MissileMotion.MAP_TICKS;
+                    Vec3 p=start;
+                    for(int i=1;i<=n;i++){
+                        Vec3 next=MissileMotion.map(w,start,end,i);
+                        if(i<=MissileMotion.drop(w))assert next.x==start.x&&next.z==start.z;
+                        assert next.distanceTo(p)<12;
+                        p=next;
+                    }
+                    assert end.distanceTo(p)<1e-6;
+                    assert end.distanceTo(MissileMotion.map(w,start,end,n+1))<1e-6;
+                    routes++;
+                }
+            }else{
+                var role=w.role();
+                assert role.range==w.airRange();
+                assert role.independent(1050)==(w.mode==Weapon.Mode.SARH&&w!=Weapon.R27);
+                if(role.handoff>0)assert !role.independent(role.handoff-1)&&role.independent(role.handoff);
+                double reach=0;
+                for(int tick=1;tick<=MissileMotion.AIR_TICKS;tick++)reach+=role.pace(tick);
+                assert reach>=role.range;
+                Vec3 p=start,look=new Vec3(0,0,1),goal=p.add(500,80,900);
+                for(int age=1;age<=200&&p.distanceTo(goal)>.01;age++){
+                    Vec3 next=MissileMotion.chase(w.role(),p,look,goal,age,w.airRange());
+                    assert next.distanceTo(p)<=role.speed+.00001;
+                    if(age<=AirRole.RELEASE)assert next.x==start.x&&next.y==start.y;
+                    look=next.subtract(p).normalize();
+                    p=next;
+                }
+                assert p.distanceTo(goal)<.01;
+                assert MissileMotion.chase(w.role(),start,look,goal,50,.5).distanceTo(start)<.501;
+            }
+        }
+        assert routes==12;
+        System.out.println("Native item IDs, "+routes+" map routes, air contacts and range limits OK");
+    }
+}

@@ -12,7 +12,7 @@ enum Weapon {
     KH59M("kh59m","Х-59М",Mode.XYZ),KAB500("kab500","КАБ-500С",Mode.XYZ);
 
     net.minecraft.resources.ResourceLocation itemId(){
-        return this==KH59M?Missile.KH59M:FlightBlocks.id(id);
+        return FlightBlocks.id(id);
     }
     private final AirRole role;
     AirRole role(){return role;}
@@ -23,7 +23,7 @@ enum Weapon {
 
     boolean ground(){return mode==Mode.XYZ;}
     boolean cruise(){return ground()&&this!=KAB500;}
-    // -6 is the pre-existing generic AMW contact, never a weapon ordinal.
+    // -6 is the reserved generic contact, never a weapon ordinal.
     int echo(){return ordinal()<5?-1-ordinal():-2-ordinal();}
     static Weapon fromEcho(int kind){return values()[kind < -6 ? -2-kind : -1-kind];}
     String shortName(){return this==AIM120C?"120C":this==AIM9?"A9":this==RAVEN?"RVN":this==SCALP?"EG":this==METEOR?"MET":this==MICA?"IR":this==STORM?"SS":id.toUpperCase(java.util.Locale.ROOT);}
