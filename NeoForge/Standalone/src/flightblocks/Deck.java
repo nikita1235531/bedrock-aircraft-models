@@ -54,11 +54,6 @@ final class Deck {
         center(g,label,x+2,y+(h-8)/2,w-4,!enabled?DIM:on?ACCENT:WHITE);
     }
     static void icon(GuiGraphics g,String id,int x,int y,int w,int h){
-        if(id.equals(Weapon.KH59M.id)){
-            g.blit(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cruisemissiles","textures/item/missile_kh59m.png"),
-                x+(w-h)/2,y,h,h,0,0,16,16,16,16);
-            return;
-        }
         g.blit(FlightBlocks.id("textures/overlay/"+id+".png"),x,y,w,h,27,5,160,41,300,64);
     }
     static void store(GuiGraphics g,Avionics s,int i,int x,int y,int w,int h,boolean hot){

@@ -10,23 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class StoreRenderer extends EntityRenderer<Missile> {
-    private static final Map<net.minecraft.world.entity.Entity,Weapon> skins=new WeakHashMap<>();
     private static final Map<Weapon,Collection<JetRenderer.Part>> MODELS=new EnumMap<>(Weapon.class);
-    private static final Map<net.minecraft.world.entity.Entity,VisualTimeline> clocks=new WeakHashMap<>();
-    private static final Map<net.minecraft.world.entity.Entity,Integer> proxyFrames=new WeakHashMap<>();
-
-    // AMW sets the dummy's tickCount to the player's age. Preserve the actual wing pose.
-    public static void proxyFrame(net.minecraft.world.entity.Entity dummy,net.minecraft.world.entity.Entity source){
-        skins.put(dummy,Missile.store(source));
-        if(source instanceof AmwAnimation a && a.flightblocks$frame()>=0)
-            proxyFrames.put(dummy,a.flightblocks$frame());
-        else proxyFrames.remove(dummy);
-    }
     StoreRenderer(EntityRendererProvider.Context ctx){
         super(ctx);
         MODELS.clear();
-        clocks.clear();
-        proxyFrames.clear();
     }
     private static ResourceLocation texture(Weapon w){
         return FlightBlocks.id("textures/bedrock/projectile/"+w.id+".png");
@@ -39,45 +26,13 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
         draw(m.weapon,age(m,t),stack,buffers,light);
         stack.popPose();
     }
-    public static boolean usesSkin(net.minecraft.world.entity.Entity e){
-        // AMW may recreate the client entity before its animation metadata arrives.
-        // Match the native type on the very first frame, as 0.5.30 did.
-        return Missile.storm(e);
-    }
     static float age(net.minecraft.world.entity.Entity m,float t){
-        if(!Missile.storm(m))return m.tickCount+t;
-        int frame=proxyFrames.getOrDefault(m,m instanceof AmwAnimation a?a.flightblocks$frame():-1);
-        if(frame<0)return m.tickCount<=2?0:StormMotion.END_FRAME;
-        return clocks.computeIfAbsent(m,key->new VisualTimeline()).sample(m.level().getGameTime()+(double)t,frame+t);
-    }
-    public static void drawNative(net.minecraft.world.entity.Entity e,float t,PoseStack stack,MultiBufferSource buffers,int light){
-        stack.mulPose(Jet.attitude(Mth.rotLerp(t,e.yRotO,e.getYRot()),Mth.lerp(t,e.xRotO,e.getXRot()),0));
-        draw(skins.getOrDefault(e,Missile.store(e)),age(e,t),stack,buffers,light);
-    }
-    private static java.lang.ref.WeakReference<ru.player.cruisemissiles.entity.MissileEntity> display=new java.lang.ref.WeakReference<>(null);
-
-    // Reuse the embedded AMW renderer, without spawning a live missile in the world.
-    private static void drawKh59(PoseStack pose,MultiBufferSource buffers,int light){
-        var client=net.minecraft.client.Minecraft.getInstance();
-        if(client.level==null)return;
-        var model=display.get();
-        if(model==null||model.level()!=client.level){
-            var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(Missile.KH59M).orElseThrow();
-            if(!(type.create(client.level) instanceof ru.player.cruisemissiles.entity.MissileEntity entity))return;
-            model=entity;
-            display=new java.lang.ref.WeakReference<>(model);
-        }
-        pose.pushPose();
-        try{
-            pose.translate(0,-.55,0);
-            client.getEntityRenderDispatcher().getRenderer(model).render(model,180,0,pose,buffers,light);
-        }finally{pose.popPose();}
+        return (m instanceof Missile missile?missile.age():m.tickCount)+t;
     }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
         draw(w,age,stack,buffers,light,false);
     }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light,boolean rackOnly){
-        if(w==Weapon.KH59M){drawKh59(stack,buffers,light);return;}
         var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture(w)));
         stack.pushPose();

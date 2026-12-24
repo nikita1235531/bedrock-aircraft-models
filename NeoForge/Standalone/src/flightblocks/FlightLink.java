@@ -85,7 +85,7 @@ public final class FlightLink {
             end(p,feed.id);return;
         }
         feed.missed=0;
-        int age=e instanceof AmwAnimation a && a.flightblocks$frame()>=0?a.flightblocks$frame():e.tickCount;
+        int age=e instanceof Missile m?Math.max(0,m.age()):e.tickCount;
         PacketDistributor.sendToPlayer(p,new ViewSample(feed.id,e.position(),e.getYRot(),e.getXRot(),age,
             Missile.store(e).ordinal(),(float)e.getDeltaMovement().length()*72,jet.distanceTo(e)));
         ChunkPos center=e.chunkPosition();

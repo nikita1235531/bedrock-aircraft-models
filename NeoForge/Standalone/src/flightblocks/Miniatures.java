@@ -22,7 +22,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
     static void clear(){models.clear();}
     static void register(RegisterClientExtensionsEvent event){
         var ids=new ArrayList<>(List.of(FlightBlocks.IDS));
-        for(var w:Weapon.values())if(w!=Weapon.KH59M){
+        for(var w:Weapon.values()){
             stores.put(w.id,w);
             ids.add(w.id);
         }

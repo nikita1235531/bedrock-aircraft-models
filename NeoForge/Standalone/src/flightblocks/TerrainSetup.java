@@ -24,7 +24,7 @@ public final class TerrainSetup {
             var connection=url.toURL().openConnection();
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(60000);
-            connection.setRequestProperty("User-Agent","FlightBlocks/0.9.41 client installer");
+            connection.setRequestProperty("User-Agent","FlightBlocks/0.10.0 client installer");
             try(var in=connection.getInputStream()){
                 Files.copy(in,file);
             }
@@ -41,7 +41,6 @@ public final class TerrainSetup {
                 var file=new FileSpec(r[0],Long.parseLong(r[1]),r[2],URI.create(r[3]));
                 String prefix=file.name.split("-[0-9]")[0].toLowerCase(Locale.ROOT);
                 if(prefix.startsWith("sodium"))prefix="sodium";
-                if(prefix.startsWith("geckolib"))prefix="geckolib";
                 boolean found=false;
                 try(var entries=Files.list(mods)){
                     for(Path path:entries.toList()){
@@ -75,7 +74,7 @@ public final class TerrainSetup {
         chooser.setDialogTitle("Flight Blocks • Выберите клиентскую папку mods");
         if(chooser.showOpenDialog(null)!=JFileChooser.APPROVE_OPTION)return;
         var folder=chooser.getSelectedFile().toPath();
-        if(JOptionPane.showConfirmDialog(null,"Установить Voxy, Roxy, Sodium, Forgified Fabric API и GeckoLib с Modrinth в "+folder+"?",
+        if(JOptionPane.showConfirmDialog(null,"Установить Voxy, Roxy, Sodium и Forgified Fabric API с Modrinth в "+folder+"?",
                 "NeoForge 1.21.1",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
         try{
             install(folder);

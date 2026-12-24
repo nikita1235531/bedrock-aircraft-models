@@ -85,8 +85,6 @@ public final class Tactical {
         previous=latest==null||latest.pos().distanceToSqr(frame.pos())>1024?frame:latest;
         latest=frame;
         var local=mc.level.getEntity(shot);
-        // Render the tracked Storm from the same sample as its camera. AMW may
-        // suppress the world entity while handing off to its distant proxy.
         if(Weapon.values()[frame.kind()].ground()||!Missile.tracked(local)
                 ||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
             remote=true;

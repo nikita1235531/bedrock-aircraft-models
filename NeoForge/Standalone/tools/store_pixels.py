@@ -166,7 +166,7 @@ def skin(name):
         d.rectangle((2,90,4,103),shade(base,11))
         for x in (14,68):
             d.rectangle((x,90,x,103),shade(base,-12))
-    # GeckoLib maps its dorsal panel along V instead of U.
+    # The Kh-59M mesh maps the dorsal panel along V instead of U.
     if name=='kh59m':
         im.paste(im.crop((2,20,98,36)).transpose(Image.Transpose.TRANSPOSE),(104,2))
     for x,w in ((2,30),(36,20)):

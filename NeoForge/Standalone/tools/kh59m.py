@@ -1,13 +1,10 @@
-"""Original, symmetrical GeckoLib display replacement for the bundled AMW skin."""
-import json
-from pathlib import Path
-from math import atan2, cos, sin, hypot, degrees
-from PIL import ImageDraw
+"""Bake the Kh-59M directly into the same mesh format as the other stores."""
+from math import atan2, cos, sin, hypot, degrees, radians
+from PIL import Image, ImageDraw
 from store_pixels import skin
+from airframe import A, root, part, face, save
 
-root = Path('resources/assets/cruisemissiles')
-# StoreRenderer translates by -0.55. The front lug ends at y=2.21.
-# Keep the dorsal contact plane 0.32 blocks above the Su-24M station.
+# The highest mounting pad rests 0.32 blocks above the Su-24M station.
 axis = 10.96
 cubes = []
 # Atlas origin, panel width, swept cut, model centre and length.
@@ -66,14 +63,27 @@ def build():
     # The upper contact pads sit flush with the rack on both sides.
     for z,h in ((-6.56,.48),(6.56,.87)):
         block(axis+2.48+h/2,z,1.85,h,1.9,dark)
-    model = {'description':{'identifier':'geometry.flightblocks.kh59m',
-             'texture_width':128,'texture_height':128,'visible_bounds_width':6,
-             'visible_bounds_height':3,'visible_bounds_offset':[0,.6,0]},
-             'bones':[dict(name='kh_59m',pivot=[0,axis,0],cubes=cubes)]}
-    path = root/'geo/missile_kh59m.geo.json'
-    path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_text(json.dumps({'format_version':'1.12.0','minecraft:geometry':[model]},
-                               separators=(',',':'))+'\n')
+    part('kh_59m')
+    for cube in cubes:
+        x,y,z=cube['origin']
+        w,h,d=cube['size']
+        pivot=A(cube['pivot'])
+        pitch,_,roll=map(radians,cube['rotation'])
+        def point(i,j,k):
+            a,b,c=A([x+i*w,y+j*h,z+k*d])-pivot
+            b,c=b*cos(pitch)-c*sin(pitch),b*sin(pitch)+c*cos(pitch)
+            a,b=a*cos(roll)-b*sin(roll),a*sin(roll)+b*cos(roll)
+            return (A([a,b,c])+pivot)/16-[0,.55,0]
+        corners=[point(i&1,(i>>1)&1,(i>>2)&1) for i in range(8)]
+        for side,order in [('north', (2,3,1,0)),('south',(7,6,4,5)),
+                           ('west', (6,2,0,4)),('east',(3,7,5,1)),
+                           ('up',(6,7,3,2)),('down',(0,1,5,4))]:
+            if side not in cube['uv']:continue
+            tile=cube['uv'][side]
+            u,v=tile['uv']
+            du,dv=tile['uv_size']
+            face([corners[i] for i in order],0xffffff,(u/128,v/128,(u+du)/128,(v+dv)/128))
+    save('kh59m')
 
 
 def paint():
@@ -90,7 +100,23 @@ def paint():
     for x in (5,20):
         d.rectangle((x,90,x+1,97),'#859ba7')
         d.line((x+2,90,x+2,97),'#e1ebec')
-    image.save(root/'textures/entity/missile/kh59m.png')
+    image.save(root/'textures/bedrock/projectile/kh59m.png')
+    icon=Image.new('RGBA',(158,48))
+    pen=ImageDraw.Draw(icon)
+    for x,w in [(17,13),(119,28)]:
+        pen.polygon([(x,19),(x+8,6),(x+w,6),(x+w,19)],'#869eae')
+        pen.polygon([(x,28),(x+8,41),(x+w,41),(x+w,28)],'#869eae')
+    pen.rectangle((87,30,113,38),'#9cabb6')
+    pen.rectangle((4,18,153,29),'#b2c2d0')
+    pen.rectangle((0,20,6,27),'#263348')
+    pen.rectangle((152,20,157,27),'#52606d')
+    icon.paste(image.crop((2,2,98,18)).resize((137,12),Image.Resampling.NEAREST),(12,18))
+    hud=Image.new('RGBA',(300,64))
+    hud.paste(icon,(28,8))
+    hud.save(root/'textures/overlay/kh59m.png')
+    item=Image.new('RGBA',(64,64))
+    item.paste(icon.resize((62,20),Image.Resampling.NEAREST),(1,22))
+    item.rotate(28).save(root/'textures/item/kh59m.png')
 
 
 if __name__ == '__main__':
