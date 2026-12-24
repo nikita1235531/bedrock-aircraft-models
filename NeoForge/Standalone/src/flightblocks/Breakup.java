@@ -21,6 +21,7 @@ final class Breakup extends Particle {
     private static final int HULL_SECTIONS=3;
     private static final int FIRST_SHARD=FUSELAGE+HULL_SECTIONS;
     private static final int GROUND_LIFETIME=900;
+    private static final ResourceLocation SCORCHED_METAL=FlightBlocks.id("textures/bedrock/wreck/scorched_metal.png");
     private final List<float[]> faces;
     private final ResourceLocation texture;
     private final Quaternionf attitude;
@@ -92,7 +93,7 @@ final class Breakup extends Particle {
                 v.set(data[i+5],data[i+6],data[i+7]).mul(stack.last().normal());
                 data[i+5]=v.x;data[i+6]=v.y;data[i+7]=v.z;
             }
-            if(wreck)scorchFaces(data);
+            if(wreck)applyScorchedMetal(data);
             faces.add(data);
         }
         if(faces.isEmpty())return;
@@ -125,7 +126,8 @@ final class Breakup extends Particle {
             data[i]-=pivot.x;data[i+1]-=pivot.y;data[i+2]-=pivot.z;
         }
         var center=jet.position().add(Jet.transform(new Vec3(pivot.x,pivot.y,pivot.z),jet.rotation(1)));
-        mc.particleEngine.add(new Breakup(jet,piece,center,renderer.getTextureLocation(jet),faces,wreck));
+        var texture=wreck?SCORCHED_METAL:renderer.getTextureLocation(jet);
+        mc.particleEngine.add(new Breakup(jet,piece,center,texture,faces,wreck));
     }
     static float[][] splitHull(List<float[]> faces,float lowerZ,float upperZ){
         float span=Math.max(.001f,upperZ-lowerZ);
@@ -174,20 +176,22 @@ final class Breakup extends Particle {
         }
         return null;
     }
-    private static void scorchFaces(float[] vertices){
+    static void applyScorchedMetal(float[] vertices){
         for(int face=0;face<vertices.length;face+=36){
             float x=0,y=0,z=0;
             for(int i=face;i<face+36;i+=9){
                 x+=vertices[i];y+=vertices[i+1];z+=vertices[i+2];
             }
-            // Use one tint for the entire quad and group nearby faces into scorch patches.
+            // Project the repeatable metal onto each face along its main normal.
+            // The source UVs refer to the aircraft livery, which is not drawn on wreckage.
+            float nx=Math.abs(vertices[face+5]),ny=Math.abs(vertices[face+6]),nz=Math.abs(vertices[face+7]);
+            boolean side=nx>=ny&&nx>=nz;
+            boolean top=!side&&ny>=nz;
             int tint=scorchTint(Mth.floor(x*.31f),Mth.floor(y*.31f),Mth.floor(z*.31f));
-            for(int i=face+8;i<face+36;i+=9){
-                int paint=(int)vertices[i];
-                int red=((paint>>16)&255)*((tint>>16)&255)/255;
-                int green=((paint>>8)&255)*((tint>>8)&255)/255;
-                int blue=(paint&255)*(tint&255)/255;
-                vertices[i]=red<<16|green<<8|blue;
+            for(int i=face;i<face+36;i+=9){
+                vertices[i+3]=(side?vertices[i+2]:vertices[i])*.36f;
+                vertices[i+4]=(top?vertices[i+2]:vertices[i+1])*.36f;
+                vertices[i+8]=tint;
             }
         }
     }
@@ -195,7 +199,7 @@ final class Breakup extends Particle {
         int hash=x*73428767^y*912931^z*19349663;
         hash=(hash^(hash>>>13))*0x5bd1e995;
         int patch=(hash^(hash>>>15))&255;
-        return patch<115?0x2e2822:patch<215?0x503c2d:0x76543a;
+        return patch<115?0xa6a1a1:patch<215?0xd0bdac:0xf2dac5;
     }
     private void settle(){
         var angles=attitude.getEulerAnglesYXZ(new Vector3f());
