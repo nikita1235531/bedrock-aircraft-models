@@ -90,7 +90,7 @@ final class CabinScreen extends Screen {
     public void render(GuiGraphics g,int mx,int my,float t){
         backdrop(g,width,height);
         box(g,width/2-134,top,268,212,PANEL,LINE);
-        rounded(g,width/2-133,top+1,266,29,5,ACTIVE);
+        panel(g,width/2-133,top+1,266,29,ACTIVE);
         int x=width/2-125;
         g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==5?tr("audio"):page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,ACCENT);
         if(page==5){
@@ -101,7 +101,7 @@ final class CabinScreen extends Screen {
             int[] layout=Tactical.pages(jet);
             for(int i=0;i<(jet.variant==FlightBlocks.RAFALE?3:4);i++){
                 int y=top+40+i*24;
-                rounded(g,x,y,250,22,5,mx>=x&&mx<x+250&&my>=y&&my<y+22?HOVER:FIELD);
+                panel(g,x,y,250,22,mx>=x&&mx<x+250&&my>=y&&my<y+22?HOVER:FIELD);
                 g.drawString(font,tr("screen")+" "+(i+1),x+6,y+7,CYAN);
                 g.drawString(font,"‹  "+tr(PAGES[layout[i]])+"  ›",x+115,y+7,ACCENT);
             }
@@ -109,7 +109,7 @@ final class CabinScreen extends Screen {
         }else if(page==2){
             g.drawString(font,tr("hull")+" "+Math.round(s.hull)+"%    "+tr("fuel")+" "+Math.round(s.fuel)+"%    "+tr("flares")+" "+s.flares,x,top+34,-1);
             for(int i=0;jet.variant!=FlightBlocks.F16C&&i<s.slots.length;i++){
-                rounded(g,x+122,top+51+i*18,128,17,5,FIELD);
+                panel(g,x+122,top+51+i*18,128,17,FIELD);
                 icon(g,s.slots[i].id,x+134,top+52+i*18,44,15);
                 right(g,s.ammo[i]+" / "+Weapon.capacity(jet.variant,i),x+245,top+56+i*18,!s.gunMode&&i==s.selected?ACCENT:WHITE);
             }
@@ -119,7 +119,7 @@ final class CabinScreen extends Screen {
             String[] info={Tactical.analog?tr("altMode"):tr("stock"),Tactical.night?tr("night"):tr("day"),Tactical.range+" "+tr("metres"),Tactical.north?tr("north"):tr("heading"),Tactical.quiet?tr("off"):tr("on")};
             for(int i=0;i<info.length;i++){
                 int y=top+40+i*20;
-                rounded(g,x+122,y,128,17,5,FIELD);
+                panel(g,x+122,y,128,17,FIELD);
                 text(g,info[i],x+130,y+5,ACCENT);
             }
         }

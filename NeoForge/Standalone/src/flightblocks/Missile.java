@@ -2,6 +2,10 @@ package flightblocks;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -18,6 +22,9 @@ final class Missile extends Buk9M317MissileEntity {
     final Weapon weapon;
     private UUID carrier,initialContact;
     private double travelled;
+    private int coastTicks;
+    private long lastFlightTick=Long.MIN_VALUE;
+    private Vec3 inherited=Vec3.ZERO;
     private final LaunchTrail trail=new LaunchTrail();
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> LAUNCH_AGE=
         net.minecraft.network.syncher.SynchedEntityData.defineId(Missile.class,net.minecraft.network.syncher.EntityDataSerializers.INT);
@@ -37,20 +44,36 @@ final class Missile extends Buk9M317MissileEntity {
         }
         // Training rounds never enter the AMW launch, chunk-loading or explosion paths.
         baseTick();
-        if(!(level() instanceof ServerLevel world))return;
+        if(!(level() instanceof ServerLevel world)){
+            if(entityData.get(LAUNCH_AGE)>=0)trail.draw(this,tickCount-AirRole.RELEASE,1.35);
+            return;
+        }
+        if(coastTicks>0){coast(world);return;}
         if(!(world.getEntity(carrier) instanceof Jet source)||source.bot==null||!source.bot.active()
-                ||!(world.getEntity(initialContact) instanceof Jet target)||!target.isAlive()
-                ||weapon.mode.lost(source.systems.tracking(initialContact,target.getId()),target.systems.flareTicks>0)){
+                ||!(world.getEntity(initialContact) instanceof Jet target)||!target.isAlive()){
             discard();return;
         }
-        target.systems.incoming=10;
-        target.systems.scope.ping(getX()-target.getX(),getZ()-target.getZ(),target.getYRot(),true);
-        if(weapon.mode==Weapon.Mode.IR)target.systems.incomingIR=10;
-        Vec3 end=target.position().add(0,Jet.AXIS,0);
-        Vec3 next=source.position().add(0,Jet.AXIS,0).lerp(end,Math.min(1,tickCount/90.0));
-        setDeltaMovement(next.subtract(position()));
+        Vec3 offset=target.position().add(0,Jet.AXIS,0).subtract(position());
+        boolean held=weapon.role().independent(tickCount)||source.systems.tracking(initialContact,target.getId());
+        if(weapon.mode.lost(held,target.systems.flareTicks>0)
+                ||AirRound.passed(getDeltaMovement().subtract(inherited),offset,tickCount)){
+            entityData.set(LAUNCH_AGE,-1);
+            coastTicks=1;
+            coast(world);
+            return;
+        }
+        warn(target);
+        Vec3 step=AirRound.practiceStep(weapon.role(),inherited,getDeltaMovement(),offset,tickCount);
+        Vec3 next=position().add(step);
+        if(tickCount>150||blocked(world,next)){discard();return;}
+        Vec3 direction=step.subtract(inherited);
+        setRot((float)Math.toDegrees(Math.atan2(-direction.x,direction.z)),
+            (float)-Math.toDegrees(Math.atan2(direction.y,direction.horizontalDistance())));
+        setDeltaMovement(step);
+        boolean hit=target.getBoundingBox().inflate(.25).clip(position(),next).isPresent()
+            ||target.getBoundingBox().contains(next);
         setPos(next);
-        if(tickCount>=90){
+        if(hit){
             target.systems.mission.practiceHit(source);
             if(target.getFirstPassenger() instanceof net.minecraft.server.level.ServerPlayer p)
                 Avionics.note(p,"Учебное попадание • "+weapon.label);
@@ -58,7 +81,7 @@ final class Missile extends Buk9M317MissileEntity {
         }
     }
     @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps){
-        if(entityData.get(PRACTICE)){setPos(x,y,z);setRot(yaw,pitch);}
+        if(entityData.get(PRACTICE)||entityData.get(LAUNCH_AGE)<0){setPos(x,y,z);setRot(yaw,pitch);}
         else super.lerpTo(x,y,z,yaw,pitch,steps);
     }
 
@@ -121,6 +144,8 @@ final class Missile extends Buk9M317MissileEntity {
         m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
         if(jet.bot!=null){
             m.getEntityData().set(PRACTICE,true);
+            m.inherited=jet.getDeltaMovement();
+            m.setDeltaMovement(m.inherited.add(jet.getLookAngle().scale(.15)));
             return level.addFreshEntity(m)?m:null;
         }
         m.setHomingTarget(target.getId());
@@ -129,23 +154,59 @@ final class Missile extends Buk9M317MissileEntity {
         if(level.addFreshEntity(m))return m;
         m.discard();return null;
     }
-    @Override public void drivenFlightTick(ServerLevel world){
-        if(entityData.get(PRACTICE))return;
-        Entity contact=world.getEntity(engagementTargetId());
-        int age=(int)getFlightTicks();
-        entityData.set(LAUNCH_AGE,age);
-        boolean held=weapon.role().independent(age)||weapon.mode!=Weapon.Mode.SARH ||
-            carrier!=null && world.getEntity(carrier) instanceof Jet source && source.isAlive()
-            && source.systems.tracking(initialContact,engagementTargetId());
-        if(weapon.mode.lost(held,contact instanceof Jet target && target.systems.flareTicks>0)){
+    private void warn(Jet target){
+        target.systems.incoming=10;
+        target.systems.scope.ping(getX()-target.getX(),getZ()-target.getZ(),target.getYRot(),true);
+        if(weapon.mode==Weapon.Mode.IR)target.systems.incomingIR=10;
+    }
+
+    private boolean blocked(ServerLevel world,Vec3 next){
+        return world.clip(new ClipContext(position(),next,ClipContext.Block.COLLIDER,
+            ClipContext.Fluid.NONE,this)).getType()!=HitResult.Type.MISS;
+    }
+
+    private void coast(ServerLevel world){
+        Vec3 motion=getDeltaMovement();
+        Vec3 next=position().add(motion);
+        travelled+=motion.length();
+        if(coastTicks++>30||travelled>=weapon.airRange()||motion.lengthSqr()<.001
+                ||!world.hasChunkAt(BlockPos.containing(next))||blocked(world,next)){
             discard();
             return;
         }
-        if(contact instanceof Jet target){
-            target.systems.incoming=10;
-            target.systems.scope.ping(getX()-target.getX(),getZ()-target.getZ(),target.getYRot(),true);
-            if(weapon.mode==Weapon.Mode.IR)target.systems.incomingIR=10;
+        setOldPosAndRot();
+        setPos(next);
+        setDeltaMovement(motion.scale(.98).add(0,-.015,0));
+    }
+
+    @Override public void drivenFlightTick(ServerLevel world){
+        if(entityData.get(PRACTICE)||isRemoved()||lastFlightTick==world.getGameTime())return;
+        lastFlightTick=world.getGameTime();
+        if(coastTicks>0){
+            entityData.set(LAUNCH_AGE,-1);
+            coast(world);
+            return;
         }
+        int id=engagementTargetId();
+        Entity contact=resolve(world,id);
+        Jet source=carrier!=null&&world.getEntity(carrier) instanceof Jet jet?jet:null;
+        int age=getFlightTicks();
+        entityData.set(LAUNCH_AGE,age);
+        boolean held=weapon.role().independent(age)
+            ||source!=null&&source.isAlive()&&source.systems.tracking(initialContact,id);
+        boolean lost=weapon.mode.lost(held,contact instanceof Jet target&&target.systems.flareTicks>0);
+        if(lost||contact==null||!contact.isAlive()
+                ||AirRound.passed(getDeltaMovement(),contact.getBoundingBox().getCenter().subtract(position()),getFlightTicks())){
+            entityData.set(LAUNCH_AGE,-1);
+            setHomingTarget(-1);
+            destroyJoltBody();
+            coastTicks=1;
+            if(source!=null&&source.getFirstPassenger() instanceof ServerPlayer pilot)
+                pilot.displayClientMessage(Component.translatable("flightblocks.ui.trackLost",weapon.label),true);
+            coast(world);
+            return;
+        }
+        if(contact instanceof Jet target)warn(target);
         Vec3 before=position();
         super.drivenFlightTick(world);
         travelled+=before.distanceTo(position());
@@ -156,11 +217,13 @@ final class Missile extends Buk9M317MissileEntity {
         if(carrier!=null)tag.putUUID("FlightBlocksCarrier",carrier);
         if(initialContact!=null)tag.putUUID("FBContact",initialContact);
         tag.putDouble("FBTravel",travelled);
+        tag.putInt("FBCoast",coastTicks);
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag){
         super.readAdditionalSaveData(tag);
         if(tag.hasUUID("FlightBlocksCarrier"))carrier=tag.getUUID("FlightBlocksCarrier");
         if(tag.hasUUID("FBContact"))initialContact=tag.getUUID("FBContact");
         travelled=tag.getDouble("FBTravel");
+        coastTicks=tag.getInt("FBCoast");
     }
 }

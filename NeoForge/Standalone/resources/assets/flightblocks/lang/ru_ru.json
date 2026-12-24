@@ -1,4 +1,5 @@
 {
+  "flightblocks.ui.trackLost": "%s  |  ЗАХВАТ ПОТЕРЯН",
   "flightblocks.ui.bayView": "Ракурс",
   "flightblocks.ui.bombRange": "КАБ • ниже, до 6000 м",
   "flightblocks.ui.parked": "На стоянке",

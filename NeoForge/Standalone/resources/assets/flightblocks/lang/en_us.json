@@ -1,4 +1,5 @@
 {
+  "flightblocks.ui.trackLost": "%s  |  TRACK LOST",
   "flightblocks.ui.bayView": "View",
   "flightblocks.ui.bombRange": "KAB • below, within 6000 m",
   "flightblocks.ui.parked": "Parked",

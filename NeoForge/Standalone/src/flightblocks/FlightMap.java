@@ -131,7 +131,7 @@ final class FlightMap extends Screen {
                 int w=4-Math.abs(j);
                 g.fill(x-w,y+j,x+w+1,y+j+1,RED);
             }
-            if (dot.id() == selectedContactId) g.renderOutline(x-7,y-7,15,15,0xffffed8c);
+            if (dot.id() == selectedContactId) g.renderOutline(x-7,y-7,15,15,GOLD);
             if(dot.kind()!=0){
                 String label=FlightScale.label(dot.kind());
                 drawLabel(g,x,y,label,dot.kind()<0?CYAN:RED);
@@ -814,7 +814,7 @@ final class FlightMap extends Screen {
         Rect fire=ui.launch();
         if(reason==null){
             g.fill(fire.x(),fire.y(),fire.x()+fire.w(),fire.y()+fire.h(),
-                fire.hit(mx,my)?0xffe27036:0xffbb4a22);
+                fire.hit(mx,my)?0xffbb443a:0xff862e29);
             center(g,launch,fire.x(),fire.y()+5,fire.w(),WHITE);
         }else key(g,fire,tr(reason),false,false,mx,my);
     }
@@ -918,7 +918,7 @@ final class FlightMap extends Screen {
                 }
                 g.fill(u-1,v-2,u+2,v+3,0xff391524);
                 drawLabel(g,u,v,contactType(entity),RED);
-                if(entity==selectedContact)g.renderOutline(u-7,v-7,15,15,0xffffed8c);
+                if(entity==selectedContact)g.renderOutline(u-7,v-7,15,15,GOLD);
             }
             flushLabels(g);
         } finally {

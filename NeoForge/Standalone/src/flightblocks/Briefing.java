@@ -46,8 +46,8 @@ final class Briefing extends Screen {
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float t){}
     @Override public void render(GuiGraphics g,int mx,int my,float t){
         int x=left(),y=top();
-        g.fillGradient(0,0,width,height,0xb10c1c2a,0xd5040e18);
-        box(g,x,y,302,214,0xf5101e29,LINE);
+        g.fill(0,0,width,height,0xd00c0f12);
+        box(g,x,y,302,214,PANEL,LINE);
         text(g,tr("sorties"),x+11,y+12,WHITE);
         right(g,tr("rank")+" "+rank(run.xp)+"   /   "+run.xp+" XP",x+291,y+12,ACCENT);
         bar(g,x+11,y+29,280,run.xp%500/500f,ACCENT);
@@ -55,11 +55,11 @@ final class Briefing extends Screen {
         right(g,tr("op"+chosen)+"    "+clock(duration(chosen)),x+291,y+38,CYAN);
         box(g,x+126,y+51,166,77,FIELD,SOFT);
         var pen=new HudInk(g);
-        for(int k=0;k<8;k++)g.fill(x+137+20*k,y+52,x+138+20*k,y+127,0x293d637c);
-        for(int k=0;k<4;k++)g.fill(x+127,y+59+20*k,x+291,y+60+20*k,0x293d637c);
+        for(int k=0;k<8;k++)g.fill(x+137+20*k,y+52,x+138+20*k,y+127,0x42657680);
+        for(int k=0;k<4;k++)g.fill(x+127,y+59+20*k,x+291,y+60+20*k,0x42657680);
         int px=x+209,py=y+89;
-        pen.ring(px,py,28,0x985e9db5);
-        pen.ring(px,py,14,0x985e9db5);
+        pen.ring(px,py,28,0x987c98a8);
+        pen.ring(px,py,14,0x987c98a8);
         for(int sign:new int[]{-1,1})pen.line(px,py-5,px+sign*5,py+5,2,ACCENT);
         for(int i=0;i<Math.max(1,goal(chosen));i++){
             int dx=chosen==PATROL?(i-1)*27:0;
@@ -85,7 +85,7 @@ final class Briefing extends Screen {
         int color=r.phase==LOST?RED:r.phase==WON?ACCENT:r.phase==FLYING&&r.secondsLeft<11?GOLD:WHITE;
         int x=ui.width()/2,y=ui.height()-81;
         int w=Math.min(ui.telemetryWidth(),Math.max(152,font().width(msg)+20));
-        rounded(p.g,x-w/2,y,w,19,4,0xc4112030);
+        panel(p.g,x-w/2,y,w,19,GLASS);
         p.label(msg,x,y+5,Math.min(1,(w-8f)/font().width(msg)),color);
         if(r.phase==FLYING)bar(p.g,x-w/2+4,y+17,w-8,r.secondsLeft/(float)duration(r.mode),CYAN);
     }
