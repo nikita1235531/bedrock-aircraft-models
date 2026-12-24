@@ -17,20 +17,28 @@ import java.util.List;
 
 /** A client-only snapshot of a severed assembly. Never holds a reference to its aircraft. */
 final class Breakup extends Particle {
+    static final int FUSELAGE=8;
+    private static final int GROUND_LIFETIME=900;
     private final List<float[]> faces;
     private final ResourceLocation texture;
     private final Quaternionf attitude;
     private final float pitchRate,rollRate;
+    private final boolean wreck;
+    private Quaternionf restingAttitude;
+    private int restingTicks;
+    private float restingOffset;
 
-    private Breakup(Jet jet,int side,Vec3 center,ResourceLocation tex,List<float[]> faces){
+    private Breakup(Jet jet,int piece,Vec3 center,ResourceLocation tex,List<float[]> faces,boolean wreck){
         super((ClientLevel)jet.level(),center.x,center.y,center.z);
         this.faces=faces;
+        this.wreck=wreck;
         texture=tex;
         attitude=new Quaternionf(jet.rotation(1));
-        float sign=side==0?-1:1;
+        float sign=piece%2==0?-1:1;
         var kick=attitude.transform(new Vector3f(sign*.55f,.29f+random.nextFloat()*.32f,.14f));
-        Vec3 motion=jet.flightVelocity().scale(.94);
+        Vec3 motion=jet.flightVelocity().scale(wreck?.35:.94);
         xd=motion.x+kick.x;yd=motion.y+kick.y;zd=motion.z+kick.z;
+        if(wreck)yd=Math.max(.16,yd);
         pitchRate=(random.nextFloat()-.5f)*.24f;
         rollRate=sign*(.09f+.12f*random.nextFloat());
         gravity=1.2f;friction=.957f;lifetime=90;
@@ -39,6 +47,7 @@ final class Breakup extends Particle {
 
     static int tailPart(String name){return BlockStrike.tailPart(name);}
     private static boolean belongs(JetRenderer renderer,JetRenderer.Part p,int piece){
+        if(piece==FUSELAGE)return p.name().equals("airframe")||p.name().equals("pilot_shell_body");
         if(piece>=4)return tailPart(p.name())==piece-4;
         String suffix=piece%2==0?"_l":"_r";
         for(;p!=null;p=renderer.parts.get(p.parent())){
@@ -49,7 +58,7 @@ final class Breakup extends Particle {
         }
         return false;
     }
-    static void spawn(Jet jet,int piece){
+    static void spawn(Jet jet,int piece,boolean wreck){
         var mc=Minecraft.getInstance();
         if(!(mc.getEntityRenderDispatcher().getRenderer(jet) instanceof JetRenderer renderer))return;
         if(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(jet.position())>256*256)return;
@@ -75,12 +84,33 @@ final class Breakup extends Particle {
             data[i]-=pivot.x;data[i+1]-=pivot.y;data[i+2]-=pivot.z;
         }
         var center=jet.position().add(Jet.transform(new Vec3(pivot.x,pivot.y,pivot.z),jet.rotation(1)));
-        mc.particleEngine.add(new Breakup(jet,piece%2,center,renderer.getTextureLocation(jet),faces));
+        mc.particleEngine.add(new Breakup(jet,piece,center,renderer.getTextureLocation(jet),faces,wreck));
+    }
+    private void settle(){
+        var angles=attitude.getEulerAnglesYXZ(new Vector3f());
+        restingAttitude=new Quaternionf().rotationY(angles.y).rotateZ(Math.copySign(.24f,rollRate));
+        var point=new Vector3f();
+        float bottom=Float.POSITIVE_INFINITY;
+        for(float[] data:faces)for(int i=0;i<data.length;i+=9){
+            restingAttitude.transform(point.set(data[i],data[i+1],data[i+2]));
+            bottom=Math.min(bottom,point.y);
+        }
+        restingOffset=-bottom+.015f;
+        xo=x;yo=y;zo=z;
+        xd=yd=zd=0;
     }
     @Override public void tick(){
+        if(restingAttitude!=null){
+            if(++restingTicks>=GROUND_LIFETIME)remove();
+            return;
+        }
         super.tick();
         if(age<18&&age%2==0)level.addParticle(ParticleTypes.SMOKE,x,y,z,0,.03,0);
-        if(onGround||level.getBlockState(net.minecraft.core.BlockPos.containing(x,y,z)).liquid())remove();
+        if(level.getBlockState(net.minecraft.core.BlockPos.containing(x,y,z)).liquid())remove();
+        else if(onGround){
+            if(wreck&&isAlive())settle();
+            else remove();
+        }
     }
     @Override public AABB getRenderBoundingBox(float t){return getBoundingBox().inflate(6);}
     @Override public ParticleRenderType getRenderType(){return ParticleRenderType.CUSTOM;}
@@ -90,9 +120,12 @@ final class Breakup extends Particle {
         var type=RenderType.entityCutoutNoCull(texture);
         var out=buffers.getBuffer(type);
         var pose=new PoseStack();
-        pose.translate(Mth.lerp(t,xo,x)-eye.x,Mth.lerp(t,yo,y)-eye.y,Mth.lerp(t,zo,z)-eye.z);
-        pose.mulPose(attitude);
-        pose.mulPose(new Quaternionf().rotateXYZ((age+t)*pitchRate,0,(age+t)*rollRate));
+        pose.translate(Mth.lerp(t,xo,x)-eye.x,Mth.lerp(t,yo,y)-eye.y+restingOffset,Mth.lerp(t,zo,z)-eye.z);
+        if(restingAttitude!=null)pose.mulPose(restingAttitude);
+        else{
+            pose.mulPose(attitude);
+            pose.mulPose(new Quaternionf().rotateXYZ((age+t)*pitchRate,0,(age+t)*rollRate));
+        }
         int light=getLightColor(t);
         for(float[] v:faces)for(int i=0;i<v.length;i+=9)
             out.addVertex(pose.last(),v[i],v[i+1],v[i+2]).setColor(0xff000000|(int)v[i+8]).setUv(v[i+3],v[i+4])

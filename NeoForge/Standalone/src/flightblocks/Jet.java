@@ -297,10 +297,12 @@ public final class Jet extends Entity {
         if(systems.hull==0 && level() instanceof ServerLevel world){
             if(bot!=null)bot.destroyed(this);
             history.finish(this,world);
+            int breakup=crash?GROUND_BREAKUP:90;
             for(int side=0;side<2;side++)if(!WingDamage.missing(systems.wings,side))
-                world.broadcastEntityEvent(this,(byte)(90+side));
+                world.broadcastEntityEvent(this,(byte)(breakup+side));
             for(int part=0;part<4;part++)if(!systems.damage.gone(part))
-                world.broadcastEntityEvent(this,(byte)(94+part));
+                world.broadcastEntityEvent(this,(byte)(breakup+4+part));
+            if(crash)world.broadcastEntityEvent(this,(byte)(GROUND_BREAKUP+Breakup.FUSELAGE));
             // Remove first so the same blast cannot destroy the jet recursively.
             if(bot==null||crash)world.broadcastEntityEvent(this,CRASH_SOUND);
             ejectPassengers();
@@ -309,10 +311,13 @@ public final class Jet extends Entity {
         }
     }
     static final byte GUN_SOUND=98, CRASH_SOUND=99;
+    private static final int GROUND_BREAKUP=100;
     @Override public void handleEntityEvent(byte event){
         if(level().isClientSide&&event==GUN_SOUND){Atmosphere.cannon(this);return;}
         if(level().isClientSide&&event==CRASH_SOUND){JetAudio.crash(this);return;}
-        if(event>=90&&event<98&&level().isClientSide)Breakup.spawn(this,event-90);
+        if(event>=GROUND_BREAKUP&&event<=GROUND_BREAKUP+Breakup.FUSELAGE&&level().isClientSide)
+            Breakup.spawn(this,event-GROUND_BREAKUP,true);
+        else if(event>=90&&event<98&&level().isClientSide)Breakup.spawn(this,event-90,false);
         else super.handleEntityEvent(event);
     }
     Vec3 flightVelocity(){
