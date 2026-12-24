@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.extensions.common.*;
 final class Miniatures extends BlockEntityWithoutLevelRenderer {
     private static final Map<String,Weapon> stores=new HashMap<>();
     private static final Map<String,Shape> models=new HashMap<>();
-    private record Shape(List<float[]> hull,List<float[]> glazing,float length,float centerY,float centerZ){}
+    private record Shape(List<float[]> hull,List<float[]> glazing,List<float[]> racks,float length,float centerY,float centerZ){}
 
     private Miniatures(Minecraft mc){
         super(mc.getBlockEntityRenderDispatcher(),mc.getEntityModels());
@@ -37,8 +37,13 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
     private static Shape load(String id){
         var hull=new ArrayList<float[]>();
         var glazing=new ArrayList<float[]>();
+        var racks=new ArrayList<float[]>();
         float lo=Float.MAX_VALUE,hi=-lo,top=hi,bottom=lo;
         for(var part:JetRenderer.load(FlightBlocks.id("aircraft/"+id+".mesh")).values()){
+            if(part.material()==JetRenderer.PYLON_MATERIAL){
+                racks.add(part.vertices());
+                continue;
+            }
             if(part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1
                     ||part.name().startsWith("move_fb_scar")||part.name().startsWith("move_fb_breakcap"))continue;
             float[] v=part.vertices();
@@ -48,7 +53,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                 bottom=Math.min(bottom,v[i+1]); top=Math.max(top,v[i+1]);
             }
         }
-        return new Shape(hull,glazing,hi-lo,(top+bottom)/2,(lo+hi)/2);
+        return new Shape(hull,glazing,racks,hi-lo,(top+bottom)/2,(lo+hi)/2);
     }
     @Override public void renderByItem(ItemStack item,ItemDisplayContext context,PoseStack pose,
                                      MultiBufferSource buffers,int light,int overlay){
@@ -79,6 +84,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
             }
             pose.translate(0,-shape.centerY,-shape.centerZ);
             draw(shape.hull,FlightBlocks.id("textures/bedrock/vehicle/"+id+".png"),pose,buffers,light,overlay,false);
+            if(!shape.racks.isEmpty())draw(shape.racks,JetRenderer.PYLON,pose,buffers,light,overlay,false);
             draw(shape.glazing,FlightBlocks.id("textures/canopy.png"),pose,buffers,light,overlay,true);
         }finally{pose.popPose();}
     }
@@ -106,9 +112,10 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
             var skin=FlightBlocks.id("textures/bedrock/vehicle/"+id+".png");
             for(var partMesh:parts){
                 String name=partMesh.name();
-                if(partMesh.material()>1||name.startsWith("move_boarding_")||name.startsWith("move_fb_scar")||name.startsWith("move_fb_breakcap")||name.equals("carrier_rack"))continue;
+                boolean rack=partMesh.material()==JetRenderer.PYLON_MATERIAL;
+                if((partMesh.material()>1&&!rack)||name.startsWith("move_boarding_")||name.startsWith("move_fb_scar")||name.startsWith("move_fb_breakcap")||name.equals("carrier_rack"))continue;
                 int tail=Breakup.tailPart(name);
-                boolean lost=tail>=0&&(s.reviewTail&(1<<tail))!=0||
+                boolean lost=(rack&&WingDamage.missing(s.reviewWings,name.endsWith("_l")?0:1))||tail>=0&&(s.reviewTail&(1<<tail))!=0||
                     !WingDamage.visible(name,s.reviewWings,s.reviewType>=4&&s.reviewType<=6);
                 if(lost&&s.review<38)continue;
                 pose.pushPose();
@@ -118,7 +125,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                     pose.mulPose(Axis.ZP.rotationDegrees(dt*8));
                 }
                 boolean glass=partMesh.material()==1;
-                draw(List.of(partMesh.vertices()),glass?FlightBlocks.id("textures/canopy.png"):skin,pose,buffers,0xf000f0,0,glass);
+                draw(List.of(partMesh.vertices()),rack?JetRenderer.PYLON:glass?FlightBlocks.id("textures/canopy.png"):skin,pose,buffers,0xf000f0,0,glass);
                 pose.popPose();
             }
             buffers.endBatch();

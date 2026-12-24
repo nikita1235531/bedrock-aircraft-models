@@ -67,8 +67,13 @@ def part(model,index,station,side,skins):
             r,s,t=[j-i for i,j in zip(a,c)]
             normal=(v*t-w*s,w*r-u*t,u*s-v*r)
             normal=tuple(i/math.hypot(*normal) for i in normal)
-            for i,tu,tv in zip(order,[2,14,14,2],[3,3,12,12]):
-                vertices.append(struct.pack('>9f',*points[i],tu/16,tv/16,*normal,tint))
+            # Shared 64x32 atlas. Only the broad side cheeks get a service cover.
+            cheek=abs(normal[0])>.95 and hi-lo>.15
+            for i in order:
+                u=(i%4)//2
+                v=1-i//4
+                tu,tv=(1+62*u,1+14*v) if cheek else (2+28*u,19+10*v)
+                vertices.append(struct.pack('>9f',*points[i],tu/64,tv/32,*normal,tint))
 
     paint=0xb5cdd6 if model.startswith('su') else 0xb4bdc4
     # Flush shoulder, swept fairing, stepped shoe, recessed runner and two clamps.

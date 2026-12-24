@@ -21,6 +21,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation TRIM=FlightBlocks.id("textures/avionics.png");
     private static final ResourceLocation LINING=FlightBlocks.id("textures/cockpit/trim.png");
     private static final ResourceLocation GLASS=FlightBlocks.id("textures/canopy.png");
+    static final ResourceLocation PYLON=FlightBlocks.id("textures/pylon.png");
+    static final int PYLON_MATERIAL=8;
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
     record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
@@ -128,6 +130,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 if(name.startsWith("fine_trim_"))material=6;
                 else if(name.equals("fine_avionics")||name.endsWith("_raptor_controls")
                         ||name.equals("move_fb_stick_operator"))material=5;
+                if(name.startsWith("move_fb_pylon_")||name.startsWith("move_fb_tip_rail_"))material=PYLON_MATERIAL;
                 parts.put(name,new Part(name,parent,x,y,z,material,data));
             }
         }catch(IOException ex){throw new UncheckedIOException(path.toString(),ex);}
@@ -289,9 +292,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
         float rightOpen=AircraftEffects.aperture(j.variant,rightHeat,rightBurn);
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
         float vector=AirframeMotion.vector(j,time);
-        for(int mat:new int[]{0,3,5,6,7,2,1}){
+        for(int mat:new int[]{0,3,PYLON_MATERIAL,5,6,7,2,1}){
             if(!near&&(mat==2||mat==5||mat==6))continue;
-            var texture=mat==7?cabinSkin:mat==6?LINING:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
+            var texture=mat==PYLON_MATERIAL?PYLON:mat==7?cabinSkin:mat==6?LINING:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
             var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
                 if(p.material!=mat||p.vertices.length==0)continue;

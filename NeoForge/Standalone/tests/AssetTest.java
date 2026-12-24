@@ -247,6 +247,10 @@ public final class AssetTest {
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
+        try(var in=resource("textures/pylon.png")){
+            var atlas=ImageIO.read(in);
+            assert atlas.getWidth()==64&&atlas.getHeight()==32;
+        }
         for(String id:Arrays.stream(Weapon.values()).map(w->w.id).toList()){
             for(String file:List.of("bedrock/projectile/","item/","overlay/")){
                 try(var in=resource("textures/"+file+id+".png")){
@@ -258,8 +262,13 @@ public final class AssetTest {
                     }
                     if(file.equals("overlay/")){
                         assert img.getWidth()==300&&img.getHeight()==64;
-                        for(int y=0;y<64;y++)for(int x=0;x<300;x++)
-                            if((img.getRGB(x,y)>>>24)!=0)assert x>=27&&x<187&&y>=5&&y<61:id;
+                        int visible=0;
+                        for(int y=0;y<64;y++)for(int x=0;x<300;x++){
+                            if((img.getRGB(x,y)>>>24)==0)continue;
+                            assert x>=27&&x<187&&y>=5&&y<46:id;
+                            visible++;
+                        }
+                        assert visible>0:id;
                     }
                 }
             }

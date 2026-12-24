@@ -1,6 +1,19 @@
-# Flight Blocks Standalone 0.13.8
+# Flight Blocks Standalone 0.13.9
 
-[Скачать Flight Blocks 0.13.8](FlightBlocks-Standalone-0.13.8.jar) для Minecraft Java 1.21.1, NeoForge 21.1.267 и Java 21. Установите одинаковый JAR на клиент и сервер. AMW и GeckoLib для Flight Blocks не нужны. Перед обновлением сохраните резервную копию мира и дождитесь окончания пусков. Старые сущности ракет и предметы AMW не переносятся.
+[Скачать Flight Blocks 0.13.9](FlightBlocks-Standalone-0.13.9.jar) для Minecraft Java 1.21.1, NeoForge 21.1.267 и Java 21. Установите одинаковый JAR на клиент и сервер. AMW и GeckoLib для Flight Blocks не нужны. Перед обновлением сохраните резервную копию мира и дождитесь окончания пусков. Старые сущности ракет и предметы AMW не переносятся.
+
+### Текстуры в 0.13.9
+
+Обновлены окраски и кабины десяти вариантов самолётов, текстуры подвесок и их значки. У МиГ-29 UA теперь отдельный пиксельный камуфляж. На Су-30 яркие оранжевые участки заменены серо-синими. Пилоны и направляющие получили собственную развёртку и текстуру. В меню подвесок оперение помещается в область значка.
+
+Для повторной генерации из каталога Standalone нужны JDK 21, Python 3 и исходный FlightBlocks-Standalone-0.13.8.jar рядом с README. В игре предыдущая версия не требуется.
+
+```sh
+python3 tools/pylons.py
+javac -encoding UTF-8 -d build/paint tools/TextureBake.java tools/StoreIcons.java
+java -cp build/paint TextureBake
+java -cp build/paint StoreIcons
+```
 
 ### Положение подвесок в 0.13.8
 
