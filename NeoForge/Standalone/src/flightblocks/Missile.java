@@ -18,6 +18,7 @@ final class Missile extends Entity {
     UUID pilot;
     private UUID carrier,contact;
     private Vec3 start;
+    private Vec3[] separation;
     private BlockPos mark;
     private boolean practice;
     private int coastTicks;
@@ -59,7 +60,12 @@ final class Missile extends Entity {
             m.setDeltaMovement(m.inherited.add(jet.getLookAngle().scale(.15)));
         }
         m.start=pos;
-        if(w.cruise())m.mark=mark.immutable();
+        if(w.cruise()){
+            m.mark=mark.immutable();
+            m.separation=MissileMotion.separation(w,pos,jet.getLookAngle(),jet.getDeltaMovement());
+            int last=m.separation.length-1;
+            m.start=m.separation[last].add(0,-MissileMotion.fall(w,last),0);
+        }
         else m.contact=target.getUUID();
         m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
         return level.addFreshEntity(m)?m:null;
@@ -149,7 +155,8 @@ final class Missile extends Entity {
         if(weapon.cruise()){
             if(mark==null||frame>MissileMotion.MAP_TICKS){discard();return;}
             Vec3 end=mark.getCenter();
-            next=MissileMotion.map(weapon,start,end,frame);
+            next=separation!=null&&frame<separation.length?separation[frame]:
+                MissileMotion.map(weapon,start,end,frame);
             finish=frame>=MissileMotion.duration(weapon,start,end);
         }else{
             target=contact==null?null:world.getEntity(contact);
@@ -171,7 +178,10 @@ final class Missile extends Entity {
                 return;
             }
             if(target instanceof Jet j)warn(j);
-            next=MissileMotion.chase(weapon.role(),position(),getLookAngle(),target.getBoundingBox().getCenter(),
+            var goal=target.getBoundingBox().getCenter();
+            if(frame>AirRole.RELEASE)goal=AmwSupport.aim(position(),getDeltaMovement(),goal,
+                target.getDeltaMovement(),weapon.role().pace(frame));
+            next=MissileMotion.chase(weapon.role(),position(),getLookAngle(),goal,
                 frame,weapon.airRange()-travelled);
         }
         if(!ready(world,next))return;
@@ -190,7 +200,8 @@ final class Missile extends Entity {
                 if(player!=null&&(victim.isInvulnerableTo(player.damageSources().playerAttack(player))||
                     crew!=null&&(player.isAlliedTo(crew)||crew instanceof net.minecraft.world.entity.player.Player p&&!player.canHarmPlayer(p))))return;
                 victim.impact(point,34,player,position().subtract(next),true);
-                world.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,point.x,point.y,point.z,2,.4,.25,.4,0);
+                if(AmwSupport.burst(world,point,4f,getId(),false,true))return;
+                AircraftBlast.show(world,point,4f,true);
                 world.playSound(null,point.x,point.y,point.z,net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
                     net.minecraft.sounds.SoundSource.HOSTILE,1.4f,1.1f);
                 return;
@@ -205,6 +216,7 @@ final class Missile extends Entity {
             }
         }
         moveFrame(next,frame);
+        if(separation!=null&&frame>=separation.length-1)separation=null;
         if(finish){
             discard();
             AircraftBlast.effect(world,this,next,weapon.cruise()?5f:4f,weapon.cruise());
@@ -252,6 +264,11 @@ final class Missile extends Entity {
         if(pilot!=null)t.putUUID("Pilot",pilot);
         if(mark!=null)t.putLong("Mark",mark.asLong());
         if(start!=null){t.putDouble("X0",start.x);t.putDouble("Y0",start.y);t.putDouble("Z0",start.z);}
+        if(separation!=null){
+            var points=new net.minecraft.nbt.ListTag();
+            for(Vec3 p:separation)points.add(newDoubleList(p.x,p.y,p.z));
+            t.put("FBRelease",points);
+        }
         t.putDouble("FBTravel",travelled);
         t.putInt("Age",age());
         t.putInt("Coast",coastTicks);
@@ -262,6 +279,16 @@ final class Missile extends Entity {
         if(t.hasUUID("Pilot"))pilot=t.getUUID("Pilot");
         if(t.contains("Mark"))mark=BlockPos.of(t.getLong("Mark"));
         if(t.contains("X0"))start=new Vec3(t.getDouble("X0"),t.getDouble("Y0"),t.getDouble("Z0"));
+        if(weapon.cruise()&&t.contains("FBRelease")){
+            var points=t.getList("FBRelease",9);
+            if(points.size()==Math.min(12,MissileMotion.drop(weapon))+1){
+                separation=new Vec3[points.size()];
+                for(int i=0;i<points.size();i++){
+                    var p=points.getList(i);
+                    separation[i]=new Vec3(p.getDouble(0),p.getDouble(1),p.getDouble(2));
+                }
+            }
+        }
         travelled=t.getDouble("FBTravel");
         entityData.set(AGE,t.getInt("Age"));
         coastTicks=t.getInt("Coast");

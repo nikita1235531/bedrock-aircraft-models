@@ -28,7 +28,7 @@ final class AirframeAudio {
 
     private float hull=-1;
     private int gear,hood,mode=-1,hitDelay,lastFlash;
-    private Moving gearMotor,hoodMotor,spool;
+    private Moving gearMotor,hoodMotor;
     private boolean aboard;
 
     void update(Jet jet,boolean crew){
@@ -62,17 +62,6 @@ final class AirframeAudio {
         if(h!=0)hood=h;
         if(ready&&click&&crew&&aboard&&!Tactical.follow)panel(jet,"switch",inside()?.35f:.22f);
         aboard=crew;
-    }
-
-    void transition(Jet jet,JetMix.Cue cue){
-        if(Tactical.quiet)return;
-        switch(cue){
-            case START,STOP -> spool=replace(spool,jet,cue==JetMix.Cue.START?"start":"stop",.61f*JetAudio.engines);
-            case LIGHT -> play(jet,"burn_on",.64f*JetAudio.engines);
-            case CUT -> play(jet,"burn_off",.48f*JetAudio.engines);
-            case DECEL -> play(jet,"decel",.31f*JetAudio.engines);
-            default -> {}
-        }
     }
 
     private static Moving replace(Moving old,Jet jet,String name,float volume){

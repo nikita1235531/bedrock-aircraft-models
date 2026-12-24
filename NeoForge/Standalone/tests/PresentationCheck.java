@@ -102,9 +102,7 @@ final class PresentationCheck {
             assert ports==(variant==FlightBlocks.F16C?1:2)&&painted>0:id;
             for(String cue:List.of("engine","start","flyby"))sound(FlightAlerts.engine(variant,cue));
             String profile=JetMix.profile(variant);
-            assert profile.equals(variant<7?"mig_29":variant==7?"rafale_c":variant==8?"f16c":"f22");
-            for(String suffix:List.of("engine","start","stop","intake","exhaust","hot","cab_idle","cab_max","cab_hot","cab_start","cab_stop"))
-                sound(profile+"_"+suffix);
+            assert profile.equals("motor_"+FlightBlocks.IDS[variant]);
             String gun=JetMix.gun(variant);
             sound(gun+"_attack");
             sound(gun+"_release");
@@ -118,7 +116,7 @@ final class PresentationCheck {
             boolean english=variant==FlightBlocks.RAFALE||variant==FlightBlocks.F16C||variant==FlightBlocks.F22;
             String prefix=english?"us_":"ru_";
             for(String cue:List.of("engine","fuel","hot","pull_up","sink_rate","too_low_gear",
-                    "threat","decoy","attack","g_limit")){
+                    "threat","decoy","attack","g_limit","speed")){
                 String event=FlightAlerts.warning(variant,cue);
                 assert event.equals(prefix+cue):id+" "+cue;
                 assert FlightAlerts.radio(variant,"radio_"+cue).equals(event);
@@ -177,6 +175,16 @@ final class PresentationCheck {
         try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/sounds.json")){
             var manifest=com.google.gson.JsonParser.parseReader(
                 new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for(int i=0;i<FlightBlocks.IDS.length;i++){
+                for(String suffix:List.of("engine","start","stop","intake","exhaust","hot","light",
+                        "cab_idle","cab_max","cab_hot","cab_start","cab_stop")){
+                    String event=JetMix.profile(i)+"_"+suffix;
+                    var clip=manifest.getAsJsonObject(event).getAsJsonArray("sounds").get(0);
+                    String path=clip.isJsonObject()?clip.getAsJsonObject().get("name").getAsString():clip.getAsString();
+                    assert path.startsWith("flightblocks:"):event;
+                    sound(path.substring("flightblocks:".length()));
+                }
+            }
             for(String plane:List.of("mig_29","su_24m","su_30","su_33","su_34")){
                 for(String cue:List.of("engine","intake","exhaust","burner","wind","flyby","fault",
                         "start","stop","decel","burn_on","burn_off","gear_open","gear_close",

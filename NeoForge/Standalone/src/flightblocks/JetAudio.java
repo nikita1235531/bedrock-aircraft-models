@@ -11,11 +11,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** Positional mono sources. Do not retain Jet references in the Atmosphere weak map. */
 final class JetAudio {
-    static float engines=1,guns=1,radio=1;
+    static float engines=1,cabins=1,guns=1,radio=1;
     private final JetMix mix=new JetMix();
     final AirframeAudio bank;
     private final String profile;
-    private static final float tuning=1f;
+    private final float tuning;
     private Emitter turbine,intake,exhaust,burner,fault;
     private SoundInstance spool;
     private boolean firing;
@@ -23,7 +23,13 @@ final class JetAudio {
 
     JetAudio(int variant){
         bank=AirframeAudio.supports(variant)?new AirframeAudio():null;
-        profile=bank==null?JetMix.profile(variant):FlightAlerts.engine(variant);
+        profile=JetMix.profile(variant);
+        tuning=switch(variant){
+            case 4 -> .98f;
+            case 5 -> 1.02f;
+            case 6 -> .94f;
+            default -> 1f;
+        };
     }
 
     void stopEngineLoops(){
@@ -106,51 +112,30 @@ final class JetAudio {
             spool=null;
             return;
         }
-        boolean cabin=crew&&Minecraft.getInstance().options.getCameraType().isFirstPerson()&&!Tactical.follow;
+        boolean cabin=crew&&AirframeAudio.inside()&&!Tactical.follow;
         Vec3 centre=jet.position().add(0,Jet.AXIS,0);
         Vec3 axis=jet.getLookAngle();
         float facing=(float)listener().subtract(centre).normalize().dot(axis);
         mix.update(power,jet.speed(),facing,jet.systems.engines);
-        float gain=engines*(crew?Tactical.engineGain(jet):JetMix.range(distance,38,128)*.78f);
+        float gain=(cabin?cabins:engines)*(crew?Tactical.engineGain(jet):JetMix.range(distance,38,128)*.78f);
         Vec3 nose=centre.add(axis.scale(2)),tail=centre.subtract(axis.scale(5));
         float pitch=crew?1:doppler;
         // Leave the distant pass to FlybySound. Avoid five voices per remote jet.
         if(!crew)gain*=Math.clamp((86f-(float)distance)/24f,0f,1f);
-        if(bank!=null){
-            if(Tactical.quiet)gain=0;
-            if(crew&&AirframeAudio.inside()){
-                mix.intake*=.18f;
-                mix.turbine*=.57f;
-                mix.exhaust*=.45f;
-                mix.burner*=.38f;
-                mix.fault*=.57f;
-            }
-            if(power<=.005f)mix.exhaust=0;
-            float tone=switch(jet.variant){
-                case FlightBlocks.F16C -> 1.19f;
-                case FlightBlocks.RAFALE -> 1.13f;
-                case FlightBlocks.F22 -> .92f;
-                default -> 1f;
-            };
-            turbine=loop(turbine,profile+"_engine",centre,gain*mix.turbine,mix.pitch*pitch,jet.tickCount);
-            intake=loop(intake,profile+"_intake",nose,gain*mix.intake,tone*mix.pitch*pitch,jet.tickCount);
-            exhaust=loop(exhaust,profile+"_exhaust",tail,gain*mix.exhaust,tone*(.8f+.2f*power)*pitch,jet.tickCount);
-            burner=loop(burner,profile+"_burner",tail,gain*mix.burner,tone*pitch,jet.tickCount);
-            fault=loop(fault,profile+"_fault",tail,gain*mix.fault,mix.pitch*pitch,jet.tickCount);
-            bank.transition(jet,transition);
-            return;
-        }
-        turbine=loop(turbine,profile+(cabin?"_cab_idle":"_engine"),centre,gain*mix.turbine,mix.pitch*pitch,jet.tickCount);
+        if(Tactical.quiet)gain=0;
+        if(power<=.005f)mix.exhaust=0;
+        String auxiliary=bank==null?null:FlightAlerts.engine(jet.variant);
+        turbine=loop(turbine,profile+(cabin?"_cab_idle":"_engine"),centre,gain*mix.turbine,tuning*mix.pitch*pitch,jet.tickCount);
         intake=loop(intake,profile+"_intake",nose,cabin?0:gain*mix.intake,tuning*mix.pitch*pitch,jet.tickCount);
         exhaust=loop(exhaust,profile+(cabin?"_cab_max":"_exhaust"),tail,gain*(mix.exhaust+(cabin?mix.intake*.65f:0)),tuning*(.8f+.2f*power)*pitch,jet.tickCount);
         burner=loop(burner,profile+(cabin?"_cab_hot":"_hot"),tail,gain*mix.burner,tuning*pitch,jet.tickCount);
-        fault=loop(fault,"engine_fault",tail,gain*mix.fault,mix.pitch*pitch,jet.tickCount);
+        fault=loop(fault,auxiliary==null?"engine_fault":auxiliary+"_fault",tail,gain*mix.fault,mix.pitch*pitch,jet.tickCount);
         switch(transition){
             case START -> spool(profile+(cabin?"_cab_start":"_start"),centre,.48f*gain);
             case STOP -> spool(profile+(cabin?"_cab_stop":"_stop"),centre,.57f*gain);
-            case LIGHT -> cue("burner_on",tail,.81f*gain,tuning,0);
-            case CUT -> cue("burner_off",tail,.64f*gain,tuning,0);
-            case DECEL -> cue("throttle_down",nose,.53f*gain,tuning,0);
+            case LIGHT -> cue(profile+"_light",tail,.81f*gain,tuning,0);
+            case CUT -> cue(auxiliary==null?"burner_off":auxiliary+"_burn_off",tail,.64f*gain,tuning,0);
+            case DECEL -> cue(auxiliary==null?"throttle_down":auxiliary+"_decel",nose,.53f*gain,tuning,0);
             default -> {}
         }
     }
@@ -174,7 +159,7 @@ final class JetAudio {
         firing=d<95;
         lastShot=jet.tickCount;
         int delay=crew?0:JetMix.delay(d);
-        boolean cabin=crew&&Minecraft.getInstance().options.getCameraType().isFirstPerson()&&!Tactical.follow;
+        boolean cabin=crew&&AirframeAudio.inside()&&!Tactical.follow;
         if(cabin)cue(gun.equals("vulcan")?"vulcan_cabin":"gun_cabin",muzzle,gain*.58f,pitch,0);
         cue(d>65?gun+"_far":first?gun+"_attack":gun,muzzle,cabin?gain*.62f:gain,pitch,delay);
         if(jet.tickCount>=echoUntil&&d<75){

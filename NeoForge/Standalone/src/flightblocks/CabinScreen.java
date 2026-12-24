@@ -35,8 +35,11 @@ final class CabinScreen extends Screen {
         button(x,top+188,120,tr("map")+"  J",()->change(0));
         button(x+130,top+188,120,page==2?tr("settings"):tr("service"),()->change(page==2?3:2));
         if(page==5){
-            button(x,top+46,250,tr("audio_engines")+"   "+Math.round(JetAudio.engines*100)+"%",()->{
+            button(x,top+46,120,tr("audio_engines")+"   "+Math.round(JetAudio.engines*100)+"%",()->{
                 JetAudio.engines=cycleVolume(JetAudio.engines);rebuildWidgets();
+            });
+            button(x+130,top+46,120,tr("cabin_gain")+"   "+Math.round(JetAudio.cabins*100)+"%",()->{
+                JetAudio.cabins=cycleVolume(JetAudio.cabins);rebuildWidgets();
             });
             button(x,top+75,250,tr("audio_guns")+"   "+Math.round(JetAudio.guns*100)+"%",()->{
                 JetAudio.guns=cycleVolume(JetAudio.guns);rebuildWidgets();
@@ -44,6 +47,10 @@ final class CabinScreen extends Screen {
             button(x,top+104,250,tr("audio_radio")+"   "+Math.round(JetAudio.radio*100)+"%",()->{
                 JetAudio.radio=cycleVolume(JetAudio.radio);rebuildWidgets();
             });
+            String event=FlightAlerts.warning(jet.variant,"pull_up");
+            String voice=event.startsWith("us_")?"Betty":"РИТА";
+            button(x,top+124,250,tr("voice_test")+"  /  "+voice,()->Tactical.previewVoice(minecraft,jet))
+                .active=!Tactical.quiet&&JetAudio.radio>0;
             if(AirframeAudio.supports(jet.variant)){
                 button(x,top+144,120,tr(AirframeAudio.cabinMix?"audio_cabin":"audio_auto"),()->{
                     AirframeAudio.cabinMix=!AirframeAudio.cabinMix;
@@ -94,8 +101,8 @@ final class CabinScreen extends Screen {
         int x=width/2-125;
         g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==5?tr("audio"):page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,ACCENT);
         if(page==5){
-            text(g,fit(tr("audio_hint"),250),x,top+126,GREY);
-            text(g,fit(tr("quick"),250),x,top+164,GREY);
+
+            text(g,fit(tr(Tactical.quiet?"voice_muted":"audio_hint"),250),x,top+164,GREY);
             text(g,fit(minecraft.options.keyTogglePerspective.getTranslatedKeyMessage().getString()+"  "+tr("view_modes"),250),x,top+176,ACCENT);
         }else if(page==4){
             int[] layout=Tactical.pages(jet);

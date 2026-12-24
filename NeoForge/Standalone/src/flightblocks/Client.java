@@ -74,6 +74,7 @@ public final class Client {
         var mc=Minecraft.getInstance();
         Jet j=mount();
         if(mc.player==null||!(mc.player.getVehicle() instanceof Parachute))externalView(mc,j);
+        BlastCloud.tick(mc);
         Tactical.tick(mc,j);
         if(j==null){
             active=-1;

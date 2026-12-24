@@ -20,7 +20,7 @@ import net.neoforged.neoforge.registries.*;
 @Mod("flightblocks")
 public final class FlightBlocks {
     static final int RAFALE=7, F16C=8, F22=9;
-    static final String PROTOCOL="flight23kh69";
+    static final String PROTOCOL="flight24blast";
     static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22"};
     static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C","F-16C","F-22 Raptor"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
@@ -32,6 +32,8 @@ public final class FlightBlocks {
     static DeferredHolder<EntityType<?>,EntityType<StoreCart>> CART;
     static java.util.function.Supplier<Item> CART_ITEM;
     public FlightBlocks(IEventBus bus){
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event)->
+            event.enqueueWork(AmwSupport::init));
         var entities=DeferredRegister.create(Registries.ENTITY_TYPE,"flightblocks");
         var items=DeferredRegister.createItems("flightblocks");
         CART=entities.register("store_cart",()->EntityType.Builder.<StoreCart>of(StoreCart::new,MobCategory.MISC)
@@ -93,6 +95,8 @@ public final class FlightBlocks {
                 AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
             }
         for(String key:List.of("gun_cabin","vulcan_cabin","gsh_attack","gsh_release","giat_attack","giat_release","vulcan_attack","vulcan_release"))
+            AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
+        for(String key:List.of("us_speed","ru_speed"))
             AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");

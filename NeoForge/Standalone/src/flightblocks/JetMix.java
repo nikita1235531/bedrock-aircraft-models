@@ -9,10 +9,7 @@ final class JetMix {
     float intake, turbine, exhaust, burner, fault, pitch;
 
     static String profile(int variant){
-        return switch(variant){
-            case FlightBlocks.F22,FlightBlocks.F16C,FlightBlocks.RAFALE -> FlightBlocks.IDS[variant];
-            default -> "mig_29";
-        };
+        return "motor_"+FlightBlocks.IDS[variant];
     }
 
     static String gun(int variant){

@@ -44,6 +44,13 @@ public final class FlightLink {
             buf.writeByte(s.kind);buf.writeFloat(s.speed);buf.writeDouble(s.distance);
         },buf->new ViewSample(buf.readVarInt(),buf.readVec3(),buf.readFloat(),buf.readFloat(),buf.readVarInt(),buf.readUnsignedByte(),buf.readFloat(),buf.readDouble()));
     }
+    public record Burst(Vec3 center,float power,boolean air) implements CustomPacketPayload {
+        static final Type<Burst> TYPE=new Type<>(FlightBlocks.id("burst"));
+        static final StreamCodec<net.minecraft.network.FriendlyByteBuf,Burst> CODEC=StreamCodec.of((buf,s)->{
+            buf.writeVec3(s.center);buf.writeFloat(s.power);buf.writeBoolean(s.air);
+        },buf->new Burst(buf.readVec3(),buf.readFloat(),buf.readBoolean()));
+        public Type<Burst> type(){return TYPE;}
+    }
     public record Tile(ClientboundLevelChunkWithLightPacket data) implements CustomPacketPayload {
         static final Type<Tile> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","tile"));
         public Type<Tile> type(){return TYPE;}
@@ -52,6 +59,7 @@ public final class FlightLink {
     static void network(RegisterPayloadHandlersEvent event){
         var r=event.registrar(FlightBlocks.PROTOCOL);
         // Accept replay packets from older servers without opening an overlay.
+        r.playToClient(Burst.TYPE,Burst.CODEC,(msg,ctx)->BlastCloud.add(msg));
         r.playToClient(Replay.TYPE,Replay.CODEC,(msg,ctx)->{});
         r.playToClient(ViewSample.TYPE,ViewSample.CODEC,(msg,ctx)->Tactical.sampleCamera(msg));
         r.playToServer(Select.TYPE,ByteBufCodecs.VAR_INT.map(Select::new,Select::id),(msg,ctx)->{

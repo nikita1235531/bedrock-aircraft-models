@@ -1,3 +1,15 @@
+Flight Blocks 0.13.11 | Active aircraft banks
+
+RITA and Betty warning samples and aircraft engine recordings from the
+supplied War Thunder FMOD archives. Rights remain with their respective
+owners. The project's code license does not apply to third-party audio.
+Source https://github.com/GaijinEntertainment/fmod_studio_warthunder_for_modders
+Terms https://live.warthunder.com/contribution_agreement/?lang=en
+See META-INF/flightblocks-banks.csv for events, source filenames and
+substitutions. Recordings were prepared for Minecraft positional playback
+with mono conversion, peak control and loop repairs where necessary.
+Earlier credits below describe the previous banks and retained legacy cues.
+
 Flight Blocks 0.9.3 | Sound credits
 
 The ten French alerts (rafale_attack, rafale_decoy, rafale_engine,

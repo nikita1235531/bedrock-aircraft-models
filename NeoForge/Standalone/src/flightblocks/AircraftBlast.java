@@ -12,9 +12,18 @@ final class AircraftBlast {
     }
 
     static void effect(ServerLevel level,Entity source,Vec3 center,float power,boolean terrain){
+        if(!(source instanceof Kab500)&&AmwSupport.burst(level,center,power,
+                source instanceof Jet?-1:source.getId(),terrain,false))return;
         level.explode(source,center.x,center.y,center.z,power,
             terrain?Level.ExplosionInteraction.TNT:Level.ExplosionInteraction.NONE);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE,center.x,center.y,center.z,32,1,1,1,.2);
-        level.sendParticles(ParticleTypes.LAVA,center.x,center.y,center.z,12,.6,.4,.6,.05);
+        if(source instanceof Kab500){
+            level.sendParticles(ParticleTypes.LARGE_SMOKE,center.x,center.y,center.z,32,1,1,1,.2);
+            level.sendParticles(ParticleTypes.LAVA,center.x,center.y,center.z,12,.6,.4,.6,.05);
+        }else show(level,center,power,!terrain&&source instanceof Missile);
+    }
+
+    static void show(ServerLevel level,Vec3 center,float power,boolean air){
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(level,null,
+            center.x,center.y,center.z,192,new FlightLink.Burst(center,power,air));
     }
 }

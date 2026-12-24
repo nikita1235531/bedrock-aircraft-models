@@ -15,6 +15,24 @@ final class MissileMotion {
             default -> StormMotion.END_FRAME;
         };
     }
+    // Absolute game positions, sampled once so waiting for chunks never advances the animation.
+    static Vec3[] separation(Weapon w,Vec3 start,Vec3 axis,Vec3 velocity){
+        int frames=Math.min(drop(w),12);
+        var nativePath=AmwSupport.release(axis,velocity,frames);
+        Vec3[] path=new Vec3[frames+1];
+        for(int i=0;i<=frames;i++){
+            // Keep the existing vertical keyframes in standalone worlds, carrying
+            // the aircraft's horizontal motion into the initial release.
+            double drift=i*(1-i/(2d*frames));
+            var relative=nativePath!=null?nativePath[i]:
+                new Vec3(velocity.x*drift,fall(w,i),velocity.z*drift);
+            path[i]=start.add(relative);
+        }
+        return path;
+    }
+    static double fall(Weapon w,int frame){
+        return w.foldingCruise()?StormMotion.offsetY(frame):-6d*frame/drop(w);
+    }
     private static double offset(Weapon w){
         return !w.foldingCruise()?-6:StormMotion.offsetY(drop(w));
     }
@@ -29,7 +47,7 @@ final class MissileMotion {
     static Vec3 map(Weapon w,Vec3 start,Vec3 end,int tick){
         int drop=drop(w);
         double offset=offset(w);
-        if(tick<=drop)return start.add(0,!w.foldingCruise()?offset*tick/drop:StormMotion.offsetY(tick),0);
+        if(tick<=drop)return start.add(0,fall(w,tick),0);
         int flight=duration(w,start,end)-drop;
         double t=Math.min(1,(tick-drop)/(double)flight);
         double ramp=Math.min(.5,Math.max(80.,transition(w,start,end))/flight);

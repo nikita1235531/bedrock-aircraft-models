@@ -11,6 +11,14 @@ final class MissileMotionCheck {
             assert Weapon.fromEcho(w.echo())==w;
             if(w==Weapon.KAB500)continue;
             if(w.cruise()){
+                var release=MissileMotion.separation(w,start,new Vec3(0,0,1),new Vec3(0,0,5));
+                int last=release.length-1;
+                assert last<=MissileMotion.drop(w)&&release[0].equals(start);
+                assert release[last].z>start.z&&release[last].y<start.y;
+                var origin=release[last].add(0,-MissileMotion.fall(w,last),0);
+                var pin=start.add(20,-110,200);
+                assert MissileMotion.map(w,origin,pin,last).distanceTo(release[last])<1e-5;
+                assert MissileMotion.map(w,origin,pin,MissileMotion.duration(w,origin,pin)).distanceTo(pin)<1e-5;
                 for(var offset:new Vec3[]{new Vec3(0,-95,0),new Vec3(-20,75,56),
                         new Vec3(0,-220,FlightScale.MARK),new Vec3(-3000,-93,-4000)}){
                     Vec3 end=start.add(offset);

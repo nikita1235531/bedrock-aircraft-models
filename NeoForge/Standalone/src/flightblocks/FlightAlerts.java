@@ -31,14 +31,10 @@ final class FlightAlerts {
         };
     }
     static float voiceGain(String event){
-        // Match the existing recordings to the level of the synthetic prompts.
-        if(event.startsWith("us_"))return .98f;
         return switch(event){
-            case "su_33_incoming" -> .90f;
-            case "su_33_lock","su_33_sink_rate" -> .78f;
-            case "su_33_pull_up","su_33_too_low_gear" -> .70f;
-            case "radio_g_limit" -> .52f;
-            default -> .56f;
+            case "us_attack","us_engine","ru_threat" -> .78f;
+            case "us_decoy","ru_sink_rate" -> .88f;
+            default -> 1f;
         };
     }
     boolean speaking(){return busy>0;}

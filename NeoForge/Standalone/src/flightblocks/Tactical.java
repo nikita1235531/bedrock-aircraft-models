@@ -263,12 +263,18 @@ public final class Tactical {
     private static void speak(Minecraft mc,Jet j,String event){
         stopVoice(mc);
         if(AirframeAudio.supports(j.variant)){
-            boolean urgent=event.equals("su_33_incoming")||event.endsWith("_threat")||event.endsWith("_pull_up")||event.endsWith("_engine")||event.endsWith("_decoy");
+            boolean urgent=event.endsWith("_threat")||event.endsWith("_pull_up")||event.endsWith("_engine")||event.endsWith("_decoy");
             AirframeAudio.panel(j,urgent?"urgent":"caution",JetAudio.radio*.27f);
         }
         float gain=JetAudio.radio*FlightAlerts.voiceGain(event);
+        alerts.reserve(41);
         voice=SimpleSoundInstance.forUI(FlightBlocks.AUDIO.get(event).get(),1,gain);
         mc.getSoundManager().play(voice);
+    }
+    static void previewVoice(Minecraft mc,Jet jet){
+        if(quiet||JetAudio.radio<=0||alerts.speaking()||jet.systems.incoming>0)return;
+        speak(mc,jet,FlightAlerts.warning(jet.variant,"pull_up"));
+        alerts.reserve(41);
     }
     static void audio(Minecraft mc,Jet j){
         var s=j.systems;
@@ -290,24 +296,22 @@ public final class Tactical {
         if((quiet||JetAudio.radio==0)&&voice!=null)stopVoice(mc);
         if(signal!=null&&!quiet){
             signal=FlightAlerts.radio(j.variant,signal);
-            if(signal.equals("su_33_lock"))alerts.reserve(31);
-
             if(JetAudio.radio==0)return;
             speak(mc,j,signal);
         }
         if(alarm>0){alarm--;return;}
         if(alerts.speaking()||threat)return;
-        String warning;
+        String warning=null;
         if(s.engines.fire()||s.hot()||s.fuel<10)
             warning=s.engines.fire()?"engine":s.hot()?"hot":"fuel";
         else if(j.flightVelocity().y<-.5&&!j.onGround()&&j.level().hasChunkAt(j.blockPosition())){
             int height=j.getBlockY()-j.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,j.getBlockX(),j.getBlockZ());
-            if(height>=36)return;
-            warning=height<16?"pull_up":j.gear<.1?"too_low_gear":"sink_rate";
-        }else return;
+            if(height<36)warning=height<16?"pull_up":j.gear<.1?"too_low_gear":"sink_rate";
+        }
+        if(warning==null&&j.speed()<95&&!j.onGround()&&j.tickCount>15)warning="speed";
+        if(warning==null)return;
         if(!quiet&&JetAudio.radio>0){
             speak(mc,j,FlightAlerts.warning(j.variant,warning));
-            alerts.reserve(39);
         }
         alarm=50;
     }
