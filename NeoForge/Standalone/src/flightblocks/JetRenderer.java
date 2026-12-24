@@ -61,6 +61,26 @@ final class JetRenderer extends EntityRenderer<Jet> {
         return model;
     }
 
+    private static void highlightStations(Jet jet,PoseStack pose,MultiBufferSource buffers){
+        var player=Minecraft.getInstance().player;
+        if(player==null||player.isPassenger()||player.isSpectator()||player.isShiftKeyDown())return;
+        var cart=StoreCart.heldBy(player);
+        var weapon=cart==null?Pylon.held(player):CartLoad.at(cart.cargo(),0);
+        if(weapon==null)return;
+        var target=Pylon.target(player);
+        for(int slot=0;slot<jet.systems.slots.length;slot++){
+            for(int i=0;i<Weapon.capacity(jet.variant,slot);i++){
+                var station=new Pylon(jet,slot,i,weapon,false);
+                if(station.problem()!=null)continue;
+                var at=Weapon.mount(jet.variant,slot,i,jet.speed());
+                boolean selected=station.equals(target);
+                double r=selected?.23:.15;
+                LevelRenderer.renderLineBox(pose,buffers.getBuffer(RenderType.lines()),
+                    at.x-r,at.y-r,at.z-.52,at.x+r,at.y+r,at.z+.52,
+                    selected?1f:.22f,1f,selected?.35f:.66f,selected?1f:.72f);
+            }
+        }
+    }
     private void renderCrew(Jet jet,PoseStack stack,MultiBufferSource buffers,int light){
         var mc=Minecraft.getInstance();
         for(var rider:jet.getPassengers()){
@@ -337,6 +357,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             }
         }
         if(entityRenderDispatcher.distanceToSqr(j)<96*96)scorch.render(j,this,time,stack,buffers,light);
+        if(entityRenderDispatcher.distanceToSqr(j)<16*16)highlightStations(j,stack,buffers);
         boolean internal=j.variant==FlightBlocks.F22;
         float opening=Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening);
         for(int slot=0;(!internal||opening>0)&&slot<j.systems.slots.length;slot++){

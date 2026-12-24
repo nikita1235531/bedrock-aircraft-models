@@ -18,10 +18,14 @@ abstract class CartPose {
 
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"),remap=false)
     private void flightblocks$grip(LivingEntity rider,float walk,float speed,float time,float yaw,float pitch,CallbackInfo ci){
-        if(!Client.pushing(rider))return;
-        leftArm.xRot=rightArm.xRot=-1.27f;
-        leftArm.yRot=.055f;
-        rightArm.yRot=-.055f;
-        leftArm.zRot=rightArm.zRot=0;
+        float grip=Client.grip(rider,time);
+        if(grip<=0)return;
+        float stride=.045f*speed*(float)Math.sin(walk*.6662f);
+        leftArm.xRot+=(-1.27f+stride-leftArm.xRot)*grip;
+        rightArm.xRot+=(-1.27f-stride-rightArm.xRot)*grip;
+        leftArm.yRot+=(.055f-leftArm.yRot)*grip;
+        rightArm.yRot+=(-.055f-rightArm.yRot)*grip;
+        leftArm.zRot*=1-grip;
+        rightArm.zRot*=1-grip;
     }
 }

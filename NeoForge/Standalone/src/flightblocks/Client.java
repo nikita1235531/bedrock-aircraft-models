@@ -139,7 +139,11 @@ public final class Client {
                 &&mc.player!=null&&!mc.player.isPassenger()&&mc.screen==null){
             if(StoreCart.heldBy(mc.player)!=null){
                 event.setCanceled(true);
-                Tactical.order(Avionics.DROP_HANDLE);return;
+                event.setSwingHand(false);
+                var station=Pylon.target(mc.player);
+                if(station==null)Tactical.order(Avionics.DROP_HANDLE);
+                else Tactical.send(Avionics.PYLON,station.jet().getId(),station.slot(),station.station());
+                return;
             }
             if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart)return;
             var hit=Pylon.target(mc.player);
@@ -160,8 +164,10 @@ public final class Client {
             // The pre-tick handler owns the trigger, including clicks on blocks.
         }
     }
-    public static boolean pushing(net.minecraft.world.entity.LivingEntity entity){
-        return entity instanceof net.minecraft.world.entity.player.Player p&&StoreCart.heldBy(p)!=null;
+    public static float grip(net.minecraft.world.entity.LivingEntity entity,float time){
+        if(!(entity instanceof net.minecraft.world.entity.player.Player p))return 0;
+        var cart=StoreCart.heldBy(p);
+        return cart==null?0:cart.gripProgress(time-p.tickCount);
     }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
         if(event.getEntity().getVehicle() instanceof Jet)event.setCanceled(true);
@@ -232,7 +238,10 @@ public final class Client {
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.screen!=null)return;
             if(StoreCart.heldBy(mc.player)!=null){
-                g.drawCenteredString(mc.font,"ПКМ / Shift • отпустить ручку",g.guiWidth()/2,g.guiHeight()-58,0xfff5d27a);
+                var station=Pylon.target(mc.player);
+                if(station!=null)g.drawCenteredString(mc.font,"ПКМ • установить "+station.store().label+" • "+station.name(),
+                    g.guiWidth()/2,g.guiHeight()/2+18,0xffabffcb);
+                else g.drawCenteredString(mc.font,"ПКМ / Shift • отпустить ручку",g.guiWidth()/2,g.guiHeight()-58,0xfff5d27a);
                 return;
             }
             if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult aim&&aim.getEntity() instanceof StoreCart cart){

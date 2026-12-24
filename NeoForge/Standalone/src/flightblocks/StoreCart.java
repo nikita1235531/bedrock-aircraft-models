@@ -25,6 +25,12 @@ final class StoreCart extends Entity {
             if(cart.grip()==player.getId())return cart;
         return null;
     }
+    int gripTicks;
+    float gripProgress(float partial){
+        float t=Math.clamp((gripTicks+partial)/6f,0f,1f);
+        return t*t*(3-2*t);
+    }
+    void unloadOne(){entityData.set(LOAD,cargo()>>>8);}
     float wheel,oldWheel;
     StoreCart(EntityType<? extends StoreCart> type,Level level){super(type,level);}
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder){builder.define(LOAD,0);builder.define(GRIP,-1);}
@@ -77,6 +83,7 @@ final class StoreCart extends Entity {
     @Override public void tick(){
         super.tick();
         if(level().isClientSide){
+            gripTicks=grip()<0?0:Math.min(6,gripTicks+1);
             oldWheel=wheel;
             if(wheelPos!=null){
                 var travel=position().subtract(wheelPos).dot(Vec3.directionFromRotation(0,getYRot()));

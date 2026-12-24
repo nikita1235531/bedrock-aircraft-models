@@ -68,7 +68,10 @@ final class CartRenderer extends EntityRenderer<StoreCart> {
                     arm.setPos(0,0,0);
                     arm.setRotation(0,0,0);
                     p.translate(side*.29,1.22,-CartFit.of(w).length()*.5-.25);
-                    p.mulPose(Axis.XP.rotationDegrees(106));
+                    float reach=1-cart.gripProgress(t);
+                    float sway=side*3f*(float)Math.sin(cart.oldWheel+(cart.wheel-cart.oldWheel)*t);
+                    p.translate(0,-.34*reach,-.26*reach);
+                    p.mulPose(Axis.XP.rotationDegrees(106+32*reach+sway));
                     p.translate(0,-.59,0);
                     arm.render(p,skin,l,OverlayTexture.NO_OVERLAY);
                 }finally{arm.loadPose(saved);arm.visible=visible;p.popPose();}
