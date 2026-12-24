@@ -53,21 +53,37 @@ final class FlightHud {
         boolean tracking=!j.systems.gunMode&&lock!=null&&!j.systems.weapon().ground();
         var s=j.systems;
         if(s.airSelected()){
-            boolean ir=s.weapon().mode==Weapon.Mode.IR;
-            int color=s.seeker.lost>0?RED:s.locked>=0?GREEN:GOLD;
-            int required=s.seeker.duration(s.weapon().mode);
-            String state=s.ammo[s.selected]==0?"noAmmo":s.seeker.lost>0?"lost":s.locked>=0?"locked":s.seeker.candidate>=0?"acquiring":"search";
-            int bar=y+39;
-            p.g.fill(x-56,bar-3,x+56,bar+12,0xb0111b24);
-            p.label((ir?"IR":"RAD")+"  "+s.weapon().shortName()+"  "+tr(state),x,bar,.86f,color);
-            if(s.seeker.progress>0)p.line(x-54,bar+10,x-54+108f*s.seeker.progress/required,bar+10,1.5f,color);
-            if(s.locked<0&&s.ammo[s.selected]>0){
-                if(ir)p.ring(x,y,27,color);
-                else for(int i:new int[]{-1,1})for(int k:new int[]{-1,1}){
-                    p.stroke(x+26*i,y+12*k,x+26*i,y+19*k,color);
-                    p.stroke(x+26*i,y+19*k,x+18*i,y+19*k,color);
+            var weapon=s.weapon();
+            int count=s.ammo[s.selected];
+            boolean empty=count==0,lost=s.seeker.lost>0,held=s.locked>=0;
+            boolean acquiring=s.seeker.candidate>=0&&!held&&!lost;
+            String state=empty?"noAmmo":lost?"lost":held?"locked":acquiring?"acquiring":"search";
+            int color=empty||lost?RED:held?(weapon.mode==Weapon.Mode.IR?RED:GREEN):acquiring?GOLD:WHITE;
+            int radius=Math.clamp(ui.height()/9,44,64);
+            if(!empty){
+                p.ring(x,y,radius,WHITE);
+                for(int sign=-1;sign<=1;sign+=2){
+                    p.stroke(x+sign*(radius-3),y,x+sign*(radius+4),y,WHITE);
+                    p.stroke(x,y+sign*(radius-3),x,y+sign*(radius+4),WHITE);
+                }
+                if(!lost&&!held){
+                    float progress=Math.clamp(s.seeker.progress/(float)s.seeker.duration(weapon.mode),0f,1f);
+                    float r=16-6*progress;
+                    var center=tracking?HudLayout.within(lock.x(),lock.y(),radius-r-3):new HudLayout.Point(0,0);
+                    p.ring(x+center.x(),y+center.y(),r,color);
+                    if(acquiring){
+                        int ticks=Math.round(32*progress);
+                        for(int i=0;i<ticks;i++){
+                            double angle=i*Math.PI/16;
+                            float dx=(float)Math.sin(angle),dy=-(float)Math.cos(angle);
+                            p.stroke(x+dx*(radius-6),y+dy*(radius-6),x+dx*(radius-3),y+dy*(radius-3),GOLD);
+                        }
+                    }
                 }
             }
+            int bar=y+radius+10;
+            p.label(weapon.mode.name()+"  "+weapon.label+"  ×"+count,x,bar,.94f,WHITE);
+            p.label(tr(state),x,bar+11,.86f,color);
         }
         if(Pursuit.enabled){
             if(tracking&&Math.hypot(lock.x(),lock.y())>40){
@@ -81,9 +97,9 @@ final class FlightHud {
         var offset=tracking?HudLayout.within(lock.x(),lock.y(),6):
             HudLayout.within(Client.stickX()*7,4+Client.stickY()*7,6);
         float a=x+offset.x(),b=y+offset.y();
-        p.ring(x,y,13,GREEN);
+        if(!s.airSelected())p.ring(x,y,13,GREEN);
         int cue=tracking&&j.systems.weapon().mode==Weapon.Mode.IR?RED:GREEN;
-        p.ring(a,b,6,cue);
+        if(!s.airSelected())p.ring(a,b,6,cue);
         p.line(a-1,b,a+1,b,2,cue);
         if(tracking&&Math.hypot(lock.x(),lock.y())>14){
             float dx=offset.x()/6,dy=offset.y()/6;
