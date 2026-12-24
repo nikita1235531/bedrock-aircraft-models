@@ -6,10 +6,17 @@ import net.minecraft.world.phys.Vec3;
 final class MissileMotion {
     static final int AIR_TICKS=1050, MAP_TICKS=12_000;
     static int drop(Weapon w){
-        return w==Weapon.KH59M?12:StormMotion.END_FRAME;
+        return switch(w){
+            case KH25 -> 9;
+            case KH29 -> 13;
+            case KH31 -> 8;
+            case AGM65 -> 11;
+            case KH59M -> 12;
+            default -> StormMotion.END_FRAME;
+        };
     }
     private static double offset(Weapon w){
-        return w==Weapon.KH59M?-6:StormMotion.offsetY(drop(w));
+        return w!=Weapon.STORM&&w!=Weapon.SCALP?-6:StormMotion.offsetY(drop(w));
     }
     // Even a nearby pin on a tall cliff needs enough frames for the vertical animation.
     private static int transition(Weapon w,Vec3 start,Vec3 end){
@@ -22,7 +29,7 @@ final class MissileMotion {
     static Vec3 map(Weapon w,Vec3 start,Vec3 end,int tick){
         int drop=drop(w);
         double offset=offset(w);
-        if(tick<=drop)return start.add(0,w==Weapon.KH59M?offset*tick/drop:StormMotion.offsetY(tick),0);
+        if(tick<=drop)return start.add(0,w!=Weapon.STORM&&w!=Weapon.SCALP?offset*tick/drop:StormMotion.offsetY(tick),0);
         int flight=duration(w,start,end)-drop;
         double t=Math.min(1,(tick-drop)/(double)flight);
         double ramp=Math.min(.5,Math.max(80.,transition(w,start,end))/flight);

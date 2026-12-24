@@ -62,6 +62,7 @@ final class LoadoutScreen extends Screen {
         if(rows==0)text(g,tr("gunOnly"),x+10,y+48,GREY);
         boolean ready=pilot()&&s.parked();
         text(g,fit(tr(!pilot()?"crew":ready?"parked":"lockedBay"),280),x+10,y+164,ready?ACCENT:GOLD);
+        if(ready)right(g,Tactical.keyLabel(61)+"  ALT",x+289,y+175,GOLD);
         super.render(g,mx,my,t);
     }
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float t){}

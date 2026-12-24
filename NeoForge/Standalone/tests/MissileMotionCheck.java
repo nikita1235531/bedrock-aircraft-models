@@ -30,7 +30,7 @@ final class MissileMotionCheck {
             }else{
                 var role=w.role();
                 assert role.range==w.airRange();
-                assert role.independent(1050)==(w.mode==Weapon.Mode.SARH&&w!=Weapon.R27);
+                assert role.independent(1050)==(w.mode==Weapon.Mode.SARH&&w!=Weapon.R27&&w!=Weapon.R27ER);
                 if(role.handoff>0)assert !role.independent(role.handoff-1)&&role.independent(role.handoff);
                 double reach=0;
                 for(int tick=1;tick<=MissileMotion.AIR_TICKS;tick++)reach+=role.pace(tick);
@@ -47,7 +47,19 @@ final class MissileMotionCheck {
                 assert MissileMotion.chase(w.role(),start,look,goal,50,.5).distanceTo(start)<.501;
             }
         }
-        assert routes==12;
+        assert routes==28;
+        var all=java.util.EnumSet.noneOf(Weapon.class);
+        for(int v=0;v<10;v++)for(int i=0;i<Weapon.layout(v).length;i++){
+            var alt=Weapon.alternate(v,i);
+            var slots=Weapon.layout(v).clone();
+            Weapon.restoreFit(slots,v,1<<i);
+            assert slots[i]==alt;
+            Weapon.restoreFit(slots,v,0);
+            assert java.util.Arrays.equals(slots,Weapon.layout(v));
+            all.add(alt);all.add(Weapon.layout(v)[i]);
+            assert FlightScale.label(alt.mapCode()).equals(alt.id);
+        }
+        assert all.size()==Weapon.values().length-1&&!all.contains(Weapon.RAVEN);
         System.out.println("Native item IDs, "+routes+" map routes, air contacts and range limits OK");
     }
 }

@@ -19,7 +19,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
     private Miniatures(Minecraft mc){
         super(mc.getBlockEntityRenderDispatcher(),mc.getEntityModels());
     }
-    static void clear(){models.clear();}
+    static void clear(){models.clear();panels.clear();}
     static void register(RegisterClientExtensionsEvent event){
         var ids=new ArrayList<>(List.of(FlightBlocks.IDS));
         for(var w:Weapon.values()){
@@ -80,6 +80,48 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
             pose.translate(0,-shape.centerY,-shape.centerZ);
             draw(shape.hull,FlightBlocks.id("textures/bedrock/vehicle/"+id+".png"),pose,buffers,light,overlay,false);
             draw(shape.glazing,FlightBlocks.id("textures/canopy.png"),pose,buffers,light,overlay,true);
+        }finally{pose.popPose();}
+    }
+    private static final Map<String,List<JetRenderer.Part>> panels=new HashMap<>();
+    static void review(net.minecraft.client.gui.GuiGraphics g,HudInk ink,HudLayout ui,Avionics s){
+        String id=FlightBlocks.IDS[s.reviewType],base=id.replace("_ua","");
+        var shape=models.computeIfAbsent(base,Miniatures::load);
+        var parts=panels.computeIfAbsent(base,k->List.copyOf(JetRenderer.load(FlightBlocks.id("aircraft/"+k+".mesh")).values()));
+        int x=ui.width()-158,y=48;
+        Deck.box(g,x,y,146,104,0xe508121c,Deck.SOFT);
+        ink.label("HIT   "+FlightBlocks.NAMES[s.reviewType],x+73,y+5,.88f,Deck.WHITE);
+        String part=switch(s.reviewPart){case 1->"L WING";case 2->"R WING";case 3->"TAIL";case 4->"ENGINE";default->"HULL";};
+        ink.label(part+(s.reviewFire?"   FIRE":""),x+73,y+90,.92f,Deck.GOLD);
+        g.flush();
+        var pose=g.pose();
+        var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
+        pose.pushPose();
+        try{
+            pose.translate(x+73,y+50,145);
+            float scale=91/shape.length;
+            pose.scale(scale,-scale,scale);
+            pose.mulPose(Axis.XP.rotationDegrees(42));
+            pose.mulPose(Axis.YP.rotationDegrees(-55+(60-s.review)*.36f));
+            pose.translate(0,-shape.centerY,-shape.centerZ);
+            var skin=FlightBlocks.id("textures/bedrock/vehicle/"+id+".png");
+            for(var partMesh:parts){
+                String name=partMesh.name();
+                if(partMesh.material()>1||name.startsWith("move_boarding_")||name.startsWith("move_fb_scar")||name.startsWith("move_fb_breakcap")||name.equals("carrier_rack"))continue;
+                int tail=Breakup.tailPart(name);
+                boolean lost=tail>=0&&(s.reviewTail&(1<<tail))!=0||
+                    !WingDamage.visible(name,s.reviewWings,s.reviewType>=4&&s.reviewType<=6);
+                if(lost&&s.review<38)continue;
+                pose.pushPose();
+                if(lost){
+                    float dt=(60-s.review)*.25f;
+                    pose.translate(s.reviewPart==1?-dt:dt,-dt*.7,dt);
+                    pose.mulPose(Axis.ZP.rotationDegrees(dt*8));
+                }
+                boolean glass=partMesh.material()==1;
+                draw(List.of(partMesh.vertices()),glass?FlightBlocks.id("textures/canopy.png"):skin,pose,buffers,0xf000f0,0,glass);
+                pose.popPose();
+            }
+            buffers.endBatch();
         }finally{pose.popPose();}
     }
     private static void draw(List<float[]> mesh,ResourceLocation texture,PoseStack pose,

@@ -9,7 +9,17 @@ enum Weapon {
     SCALP("scalp_eg","SCALP EG",Mode.XYZ),METEOR("meteor","Meteor",Mode.SARH),
     MICA("mica_ir","MICA IR",Mode.IR),
     AIM120C("aim120c","AIM-120C",Mode.SARH),AIM9("aim9","AIM-9",Mode.IR),RAVEN("raven","Raven",Mode.SARH),
-    KH59M("kh59m","Х-59М",Mode.XYZ),KAB500("kab500","КАБ-500С",Mode.XYZ);
+    KH59M("kh59m","Х-59М",Mode.XYZ),KAB500("kab500","КАБ-500С",Mode.XYZ),
+    R27ET("r27et","Р-27ЭТ",Mode.IR),
+    R771("r771","Р-77-1",Mode.SARH),
+    R27ER("r27er","Р-27ЭР",Mode.SARH),
+    KH29("kh29","Х-29",Mode.XYZ),
+    KH31("kh31","Х-31",Mode.XYZ),
+    AIM9X("aim9x","AIM-9X",Mode.IR),
+    AGM65("agm65","AGM-65",Mode.XYZ),
+    AIM120D("aim120d","AIM-120D",Mode.SARH),
+    MICA_EM("mica_em","MICA EM",Mode.SARH),
+    KH25("kh25","Х-25",Mode.XYZ);
 
     net.minecraft.resources.ResourceLocation itemId(){
         return FlightBlocks.id(id);
@@ -48,10 +58,28 @@ enum Weapon {
         this.id=id;this.label=label;this.mode=mode;}
     // Stable identifiers shared by the SBW map, labels and camera.
     int mapCode(){
-        return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;case AIM120C->10;case AIM9->11;case RAVEN->12;case KH59M->13;case KAB500->14;};
+        return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;case AIM120C->10;case AIM9->11;case RAVEN->12;case KH59M->13;case KAB500->14;default->ordinal()+2;};
     }
     static final Weapon[] MIG={R27,R60},FENCER_RU={KH59M,R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77},FULLBACK={R27,R73,R77,KAB500};
     static Weapon[] layout(int v){return v==FlightBlocks.F16C?VIPER:v==FlightBlocks.F22?RAPTOR:v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v==2?FENCER_RU:v==3?FENCER:v==6?FULLBACK:FLANKER;}
+    String seekerName(){return role!=null&&role.handoff>0?"ARH":mode.name();}
+    static void restoreFit(Weapon[] slots,int variant,int fit){
+        for(int i=0;i<slots.length;i++)slots[i]=(fit&(1<<i))!=0?alternate(variant,i):layout(variant)[i];
+    }
+    static Weapon alternate(int variant,int slot){
+        Weapon original=layout(variant)[slot];
+        return switch(variant){
+            case 0,1 -> slot==1?R73:original;
+            case 2,3 -> slot==0?KH25:slot==1?KH29:original;
+            case 4 -> slot==0?R27ET:slot==2?R771:original;
+            case 5 -> slot==0?R27ER:original;
+            case 6 -> slot==0?KH29:slot==2?KH31:original;
+            case 7 -> slot==2?MICA_EM:original;
+            case 8 -> slot==0?AGM65:AIM9X;
+            case 9 -> slot==0?AIM120D:AIM9X;
+            default -> original;
+        };
+    }
     static int shortcut(int variant,int key){
         Weapon[] slots=layout(variant);
         for(int i=0;i<slots.length;i++){

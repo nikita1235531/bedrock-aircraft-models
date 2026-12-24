@@ -173,6 +173,8 @@ public final class Client {
             return new View(hit.getType()==HitResult.Type.MISS?center.add(delta):hit.getLocation().subtract(delta.scale(.02)),yaw,pitch,0);
         }
         if(j==null||rider!=mc.player)return null;
+        float kick=j.systems.cooldown>8&&j.systems.lastShot>=0?
+            (float)Math.sin((j.tickCount+t)*2.6)*Math.min(1,(j.systems.cooldown-8)/6f)*.55f:0;
         var follow=Tactical.camera(j,t);
         if(follow!=null)return follow;
         if(!detached){
@@ -183,7 +185,7 @@ public final class Client {
             float look=Mth.lerp(t,camera.oldOrbit,camera.orbit);
             float tilt=Mth.lerp(t,camera.oldTilt,camera.tilt);
             return new View(eye,180-angles.y*Mth.RAD_TO_DEG+look,
-                Mth.clamp(-angles.x*Mth.RAD_TO_DEG+tilt,-89,89),angles.z*Mth.RAD_TO_DEG);
+                Mth.clamp(-angles.x*Mth.RAD_TO_DEG+tilt,-89,89),angles.z*Mth.RAD_TO_DEG+kick);
         }
         // A mount can be rendered just before its first client tick.
         boolean ready=active==j.getId();
@@ -198,7 +200,7 @@ public final class Client {
         var hit=j.level().clip(new ClipContext(center,center.add(offset),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,j));
         pitch=Math.max(-89,pitch-frame.trim());
         pos=hit.getType()==HitResult.Type.MISS?center.add(offset):hit.getLocation().subtract(offset.scale(.012));
-        return new View(pos,yaw,pitch,frame.bank());
+        return new View(pos,yaw,pitch,frame.bank()+kick);
     }
     @SubscribeEvent public static void projection(RenderLevelStageEvent event){
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES){HudContacts.frame(event,mount());Tracer.render(event);}

@@ -65,16 +65,28 @@ final class Missile extends Entity {
         return level.addFreshEntity(m)?m:null;
     }
 
+    private boolean decoy(Jet target){
+        return weapon.mode==Weapon.Mode.SARH&&target.systems.chaffTicks>0;
+    }
     private void warn(Jet target){
+        var state=target.systems;
+        int urgency=distanceToSqr(target)<10000?3:distanceToSqr(target)<90000?2:distanceToSqr(target)<490000?1:0;
+        if(state.warningTick!=level().getGameTime()||urgency>=state.urgency){
+            state.warningTick=level().getGameTime();
+            state.urgency=urgency;
+            state.threatAngle=(int)Math.toDegrees(Math.atan2(target.getX()-getX(),getZ()-target.getZ()));
+            state.activeThreat=weapon.role().independent(age());
+            state.incomingIR=weapon.mode==Weapon.Mode.IR?10:0;
+        }
         target.systems.incoming=10;
         target.systems.scope.ping(getX()-target.getX(),getZ()-target.getZ(),target.getYRot(),true);
-        if(weapon.mode==Weapon.Mode.IR)target.systems.incomingIR=10;
+
     }
     private void training(ServerLevel world,Jet source,Jet target,int frame){
         if(source==null||source.bot==null||!source.bot.active()){discard();return;}
         Vec3 offset=target.position().add(0,Jet.AXIS,0).subtract(position());
         boolean held=weapon.role().independent(frame)||source.systems.tracking(contact,target.getId());
-        if(weapon.mode.lost(held,target.systems.flareTicks>0)
+        if(weapon.mode.lost(held,target.systems.flareTicks>0)||decoy(target)
                 ||AirRound.passed(getDeltaMovement().subtract(inherited),offset,frame)){
             entityData.set(AGE,-1);
             coastTicks=1;
@@ -147,7 +159,7 @@ final class Missile extends Entity {
                 if(target instanceof Jet j&&j.isAlive())training(world,source,j,frame);else discard();
                 return;
             }
-            if(target==null||!target.isAlive()||
+            if(target==null||!target.isAlive()||target instanceof Jet victim&&decoy(victim)||
                     weapon.mode.lost(weapon.role().independent(frame)||source!=null&&source.systems.tracking(contact,target.getId()),
                         target instanceof Jet j&&j.systems.flareTicks>0)||
                     AirRound.passed(getDeltaMovement(),target.getBoundingBox().getCenter().subtract(position()),frame)){
@@ -165,7 +177,25 @@ final class Missile extends Entity {
         if(!ready(world,next))return;
         var hit=world.clip(new ClipContext(position(),next,ClipContext.Block.COLLIDER,ClipContext.Fluid.ANY,this));
         if(hit.getType()!=HitResult.Type.MISS){next=hit.getLocation();finish=true;}
-        if(target!=null){
+        if(target instanceof Jet victim){
+            double first=Double.POSITIVE_INFINITY;
+            if(distanceToSqr(victim)<1024)
+                for(var part:PlaneCollision.partsOf(victim))first=Math.min(first,part.entry(position(),next));
+            if(first<=1){
+                Vec3 point=position().lerp(next,first);
+                Entity owner=pilot==null?null:world.getEntity(pilot);
+                var player=owner instanceof net.minecraft.server.level.ServerPlayer p?p:null;
+                Entity crew=victim.getFirstPassenger();
+                discard();
+                if(player!=null&&(victim.isInvulnerableTo(player.damageSources().playerAttack(player))||
+                    crew!=null&&(player.isAlliedTo(crew)||crew instanceof net.minecraft.world.entity.player.Player p&&!player.canHarmPlayer(p))))return;
+                victim.impact(point,34,player,position().subtract(next),true);
+                world.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,point.x,point.y,point.z,2,.4,.25,.4,0);
+                world.playSound(null,point.x,point.y,point.z,net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
+                    net.minecraft.sounds.SoundSource.HOSTILE,1.4f,1.1f);
+                return;
+            }
+        }else if(target!=null){
             var box=target.getBoundingBox().inflate(.35);
             var impact=box.contains(position())?position():box.clip(position(),next).orElse(null);
             if(impact!=null){

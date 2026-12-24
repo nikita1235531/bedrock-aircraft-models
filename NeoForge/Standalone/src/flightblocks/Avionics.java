@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, STATION=22, BOMB=23, CANOPY=24, BOARD=25;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, STATION=22, BOMB=23, CANOPY=24, BOARD=25, CHAFF=26, FIT=27;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -105,6 +105,13 @@ final class Avionics {
         acquiring=e.getUUID();
         seeker.begin(e.getId());
     }
+    int shortcut(int key){
+        int slot=Weapon.shortcut(jet.variant,key,gunMode?-1:selected,ammo);
+        var wanted=key==82?Weapon.Mode.SARH:Weapon.Mode.IR;
+        if(slot>=0&&slots[slot].mode==wanted&&ammo[slot]>0)return slot;
+        for(int i=0;i<slots.length;i++)if(slots[i].mode==wanted&&ammo[i]>0)return i;
+        return -1;
+    }
     int selectedTotal(){return WeaponSelector.total(slots,ammo,selected);}
     private void advanceBay(){
         if(gunMode||ammo[selected]>0)return;
@@ -117,6 +124,11 @@ final class Avionics {
         selected=slot;
         gunMode=false;
     }
+    long warningTick=Long.MIN_VALUE;
+    int chaff=8,chaffTicks,threatAngle,urgency,review,reviewType,reviewPart;
+    boolean activeThreat,reviewFire;
+    long reviewWings;
+    int reviewTail;
     int selected,locked=-1,flares=8,stress,tracked,incoming,incomingIR,flareTicks,cooldown,alarm,lastShot=-1,hitFlash;
     float fuel=100,hull=100,fold,oldFold;
     boolean folding,flapsDown;
@@ -134,7 +146,7 @@ final class Avionics {
     final Set<Entity> launches=new HashSet<>();
     Avionics(Jet j){
         engines=new EngineDamage(j.variant==FlightBlocks.F16C);
-        jet=j; rounds=Cannon.capacity(j.variant); slots=Weapon.layout(j.variant);
+        jet=j; rounds=Cannon.capacity(j.variant); slots=Weapon.layout(j.variant).clone();
         ammo=new int[slots.length];
         racks=new int[slots.length];
     }
@@ -254,7 +266,7 @@ final class Avionics {
             case AUTO,QUICK -> {
                 if(!airSelected()&&o.action==AUTO){note(p,"R / T");break;}
                 if(o.action==QUICK){
-                    int slot=Weapon.shortcut(jet.variant,o.a,gunMode?-1:selected,ammo);
+                    int slot=shortcut(o.a);
                     if(slot<0)break;
                     choose(slot);
                 }
@@ -296,6 +308,24 @@ final class Avionics {
                 fire(p);
             }
             case FIRE -> {if(!gunMode)fire(p);else if(o.a==0)Cannon.fire(jet,p);}
+            case FIT -> {
+                if(!parked()||bay.busy()){note(p,"Смена подвесок только на стоянке");return;}
+                Weapon base=Weapon.layout(jet.variant)[selected],alt=Weapon.alternate(jet.variant,selected);
+                if(base==alt){note(p,"Для этой группы нет замены");return;}
+                if(!p.isCreative()&&ammo[selected]>0){note(p,"Сначала снимите ракеты этой группы через ]");return;}
+                slots[selected]=weapon()==base?alt:base;
+                lock(null);
+                if(p.isCreative())load(selected,-1);
+                note(p,weapon().label+" ×"+ammo[selected]);
+            }
+            case CHAFF -> {
+                if(chaff>0&&chaffTicks==0){
+                    chaff--;chaffTicks=30;
+                    var world=(net.minecraft.server.level.ServerLevel)jet.level();
+                    world.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,jet.getX(),jet.getY()+1,jet.getZ(),34,1.8,.5,1.8,.09);
+                    jet.playSound(FlightBlocks.AUDIO.get("flare_burst").get(),.5f,1.4f);
+                }
+            }
             case FLARE -> flare();
             case EXTINGUISH -> {
                 if(engines.extinguish()){
@@ -312,7 +342,7 @@ final class Avionics {
                 if(p.isCreative()){
                     rounds=Cannon.capacity(jet.variant);
                     faults.repair(100);damage.repair(100);engines.service(100);
-                    hull=fuel=100;modules=0;wings=0;flares=8;
+                    hull=fuel=100;modules=0;wings=0;flares=chaff=8;
                     refill();
                 }else {
                     if(fuel<100&&take(p,net.minecraft.world.item.Items.COAL))fuel=Math.min(100,fuel+25);
@@ -323,6 +353,7 @@ final class Avionics {
                         wings=WingDamage.repair(wings,25);
                     }
                     if(rounds<Cannon.capacity(jet.variant)&&take(p,net.minecraft.world.item.Items.GUNPOWDER))rounds=Math.min(Cannon.capacity(jet.variant),rounds+50);
+                    if(chaff<8&&take(p,net.minecraft.world.item.Items.IRON_NUGGET))chaff=Math.min(8,chaff+2);
                     if(flares<8&&take(p,net.minecraft.world.item.Items.FIREWORK_ROCKET))flares=Math.min(8,flares+2);
                     for(int i=0;i<slots.length;i++){
                         int empty=Weapon.available(jet.variant,i,wings)&~racks[i];
@@ -403,7 +434,10 @@ final class Avionics {
         cannon.tick(jet);
         if(gunHit>0)gunHit--;
         if(cooldown>0)cooldown--;
+        if(review>0)review--;
+        if(chaffTicks>0)chaffTicks--;
         if(incoming>0)incoming--;
+        if(incoming==0){urgency=0;activeThreat=false;}
         if(incomingIR>0)incomingIR--;
         if(flareTicks>0)flareTicks--;
         if(hitFlash>0)hitFlash--;
@@ -455,6 +489,15 @@ final class Avionics {
     }
     CompoundTag save(){
         var t=new CompoundTag();
+        int fit=0;
+        for(int i=0;i<slots.length;i++)if(slots[i]!=Weapon.layout(jet.variant)[i])fit|=1<<i;
+        t.putInt("fit",fit);
+        t.putInt("chaff",chaff);t.putInt("chaffTicks",chaffTicks);
+        t.putInt("bearing",threatAngle);t.putInt("urgency",urgency);t.putBoolean("arh",activeThreat);
+        if(review>0){
+            t.putLong("reviewWings",reviewWings);t.putInt("reviewTail",reviewTail);t.putBoolean("reviewFire",reviewFire);
+        }
+        t.putInt("review",review);t.putInt("reviewType",reviewType);t.putInt("reviewPart",reviewPart);
         t.putBoolean("gunMode",gunMode);
         t.putInt("candidate",seeker.candidate);t.putInt("progress",seeker.progress);t.putInt("lost",seeker.lost);
         if(jet.variant==FlightBlocks.F22){t.putInt("bay",bay.position);t.putInt("baySlot",bay.active);}
@@ -478,6 +521,12 @@ final class Avionics {
         // The MiG-29 has two weapon groups. A hull update is valid even
         // when there are fewer racks, or no ammo data in a legacy save.
         if(!t.contains("hull",net.minecraft.nbt.Tag.TAG_ANY_NUMERIC))return;
+        Weapon.restoreFit(slots,jet.variant,t.getInt("fit"));
+        chaff=t.contains("chaff")?Math.clamp(t.getInt("chaff"),0,8):8;
+        chaffTicks=saved?0:t.getInt("chaffTicks");
+        threatAngle=t.getInt("bearing");urgency=t.getInt("urgency");activeThreat=t.getBoolean("arh");
+        reviewWings=t.getLong("reviewWings");reviewTail=t.getInt("reviewTail");reviewFire=t.getBoolean("reviewFire");
+        review=saved?0:t.getInt("review");reviewType=t.getInt("reviewType");reviewPart=t.getInt("reviewPart");
         if(!saved)parked=t.getBoolean("parked");
         if(!saved&&jet.variant==FlightBlocks.F22)bay.animate(t.getInt("baySlot"),t.getInt("bay"));
         if(!saved)mission.read(t);
@@ -495,7 +544,7 @@ final class Avionics {
             int old=savedRacks.length==3?savedRacks[0]:(1<<Math.clamp(a.length==0?0:a[0],0,4))-1;
             int mask=Weapon.restoredMask(jet.variant,i,i<a.length?a[i]:0,savedRacks);
             // Old RU aircraft carried Storm Shadows. Never silently convert those to another item.
-            if(jet.variant==2&&i==0&&!Weapon.KH59M.id.equals(t.getString("fencerStore")))mask=0;
+            if(jet.variant==2&&i==0&&!slots[0].id.equals(t.getString("fencerStore")))mask=0;
             load(i,legacy?RaptorBay.legacyMask(i,old,mask):mask);
         }
         selected=Math.clamp(t.getInt("slot"),0,slots.length-1);

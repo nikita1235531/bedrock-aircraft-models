@@ -221,7 +221,7 @@ public final class AssetTest {
             assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
-        for(String id:List.of("r27","r60","r73","r77","storm_shadow","scalp_eg","meteor","mica_ir","raven","aim120c","aim9","kh59m","kab500")){
+        for(String id:Arrays.stream(Weapon.values()).map(w->w.id).toList()){
             for(String file:List.of("bedrock/projectile/","item/","overlay/")){
                 try(var in=resource("textures/"+file+id+".png")){
                     var img=ImageIO.read(in);

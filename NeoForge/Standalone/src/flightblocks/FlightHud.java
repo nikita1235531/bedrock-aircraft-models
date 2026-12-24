@@ -55,11 +55,11 @@ final class FlightHud {
         var s=j.systems;
         if(s.airSelected()){
             var weapon=s.weapon();
-            int count=s.ammo[s.selected];
+            int count=s.selectedTotal();
             boolean empty=count==0,lost=s.seeker.lost>0,held=s.locked>=0;
             boolean acquiring=s.seeker.candidate>=0&&!held&&!lost;
             String state=empty?"noAmmo":lost?"lost":held?"locked":acquiring?"acquiring":"search";
-            int color=empty||lost?RED:held?(weapon.mode==Weapon.Mode.IR?RED:GREEN):acquiring?GOLD:WHITE;
+            int color=empty||lost?RED:held?RED:acquiring?GOLD:WHITE;
             int radius=Math.clamp(ui.height()/9,44,64);
             if(!empty){
                 p.ring(x,y,radius,WHITE);
@@ -83,7 +83,7 @@ final class FlightHud {
                 }
             }
             int bar=y+radius+10;
-            p.label(weapon.mode.name()+"  "+weapon.label+"  ×"+count,x,bar,.94f,WHITE);
+            p.label(weapon.seekerName()+"  "+weapon.label+"  ×"+count,x,bar,.94f,WHITE);
             p.label(tr(state),x,bar+11,.86f,color);
         }
         if(Pursuit.enabled){
@@ -195,14 +195,14 @@ final class FlightHud {
         String controls=Tactical.keyLabel(89)+"  NEXT     "+Tactical.keyLabel(72)+"  GUN";
         if(font().width(controls)<148)p.label(controls,x+65,y-11,.8f,GREY);
         if(s.bay.opening>0)p.label("BAY "+Math.round(100*s.bay.opening)+"%",x+70,y+4,.85f,AMBER);
-        else if(s.jet.variant==FlightBlocks.F22&&!s.gunMode&&s.weapon()==Weapon.AIM9)
-            p.label("AIM-9 ×"+s.selectedTotal(),x+73,y+4,.85f,WHITE);
+        else if(s.jet.variant==FlightBlocks.F22&&!s.gunMode&&s.weapon().mode==Weapon.Mode.IR)
+            p.label(s.weapon().label+" ×"+s.selectedTotal(),x+73,y+4,.85f,WHITE);
         if(s.gunMode)p.box(x,y,130,17,WHITE);
         if(s.cannon.barrel.heat>0)p.line(x,y+17,x+1.3f*s.cannon.barrel.heat,y+17,2,s.cannon.barrel.heat>=80?RED:AMBER);
         int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
         String keyName=Tactical.keyLabel(67);
         if(keyName.length()<=2)p.label(keyName,x-9,y+5,.85f,GREY);
-        p.label(s.slots==Weapon.RAFALE?"30 M 791":"GUN",x+(s.slots==Weapon.RAFALE?43:26),y+4,1f,gun);
+        p.label(s.jet.variant==FlightBlocks.RAFALE?"30 M 791":"GUN",x+(s.jet.variant==FlightBlocks.RAFALE?43:26),y+4,1f,gun);
         String rounds=Integer.toString(s.rounds);
         p.label(rounds,x+125-font().width(rounds)*.58f,y+4,1.16f,gun);
         y+=21;
@@ -216,7 +216,7 @@ final class FlightHud {
                 for(int k=0;k<4;k++)p.line(x+6+k,y+5+k,x+6+k,y+12-k,1,WHITE);
                 if(s.cooldown>0)p.line(x,y+17,x+130*(1-s.cooldown/14f),y+17,2,AMBER);
             }
-            int key=flares?77:s.slots[i]==Weapon.KAB500?44:Weapon.shortcut(s.jet.variant,82)==i?82:Weapon.shortcut(s.jet.variant,84,s.gunMode?-1:s.selected,s.ammo)==i?84:0;
+            int key=flares?77:s.slots[i]==Weapon.KAB500?44:s.slots[i].ground()?0:s.shortcut(82)==i?82:s.shortcut(84)==i?84:0;
             if(key!=0){
                 String hint=Tactical.keyLabel(key);
                 if(hint.length()<=2)p.label(hint,x-9,y+5,.85f,!s.gunMode&&i==s.selected?WHITE:GREY);
@@ -224,7 +224,7 @@ final class FlightHud {
             String label=flares?"FLR":storeName(s,i);
             p.label(label,x+16+font().width(label)*.51f,y+4,1.02f,color);
             if(!flares && !s.slots[i].ground()&&s.slots[i]!=Weapon.MICA)
-                p.label(s.slots[i].mode.name(),x+73,y+5,.84f,!s.gunMode&&i==s.selected?WHITE:GREY);
+                p.label(s.slots[i].seekerName(),x+73,y+5,.84f,!s.gunMode&&i==s.selected?WHITE:GREY);
             String n=""+count;
             p.label(n,x+125-font().width(n)*.58f,y+4,1.16f,color);
         }
@@ -277,7 +277,7 @@ final class FlightHud {
         if(activeJet!=j.getId()){activeJet=j.getId();running=false;started=-100;}
         if(!running&&j.power>.01f)started=j.tickCount;
         running=j.power>.01f;
-        String warning=s.incoming>0?tr("incoming")+(s.incomingIR>0?" IR":" SARH"):s.hot()?tr("hot"):s.fuel<10?tr("fuel"):
+        String warning=s.incoming>0?tr("incoming")+(s.incomingIR>0?" IR":s.activeThreat?" ARH":" SARH"):s.hot()?tr("hot"):s.fuel<10?tr("fuel"):
             j.speed()<95&&!j.onGround()&&j.tickCount>15?tr("stall"):Math.abs(j.load)>6?tr("load"):"";
         if(s.engines.fire()){
             String side=s.engines.burning(0)?(s.engines.burning(1)?"L+R":"L"):"R";
@@ -307,9 +307,15 @@ final class FlightHud {
             int left=15+ui.dialRadius(),top=ui.height()-2*ui.dialRadius()-35;
             p.g.fill(left-28,top,left+28,top+14,GLASS);
             p.box(left-28,top,56,14,GREEN);
-            p.label(s.incoming>0?"LAUNCH":"TRACK",left,top+3,1,GREEN);
-            if(s.incomingIR>0&&s.flares>0)
-                p.label("PRESS "+Tactical.keyLabel(77)+" TO FLARE",x,ui.height()/2+47,1.08f,AMBER);
+            p.label(s.incoming>0?"MISSILE":"LOCK",left,top+3,1,GREEN);
+            if(s.incoming>0){
+                double a=Math.toRadians(s.threatAngle-j.getYRot());
+                float dx=(float)Math.sin(-a),dy=-(float)Math.cos(a);
+                int y=ui.height()/2;
+                for(int k=-1;k<=1;k+=2)p.line(x+dx*86,y+dy*86,x+dx*75+k*dy*6,y+dy*75-k*dx*6,2,RED);
+                p.label(s.incomingIR>0?Tactical.keyLabel(77)+"  FLR ×"+s.flares:Tactical.keyLabel(59)+"  CHF ×"+s.chaff,
+                    x,y+100,1,AMBER);
+            }
         }
         if(Tactical.armed)p.label(tr("camera")+" ...",x,82,1,AMBER);
         if(!s.gunMode&&s.weapon().ground()&&s.target!=null)p.label("XYZ   "+Tactical.pos(s.target),ui.width()-85,ui.stripY()-14,.85f,GOLD);
@@ -330,6 +336,8 @@ final class FlightHud {
             data(p,ui,j);
             stores(p,ui,j.systems);
             messages(p,ui,j);
+            p.label(Tactical.keyLabel(59)+"  CHF ×"+j.systems.chaff,ui.width()-75,ui.height()-13,.82f,WHITE);
+            if(j.systems.review>0)Miniatures.review(g,p,ui,j.systems);
             Briefing.status(p,ui,j.systems.mission.run);
             if(j.getFirstPassenger()==net.minecraft.client.Minecraft.getInstance().player){
                 sight(p,ui,j,lock);

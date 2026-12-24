@@ -31,9 +31,9 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,92,342,268,72,260};
+        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,92,342,268,72,260,59,61};
         String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor / AIM-120C","Р-73 / Р-60 / MICA IR / AIM-9","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Сброс КАБ-500С",
-            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты","Выбрать пушку","Открыть / закрыть кабину"};
+            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты","Выбрать пушку","Открыть / закрыть кабину","Дипольные отражатели","Сменить тип подвески"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
             bindings.put(codes[i],k);e.register(k);
@@ -208,6 +208,8 @@ public final class Tactical {
                     case 82,84 -> {if(!follow)send(QUICK,key,0,0);}
                     case 88 -> {if(!follow)order(AUTO);}
                     case 86 -> {if(!follow)order(FIRE);}
+                    case 59 -> order(CHAFF);
+                    case 61 -> order(FIT);
                     case 77 -> order(FLARE);
                     case 66 -> order(EXTINGUISH);
                     case 260 -> {if(!follow)order(CANOPY);}
@@ -272,9 +274,10 @@ public final class Tactical {
         var s=j.systems;
         boolean air=!s.gunMode&&!s.weapon().ground()&&s.ammo[s.selected]>0;
         boolean threat=s.incoming>0;
+        if(threat&&!quiet&&j.tickCount%(22-5*s.urgency)==0)cue(mc,"threat_beep",.22f);
         boolean searching=air&&s.locked<0&&!threat&&!quiet&&!follow&&!j.onGround()&&mc.screen==null
             &&s.contacts.stream().anyMatch(Avionics.Echo::selectable);
-        scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,s.seeker.candidate>=0?1.18f:s.weapon().mode==Weapon.Mode.IR?1f:.79f);
+        scan=loop(mc,scan,j,"seeker_scan",searching?.24f:0,s.seeker.candidate>=0?1.04f+.39f*s.seeker.progress/s.seeker.duration(s.weapon().mode):s.weapon().mode==Weapon.Mode.IR?1f:.79f);
         float strain=FlightAlerts.strain(j.load,!j.onGround()&&!quiet&&!follow&&!j.isInWater());
         float gain=strain*(alerts.speaking()||threat?.33f:1f);
         breath=loop(mc,breath,j,"strain_air",gain*.53f,.91f+strain*.24f);
@@ -288,7 +291,7 @@ public final class Tactical {
         if(signal!=null&&!quiet){
             signal=FlightAlerts.radio(j.variant,signal);
             if(signal.equals("su_33_lock"))alerts.reserve(31);
-            if(threat&&!AirframeAudio.supports(j.variant))cue(mc,"threat_beep",.23f);
+
             if(JetAudio.radio==0)return;
             speak(mc,j,signal);
         }

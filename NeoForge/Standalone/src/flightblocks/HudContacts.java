@@ -91,7 +91,7 @@ final class HudContacts {
            x<ui.dialRadius()*2+30&&y>ui.height()-ui.dialRadius()*2-30)return;
         if(pin)ink.box(x-3,y-3,6,6,color);
         else if(selected&&jet.systems.locked<0)ink.box(x-12,y-12,24,24,GOLD);
-        else if(selected&&jet.systems.weapon().mode==Weapon.Mode.SARH)ink.box(x-10,y-10,20,20,FlightHud.GREEN);
+        else if(selected&&jet.systems.weapon().mode==Weapon.Mode.SARH)ink.ring(x,y,10,RED);
         else if(selected&&jet.systems.weapon().mode==Weapon.Mode.IR)ink.ring(x,y,10,RED);
         else ink.diamond(x,y,3.5f,color);
         if(used==xs.length)return;

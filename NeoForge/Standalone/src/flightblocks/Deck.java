@@ -22,7 +22,7 @@ final class Deck {
     }
     static String typed(Avionics s,int i){
         Weapon w=s.slots[i];
-        return storeName(s,i)+(w.ground()||w==Weapon.MICA?"":" "+w.mode);
+        return storeName(s,i)+(w.ground()||w==Weapon.MICA?"":" "+w.seekerName());
     }
     static String fit(String text,int w){return font().plainSubstrByWidth(text,Math.max(0,w));}
     static void text(GuiGraphics g,String text,int x,int y,int c){g.drawString(font(),text,x,y,c,false);}

@@ -29,8 +29,8 @@ public final class SystemsTest {
         MapRowsCheck.main(args);
         TabletLayoutCheck.run();
         for(var w:Weapon.values()){
-            boolean ir=w==Weapon.R60||w==Weapon.R73||w==Weapon.MICA||w==Weapon.AIM9;
-            assert w.mode==(ir?Weapon.Mode.IR:(w==Weapon.STORM||w==Weapon.SCALP||w==Weapon.KH59M||w==Weapon.KAB500)?Weapon.Mode.XYZ:Weapon.Mode.SARH);
+            boolean ir=w==Weapon.R60||w==Weapon.R73||w==Weapon.MICA||w==Weapon.AIM9||w==Weapon.AIM9X||w==Weapon.R27ET;
+            assert w.mode==(ir?Weapon.Mode.IR:(w==Weapon.STORM||w==Weapon.SCALP||w==Weapon.KH59M||w==Weapon.KAB500||w==Weapon.KH25||w==Weapon.KH29||w==Weapon.KH31||w==Weapon.AGM65)?Weapon.Mode.XYZ:Weapon.Mode.SARH);
             assert !w.mode.lost(true,false);
             assert w.mode.lost(true,true)==ir;
             assert w.mode.lost(false,false)==(w.mode==Weapon.Mode.SARH);

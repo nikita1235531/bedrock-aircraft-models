@@ -248,6 +248,9 @@ public final class Jet extends Entity {
         }
     }
     void impact(Vec3 hit,float value,net.minecraft.server.level.ServerPlayer pilot,Vec3 path){
+        impact(hit,value,pilot,path,false);
+    }
+    void impact(Vec3 hit,float value,net.minecraft.server.level.ServerPlayer pilot,Vec3 path,boolean missileHit){
         if(level().isClientSide||isRemoved()||value<=0||!Float.isFinite(value))return;
         if(hit!=null){
             var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).add(0,-AXIS,0).toVector3f());
@@ -284,6 +287,14 @@ public final class Jet extends Entity {
                     if(local.z>2&&local.z<11&&Math.abs(local.x)<2.6)
                         systems.engines.hit(local.x>0?1:0,value,systems.fuel>0);
                 }
+            }
+            if(value>0&&pilot!=null&&pilot.getVehicle() instanceof Jet attacker&&attacker!=this&&attacker.systems.lastShot>=0&&missileHit){
+                var info=attacker.systems;
+                info.review=60;info.reviewType=variant;
+                info.reviewPart=zone>=0?1+zone/3:tail>=0?3:local.z>2&&local.z<11&&Math.abs(local.x)<2.6?4:0;
+                info.reviewWings=systems.wings;info.reviewTail=systems.damage.lost();
+                info.reviewFire=systems.engines.fire();
+                attacker.syncSystems();
             }
             int part=AirframeHealth.section(local.x,-local.z);
             systems.modules=AirframeHealth.hit(systems.modules,part,Math.round(value*1.6f));
