@@ -18,6 +18,8 @@ import java.util.List;
 /** A client-only snapshot of a severed assembly. Never holds a reference to its aircraft. */
 final class Breakup extends Particle {
     static final int FUSELAGE=8;
+    private static final int HULL_SECTIONS=3;
+    private static final int FIRST_SHARD=FUSELAGE+HULL_SECTIONS;
     private static final int GROUND_LIFETIME=900;
     private final List<float[]> faces;
     private final ResourceLocation texture;
@@ -35,14 +37,24 @@ final class Breakup extends Particle {
         texture=tex;
         attitude=new Quaternionf(jet.rotation(1));
         float sign=piece%2==0?-1:1;
-        var kick=attitude.transform(new Vector3f(sign*.55f,.29f+random.nextFloat()*.32f,.14f));
+        var kick=new Vector3f(sign*.55f,.29f+random.nextFloat()*.32f,.14f);
+        if(piece>=FIRST_SHARD){
+            int chip=piece-FIRST_SHARD;
+            kick.set(sign*(.58f+random.nextFloat()*.62f),.42f+random.nextFloat()*.32f,
+                (chip/2-1)*.52f+(random.nextFloat()-.5f)*.28f);
+        }else if(piece>=FUSELAGE){
+            int section=piece-FUSELAGE;
+            kick.set((section-1)*.34f,.26f+random.nextFloat()*.27f,(section-1)*.52f);
+        }
+        attitude.transform(kick);
         Vec3 motion=jet.flightVelocity().scale(wreck?.35:.94);
         xd=motion.x+kick.x;yd=motion.y+kick.y;zd=motion.z+kick.z;
         if(wreck)yd=Math.max(.16,yd);
         pitchRate=(random.nextFloat()-.5f)*.24f;
         rollRate=sign*(.09f+.12f*random.nextFloat());
         gravity=1.2f;friction=.957f;lifetime=90;
-        setSize(.55f,.35f);
+        if(piece>=FIRST_SHARD)setSize(.22f,.13f);
+        else setSize(.55f,.35f);
     }
 
     static int tailPart(String name){return BlockStrike.tailPart(name);}
@@ -63,7 +75,8 @@ final class Breakup extends Particle {
         if(!(mc.getEntityRenderDispatcher().getRenderer(jet) instanceof JetRenderer renderer))return;
         if(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(jet.position())>256*256)return;
         List<float[]> faces=new ArrayList<>();
-        Vector3f lo=new Vector3f(Float.POSITIVE_INFINITY),hi=new Vector3f(Float.NEGATIVE_INFINITY),v=new Vector3f();
+        var v=new Vector3f();
+        float lowerZ=Float.POSITIVE_INFINITY,upperZ=Float.NEGATIVE_INFINITY;
         for(var part:renderer.parts.values()){
             if(part.material()!=0||part.vertices().length==0||!belongs(renderer,part,piece))continue;
             PoseStack stack=new PoseStack();
@@ -71,7 +84,10 @@ final class Breakup extends Particle {
             float[] data=part.vertices().clone();
             for(int i=0;i<data.length;i+=9){
                 v.set(data[i],data[i+1],data[i+2]).mulPosition(stack.last().pose());
-                lo.min(v);hi.max(v);
+                if(piece==FUSELAGE){
+                    lowerZ=Math.min(lowerZ,v.z);
+                    upperZ=Math.max(upperZ,v.z);
+                }
                 data[i]=v.x;data[i+1]=v.y;data[i+2]=v.z;
                 v.set(data[i+5],data[i+6],data[i+7]).mul(stack.last().normal());
                 data[i+5]=v.x;data[i+6]=v.y;data[i+7]=v.z;
@@ -80,12 +96,83 @@ final class Breakup extends Particle {
             faces.add(data);
         }
         if(faces.isEmpty())return;
+        if(piece==FUSELAGE&&wreck){
+            float[][] sections=splitHull(faces,lowerZ,upperZ);
+            for(int section=0;section<sections.length;section++){
+                float[] shell=sections[section];
+                if(shell.length==0)continue;
+                for(int i=0;i<2;i++){
+                    int chip=section*2+i;
+                    float[] plate=shard(shell,chip);
+                    if(plate!=null)addParticle(mc,jet,renderer,FIRST_SHARD+chip,List.of(plate),true);
+                }
+                addParticle(mc,jet,renderer,FUSELAGE+section,List.of(shell),true);
+            }
+            return;
+        }
+        addParticle(mc,jet,renderer,piece,faces,wreck);
+    }
+    private static void addParticle(Minecraft mc,Jet jet,JetRenderer renderer,int piece,List<float[]> faces,boolean wreck){
+        var lo=new Vector3f(Float.POSITIVE_INFINITY);
+        var hi=new Vector3f(Float.NEGATIVE_INFINITY);
+        var point=new Vector3f();
+        for(float[] data:faces)for(int i=0;i<data.length;i+=9){
+            point.set(data[i],data[i+1],data[i+2]);
+            lo.min(point);hi.max(point);
+        }
         var pivot=lo.add(hi).mul(.5f);
         for(float[] data:faces)for(int i=0;i<data.length;i+=9){
             data[i]-=pivot.x;data[i+1]-=pivot.y;data[i+2]-=pivot.z;
         }
         var center=jet.position().add(Jet.transform(new Vec3(pivot.x,pivot.y,pivot.z),jet.rotation(1)));
         mc.particleEngine.add(new Breakup(jet,piece,center,renderer.getTextureLocation(jet),faces,wreck));
+    }
+    static float[][] splitHull(List<float[]> faces,float lowerZ,float upperZ){
+        float span=Math.max(.001f,upperZ-lowerZ);
+        int[] offsets=new int[HULL_SECTIONS];
+        for(float[] data:faces)for(int i=0;i<data.length;i+=36)
+            offsets[hullSection(data,i,lowerZ,span)]+=36;
+        float[][] sections=new float[HULL_SECTIONS][];
+        for(int i=0;i<HULL_SECTIONS;i++){
+            sections[i]=new float[offsets[i]];
+            offsets[i]=0;
+        }
+        for(float[] data:faces)for(int i=0;i<data.length;i+=36){
+            int section=hullSection(data,i,lowerZ,span);
+            System.arraycopy(data,i,sections[section],offsets[section],36);
+            offsets[section]+=36;
+        }
+        return sections;
+    }
+    private static int hullSection(float[] data,int i,float lowerZ,float span){
+        float z=(data[i+2]+data[i+11]+data[i+20]+data[i+29])*.25f;
+        float position=(z-lowerZ)/span;
+        return position<.30f?0:position<.68f?1:2;
+    }
+    static float[] shard(float[] shell,int chip){
+        int quads=shell.length/36;
+        for(int attempt=0;attempt<quads;attempt++){
+            int start=((chip*17+attempt)%quads)*36;
+            var a=new Vector3f(shell[start],shell[start+1],shell[start+2]);
+            var b=new Vector3f(shell[start+9],shell[start+10],shell[start+11]);
+            var c=new Vector3f(shell[start+18],shell[start+19],shell[start+20]);
+            if(new Vector3f(b).sub(a).cross(new Vector3f(c).sub(a)).lengthSquared()<.0004f)continue;
+            float[] plate=java.util.Arrays.copyOfRange(shell,start,start+36);
+            var center=new Vector3f();
+            float edge=0;
+            for(int i=0;i<36;i+=9)center.add(plate[i],plate[i+1],plate[i+2]);
+            center.mul(.25f);
+            for(int i=0;i<36;i+=9)
+                edge=Math.max(edge,center.distance(plate[i],plate[i+1],plate[i+2]));
+            float scale=(.18f+(chip%3)*.085f)/edge;
+            for(int i=0;i<36;i+=9){
+                plate[i]=center.x+(plate[i]-center.x)*scale;
+                plate[i+1]=center.y+(plate[i+1]-center.y)*scale;
+                plate[i+2]=center.z+(plate[i+2]-center.z)*scale;
+            }
+            return plate;
+        }
+        return null;
     }
     private static void scorchFaces(float[] vertices){
         for(int face=0;face<vertices.length;face+=36){
