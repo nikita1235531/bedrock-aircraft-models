@@ -257,7 +257,7 @@ public final class AssetTest {
                 assert total>0&&in.read()==-1;
             }
             if(id.equals("kab500"))assert bones.containsAll(List.of("carrier_rack","case","planes","glass","fittings"));
-            if(id.equals("storm_shadow")||id.equals("scalp_eg"))assert bones.containsAll(List.of("move_panel_-1","move_panel_1","move_tail_upper","move_tail_lower"));
+            if(id.equals("kh69")||id.equals("storm_shadow")||id.equals("scalp_eg"))assert bones.containsAll(List.of("move_panel_-1","move_panel_1","move_tail_upper","move_tail_lower"));
             System.out.printf("%s: %d vertices, UV, textures OK%n",id,total);
         }
     }

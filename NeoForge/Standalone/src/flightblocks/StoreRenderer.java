@@ -41,7 +41,7 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
             stack.mulPose(Axis.YP.rotationDegrees(1.7f*sway));
             stack.mulPose(Axis.ZP.rotationDegrees(3.2f*sway));
         }
-        if(w==Weapon.STORM||w==Weapon.SCALP)stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
+        if(w.foldingCruise())stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
         for(var part:model){
             if(rackOnly!=part.name().equals("carrier_rack"))continue;
             stack.pushPose();

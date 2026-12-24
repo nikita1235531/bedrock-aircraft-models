@@ -216,7 +216,7 @@ final class FlightHud {
                 for(int k=0;k<4;k++)p.line(x+6+k,y+5+k,x+6+k,y+12-k,1,WHITE);
                 if(s.cooldown>0)p.line(x,y+17,x+130*(1-s.cooldown/14f),y+17,2,AMBER);
             }
-            int key=flares?77:s.slots[i]==Weapon.KAB500?44:s.slots[i].ground()?0:s.shortcut(82)==i?82:s.shortcut(84)==i?84:0;
+            int key=flares?77:s.slots[i]==Weapon.KH69?44:s.slots[i].ground()?0:s.shortcut(82)==i?82:s.shortcut(84)==i?84:0;
             if(key!=0){
                 String hint=Tactical.keyLabel(key);
                 if(hint.length()<=2)p.label(hint,x-9,y+5,.85f,!s.gunMode&&i==s.selected?WHITE:GREY);

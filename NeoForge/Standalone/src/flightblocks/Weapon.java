@@ -19,7 +19,7 @@ enum Weapon {
     AGM65("agm65","AGM-65",Mode.XYZ),
     AIM120D("aim120d","AIM-120D",Mode.SARH),
     MICA_EM("mica_em","MICA EM",Mode.SARH),
-    KH25("kh25","Х-25",Mode.XYZ);
+    KH25("kh25","Х-25",Mode.XYZ), KH69("kh69","Х-69",Mode.XYZ);
 
     net.minecraft.resources.ResourceLocation itemId(){
         return FlightBlocks.id(id);
@@ -33,6 +33,7 @@ enum Weapon {
 
     boolean ground(){return mode==Mode.XYZ;}
     boolean cruise(){return ground()&&this!=KAB500;}
+    boolean foldingCruise(){return this==STORM||this==SCALP||this==KH69;}
     // -6 is the reserved generic contact, never a weapon ordinal.
     int echo(){return ordinal()<5?-1-ordinal():-2-ordinal();}
     static Weapon fromEcho(int kind){return values()[kind < -6 ? -2-kind : -1-kind];}
@@ -60,7 +61,7 @@ enum Weapon {
     int mapCode(){
         return switch(this){case R27->1;case R73->2;case STORM->3;case R77->5;case R60->6;case SCALP->7;case METEOR->8;case MICA->9;case AIM120C->10;case AIM9->11;case RAVEN->12;case KH59M->13;case KAB500->14;default->ordinal()+2;};
     }
-    static final Weapon[] MIG={R27,R60},FENCER_RU={KH59M,R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77},FULLBACK={R27,R73,R77,KAB500};
+    static final Weapon[] MIG={R27,R60},FENCER_RU={KH59M,R27,R60},FENCER={STORM,R27,R60},FLANKER={R27,R73,R77},FULLBACK={R27,R73,R77,KH69};
     static Weapon[] layout(int v){return v==FlightBlocks.F16C?VIPER:v==FlightBlocks.F22?RAPTOR:v==FlightBlocks.RAFALE?RAFALE:v<2?MIG:v==2?FENCER_RU:v==3?FENCER:v==6?FULLBACK:FLANKER;}
     String seekerName(){return role!=null&&role.handoff>0?"ARH":mode.name();}
     static void restoreFit(Weapon[] slots,int variant,int fit){

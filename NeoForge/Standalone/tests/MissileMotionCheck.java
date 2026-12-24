@@ -47,7 +47,7 @@ final class MissileMotionCheck {
                 assert MissileMotion.chase(w.role(),start,look,goal,50,.5).distanceTo(start)<.501;
             }
         }
-        assert routes==28;
+        assert routes==32;
         var all=java.util.EnumSet.noneOf(Weapon.class);
         for(int v=0;v<10;v++)for(int i=0;i<Weapon.layout(v).length;i++){
             var alt=Weapon.alternate(v,i);
@@ -59,7 +59,7 @@ final class MissileMotionCheck {
             all.add(alt);all.add(Weapon.layout(v)[i]);
             assert FlightScale.label(alt.mapCode()).equals(alt.id);
         }
-        assert all.size()==Weapon.values().length-1&&!all.contains(Weapon.RAVEN);
+        assert all.size()==Weapon.values().length-2&&!all.contains(Weapon.KAB500)&&!all.contains(Weapon.RAVEN);
         System.out.println("Native item IDs, "+routes+" map routes, air contacts and range limits OK");
     }
 }

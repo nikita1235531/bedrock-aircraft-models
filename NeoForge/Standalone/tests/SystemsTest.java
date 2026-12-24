@@ -33,7 +33,7 @@ public final class SystemsTest {
         TabletLayoutCheck.run();
         for(var w:Weapon.values()){
             boolean ir=w==Weapon.R60||w==Weapon.R73||w==Weapon.MICA||w==Weapon.AIM9||w==Weapon.AIM9X||w==Weapon.R27ET;
-            assert w.mode==(ir?Weapon.Mode.IR:(w==Weapon.STORM||w==Weapon.SCALP||w==Weapon.KH59M||w==Weapon.KAB500||w==Weapon.KH25||w==Weapon.KH29||w==Weapon.KH31||w==Weapon.AGM65)?Weapon.Mode.XYZ:Weapon.Mode.SARH);
+            assert w.mode==(ir?Weapon.Mode.IR:(w==Weapon.STORM||w==Weapon.SCALP||w==Weapon.KH69||w==Weapon.KH59M||w==Weapon.KAB500||w==Weapon.KH25||w==Weapon.KH29||w==Weapon.KH31||w==Weapon.AGM65)?Weapon.Mode.XYZ:Weapon.Mode.SARH);
             assert !w.mode.lost(true,false);
             assert w.mode.lost(true,true)==ir;
             assert w.mode.lost(false,false)==(w.mode==Weapon.Mode.SARH);
@@ -134,7 +134,7 @@ public final class SystemsTest {
         assert Weapon.R27.airRange()==8000 && Weapon.R73.airRange()==4000;
         assert Weapon.capacity(8,0)==4&&Weapon.capacity(8,1)==2;
         assert Weapon.restoredMask(8,0,2,new int[]{10,1})==10;
-        assert Weapon.layout(6)[3]==Weapon.KAB500;
+        assert Weapon.layout(6)[3]==Weapon.KH69&&Weapon.KH69.foldingCruise();
         assert !java.util.Arrays.asList(Weapon.layout(2)).contains(Weapon.STORM);
         assert Weapon.KAB500.ground()&&!Weapon.KAB500.cruise();
         assert Weapon.KH59M.cruise();
@@ -146,8 +146,10 @@ public final class SystemsTest {
         assert KabMotion.duration(6000)>1900;
         assert KabMotion.sway(0)==0 && KabMotion.sway(5)*KabMotion.sway(17)<0;
         for(int i=120;i<=2000;i++)assert Math.abs(KabMotion.sway(i))<.3f;
-        for(int variant=0;variant<FlightBlocks.IDS.length;variant++)
-            if(variant!=6)assert !java.util.Arrays.asList(Weapon.layout(variant)).contains(Weapon.KAB500);
+        for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
+            if(variant!=6)assert !java.util.Arrays.asList(Weapon.layout(variant)).contains(Weapon.KH69);
+            assert !java.util.Arrays.asList(Weapon.layout(variant)).contains(Weapon.KAB500);
+        }
         assert Weapon.restoredMask(6,3,0,new int[]{3,3,3})==0;
         assert Weapon.restoredMask(6,3,1,new int[]{3,3,3,2})==2;
         assert Weapon.parked(true,0,0,1,0,false);
