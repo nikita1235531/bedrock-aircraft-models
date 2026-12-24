@@ -193,6 +193,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
         else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
         else if(n.startsWith("move_fb_flap_"))stack.mulPose(Axis.XP.rotation(.28f*ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps))));
         else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
+        else if(n.startsWith("move_fb_selector_"))stack.mulPose(Axis.XP.rotation(.41f-.82f*retract));
+        else if(n.startsWith("move_fb_pedal"))stack.mulPose(Axis.XP.rotation(.22f*j.playback.brake(time)+side*.14f*j.playback.bank(time)));
         else if(n.startsWith("move_fb_stick_")){
             stack.mulPose(Axis.XP.rotation(-j.playback.elevator(time)*.24f));stack.mulPose(Axis.ZP.rotation(-j.playback.bank(time)*.24f));
         }else if(n.startsWith("move_fb_power_"))stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldPower,j.power)*.52f));
@@ -271,6 +273,15 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     boolean nav=p.name.startsWith("nav_lens_")&&lights!=null&&lights.electrical(time)>1;
                     int packed=mat==2||nav||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;
                     float[] v=p.vertices;
+                    // Retain the painted glints, with a light neutral film beneath them.
+                    if(mat==1&&!(mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson())){
+                        for(int i=0;i<v.length;i+=9){
+                            int alpha=36+(int)(20*Math.abs(v[i+6]));
+                            out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(alpha<<24|0x44484a)
+                                .setUv(33.5f/512,16.5f/512).setOverlay(OverlayTexture.NO_OVERLAY)
+                                .setLight(light).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
+                        }
+                    }
                     boolean bell=AircraftEffects.nozzle(p.name);
                     boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||AircraftEffects.exterior(p.name));
                     for(int i=0;i<v.length;i+=9){

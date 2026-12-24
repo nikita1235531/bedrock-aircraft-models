@@ -37,7 +37,11 @@ public final class Client {
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
     public static final class Registry {
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){Tactical.register(event);}
+        @SubscribeEvent public static void miniatures(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event){
+            Miniatures.register(event);
+        }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
+            Miniatures.clear();
             event.registerEntityRenderer(FlightBlocks.BOMB.get(),KabRenderer::new);
             event.registerEntityRenderer(FlightBlocks.PARACHUTE.get(),ParachuteRenderer::new);
             for(var type:FlightBlocks.MISSILES.values())event.registerEntityRenderer(type.get(),StoreRenderer::new);

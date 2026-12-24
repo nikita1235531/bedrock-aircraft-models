@@ -10,6 +10,17 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
+        var icons=new ArrayList<>(List.of(FlightBlocks.IDS));
+        for(var w:Weapon.values())if(w!=Weapon.KH59M)icons.add(w.id);
+        for(String id:icons){
+            try(var in=resource("models/item/"+id+".json")){
+                String json=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+                assert json.contains("minecraft:builtin/entity")&&json.contains("flightblocks:item/"+id+"\""):id;
+            }
+            try(var in=resource("aircraft/"+id.replace("_ua","")+".mesh")){
+                assert in.read()!=-1:id;
+            }
+        }
         try(var in=resource("textures/wing_mist.png")){
             var mist=ImageIO.read(in);
             assert mist.getWidth()==256 && mist.getHeight()==128;
