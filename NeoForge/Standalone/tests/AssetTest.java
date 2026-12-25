@@ -181,6 +181,16 @@ public final class AssetTest {
             assert parents.containsKey("move_boarding_0"):id;
             assert parents.containsKey("move_boarding_1")==(model.equals("su_30")||model.equals("su_24m")):id;
             if(model.equals("su_24m")){
+                assert "su24m".equals(parents.get("detail_drag_chute"));
+                for(String side:List.of("l","r")){
+                    for(int i=0;i<3;i++)
+                        assert ((i==2?"move_fb_break_":"move_fb_sweep_")+side).equals(parents.get("move_fb_slat_"+i+"_"+side));
+                    for(int i=0;i<2;i++)
+                        assert ("move_fb_sweep_"+side).equals(parents.get("move_fb_spoiler_"+i+"_"+side));
+                    assert ("pilot_rim_"+side).equals(parents.get("detail_pilot_rim_"+side));
+                    for(String gauge:List.of("speed","power"))
+                        assert "instrument_gauge_panel".equals(parents.get("move_fb_gauge_"+gauge+"_"+side));
+                }
                 assert "move_fb_canopy_right".equals(parents.get("door_glass_right"));
                 assert "move_fb_canopy".equals(parents.get("door_glass_left"));
             }

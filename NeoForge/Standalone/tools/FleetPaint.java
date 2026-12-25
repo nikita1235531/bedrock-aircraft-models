@@ -117,6 +117,31 @@ public class FleetPaint {
         }
         g.setColor(new Color(ua?0x646458:0xe2ddd0));g.fillRect(0,640,192,128);
         g.setColor(Color.WHITE);g.fillRect(0,1800,192,248);
+        if(!rafale){
+            g.setTransform(new java.awt.geom.AffineTransform());
+            g.setStroke(new BasicStroke(1));
+            // Su-24: run the seams along the swept panels in the top projection.
+            for(int side:new int[]{-1,1}){
+                for(int span=114;span<354;span++){
+                    int y=360+side*span;
+                    int lead=Math.round(553+.494f*(span-102));
+                    int flap=Math.round(664+.18f*(span-102));
+                    for(int x=lead;x<lead+6;x++)
+                        image.setRGB(x,y,0xff000000|tint(image.getRGB(x,y),ua?9:24));
+                    for(int x:new int[]{lead+6,flap-2}){
+                        image.setRGB(x,y,0xff000000|tint(image.getRGB(x,y),-31));
+                        if(span%5==1)image.setRGB(x+2,y,0xff000000|tint(image.getRGB(x+2,y),-27));
+                    }
+                }
+                // Maintenance markings around the pivot access cover.
+                int y=360+side*94;
+                g.setColor(new Color(42,53,64,100));
+                g.drawOval(552,y-9,18,18);
+                g.drawOval(558,y-3,6,6);
+                g.setColor(new Color(209,154,53));
+                g.fillRect(566,y+side*9,6,1);
+            }
+        }
         if(rafale){
             // Soften the panel grid on the two delta wing skins, outside the spine.
             g.setTransform(java.awt.geom.AffineTransform.getScaleInstance(.5,.5));

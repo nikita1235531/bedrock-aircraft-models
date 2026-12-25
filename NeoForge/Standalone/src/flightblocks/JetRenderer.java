@@ -171,12 +171,30 @@ final class JetRenderer extends EntityRenderer<Jet> {
         return displayId;
     }
     private static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
+    // Local X follows the sloped hinge, before the parent applies wing sweep.
+    private static void sweptHinge(PoseStack stack,int side,float slope,float angle){
+        float yaw=side*(float)Math.atan(slope);
+        stack.mulPose(Axis.YP.rotation(yaw));
+        stack.mulPose(Axis.XP.rotation(angle));
+        stack.mulPose(Axis.YP.rotation(-yaw));
+    }
     boolean apply(PoseStack stack,Part p,Jet j,float time,int depth){
         if(depth>16)return false;
         Part parent=parts.get(p.parent);
         if(parent!=null&&!apply(stack,parent,j,time,depth+1))return false;
         String n=p.name;
         if(j.systems.damage.gone(Breakup.tailPart(n)))return false;
+        if(n.equals("detail_drag_chute")){
+            float extension=Mth.lerp(time,j.oldDragChute,j.dragChute);
+            if(extension<=.01f)return false;
+            // Pay out the lines before the canopy fills with air.
+            float length=ease(extension*1.65f);
+            float radius=.06f*length+.94f*ease((extension-.25f)/.75f);
+            stack.translate(p.x,p.y,p.z);
+            stack.scale(radius,radius,length);
+            stack.translate(-p.x,-p.y,-p.z);
+            return true;
+        }
         if(!n.startsWith("move_"))return true;
         if(!WingDamage.visible(n,j.systems.wings,j.variant>=4&&j.variant<=6))return false;
         float retract=1-Mth.lerp(time,j.oldGear,j.gear);
@@ -225,7 +243,24 @@ final class JetRenderer extends EntityRenderer<Jet> {
             stack.mulPose(Axis.XP.rotation(angle));
         }
         else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
-        else if(n.startsWith("move_fb_flap_"))stack.mulPose(Axis.XP.rotation(.28f*ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps))));
+        else if(n.startsWith("move_fb_gauge_")){
+            float value=n.startsWith("move_fb_gauge_speed_")?j.playback.speed(time)/500f:Mth.lerp(time,j.oldPower,j.power);
+            stack.mulPose(Axis.ZP.rotationDegrees(135-270*Mth.clamp(value,0f,1f)));
+        }else if(n.startsWith("move_fb_slat_")){
+            float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
+            stack.translate(0,-.045f*travel,-.14f*travel);
+            sweptHinge(stack,side,.494f,-.27f*travel);
+        }else if(n.startsWith("move_fb_spoiler_")){
+            float roll=Math.max(0,-j.playback.aileronAngle(side,time)/.30f);
+            float lift=Math.max(j.playback.brake(time),.65f*roll);
+            sweptHinge(stack,side,.178f,-.80f*ease(lift));
+        }else if(n.startsWith("move_fb_flap_")){
+            float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
+            if(j.variant==2||j.variant==3){
+                stack.translate(0,-.045f*travel,.105f*travel);
+                sweptHinge(stack,side,.178f,.36f*travel);
+            }else stack.mulPose(Axis.XP.rotation(.28f*travel));
+        }
         else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
         else if(n.startsWith("move_fb_selector_"))stack.mulPose(Axis.XP.rotation(.41f-.82f*retract));
         else if(n.startsWith("move_fb_pedal"))stack.mulPose(Axis.XP.rotation(.22f*j.playback.brake(time)+side*.14f*j.playback.bank(time)));

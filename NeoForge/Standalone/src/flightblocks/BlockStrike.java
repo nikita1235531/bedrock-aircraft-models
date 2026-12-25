@@ -90,8 +90,17 @@ final class BlockStrike {
         }else if(n.startsWith("move_fb_brake_")){
             if(Airbrake.dorsal(s.id)&&s.brake<=.001f)return -1;
             m.rotateX(Math.toRadians(Airbrake.degrees(s.id,n,s.brake)));
+        }else if(n.startsWith("move_fb_slat_")){
+            double t=s.flaps*s.flaps*(3-2*s.flaps);
+            m.translate(0,-.045*t,-.14*t).rotate(-.27*t,1/Math.hypot(1,.494),0,side*.494/Math.hypot(1,.494));
+        }else if(n.startsWith("move_fb_spoiler_")){
+            double t=Math.clamp(Math.max(s.brake,.65*side*s.bank),0.,1.);
+            m.rotate(-.8*t*t*(3-2*t),1/Math.hypot(1,.178),0,side*.178/Math.hypot(1,.178));
         }else if(n.startsWith("move_fb_flap_")){
-            m.rotateX(.28*s.flaps*s.flaps*(3-2*s.flaps));
+            double t=s.flaps*s.flaps*(3-2*s.flaps);
+            if(s.id==2||s.id==3)
+                m.translate(0,-.045*t,.105*t).rotate(.36*t,1/Math.hypot(1,.178),0,side*.178/Math.hypot(1,.178));
+            else m.rotateX(.28*t);
         }else if(n.startsWith("move_fb_ail_")){
             double deflection=(s.id==FlightBlocks.RAFALE?.18*s.elevator:0)-side*.30*s.bank;
             m.rotateX(deflection*WingDamage.control(s.wings,side<0?0:1)*Math.max(0,1-s.fold*10));
