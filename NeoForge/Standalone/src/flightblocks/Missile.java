@@ -25,7 +25,13 @@ final class Missile extends Entity {
     private Vec3 inherited=Vec3.ZERO;
     private double travelled;
     private int waiting;
-    private final LaunchTrail trail=new LaunchTrail();
+    private static final byte INTERCEPT=88;
+    private LaunchTrail trail;
+
+    @Override public void handleEntityEvent(byte event){
+        if(event==INTERCEPT&&level().isClientSide)MissileShard.scatter(this);
+        else super.handleEntityEvent(event);
+    }
 
     Missile(EntityType<? extends Missile> type,Level world,Weapon weapon){
         super(type,world);
@@ -144,8 +150,8 @@ final class Missile extends Entity {
     @Override public void tick(){
         super.tick();
         if(!(level() instanceof ServerLevel world)){
-            trail.draw(this,age()-(weapon.cruise()?MissileMotion.drop(weapon):AirRole.RELEASE),
-                weapon.cruise()?2:1.35);
+            if(trail==null)trail=new LaunchTrail();
+            if(!Tactical.replaced(getId()))trail.sample(weapon,age(),position(),getYRot(),getXRot());
             return;
         }
         if(coastTicks>0){coast(world);return;}
@@ -214,7 +220,10 @@ final class Missile extends Entity {
             if(impact!=null){
                 next=impact;
                 finish=true;
-                if(target instanceof Missile other)other.discard();
+                if(target instanceof Missile other){
+                    world.broadcastEntityEvent(other,INTERCEPT);
+                    other.discard();
+                }
             }
         }
         moveFrame(next,frame);

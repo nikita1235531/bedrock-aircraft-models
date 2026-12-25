@@ -33,7 +33,6 @@ final class FlareDisplay {
     }
     static void tick(Minecraft mc){
         var level=mc.level;
-        CombatParticles.updateSmoke(level!=null&&world.get()==level);
         if(level==null||world.get()!=level){bursts.clear();world.clear();return;}
         if(mc.isPaused())return;
         var it=bursts.iterator();

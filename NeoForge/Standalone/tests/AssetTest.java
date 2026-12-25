@@ -268,7 +268,9 @@ public final class AssetTest {
             var atlas=ImageIO.read(in);
             assert atlas.getWidth()==64&&atlas.getHeight()==32;
         }
-        for(String id:Arrays.stream(Weapon.values()).map(w->w.id).toList()){
+        for(var weapon:Weapon.values()){
+            String id=weapon.id;
+            float aft=Float.NEGATIVE_INFINITY;
             for(String file:List.of("bedrock/projectile/","item/","overlay/")){
                 try(var in=resource("textures/"+file+id+".png")){
                     var img=ImageIO.read(in);
@@ -302,12 +304,14 @@ public final class AssetTest {
                     total+=countV;
                     for(int j=0;j<countV;j++)for(int k=0;k<9;k++){
                         float f=in.readFloat();
+                        if(k==2)aft=Math.max(aft,f);
                         assert Float.isFinite(f);
                         if(k==3||k==4)assert f>=0&&f<=1;
                     }
                 }
                 assert total>0&&in.read()==-1;
             }
+            if(weapon!=Weapon.KAB500)assert Math.abs(aft-MissileVisual.nozzle(weapon))<.001f:id;
             if(id.equals("kab500"))assert bones.containsAll(List.of("carrier_rack","case","planes","glass","fittings"));
             if(id.equals("kh69")||id.equals("storm_shadow")||id.equals("scalp_eg"))assert bones.containsAll(List.of("move_panel_-1","move_panel_1","move_tail_upper","move_tail_lower"));
             System.out.printf("%s: %d vertices, UV, textures OK%n",id,total);
