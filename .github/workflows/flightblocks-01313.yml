@@ -1,0 +1,17 @@
+name: Check AMW particle compatibility
+on:
+  push:
+    branches: ['build/flightblocks-0.13.13']
+permissions:
+  contents: read
+jobs:
+  particles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect published particle IDs and dependency metadata
+        run: |
+          curl --retry 2 -fsSL "https://edge.forgecdn.net/files/10245/999/cruisemissiles-1.0.6-.jar" -o amw.jar
+          unzip -Z1 amw.jar | grep -Ei 'cruisemissiles/particles/|smoke.*class|ModParticles.class' | head -80
+          unzip -p amw.jar META-INF/neoforge.mods.toml | grep -Ei 'modId|versionRange|type=' | head -40
+          javap -p -classpath amw.jar $(unzip -Z1 amw.jar | grep '/ModParticles.class$' | sed 's@/@.@g;s/.class$//') | grep -iE 'smoke|trail|glint' || true
