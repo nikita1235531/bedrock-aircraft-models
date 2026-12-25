@@ -134,14 +134,15 @@ public class FleetPaint {
             g.fillRect(800,560,100,80);
             // Follow the swept edges; keep the centre in the fuselage base colour.
             g.setColor(new Color(tint(color,-10)));
-            g.drawLine(804,570,867,625);
+            g.drawLine(804,570,865,625);
             g.drawLine(855,570,866,585);
-            g.drawLine(866,585,887,622);
+            g.drawLine(865,585,886,620);
+            g.drawLine(886,620,883,625);
             g.setColor(new Color(tint(color,5)));
-            g.drawLine(806,570,869,625);
+            g.drawLine(806,570,867,625);
             g.setColor(new Color(tint(color,-17)));
             g.drawLine(810,574,856,574);
-            g.drawLine(866,624,886,624);
+            g.drawLine(865,624,883,624);
             for(int i=814;i<855;i+=5)g.fillRect(i,576,1,1);
             // Small inspection cover and countersunk fasteners.
             g.setColor(new Color(tint(color,-12)));
@@ -151,6 +152,12 @@ public class FleetPaint {
             g.fillRect(842,586,1,1);
             g.setColor(new Color(0xc5cbd0));
             g.fillRect(839,586,2,2);
+            // The fixed fairing uses a separate strip just outside the moving surface.
+            g.setColor(new Color(tint(color,-7)));
+            g.drawLine(901,574,909,574);
+            g.drawLine(901,610,909,610);
+            g.setColor(new Color(tint(color,6)));
+            g.drawLine(901,575,909,575);
             g.setColor(new Color(0x505963));
             g.fillRect(893,568,5,6);
         }
