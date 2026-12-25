@@ -67,16 +67,18 @@ final class CombatParticles {
         puff(mc,SMOKE,p,drift,SMOKE==ParticleTypes.SMOKE?1f:.24f,10);
     }
 
-    static void ignition(Minecraft mc,Vec3 tail,Vec3 back){
+    static void ignition(Minecraft mc,Vec3 tail,Vec3 back,MotorStyle style){
         var rng=mc.level.random;
-        for(int i=0;i<6;i++){
-            Vec3 v=back.scale(.22).add((rng.nextDouble()-.5)*.24,(rng.nextDouble()-.5)*.24,(rng.nextDouble()-.5)*.24);
-            puff(mc,GLINT,tail,v,.7f,7);
-            if(i%2==0)puff(mc,LAUNCH,tail.add(v),v.scale(.5),.44f,14);
+        int sparks=style.flash==MotorStyle.F.STAR?12:Math.round(style.size*17);
+        for(int i=0;i<sparks;i++){
+            double d=style.size;
+            Vec3 v=back.scale(style.length*.13).add((rng.nextDouble()-.5)*d,(rng.nextDouble()-.5)*d,(rng.nextDouble()-.5)*d);
+            if(style.jet!=MotorStyle.J.HAZE)puff(mc,GLINT,tail,v,.7f,style.duration+2);
+            if(i%2==0)puff(mc,LAUNCH,tail.add(v),v.scale(.5),.55f*style.density,style.life/2);
         }
     }
-    static void wake(Minecraft mc,Vec3 point,float density){
-        puff(mc,SMOKE,point,new Vec3(0,.018,0),SMOKE==ParticleTypes.SMOKE?density:.28f*density,14);
+    static void wake(Minecraft mc,Vec3 point,float density,MotorStyle style){
+        puff(mc,SMOKE,point,new Vec3(0,style.lift,0),SMOKE==ParticleTypes.SMOKE?density:.28f*density,style.life/2);
     }
 
     static void muzzle(Jet jet){

@@ -14,8 +14,8 @@ import org.joml.Vector3f;
 
 /** One sampler for each local missile or remote camera feed. Wakes outlive the entity. */
 final class LaunchTrail {
-    private static final int LIFE=29,MAX=768;
-    private record Segment(Vec3 from,Vec3 to,long born,float density){}
+    private static final int MAX=768;
+    private record Segment(Vec3 from,Vec3 to,long born,float density,MotorStyle style,int t){}
     private static final ArrayDeque<Segment> wakes=new ArrayDeque<>();
     private static WeakReference<Object> world=new WeakReference<>(null);
     private Vec3 last;
@@ -28,15 +28,20 @@ final class LaunchTrail {
         }
         if(mc.level==null)return;
         long now=mc.level.getGameTime();
-        while(!wakes.isEmpty()&&now-wakes.getFirst().born>=LIFE)wakes.removeFirst();
+        while(!wakes.isEmpty()&&now-wakes.getFirst().born>=wakes.getFirst().style.life)wakes.removeFirst();
     }
 
     void sample(Weapon w,int age,Vec3 pos,float yaw,float pitch){
         if(w==Weapon.KAB500||age<=previous)return;
+        if(age!=previous+1)last=null;
         previous=age;
         int t=age-MissileVisual.ignition(w);
-        float density=MissileVisual.smoke(t,MissileVisual.burn(w));
-        if(density<=0)return;
+        MotorStyle style=MotorStyle.of(w);
+        float density=style.smoke(t,MissileVisual.burn(w));
+        if(density<=0){
+            last=null;
+            return;
+        }
         var mc=Minecraft.getInstance();
         if(mc.level==null)return;
         if(world.get()!=mc.level)tick(mc);
@@ -47,16 +52,16 @@ final class LaunchTrail {
         last=tail;
         if(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(tail)>384*384)return;
         if(start==null){
-            if(t<=3)CombatParticles.ignition(mc,tail,back);
+            if(t<=3)CombatParticles.ignition(mc,tail,back,style);
             return;
         }
         double length=start.distanceTo(tail);
         if(length<.01||length>=32)return;
         if(wakes.size()>=MAX)wakes.removeFirst();
-        wakes.addLast(new Segment(start,tail,mc.level.getGameTime(),density));
+        wakes.addLast(new Segment(start,tail,mc.level.getGameTime(),density,style,t));
         int samples=Math.clamp((int)Math.ceil(length/2.5*density),1,4);
         if(density>.35f||t%3==0)
-            for(int i=0;i<samples;i++)CombatParticles.wake(mc,start.lerp(tail,(i+.5)/samples),density);
+            for(int i=0;i<samples;i++)CombatParticles.wake(mc,start.lerp(tail,(i+.5)/samples),density,style);
     }
 
     static void render(RenderLevelStageEvent event){
@@ -70,25 +75,46 @@ final class LaunchTrail {
         var matrix=event.getPoseStack().last().pose();
         for(var s:wakes){
             double age=now-s.born;
-            if(age<0||age>=LIFE||eye.distanceToSqr(s.to)>400*400)continue;
-            double fade=1-age/LIFE;
-            Vec3 a=s.from.subtract(eye).add(0,.018*(age+1),0);
-            Vec3 b=s.to.subtract(eye).add(0,.018*age,0);
+            if(age<0||age>=s.style.life||eye.distanceToSqr(s.to)>400*400)continue;
+            Vec3 a=s.from.subtract(eye),b=s.to.subtract(eye);
             if(a.lengthSqr()<1||b.lengthSqr()<1)continue;
-            Vec3 normal=a.cross(b).normalize();
-            double radius=.077+.018*age;
-            int opacity=(int)(106*s.density*fade*fade);
-            if(opacity<2)continue;
-            ribbon(out,matrix,a,b,normal.scale(radius*1.9),((opacity/3)<<24)|0xabb7bd);
-            ribbon(out,matrix,a,b,normal.scale(radius),(opacity<<24)|0xe1e2db);
+            strip(out,matrix,a,b,a.cross(b).normalize(),s.style,s.t,age,s.density);
         }
         buffers.endBatch(type);
     }
-    private static void ribbon(VertexConsumer out,Matrix4f m,Vec3 a,Vec3 b,Vec3 side,int color){
-        vertex(out,m,a.add(side),color);
-        vertex(out,m,b.add(side),color);
-        vertex(out,m,b.subtract(side),color);
-        vertex(out,m,a.subtract(side),color);
+
+    static void strip(VertexConsumer out,Matrix4f matrix,Vec3 a,Vec3 b,Vec3 normal,MotorStyle style,int t,double age,float density){
+        double fade=1-age/style.life;
+        if(fade<=0)return;
+        int opacity=(int)(149*density*fade*fade);
+        if(opacity<2)return;
+        // Adjacent strips share their endpoint radii and drift, including on curved wakes.
+        double curl=switch(style.wake){
+            case CURL -> .52;
+            case ROLL -> .28;
+            default -> 0;
+        };
+        double waveA=Math.sin((t-1)*.77+(age+1)*.12),waveB=Math.sin(t*.77+age*.12);
+        a=a.add(0,(age+1)*(style.lift+curl*style.spread*waveA),0);
+        b=b.add(0,age*(style.lift+curl*style.spread*waveB),0);
+        Vec3 left=normal.scale(width(style,age+1,waveA));
+        Vec3 right=normal.scale(width(style,age,waveB));
+        ribbon(out,matrix,a,b,left.scale(1.9),right.scale(1.9),((opacity/3)<<24)|0xabb7bd);
+        ribbon(out,matrix,a,b,left,right,(opacity<<24)|0xe1e2db);
+    }
+    private static double width(MotorStyle s,double age,double wave){
+        double radius=s.radius+s.spread*age;
+        return switch(s.wake){
+            case ROLL -> radius*(1+.27*wave);
+            case PUFF -> radius*(1.35+.32*wave);
+            default -> radius;
+        };
+    }
+    private static void ribbon(VertexConsumer out,Matrix4f m,Vec3 a,Vec3 b,Vec3 left,Vec3 right,int color){
+        vertex(out,m,a.add(left),color);
+        vertex(out,m,b.add(right),color);
+        vertex(out,m,b.subtract(right),color);
+        vertex(out,m,a.subtract(left),color);
     }
     private static void vertex(VertexConsumer out,Matrix4f m,Vec3 p,int color){
         out.addVertex(m,(float)p.x,(float)p.y,(float)p.z).setColor(color);
@@ -98,31 +124,73 @@ final class LaunchTrail {
         float power=MissileVisual.power(w,age);
         if(power<=0)return;
         var level=Minecraft.getInstance().level;
-        if(level==null)return;
-        float night=(float)Tracer.nightFactor(level.getTimeOfDay(0));
-        float flash=MissileVisual.flash(age-MissileVisual.ignition(w));
-        float radius=(w.cruise()?.122f:.078f)*power;
-        float length=(w.cruise()?1.25f:1.75f)*power*(1+.07f*(float)Math.sin(age*3.1)+.52f*flash);
+        float night=level==null?0:(float)Tracer.nightFactor(level.getTimeOfDay(0));
+        MotorStyle s=MotorStyle.of(w);
+        float t=age-MissileVisual.ignition(w);
+        float flash=MissileVisual.flash(5*t/s.duration);
+        if(s.flash==MotorStyle.F.DOUBLE)flash=Math.max(flash,.78f*MissileVisual.flash(5*t/s.duration-3));
+        float r=s.radius*power;
+        float len=s.length*power*(1+.07f*(float)Math.sin(age*3.1)+.52f*flash);
         var out=buffers.getBuffer(RenderType.debugQuads());
         stack.pushPose();
         stack.translate(0,MissileVisual.height(w),MissileVisual.nozzle(w)+.006f);
         var m=stack.last().pose();
-        // Full-bright nested shells. The broad flash collapses into the sustained plume.
-        shell(out,m,radius*(2.1f+night+flash*3),length*1.25f,0xff661e,Math.round(26+night*48+flash*82));
-        shell(out,m,radius*(1.22f+flash),length,0xffa335,184);
-        shell(out,m,radius*.84f,length*.72f,0xfff1c0,255);
+        if(flash>0){
+            float width=s.size*flash;
+            float depth=switch(s.flash){
+                case DISC -> .15f;
+                case PIN -> .95f;
+                case BLOOM -> .56f;
+                default -> .35f;
+            };
+            boolean soft=s.flash==MotorStyle.F.SOFT;
+            int color=soft?0xffead1:0xffcd76;
+            int alpha=Math.round((soft?45:175)*flash);
+            band(out,m,0,r,depth*.4f,width,color,alpha,alpha/2,s.flash==MotorStyle.F.STAR);
+            band(out,m,depth*.4f,width,depth,0,color,alpha/2,0,s.flash==MotorStyle.F.STAR);
+        }
+        float flame=s.flame(t);
+        if(flame<1){
+            // Alternating translucent ripples, no framebuffer sampling.
+            for(int i=0;i<4;i++){
+                float f=(i+(t*.19f)%1)/4;
+                float z=len*f;
+                band(out,m,z,r*(1+f),z+.23f,r*(1.6f+f),i%2==0?0xfcf6dc:0x51616a,
+                    Math.round(44*(1-f)*(1-flame)),0,false);
+            }
+        }
+        if(flame>0){
+            len*=flame;
+            float waist=switch(s.jet){
+                case NEEDLE -> .48f;
+                case BELL -> 1.65f;
+                case CELLS -> .27f;
+                default -> .9f;
+            };
+            band(out,m,0,r*(2+night+flash),len*1.2f,0,0xff661e,Math.round((45+night*48+flash*65)*flame),0,false);
+            int cells=s.jet==MotorStyle.J.CELLS?3:1;
+            for(int i=0;i<cells;i++){
+                float z=len*i/cells,end=len*(i+1)/cells;
+                float mid=z+(end-z)*.32f;
+                int a=Math.round(218*flame*(1-i*.25f));
+                band(out,m,z,i==0?r:r*.1f,mid,r*(cells>1?.73f:waist),0xff9928,a,a*2/3,false);
+                band(out,m,mid,r*(cells>1?.73f:waist),end,0,0xff9928,a*2/3,0,false);
+                band(out,m,z,r*.72f,end,0,0xfff6d5,Math.min(255,a+ a/4),0,false);
+            }
+        }
         stack.popPose();
     }
     private static final float[] RING={1,.7071f,0,-.7071f,-1,-.7071f,0,.7071f};
-    private static void shell(VertexConsumer out,Matrix4f m,float r,float length,int rgb,int alpha){
-        int root=(alpha<<24)|rgb;
+    private static void band(VertexConsumer out,Matrix4f m,float z,float r,float end,float tip,int rgb,int a,int b,boolean star){
         for(int i=0;i<8;i++){
-            float x=r*RING[i],y=r*RING[(i+6)%8];
-            float u=r*RING[(i+1)%8],v=r*RING[(i+7)%8];
-            out.addVertex(m,x,y,0).setColor(root);
-            out.addVertex(m,u,v,0).setColor(root);
-            out.addVertex(m,u*.09f,v*.09f,length).setColor(rgb);
-            out.addVertex(m,x*.09f,y*.09f,length).setColor(rgb);
+            float k=star&&i%2==0?1.8f:1;
+            float h=star&&i%2==1?1.8f:1;
+            float x=k*RING[i],y=k*RING[(i+6)%8];
+            float u=h*RING[(i+1)%8],v=h*RING[(i+7)%8];
+            out.addVertex(m,x*r,y*r,z).setColor((a<<24)|rgb);
+            out.addVertex(m,u*r,v*r,z).setColor((a<<24)|rgb);
+            out.addVertex(m,u*tip,v*tip,end).setColor((b<<24)|rgb);
+            out.addVertex(m,x*tip,y*tip,end).setColor((b<<24)|rgb);
         }
     }
 }

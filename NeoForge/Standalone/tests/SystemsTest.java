@@ -11,6 +11,7 @@ public final class SystemsTest {
         LivingCheck.run();
         TrolleyCheck.run();
         MissileMotionCheck.run();
+        MotorStyleCheck.run();
         FlareCourseCheck.run();
         AirRoundTest.main(args);
         BlockStrikeCheck.run();
