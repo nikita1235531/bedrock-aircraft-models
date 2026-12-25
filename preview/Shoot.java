@@ -14,16 +14,18 @@ import net.neoforged.neoforge.client.event.*;
 @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
 public class Shoot {
     static boolean opened,spawned;
-    static int ticks,frames,stage;
+    static int ticks,frames,stage,total;
     static volatile boolean wide;
     static volatile int angle=180;
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) throws Exception {
         var mc=Minecraft.getInstance();
+        if(++total%150==0)System.out.println("PREVIEW state "+mc.screen+" "+mc.getOverlay()+" "+mc.level);
+        if(total>2200){snap("90-state");mc.stop();return;}
         if(!opened && mc.screen instanceof TitleScreen && mc.getOverlay()==null){
             opened=true;
             System.out.println("PREVIEW world");
             var flows=mc.createWorldOpenFlows();
-            var settings=new LevelSettings("Capture",GameType.CREATIVE,false,Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.DEFAULT);
+            var settings=new LevelSettings("Capture",GameType.CREATIVE,false,net.minecraft.world.Difficulty.PEACEFUL,true,new GameRules(),WorldDataConfiguration.DEFAULT);
             for(var method:flows.getClass().getMethods()){
                 if(!method.getName().equals("createFreshLevel"))continue;
                 System.out.println(method);
