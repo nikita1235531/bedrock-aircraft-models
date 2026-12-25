@@ -10,6 +10,20 @@ final class MissileMotionCheck {
             assert w.itemId().getNamespace().equals("flightblocks")&&w.itemId().getPath().equals(w.id);
             assert Weapon.fromEcho(w.echo())==w;
             if(w==Weapon.KAB500)continue;
+            int ignition=MissileVisual.ignition(w);
+            int burn=MissileVisual.burn(w);
+            assert MissileVisual.power(w,ignition)==0;
+            assert MissileVisual.power(w,ignition+3)==1;
+            assert MissileVisual.power(w,ignition+burn)==0;
+            assert MissileVisual.smoke(burn+4,burn)>0&&MissileVisual.smoke(burn+24,burn)==0;
+            assert MissileVisual.release(w,0)==0&&MissileVisual.release(w,12)==0;
+            if(!w.ground())assert MissileVisual.release(w,AirRole.RELEASE)<0;
+            if(w.foldingCruise()){
+                assert MissileVisual.swing(w,0)==0;
+                for(int age=1;age<=ignition;age++)
+                    assert MissileVisual.swing(w,age)>=MissileVisual.swing(w,age-1);
+                assert Math.abs(MissileVisual.swing(w,ignition)-Math.toRadians(56))<.001;
+            }
             if(w.cruise()){
                 var release=MissileMotion.separation(w,start,new Vec3(0,0,1),new Vec3(0,0,5));
                 int last=release.length-1;

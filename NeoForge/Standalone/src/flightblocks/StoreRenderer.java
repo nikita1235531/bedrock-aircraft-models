@@ -23,11 +23,19 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
         if(Tactical.replaced(m.getId()))return;
         stack.pushPose();
         stack.mulPose(Jet.attitude(Mth.rotLerp(t,m.yRotO,m.getYRot()),Mth.lerp(t,m.xRotO,m.getXRot()),0));
-        draw(m.weapon,age(m,t),stack,buffers,light);
+        flight(m.weapon,age(m,t),stack,buffers,light);
         stack.popPose();
     }
     static float age(net.minecraft.world.entity.Entity m,float t){
         return (m instanceof Missile missile?missile.age():m.tickCount)+t;
+    }
+    // Only world missiles and their remote camera proxies carry a burning motor.
+    static void flight(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
+        stack.pushPose();
+        stack.translate(0,MissileVisual.release(w,age),0);
+        draw(w,age,stack,buffers,light);
+        LaunchTrail.engine(w,age,stack,buffers);
+        stack.popPose();
     }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
         draw(w,age,stack,buffers,light,false);
@@ -49,7 +57,7 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
             stack.translate(part.x(),part.y(),part.z());
             if(name.startsWith("move_panel_")){
                 int side=name.endsWith("-1")?-1:1;
-                stack.mulPose(Axis.YP.rotation(-side*StormMotion.swing(age)));
+                stack.mulPose(Axis.YP.rotation(-side*MissileVisual.swing(w,age)));
             }else if(name.startsWith("move_tail_")){
                 float scale=StormMotion.tailScale(age);
                 stack.scale(scale,scale,1);

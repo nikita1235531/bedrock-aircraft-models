@@ -59,6 +59,7 @@ public final class Tactical {
     private static final ViewStream stream=new ViewStream();
     private static FlightLink.ViewSample previous,latest;
     private static boolean remote,viaCycle;
+    private static LaunchTrail remoteTrail;
     static void watch(Jet j,int id){
         viaCycle=false;
         shot=id;
@@ -67,6 +68,7 @@ public final class Tactical {
         follow=true;
         remote=false;
         previous=latest=null;
+        remoteTrail=new LaunchTrail();
         stream.start(id,true,j.level().getGameTime());
         PacketDistributor.sendToServer(new FlightLink.Select(id));
     }
@@ -76,6 +78,7 @@ public final class Tactical {
         follow=armed=remote=viaCycle=false;
         stream.clear();
         previous=latest=null;
+        remoteTrail=null;
         RemoteView.clear();
     }
     static void sampleCamera(FlightLink.ViewSample frame){
@@ -88,6 +91,8 @@ public final class Tactical {
         if(Weapon.values()[frame.kind()].ground()||!Missile.tracked(local)
                 ||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
             remote=true;
+        if(remote&&remoteTrail!=null)
+            remoteTrail.sample(Weapon.values()[frame.kind()],frame.age(),frame.pos(),frame.yaw(),frame.pitch());
     }
     public static boolean replaced(int id){return remote&&follow&&shot==id;}
     private static int activeMissile(Jet j){
@@ -133,7 +138,7 @@ public final class Tactical {
             stack.translate(offset.x,offset.y,offset.z);
             stack.mulPose(Jet.attitude(yaw(t),pitch(t),0));
             var buffers=mc.renderBuffers().bufferSource();
-            StoreRenderer.draw(Weapon.values()[latest.kind()],age(t),stack,buffers,
+            StoreRenderer.flight(Weapon.values()[latest.kind()],age(t),stack,buffers,
                 net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,BlockPos.containing(position(t))));
             buffers.endBatch();
         }finally{stack.popPose();}
