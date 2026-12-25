@@ -1,17 +1,13 @@
-name: In-game smoke and night tracer checks
+name: Flight Blocks 0.13.13
 on:
   push:
     branches: ['build/flightblocks-0.13.13']
 permissions:
   contents: read
 jobs:
-  preview:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    env:
-      OUT: ${{ github.workspace }}/shots
-      LIBGL_ALWAYS_SOFTWARE: 1
-      ALSOFT_DRIVERS: "null"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +17,7 @@ jobs:
             /NeoForge/Standalone/src/
             /NeoForge/Standalone/resources/
             /NeoForge/Standalone/*.gradle
-            /preview/
+            /NeoForge/Standalone/tests/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -30,43 +26,38 @@ jobs:
         with:
           gradle-version: '8.12.1'
           cache-read-only: false
-      - name: Install AMW and GeckoLib for this test instance
+      - name: Compile and run tests
         working-directory: NeoForge/Standalone
-        run: |
-          mkdir -p run/mods
-          curl --retry 2 -fsSL "https://edge.forgecdn.net/files/10245/999/cruisemissiles-1.0.6.jar" -o run/mods/amw.jar
-          python3 - <<'PY'
-          import hashlib,requests,pathlib
-          r=requests.get('https://api.modrinth.com/v2/project/geckolib/version',params={'game_versions':'["1.21.1"]','loaders':'["neoforge"]'},headers={'User-Agent':'FlightBlocks/0.13.13 (Minecraft compatibility test)'})
-          r.raise_for_status()
-          f=next(file for version in r.json() if version['version_type']=='release' for file in version['files'] if file['primary'] and '4.' in file['filename'])
-          print(f['filename'])
-          assert f['url'].startswith('https://cdn.modrinth.com/')
-          data=requests.get(f['url']).content
-          assert hashlib.sha512(data).hexdigest()==f['hashes']['sha512']
-          pathlib.Path('run/mods/geckolib.jar').write_bytes(data)
-          PY
-      - name: Record in-game frames
-        working-directory: NeoForge/Standalone
-        run: |
-          mkdir -p "$OUT" run
-          cp ../../preview/Shoot.java src/flightblocks/
-          python3 ../../preview/fixture.py
-          printf 'version:3955\nlang:ru_ru\nguiScale:2\nrenderDistance:7\nsimulationDistance:5\nclouds:false\nrenderClouds:"false"\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nonboardAccessibility:false\nenableVsync:false\npauseOnLostFocus:false\nshowAutosaveIndicator:false\n' > run/options.txt
-          timeout 500 xvfb-run -a -s '-screen 0 1920x1080x24' gradle --no-daemon runClient > ../../preview.log 2>&1 || { grep -E 'PREVIEW|Caused by:|ERROR|Exception|WARN' ../../preview.log | tail -40 || true; tail -65 ../../preview.log; exit 1; }
-          grep -E 'PREVIEW|Exception|ERROR' ../../preview.log | tail -35 || true
-          tail -10 ../../preview.log
-      - name: Check previews
-        if: always()
-        run: |
-          python3 -m pip install Pillow -q
-          for f in shots/*.png; do
-            test -f "$f" || exit 1
-            python3 -c 'from PIL import Image; import sys,io,base64,os; im=Image.open(sys.argv[1]); im.thumbnail((525,296)); b=io.BytesIO(); im.convert("RGB").save(b,format="JPEG",quality=75); print("FRAME",os.path.basename(sys.argv[1]),base64.b64encode(b.getvalue()).decode())' "$f"
-          done
+        run: gradle --no-daemon check jar
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: FlightBlocks-frames
-          path: shots/*.png
+          name: FlightBlocks-Standalone-0.13.13
+          path: NeoForge/Standalone/build/libs/FlightBlocks-Standalone-0.13.13.jar
           if-no-files-found: error
+  stage:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FlightBlocks-Standalone-0.13.13
+      - name: Check and stage verified JAR as a Git blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, json, os, subprocess, zipfile, pathlib
+          jar = pathlib.Path('FlightBlocks-Standalone-0.13.13.jar').read_bytes()
+          with zipfile.ZipFile(io.BytesIO(jar)) as z:
+              for name in ['CombatParticles','FlareDisplay','Tracer','Cannon','Avionics$Trace']:
+                  assert 'flightblocks/'+name+'.class' in z.namelist()
+              assert b'0.13.13' in z.read('META-INF/neoforge.mods.toml')
+              assert not any('cruisemissiles/' in p for p in z.namelist())
+              assert z.testzip() is None
+          body = json.dumps({'encoding':'base64', 'content':base64.b64encode(jar).decode('ascii')}).encode()
+          result = subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/git/blobs','--input','-','--jq','.sha'], input=body).decode().strip()
+          assert result == hashlib.sha1(b'blob %d\0' % len(jar) + jar).hexdigest()
+          print('JAR_BLOB=' + result)
+          PY
