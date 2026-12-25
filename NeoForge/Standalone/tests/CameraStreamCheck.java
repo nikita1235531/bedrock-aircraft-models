@@ -21,8 +21,8 @@ public final class CameraStreamCheck {
         assert stream.lost(true,101) && !stream.lost(false,500);
         var buffer=new FriendlyByteBuf(Unpooled.buffer());
         try{
-            for(int seed:new int[]{0,1,-1,73897}){
-                var trace=new Avionics.Trace(new Vec3(1.25,4,-21),new Vec3(-2,33,-142),seed);
+            for(int flags=1;flags<=3;flags++){
+                var trace=new Avionics.Trace(new Vec3(1.25,4,-21),new Vec3(-2,33,-142),(flags&1)!=0,(flags&2)!=0);
                 Avionics.Trace.CODEC.encode(buffer,trace);
                 assert trace.equals(Avionics.Trace.CODEC.decode(buffer))&&!buffer.isReadable();
             }

@@ -5,10 +5,6 @@ import java.util.ArrayDeque;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
@@ -17,10 +13,6 @@ import org.joml.Matrix4f;
 final class FlareDisplay {
     private static final ArrayDeque<FlareDisplay> bursts=new ArrayDeque<>();
     private static WeakReference<Object> world=new WeakReference<>(null);
-    private static final SimpleParticleType SPARK=BuiltInRegistries.PARTICLE_TYPE.getOptional(
-        ResourceLocation.fromNamespaceAndPath("cruisemissiles","hot_glint"))
-        .filter(SimpleParticleType.class::isInstance).map(SimpleParticleType.class::cast)
-        .orElse(ParticleTypes.END_ROD);
     private final FlarePath[] paths=new FlarePath[FlarePath.PAIRS*2];
     private final long born;
     private int emitted=-1;
@@ -41,6 +33,7 @@ final class FlareDisplay {
     }
     static void tick(Minecraft mc){
         var level=mc.level;
+        CombatParticles.updateSmoke(level!=null&&world.get()==level);
         if(level==null||world.get()!=level){bursts.clear();world.clear();return;}
         if(mc.isPaused())return;
         var it=bursts.iterator();
@@ -52,10 +45,8 @@ final class FlareDisplay {
             burst.emitted=age;
             for(var path:burst.paths){
                 int t=age-path.delay();
-                if(t<0||t%3!=0)continue;
-                Vec3 p=path.at(age);
-                if(t==0)level.addParticle(SPARK,p.x,p.y,p.z,path.kick().x*.24,.08,path.kick().z*.24);
-                level.addParticle(ParticleTypes.SMOKE,p.x,p.y,p.z,0,.026,0);
+                if(t<0||t%5!=0)continue;
+                CombatParticles.flare(mc,path,age);
             }
         }
     }
