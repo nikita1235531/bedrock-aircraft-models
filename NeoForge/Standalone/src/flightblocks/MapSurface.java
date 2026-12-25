@@ -18,10 +18,11 @@ public final class MapSurface {
         if(event.getEntity() instanceof ServerPlayer player)tick(player);
     }
     static final int UNKNOWN=Integer.MIN_VALUE;
-    private static final TicketType<Integer> HEIGHT=TicketType.create("flightblocks_height",Integer::compare,220);
+    private static final int TIMEOUT=600;
+    private static final TicketType<Integer> HEIGHT=TicketType.create("flightblocks_height",Integer::compare,TIMEOUT+20);
     private static final Map<ServerPlayer,Query> requests=new WeakHashMap<>();
     private static final Map<ServerPlayer,Integer> nextLoad=new WeakHashMap<>();
-    private record Query(Avionics.Surface request,ServerLevel world,int created,ChunkPos pos){}
+    private record Query(Avionics.Surface request,ServerLevel world,int created,ChunkPos pos,boolean loading){}
 
     static void request(ServerPlayer player,Avionics.Surface msg){
         if(!(player.getVehicle() instanceof Jet plane) || plane.getId()!=msg.plane() || !plane.isAlive())return;
@@ -33,12 +34,12 @@ public final class MapSurface {
             answer(player,msg,UNKNOWN);
             return;
         }
-        requests.put(player,new Query(msg,world,player.tickCount,new ChunkPos(pos)));
+        requests.put(player,new Query(msg,world,player.tickCount,new ChunkPos(pos),false));
     }
 
     private static void release(ServerPlayer player){
         Query q=requests.remove(player);
-        if(q!=null)q.world.getChunkSource().removeRegionTicket(HEIGHT,q.pos,0,player.getId());
+        if(q!=null&&q.loading)q.world.getChunkSource().removeRegionTicket(HEIGHT,q.pos,0,player.getId());
     }
 
     static void tick(ServerPlayer player){
@@ -52,9 +53,10 @@ public final class MapSurface {
         int elapsed=player.tickCount-q.created;
         var cache=q.world.getChunkSource();
         var chunk=cache.getChunkNow(q.pos.x,q.pos.z);
-        if(chunk==null && elapsed<200){
-            if(player.tickCount>=nextLoad.getOrDefault(player,0)){
+        if(chunk==null && elapsed<TIMEOUT){
+            if(!q.loading&&player.tickCount>=nextLoad.getOrDefault(player,0)){
                 cache.addRegionTicket(HEIGHT,q.pos,0,player.getId());
+                requests.put(player,new Query(q.request,q.world,q.created,q.pos,true));
                 nextLoad.put(player,player.tickCount+12);
             }
             return;

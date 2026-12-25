@@ -110,7 +110,9 @@ final class FlightHud {
 
     private static void radar(HudInk p,HudLayout ui,Jet j){
         int side=ui.side(),l=ui.mapX(),t=ui.mapY(),x=l+side/2,y=t+side/2;
-        int range=Tactical.range;
+        var mark=j.systems.target;
+        int range=mark==null?Tactical.range:FlightScale.radarScale(Tactical.range,
+            mark.getX()+.5-j.getX(),mark.getZ()+.5-j.getZ());
         p.g.fill(l,t,l+side,t+side,0x520b1416);
         for(int i=1;i<3;i++){
             int v=side*i/3;

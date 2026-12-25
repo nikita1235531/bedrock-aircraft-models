@@ -56,11 +56,29 @@ final class RaptorCheck {
             assert RaptorBay.legacyMask(0,mask,3)+4*RaptorBay.legacyMask(2,mask,3)==mask;
             assert RaptorBay.legacyMask(1,mask,2)==2;
         }
-        for(int variant:new int[]{2,3,7}){
+        for(int variant:new int[]{2,3,6,7,8}){
             assert FlightScale.pin(variant,24000,32000);
             assert !FlightScale.pin(variant,40000,1);
         }
         assert !FlightScale.pin(9,18001,0);
+        var covered=java.util.EnumSet.noneOf(Weapon.class);
+        for(int v=0;v<10;v++){
+            Weapon[] layout=Weapon.layout(v);
+            for(int i=0;i<layout.length;i++){
+                for(Weapon w:new Weapon[]{layout[i],Weapon.alternate(v,i)})if(w.cruise()){
+                    covered.add(w);
+                    for(int distance:new int[]{513,8192,18001,40000}){
+                        assert FlightScale.pin(v,-distance,0):w;
+                        assert FlightScale.radarScale(512,-distance,0)>=distance;
+                        assert FlightScale.routeRadius(-distance,0)>distance*.5;
+                    }
+                    assert !FlightScale.pin(v,40001,0);
+                }
+            }
+        }
+        for(Weapon w:Weapon.values())assert covered.contains(w)==w.cruise():w;
+        assert FlightScale.radarScale(512,300,400)==512;
+        assert FlightScale.radarScale(512,24000,32000)==40000;
         for(var mode:new Weapon.Mode[]{Weapon.Mode.IR,Weapon.Mode.SARH}){
             var seek=new Acquisition();
             seek.begin(3);

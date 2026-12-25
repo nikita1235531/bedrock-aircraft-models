@@ -4,7 +4,24 @@ final class FlightScale {
     static final int AIR=18_000, STORES=AIR;
     static final int MARK=40_000;
     static int pinRange(int variant){
-        return Weapon.layout(variant)[0].cruise()?MARK:STORES;
+        Weapon[] slots=Weapon.layout(variant);
+        for(int i=0;i<slots.length;i++){
+            if(slots[i].cruise()||Weapon.alternate(variant,i).cruise())return MARK;
+        }
+        return STORES;
+    }
+    // Fit a ground pin independently of the contact detection range.
+    static int radarScale(int manual,double dx,double dz){
+        double distance=Math.hypot(dx,dz);
+        int scale=manual;
+        while(scale<distance&&scale<MARK){
+            int larger=next(scale);
+            scale=larger>scale?larger:MARK;
+        }
+        return scale;
+    }
+    static double routeRadius(double dx,double dz){
+        return Math.max(128,.58*Math.max(Math.abs(dx),Math.abs(dz)));
     }
     static boolean pin(int variant,double dx,double dz){
         double r=pinRange(variant);

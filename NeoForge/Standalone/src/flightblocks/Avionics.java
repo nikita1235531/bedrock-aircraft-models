@@ -310,7 +310,13 @@ final class Avionics {
                 }
                 if(jet.level().isOutsideBuildHeight(y)){note(p,"Проверьте высоту Y");return;}
                 BlockPos pos=new BlockPos(x,y,z);
-                if(o.action==MARK){target=pos;for(int i=0;i<slots.length;i++)if(slots[i].ground()){choose(i);break;}}
+                if(o.action==MARK){
+                    target=pos;
+                    // Keep the selected ground store when several stations accept the same pin.
+                    if(gunMode||!weapon().ground()){
+                        for(int i=0;i<slots.length;i++)if(slots[i].ground()){choose(i);break;}
+                    }
+                }
                 else waypoint=pos;
             }
             case CLEAR_MARK -> target=null;

@@ -232,10 +232,15 @@ final class FlightMap extends Screen {
         if (minecraft.player == null || !isOpenFor(minecraft.player.getVehicle()) || !validPin(point)) return false;
         BlockPos block = point.y() == null ? surfacePoint(minecraft.level,point) : new BlockPos(point.x(),point.y(),point.z());
         savePin(plane,point,block);
-        followSelectedContact = false;
-        dragX=panX=point.x()+.5-plane.getX();
-        dragZ=panZ=point.z()+.5-plane.getZ();
+        fitRoute(point);
         return true;
+    }
+    private void fitRoute(MapPin point){
+        followSelectedContact=false;
+        double dx=point.x()+.5-plane.getX(),dz=point.z()+.5-plane.getZ();
+        dragX=panX=dx*.5;
+        dragZ=panZ=dz*.5;
+        radius=goal=FlightScale.routeRadius(dx,dz);
     }
     private double dragX,dragZ;
     private boolean followSelectedContact = true;
@@ -283,6 +288,7 @@ final class FlightMap extends Screen {
             markedPlane=plane.getUUID();
             pin=new MapPin(t.getX(),t.getY(),t.getZ());
         }
+        if(pin!=null)fitRoute(pin);
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override protected void init(){
