@@ -118,16 +118,41 @@ public class FleetPaint {
         g.setColor(new Color(ua?0x646458:0xe2ddd0));g.fillRect(0,640,192,128);
         g.setColor(Color.WHITE);g.fillRect(0,1800,192,248);
         if(rafale){
+            // Soften the panel grid on the two delta wing skins, outside the spine.
+            g.setTransform(java.awt.geom.AffineTransform.getScaleInstance(.5,.5));
+            g.setColor(new Color((color & 0xffffff) | 0x96000000,true));
+            for(int side:new int[]{-1,1}){
+                int[] u={938,1136,1236,1296,1330,1350,1350};
+                int[] v={920,1072,1150,1150,1144,938,920};
+                for(int i=0;i<v.length;i++)v[i]=720+side*(v[i]-720);
+                g.fillPolygon(u,v,u.length);
+            }
             // Mirrored foreplanes have their own 40 px/block island away from the wing panel lines.
             g.setTransform(new java.awt.geom.AffineTransform());
-            g.setColor(new Color(0xadb2b8));
+            g.setStroke(new BasicStroke(1));
+            g.setColor(new Color(color));
             g.fillRect(800,560,100,80);
-            // Narrow metal edge along the swept leading face, with a muted root fastener row.
-            g.setColor(new Color(0x9fa5ad));
-            g.drawLine(804,570,870,630);
-            g.fillRect(800,629,100,2);
-            g.setColor(new Color(0x989fa7));
-            for(int i=814;i<852;i+=5)g.fillRect(i,573,1,1);
+            // Follow the swept edges; keep the centre in the fuselage base colour.
+            g.setColor(new Color(tint(color,-10)));
+            g.drawLine(804,570,867,625);
+            g.drawLine(855,570,866,585);
+            g.drawLine(866,585,887,622);
+            g.setColor(new Color(tint(color,5)));
+            g.drawLine(806,570,869,625);
+            g.setColor(new Color(tint(color,-17)));
+            g.drawLine(810,574,856,574);
+            g.drawLine(866,624,886,624);
+            for(int i=814;i<855;i+=5)g.fillRect(i,576,1,1);
+            // Small inspection cover and countersunk fasteners.
+            g.setColor(new Color(tint(color,-12)));
+            g.drawRect(836,585,7,3);
+            g.setColor(new Color(tint(color,14)));
+            g.fillRect(837,586,2,1);
+            g.fillRect(842,586,1,1);
+            g.setColor(new Color(0xc5cbd0));
+            g.fillRect(839,586,2,2);
+            g.setColor(new Color(0x505963));
+            g.fillRect(893,568,5,6);
         }
         g.dispose();
         ImageIO.write(image,"png",new File("resources/assets/flightblocks/textures/bedrock/vehicle/"+model+".png"));
