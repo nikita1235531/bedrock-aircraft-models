@@ -91,7 +91,7 @@ def main():
               {k: v for k, v in body.items() if k not in moving})
 
     for suffix in ("_l", "_r"):
-        for stem, axis, start, end in [("canard", 0, -.31, .31), ("ail", 0, -.48, .48), ("flap", 0, 0, .28), ("rudder", 1, -.23, .23)]:
+        for stem, axis, start, end in [("canard", 0, -.41, .50), ("ail", 0, -.48, .48), ("flap", 0, 0, .28), ("rudder", 1, -.23, .23)]:
             key = "move_fb_" + stem + suffix
             if key not in body and stem == "rudder":
                 continue  # Single vertical stabilizer
@@ -101,7 +101,7 @@ def main():
                 group.append("move_fb_ailbreak" + suffix)
             tri = np.concatenate([body[k] for k in group])
             obstacles = {k: v for k, v in body.items() if k not in group and k != "canard_pivot"+suffix}
-            for angle in np.linspace(start, end, 41 if stem == "canard" else 9):
+            for angle in np.linspace(start, end, 92 if stem == "canard" else 9):
                 check(f"{key} {angle}", rotate(tri, origin, axis, angle), obstacles | stores)
 
     # Use the same joint transforms as the game, including the axle and covers.

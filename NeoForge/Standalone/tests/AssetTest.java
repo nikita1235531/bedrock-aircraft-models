@@ -150,8 +150,12 @@ public final class AssetTest {
                                 // The Su-24 radome ends at z=-8.67 and has its own paint cell.
                                 if(k==6 && (name.startsWith("move_fb_canard_")?Math.abs(v)>.9f:
                                         name.equals("pilot_shell_body")?v<-.94f&&z> -8.67f:v<-.90f)){
-                                    assert Math.abs(u*1024-(500+40*z))<.01f:id+" "+name+" U";
-                                    assert Math.abs(uvY*1024-(360+40*x))<.01f:id+" "+name+" V";
+                                    boolean foreplane=model.equals("rafale_c")&&name.startsWith("move_fb_canard_");
+                                    float texX=foreplane?952.2f+40*z:500+40*z;
+                                    float texY=foreplane?528+40*Math.abs(x):360+40*x;
+                                    assert Math.abs(u*1024-texX)<.01f:id+" "+name+" U";
+                                    assert Math.abs(uvY*1024-texY)<.01f:id+" "+name+" V";
+                                    if(foreplane)assert texX>=800&&texX<900&&texY>=560&&texY<640;
                                 }
                             }
                             if(rafaleGlass&&k==3){
