@@ -54,7 +54,7 @@ public final class AssetTest {
                     var image=ImageIO.read(in);
                     assert image!=null:file;
                     if(file.startsWith("bedrock/vehicle/"))
-                        assert image.getWidth()==(imported?1024:2048)&&image.getHeight()==image.getWidth():file;
+                        assert image.getWidth()==1024&&image.getHeight()==image.getWidth():file;
                 }
             }
             var parents=new HashMap<String,String>();
@@ -150,8 +150,8 @@ public final class AssetTest {
                                 // The Su-24 radome ends at z=-8.67 and has its own paint cell.
                                 if(k==6 && (name.startsWith("move_fb_canard_")?Math.abs(v)>.9f:
                                         name.equals("pilot_shell_body")?v<-.94f&&z> -8.67f:v<-.90f)){
-                                    assert Math.abs(u*2048-(1000+80*z))<.01f:id+" "+name+" U";
-                                    assert Math.abs(uvY*2048-(720+80*x))<.01f:id+" "+name+" V";
+                                    assert Math.abs(u*1024-(500+40*z))<.01f:id+" "+name+" U";
+                                    assert Math.abs(uvY*1024-(360+40*x))<.01f:id+" "+name+" V";
                                 }
                             }
                             if(rafaleGlass&&k==3){

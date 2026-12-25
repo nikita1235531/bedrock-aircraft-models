@@ -229,7 +229,11 @@ public class TextureBake {
         ImageIO.setUseCache(false);
         try(var jar=new ZipFile("FlightBlocks-Standalone-0.13.8.jar")){
             pylon();
-            for(String id:PLANES){airframe(jar,id,false);airframe(jar,id,true);}
+            for(String id:PLANES){
+                // These three exterior sheets are generated at native resolution by FleetPaint.
+                if(!id.startsWith("su_24m")&&!id.equals("rafale_c"))airframe(jar,id,false);
+                airframe(jar,id,true);
+            }
             try(var files=Files.list(OUT.resolve("bedrock/projectile"))){
                 for(Path p:files.toList())store(jar,p.getFileName().toString().replace(".png",""));
             }

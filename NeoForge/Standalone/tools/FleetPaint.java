@@ -4,7 +4,7 @@ import java.io.File;
 import javax.imageio.ImageIO;
 import java.util.Random;
 
-/** Original 80 texels/block paint sheets. Top and side projections share the longitudinal datum. */
+/** 40 texels/block paint sheets. Top and side projections share the longitudinal datum. */
 public class FleetPaint {
     static int tint(int rgb,int delta){
         int out=0;
@@ -12,10 +12,13 @@ public class FleetPaint {
         return out;
     }
     static void sheet(String model,boolean rafale,boolean ua)throws Exception{
-        BufferedImage image=new BufferedImage(2048,2048,BufferedImage.TYPE_INT_ARGB);
+        BufferedImage image=new BufferedImage(1024,1024,BufferedImage.TYPE_INT_ARGB);
         Graphics2D g=image.createGraphics();
+        // Layout coordinates are half-texels. Draw at native output resolution.
+        g.scale(.5,.5);
+        g.setStroke(new BasicStroke(2));
         Random random=new Random(47101);
-        int color=rafale?0xadadaf:ua?0xc1c0bb:0x9ca1a6;
+        int color=rafale?0x8995a2:ua?0xa6b2b9:0x92a2af;
         g.setColor(new Color(color));g.fillRect(0,0,2048,2048);
         if(ua){
             int[] tones={0xdcdad0,0x93908a,0x666967,0x777873,0xcac9be,0xabadab};
@@ -33,13 +36,13 @@ public class FleetPaint {
             int h=32+8*random.nextInt(6);
             for(int x=-random.nextInt(90);x<1850;){
                 int w=64+8*random.nextInt(13);
-                g.setColor(random.nextBoolean()?new Color(15,21,32,12):new Color(255,255,255,13));
+                g.setColor(random.nextBoolean()?new Color(15,21,32,16):new Color(255,255,255,15));
                 g.fillRect(x,y,w,h);
-                g.setColor(new Color(44,50,59,80));g.drawLine(x,y,x+w,y);g.drawLine(x,y,x,y+h);
-                g.setColor(new Color(255,255,255,47));g.drawLine(x+1,y+1,x+w-1,y+1);
+                g.setColor(new Color(34,46,63,94));g.drawLine(x,y,x+w,y);g.drawLine(x,y,x,y+h);
+                g.setColor(new Color(255,255,255,47));g.drawLine(x+2,y+2,x+w-2,y+2);
                 g.setColor(new Color(42,49,59,78));
-                for(int k=5;k<w-2;k+=9)g.fillRect(x+k,y+3,2,1);
-                if(random.nextInt(7)==0){
+                for(int k=5;k<w-2;k+=12)g.fillRect(x+k,y+5,2,2);
+                if(random.nextInt(5)==0){
                     g.drawRect(x+12,y+9,29,15);
                     g.fillRect(x+14,y+11,2,2);g.fillRect(x+37,y+20,2,2);
                     if(random.nextBoolean()){
@@ -47,14 +50,37 @@ public class FleetPaint {
                         g.setColor(new Color(69,72,78));g.fillRect(x+16,y+13,18,3);
                     }
                 }
+                if(w>=96&&h>=48&&random.nextInt(9)==0){
+                    g.setColor(new Color(38,51,70,95));
+                    for(int k=0;k<6;k++)g.fillRect(x+w-38+k*4,y+12,2,12);
+                    g.fillRect(x+w-38,y+28,22,2);
+                }
                 x+=w;
             }
             y+=h;
         }
-        for(int k=0;k<48000;k++){
-            int x=random.nextInt(1840),y=random.nextInt(2048);
-            int c=tint(image.getRGB(x,y),random.nextInt(21)-10);
-            g.setColor(new Color(c));g.fillRect(x,y,2,2);
+        // A contrasting walkway, slat borders and inspection covers follow the wing sweep.
+        for(int side:new int[]{-1,1}){
+            for(int j=0;j<2;j++){
+                int length=rafale?212:345;
+                int u=rafale?1008:1182, v=720+side*(rafale?156:218);
+                int rise=side*(rafale?184:349);
+                g.setColor(new Color(39,51,66,j==0?100:64));
+                g.drawLine(u+12*j,v,u+length+12*j,v+rise);
+                for(int k=0;k<5;k++){
+                    int x=u+10+k*length/6,y=v+k*rise/6;
+                    g.fillRect(x+27*j,y,6,3);
+                }
+            }
+            int u=rafale?987:1180, v=720+side*(rafale?123:201);
+            g.setColor(new Color(52,63,77,80));
+            g.drawRect(u,v-12,134,24);
+            for(int j=0;j<10;j++)g.fillRect(u+6+13*j,v-6,7,12);
+        }
+        // Sparse raster grain keeps the smallest panels readable at inventory scale.
+        for(int k=0;k<11500;k++){
+            int x=random.nextInt(919),y=random.nextInt(1024);
+            image.setRGB(x,y,0xff000000|tint(image.getRGB(x,y),random.nextInt(15)-7));
         }
         // Dedicated decal strip with transparency outside the insignia.
         g.setComposite(AlphaComposite.Clear);g.fillRect(1856,0,192,2048);
