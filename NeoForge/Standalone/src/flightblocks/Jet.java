@@ -361,9 +361,15 @@ public final class Jet extends Entity {
             }
         }
     }
-    static final byte GUN_SOUND=98, CRASH_SOUND=99;
+    static final byte FLARE_BURST=89, GUN_SOUND=98, CRASH_SOUND=99;
+    int lastFlare=-100;
     private static final int GROUND_BREAKUP=100;
     @Override public void handleEntityEvent(byte event){
+        if(level().isClientSide&&event==FLARE_BURST){
+            lastFlare=tickCount;
+            FlareDisplay.add(this);
+            return;
+        }
         if(level().isClientSide&&event==GUN_SOUND){Atmosphere.cannon(this);return;}
         if(level().isClientSide&&event==CRASH_SOUND){JetAudio.crash(this);return;}
         if(event>=GROUND_BREAKUP&&event<=GROUND_BREAKUP+Breakup.FUSELAGE&&level().isClientSide)

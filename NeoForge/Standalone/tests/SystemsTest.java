@@ -11,6 +11,7 @@ public final class SystemsTest {
         LivingCheck.run();
         TrolleyCheck.run();
         MissileMotionCheck.run();
+        FlareCourseCheck.run();
         AirRoundTest.main(args);
         BlockStrikeCheck.run();
         assert Dynamics.groundCrash(false,true,-.66,1,0,0);

@@ -1,11 +1,9 @@
 package flightblocks;
 
-import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 final class JetParticles {
     private JetParticles() {}
@@ -13,30 +11,6 @@ final class JetParticles {
     // count=0 gives one particle with an explicit velocity on each client.
     private static void launch(ServerLevel level,ParticleOptions type,Vec3 p,Vec3 v){
         level.sendParticles(type,p.x,p.y,p.z,0,v.x,v.y,v.z,1);
-    }
-
-    private static final DustColorTransitionOptions FLARE_TRAIL=new DustColorTransitionOptions(
-        new Vector3f(1,.52f,.14f),new Vector3f(.33f,.19f,.15f),1.25f);
-
-    static void flares(ServerLevel level,Jet jet){
-        var pose=Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll);
-        // Keep the entire visual burst on the server particle path so nearby
-        // observers receive it even when nobody is in the cockpit.
-        for(int side:new int[]{-1,1}){
-            for(int i=0;i<5;i++){
-                var local=new Vec3(side*(.65+i*.23),1.74,2.4+i*.13);
-                var origin=jet.position().add(Jet.transform(local,pose));
-                var direction=new Vec3(side*(.23+i*.073),-.11-i*.023,.22+i*.056);
-                Vec3 velocity=new Vec3(pose.transform(direction.toVector3f()));
-                launch(level,ParticleTypes.END_ROD,origin,velocity);
-                launch(level,ParticleTypes.FLAME,origin,velocity.scale(.87));
-                level.sendParticles(FLARE_TRAIL,origin.x,origin.y,origin.z,3,.18,.12,.18,.022);
-                // Seed the colored trail behind the bright core. Vanilla dust
-                // transitions toward the darker color and shrinks before removal.
-                var tail=origin.add(velocity.scale(1.8));
-                level.sendParticles(FLARE_TRAIL,tail.x,tail.y,tail.z,2,.15,.1,.15,.02);
-            }
-        }
     }
 
     static void scrape(ServerLevel level,Vec3 point,Vec3 motion){

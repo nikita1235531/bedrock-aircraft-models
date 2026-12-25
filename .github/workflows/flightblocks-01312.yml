@@ -1,0 +1,36 @@
+name: Flight Blocks 0.13.12 verification
+on:
+  push:
+    branches: ['build/flightblocks-0.13.12']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /NeoForge/Standalone/src/
+            /NeoForge/Standalone/tests/
+            /NeoForge/Standalone/resources/
+            /NeoForge/Standalone/*.gradle
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12.1'
+          cache-disabled: true
+      - name: Compile and run flight, asset and systems checks
+        working-directory: NeoForge/Standalone
+        run: gradle --no-daemon check jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlightBlocks-Standalone-0.13.12
+          path: NeoForge/Standalone/build/libs/*.jar
+          if-no-files-found: error

@@ -390,8 +390,8 @@ final class Avionics {
     }
     void flare(){
         if(flares<=0||flareTicks>0)return;
-        flares--;flareTicks=35;
-        JetParticles.flares((net.minecraft.server.level.ServerLevel)jet.level(),jet);
+        flares--;flareTicks=FlarePath.BURN;
+        jet.level().broadcastEntityEvent(jet,Jet.FLARE_BURST);
     }
     void fire(ServerPlayer p){
         if(bay.busy())return;
@@ -403,6 +403,10 @@ final class Avionics {
             }
         }else if(weapon().cruise()){
             if(target==null||!FlightScale.pin(jet.variant,target.getX()-jet.getX(),target.getZ()-jet.getZ())){note(p,"Укажите координаты на J");return;}
+            if(!LaunchCourse.allows(weapon(),jet,target)){
+                p.displayClientMessage(Component.translatable("flightblocks.ui.alignCourse"),true);
+                return;
+            }
             var h=jet.level().getHeight(Heightmap.Types.WORLD_SURFACE,jet.getBlockX(),jet.getBlockZ());
             if(jet.getY()-h<80){note(p,"Для сброса нужно 80 блоков над землёй");return;}
         }else if(e==null){note(p,"Нет воздушной цели");return;}

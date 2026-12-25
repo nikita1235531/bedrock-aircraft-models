@@ -84,6 +84,7 @@
   "flightblocks.ui.wait": "Waiting",
   "flightblocks.ui.noAmmo": "Empty",
   "flightblocks.ui.noLock": "No lock",
+  "flightblocks.ui.alignCourse": "Align to mark",
   "flightblocks.ui.noMark": "No pin",
   "flightblocks.ui.fold": "Wings folded",
   "flightblocks.ui.low": "Too low",

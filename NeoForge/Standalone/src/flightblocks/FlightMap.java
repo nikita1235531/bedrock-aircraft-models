@@ -578,6 +578,7 @@ final class FlightMap extends Screen {
         if(pin!=null&&pin.y()==null&&!heightFailed)return "checkY";
         if(navPin||pin==null||!FlightScale.pin(plane.variant,pin.x()-plane.getX(),pin.z()-plane.getZ())||pin.y()==null||s.target==null||
                 !s.target.equals(new BlockPos(pin.x(),pin.y(),pin.z())))return "noMark";
+        if(!LaunchCourse.allows(s.weapon(),plane,s.target))return "alignCourse";
         if(s.weapon()==Weapon.KAB500)
             return plane.onGround()||!Kab500.reachable(plane.position(),s.target)?"bombRange":null;
         var level=plane.level();
@@ -877,6 +878,25 @@ final class FlightMap extends Screen {
         g.fill(left+7,top+size-8,left+7+(int)(step*size/(2*radius)),top+size-7,WHITE);
         g.drawString(font,Component.translatable("flightblocks.map.scale",(int)step),left+7,top+size-19,WHITE);
         g.enableScissor(left,top,left+size,top+size);
+        var systems=plane.systems;
+        boolean route=pin!=null&&!navPin&&!systems.gunMode&&LaunchCourse.required(systems.weapon());
+        int markerColor=GOLD;
+        int px=pin==null?0:left+project(pin.x()+.5-centerX);
+        int py=pin==null?0:top+project(pin.z()+.5-centerZ);
+        if(route){
+            boolean confirmed=pin.y()!=null&&systems.target!=null&&
+                systems.target.equals(new BlockPos(pin.x(),pin.y(),pin.z()));
+            if(confirmed&&LaunchCourse.allows(systems.weapon(),plane,systems.target))markerColor=FlightHud.GREEN;
+            double scale=size/(2*radius);
+            var path=HudLayout.clip((center.x-centerX)*scale,(center.z-centerZ)*scale,
+                (pin.x()+.5-centerX)*scale,(pin.z()+.5-centerZ)*scale,size/2.-6);
+            if(path!=null){
+                int ox=left+size/2,oy=top+size/2;
+                cx=ox+Math.round(path.start().x());cy=oy+Math.round(path.start().y());
+                px=ox+Math.round(path.end().x());py=oy+Math.round(path.end().y());
+                new HudInk(g).stroke(cx,cy,px,py,markerColor);
+            }
+        }
         bearing(g,cx,cy,plane.getYRot());
         BlockPos wp=plane.systems.waypoint;
         if(wp!=null){
@@ -887,9 +907,8 @@ final class FlightMap extends Screen {
             }
         }
         if (pin != null) {
-            int px=left+project(pin.x()+.5-centerX), py=top+project(pin.z()+.5-centerZ);
-            g.renderOutline(px-5,py-5,11,11,GOLD);
-            g.fill(px-1,py-1,px+2,py+2,GOLD);
+            g.renderOutline(px-5,py-5,11,11,markerColor);
+            g.fill(px-1,py-1,px+2,py+2,markerColor);
         }
         g.disableScissor();
         var hover=inPanel(x,y)?rowAt(x,y):inside(x,y)?nearest(x,y):null;

@@ -43,6 +43,8 @@ final class Missile extends Entity {
     static Entity launch(Jet jet,int slot,int index,Entity target,BlockPos mark){
         var level=(ServerLevel)jet.level();
         var w=jet.systems.slots[slot];
+        // Last gate for every caller, before spawning or consuming a store.
+        if(!LaunchCourse.allows(w,jet,mark))return null;
         var mount=w.storePosition(jet.variant,slot,index,jet.speed());
         if(jet.variant==FlightBlocks.F22)mount=mount.add(0,-.78,0);
         var pos=jet.position().add(Jet.transform(mount,Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)));
