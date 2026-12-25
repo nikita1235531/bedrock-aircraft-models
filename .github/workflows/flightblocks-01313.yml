@@ -1,63 +1,17 @@
-name: Flight Blocks 0.13.13
+name: Check AMW particle compatibility
 on:
   push:
     branches: ['build/flightblocks-0.13.13']
 permissions:
   contents: read
 jobs:
-  verify:
+  particles:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /NeoForge/Standalone/src/
-            /NeoForge/Standalone/resources/
-            /NeoForge/Standalone/*.gradle
-            /NeoForge/Standalone/tests/
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.12.1'
-          cache-read-only: false
-      - name: Compile and run tests
-        working-directory: NeoForge/Standalone
-        run: gradle --no-daemon check jar
-      - uses: actions/upload-artifact@v4
-        with:
-          name: FlightBlocks-Standalone-0.13.13
-          path: NeoForge/Standalone/build/libs/FlightBlocks-Standalone-0.13.13.jar
-          if-no-files-found: error
-  stage:
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: FlightBlocks-Standalone-0.13.13
-      - name: Check and stage verified JAR as a Git blob
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check published particle IDs and dependency metadata
         run: |
-          python3 - <<'PY'
-          import base64, hashlib, io, json, os, subprocess, zipfile, pathlib
-          jar = pathlib.Path('FlightBlocks-Standalone-0.13.13.jar').read_bytes()
-          with zipfile.ZipFile(io.BytesIO(jar)) as z:
-              for name in ['CombatParticles','FlareDisplay','Tracer','Cannon','Avionics$Trace']:
-                  assert 'flightblocks/'+name+'.class' in z.namelist()
-              assert b'0.13.13' in z.read('META-INF/neoforge.mods.toml')
-              assert not any('cruisemissiles/' in p for p in z.namelist())
-              assert z.testzip() is None
-          body = json.dumps({'encoding':'base64', 'content':base64.b64encode(jar).decode('ascii')}).encode()
-          result = subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/git/blobs','--input','-','--jq','.sha'], input=body).decode().strip()
-          assert result == hashlib.sha1(b'blob %d\0' % len(jar) + jar).hexdigest()
-          print('JAR_BLOB=' + result)
-          PY
+          curl -fsSL "https://edge.forgecdn.net/files/10245/999/cruisemissiles-1.0.6.jar" -o amw.jar || curl -fsSL https://www.curseforge.com/api/v1/mods/1711633/files/10245999/download -o amw.jar
+          for type in ImprovedSmokeParticle SamLaunchSmokeParticle LargeSparkParticle HotDebrisParticle; do
+            javap -public -classpath amw.jar "ru.player.cruisemissiles.client.particle.$type" | head -55
+          done

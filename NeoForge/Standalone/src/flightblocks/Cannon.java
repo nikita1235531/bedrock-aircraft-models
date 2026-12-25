@@ -1,5 +1,6 @@
 package flightblocks;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,6 +51,7 @@ final class Cannon {
         gun.rounds.add(new Round(pilot.getUUID(),muzzle,velocity,GunBallistics.RANGE,(capacity(source.variant)-s.rounds)%4==0));
         s.rounds--;
         level.broadcastEntityEvent(source,Jet.GUN_SOUND);
+        JetParticles.flash(level,muzzle,velocity.normalize());
     }
 
     void tick(Jet source){
@@ -85,13 +87,13 @@ final class Cannon {
             if(hit<nearest){nearest=hit;target=e;}
         }
         Vec3 point=axis.lerp(end,nearest);
-        boolean impact=target!=null||block.getType()!=HitResult.Type.MISS;
-        if(round.tracer||impact)JetParticles.trace(level,axis,point,round.tracer,impact);
-        if(!impact){
+        if(round.tracer)JetParticles.trace(level,axis,point,round.remaining==GunBallistics.RANGE);
+        if(target==null&&block.getType()==HitResult.Type.MISS){
             double left=round.remaining-step.length();
             if(left>.001)rounds.add(new Round(round.owner,end,GunBallistics.step(round.velocity),left,round.tracer));
             return;
         }
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK,point.x,point.y,point.z,6,.12,.12,.12,.12);
         if(target==null)return;
         Entity crew=target instanceof Jet?target.getFirstPassenger():target;
         if(crew!=null&&(pilot.isAlliedTo(crew)||crew instanceof Player p&&!pilot.canHarmPlayer(p)))return;

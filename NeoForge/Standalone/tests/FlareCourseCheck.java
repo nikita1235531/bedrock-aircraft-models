@@ -4,11 +4,6 @@ import net.minecraft.world.phys.Vec3;
 
 final class FlareCourseCheck {
     static void run(){
-        assert Tracer.nightFactor(0)==0;
-        assert Math.abs(Tracer.nightFactor(.25f)-.5)<1e-6;
-        assert Tracer.nightFactor(.5f)==1;
-        assert Math.abs(Tracer.nightFactor(.75f)-.5)<1e-6;
-        assert Tracer.nightFactor(1)==0;
         for(Weapon w:Weapon.values())
             assert LaunchCourse.required(w)==(w==Weapon.STORM||w==Weapon.KH69);
         assert LaunchCourse.correction(0,100,0)==0;

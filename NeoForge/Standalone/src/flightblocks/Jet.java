@@ -370,11 +370,7 @@ public final class Jet extends Entity {
             FlareDisplay.add(this);
             return;
         }
-        if(level().isClientSide&&event==GUN_SOUND){
-            Atmosphere.cannon(this);
-            CombatParticles.muzzle(this);
-            return;
-        }
+        if(level().isClientSide&&event==GUN_SOUND){Atmosphere.cannon(this);return;}
         if(level().isClientSide&&event==CRASH_SOUND){JetAudio.crash(this);return;}
         if(event>=GROUND_BREAKUP&&event<=GROUND_BREAKUP+Breakup.FUSELAGE&&level().isClientSide)
             Breakup.spawn(this,event-GROUND_BREAKUP,true);
