@@ -14,8 +14,11 @@ public final class MissileItem extends Item {
     static boolean restricted(Player p){
         if(p.isCreative()||p.isSpectator()||p.isPassenger())return false;
         var inventory=p.getInventory();
-        for(int i=0;i<inventory.getContainerSize();i++)
-            if(inventory.getItem(i).getItem() instanceof MissileItem)return true;
+        Item kh59=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Weapon.KH59M.itemId());
+        for(int i=0;i<inventory.getContainerSize();i++){
+            var stack=inventory.getItem(i);
+            if(!stack.isEmpty()&&(stack.getItem() instanceof MissileItem||stack.is(kh59)))return true;
+        }
         return false;
     }
 

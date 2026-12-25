@@ -11,6 +11,7 @@ record Pylon(Jet jet,int slot,int station,Weapon store,boolean removing){
         var stack=p.getMainHandItem();
         if(stack.isEmpty())return null;
         var id=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if(Weapon.KH59M.itemId().equals(id))return Weapon.KH59M;
         if(!"flightblocks".equals(id.getNamespace()))return null;
         for(var w:Weapon.values())if(w.id.equals(id.getPath()))return w;
         return null;

@@ -3,9 +3,9 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="flightblocks"
-version="0.14.0"
+version="0.14.1"
 displayName="Flight Blocks Standalone"
-description="Standalone jets with Aircraft Physics"
+description="Aircraft with AMW missile integration"
 [[mixins]]
 config="flightblocks.mixins.json"
 [[dependencies.flightblocks]]
@@ -17,4 +17,10 @@ side="BOTH"
 modId="neoforge"
 type="required"
 versionRange="[21.1.267,)"
+side="BOTH"
+[[dependencies.flightblocks]]
+modId="cruisemissiles"
+type="required"
+ordering="AFTER"
+versionRange="[1.0.7]"
 side="BOTH"

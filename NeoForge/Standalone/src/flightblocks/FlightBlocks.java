@@ -20,7 +20,7 @@ import net.neoforged.neoforge.registries.*;
 @Mod("flightblocks")
 public final class FlightBlocks {
     static final int RAFALE=7, F16C=8, F22=9;
-    static final String PROTOCOL="flight25trace";
+    static final String PROTOCOL="flight26amw";
     static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22"};
     static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C","F-16C","F-22 Raptor"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
@@ -32,8 +32,6 @@ public final class FlightBlocks {
     static DeferredHolder<EntityType<?>,EntityType<StoreCart>> CART;
     static java.util.function.Supplier<Item> CART_ITEM;
     public FlightBlocks(IEventBus bus){
-        bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event)->
-            event.enqueueWork(AmwSupport::init));
         var entities=DeferredRegister.create(Registries.ENTITY_TYPE,"flightblocks");
         var items=DeferredRegister.createItems("flightblocks");
         CART=entities.register("store_cart",()->EntityType.Builder.<StoreCart>of(StoreCart::new,MobCategory.MISC)
@@ -74,8 +72,8 @@ public final class FlightBlocks {
             });
         }
         for(Weapon w:Weapon.values()){
-            if(w!=Weapon.KAB500)MISSILES.put(w,entities.register(w.id,()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
-                .sized(.75f,.75f).clientTrackingRange(32).updateInterval(1).build(id(w.id).toString())));
+            if(!w.ground())MISSILES.put(w,entities.register(w.id+"_amw",()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
+                .sized(.75f,.75f).clientTrackingRange(32).updateInterval(1).build(id(w.id+"_amw").toString())));
             items.register(w.id,()->w==Weapon.KAB500?new Item(new Item.Properties()):new MissileItem());
         }
         var audio=DeferredRegister.create(Registries.SOUND_EVENT,"flightblocks");
@@ -103,7 +101,8 @@ public final class FlightBlocks {
         tabs.register("aircraft",()->CreativeModeTab.builder().title(net.minecraft.network.chat.Component.literal("Flight Blocks"))
             .icon(()->new ItemStack(items.getEntries().iterator().next().get()))
             .displayItems((p,out)->{
-                items.getEntries().stream().filter(item->!item.getId().equals(Weapon.RAVEN.itemId())&&!item.getId().equals(Weapon.KAB500.itemId())).forEach(item->out.accept(item.get()));
+                items.getEntries().stream().filter(item->!item.getId().equals(id("kh59m"))&&!item.getId().equals(Weapon.RAVEN.itemId())&&!item.getId().equals(Weapon.KAB500.itemId())).forEach(item->out.accept(item.get()));
+                out.accept(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Weapon.KH59M.itemId()));
             }).build());
         tabs.register(bus);
         bus.addListener(Avionics::network);
@@ -112,7 +111,7 @@ public final class FlightBlocks {
         items.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey().location().toString().equals("minecraft:tools_and_utilities"))
-                items.getEntries().stream().filter(item->!item.getId().equals(Weapon.RAVEN.itemId())&&!item.getId().equals(Weapon.KAB500.itemId())).forEach(item->e.accept(item.get()));
+                items.getEntries().stream().filter(item->!item.getId().equals(id("kh59m"))&&!item.getId().equals(Weapon.RAVEN.itemId())&&!item.getId().equals(Weapon.KAB500.itemId())).forEach(item->e.accept(item.get()));
         });
         bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar(FlightBlocks.PROTOCOL).playToServer(
             Input.TYPE,Input.CODEC,(p,ctx)->{

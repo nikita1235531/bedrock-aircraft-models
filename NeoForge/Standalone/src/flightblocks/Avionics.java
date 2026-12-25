@@ -39,7 +39,7 @@ final class Avionics {
             int code=kind==-6?4:Weapon.fromEcho(kind).mapCode();
             return own?-code:code;
         }
-        String label(){return kind==-6?"Ракета":kind>=0?FlightBlocks.NAMES[kind]:Weapon.fromEcho(kind).label;}
+        String label(){return kind==-6?"AMW":kind>=0?FlightBlocks.NAMES[kind]:Weapon.fromEcho(kind).label;}
     }
     record Trace(Vec3 start,Vec3 end,boolean tracer,boolean impact) implements CustomPacketPayload{
         static final Type<Trace> TYPE=new Type<>(FlightBlocks.id("trace"));
@@ -189,7 +189,7 @@ final class Avionics {
         if(index==null||level.getGameTime()-index.tick()>=5||level.getGameTime()<index.tick()){
             var ids=new java.util.ArrayList<Integer>();
             for(var e:level.getAllEntities()){
-                if(e instanceof Jet||e instanceof Kab500||e instanceof Missile)
+                if(e instanceof Jet||e instanceof Kab500||e instanceof Missile||e instanceof ru.player.cruisemissiles.entity.MissileEntity)
                     ids.add(e.getId());
             }
             index=new Index(level.getGameTime(),ids.stream().mapToInt(Integer::intValue).toArray());
@@ -200,6 +200,9 @@ final class Avionics {
             var e=level.getEntity(id);
             if(e!=null)result.add(e);
         }
+        result.addAll(ru.player.cruisemissiles.entity.MissileChunkKeeper.activeMissiles());
+        for(var e:ru.player.cruisemissiles.entity.SamMissileChunkKeeper.activeMissiles())
+            if(e instanceof Missile)result.add(e);
         result.removeIf(e->!inRange(e));
         return result;
     }
@@ -208,10 +211,13 @@ final class Avionics {
             &&(e instanceof Jet other&&other.variant==FlightBlocks.F22
                 ?other.systems.bay.visible(e.getX()-jet.getX(),e.getZ()-jet.getZ())
                 :FlightScale.visible(0,e.getX()-jet.getX(),e.getZ()-jet.getZ()))
+            &&!e.getTags().contains("cruisemissiles:iff_friend")
             &&!(jet.getFirstPassenger() instanceof ServerPlayer p&&e.isInvisibleTo(p));
     }
     boolean valid(Entity e){
         if(!inRange(e))return false;
+        if(e instanceof ru.player.cruisemissiles.entity.MissileEntity m)
+            return !m.isSamDisabled()&&!m.getTags().contains("cruisemissiles:iff_friend")&&!Missile.own(m,jet);
         if(e instanceof Missile m)return !Missile.own(m,jet);
         if(!(e instanceof Jet other)||other.onGround())return false;
         Entity pilot=jet.getFirstPassenger(),crew=other.getFirstPassenger();
@@ -416,7 +422,7 @@ final class Avionics {
             var h=jet.level().getHeight(Heightmap.Types.WORLD_SURFACE,jet.getBlockX(),jet.getBlockZ());
             if(jet.getY()-h<80){note(p,"Для сброса нужно 80 блоков над землёй");return;}
         }else if(e==null){note(p,"Нет воздушной цели");return;}
-        if(!release(e))note(p,"Пуск недоступен");
+        if(!release(e))note(p,"AMW • пуск недоступен");
     }
     private UUID controller(){
         var pilot=jet.getFirstPassenger();

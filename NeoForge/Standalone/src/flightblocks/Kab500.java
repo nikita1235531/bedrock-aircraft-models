@@ -69,7 +69,8 @@ final class Kab500 extends Entity {
         setRot((float)Math.toDegrees(Math.atan2(-step.x,step.z)),(float)Math.toDegrees(Math.atan2(-step.y,step.horizontalDistance())));
         setPos(hit.getType()==HitResult.Type.MISS?next:hit.getLocation());
         if(hit.getType()!=HitResult.Type.MISS||t>=1){
-            AircraftBlast.effect(level,this,position(),4f,true);
+            AircraftBlast.effect(level,position(),4f,
+                ru.player.cruisemissiles.network.payload.ExplosionFxPayload.AMMUNITION_COOKOFF_ID);
             discard();
         }
     }
