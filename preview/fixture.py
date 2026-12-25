@@ -27,6 +27,9 @@ add('Client','public static View view(Entity rider,boolean detached,boolean fron
 with open("build.gradle","a") as f:
     f.write("""
 neoForge {
+    mods {
+        flightblocks { sourceSet sourceSets.main }
+    }
     runs {
         client {
             client()
