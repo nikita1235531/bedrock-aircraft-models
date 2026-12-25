@@ -153,9 +153,15 @@ final class FlightHud {
     }
 
     private static void pin(HudInk p,Jet j,net.minecraft.core.BlockPos pos,int x,int y,int side,int range){
-        var pt=HudLayout.radar(pos.getX()-j.getX(),pos.getZ()-j.getZ(),j.getYRot(),Tactical.north);
+        var pt=HudLayout.radar(pos.getX()+.5-j.getX(),pos.getZ()+.5-j.getZ(),j.getYRot(),Tactical.north);
         float scale=(side*.5f-4)/Math.max(range,Math.max(Math.abs(pt.x()),Math.abs(pt.y())));
-        p.box(x+pt.x()*scale-2,y+pt.y()*scale-2,4,4,GOLD);
+        float tx=x+pt.x()*scale,ty=y+pt.y()*scale;
+        int color=GOLD;
+        if(pos.equals(j.systems.target)&&!j.systems.gunMode&&LaunchCourse.required(j.systems.weapon())){
+            if(LaunchCourse.aligned(LaunchCourse.correction(j,pos)))color=GREEN;
+            p.stroke(x,y,tx,ty,color);
+        }
+        p.box(tx-2,ty-2,4,4,color);
     }
     private static void dial(HudInk p,HudLayout ui,Jet j){
         int r=ui.dialRadius(),x=15+r,y=ui.height()-12-r;
@@ -210,6 +216,15 @@ final class FlightHud {
             boolean flares=i==s.slots.length;
             int count=flares?s.flares:s.ammo[i];
             int color=count==0?RED:WHITE;
+            if(flares){
+                int age=s.jet.tickCount-s.jet.lastFlare;
+                if(age>=0&&age<FlarePath.BURN){
+                    p.g.fill(x,y,x+130,y+17,0x823c2812);
+                    p.line(x,y+17,x+130f*(1-age/(float)FlarePath.BURN),y+17,2,AMBER);
+                    p.label(">>>",x+72,y+4,1f,AMBER);
+                    if(count>0)color=AMBER;
+                }
+            }
             if(!s.gunMode&&i==s.selected){
                 p.g.fill(x,y,x+130,y+17,0x62101519);
                 p.box(x,y,130,17,WHITE);
@@ -331,6 +346,20 @@ final class FlightHud {
             WarningDisplay.draw(p,ui,j);
             var lock=HudContacts.draw(p,ui,j);
             compass(p,ui,j.getYRot()+180);
+            if(!j.systems.gunMode&&LaunchCourse.required(j.systems.weapon())&&j.systems.target!=null){
+                double delta=LaunchCourse.correction(j,j.systems.target);
+                if(Double.isFinite(delta)){
+                    float center=ui.width()/2;
+                    float offset=Math.clamp((float)delta*3.75f,-ui.compassHalf()+4f,ui.compassHalf()-4f);
+                    int color=LaunchCourse.aligned(delta)?GREEN:GOLD;
+                    p.stroke(center,24,center+offset,24,color);
+                    p.diamond(center+offset,24,3,color);
+                    if(!LaunchCourse.aligned(delta)){
+                        String deg=Math.round(Math.abs(delta))+"°";
+                        p.label(delta<0?"< "+deg:deg+" >",center+Math.copySign(42f,offset),32,.92f,color);
+                    }
+                }
+            }
             radar(p,ui,j);
             dial(p,ui,j);
             data(p,ui,j);

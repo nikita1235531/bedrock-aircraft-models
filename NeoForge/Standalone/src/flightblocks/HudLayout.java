@@ -21,6 +21,29 @@ record HudLayout(int width,int height,int slots) {
         return (int)Math.round(offset*side/(2.0*radius));
     }
     record Point(float x,float y){}
+    record Segment(Point start,Point end){}
+    // Clip the projected route together so off-screen pins keep their bearing.
+    static Segment clip(double x,double y,double tx,double ty,double extent){
+        double dx=tx-x,dy=ty-y;
+        double enter=0,exit=1;
+        if(dx==0){
+            if(Math.abs(x)>extent)return null;
+        }else{
+            double a=(-extent-x)/dx,b=(extent-x)/dx;
+            enter=Math.max(enter,Math.min(a,b));
+            exit=Math.min(exit,Math.max(a,b));
+        }
+        if(dy==0){
+            if(Math.abs(y)>extent)return null;
+        }else{
+            double a=(-extent-y)/dy,b=(extent-y)/dy;
+            enter=Math.max(enter,Math.min(a,b));
+            exit=Math.min(exit,Math.max(a,b));
+        }
+        if(enter>exit)return null;
+        return new Segment(new Point((float)(x+enter*dx),(float)(y+enter*dy)),
+                           new Point((float)(x+exit*dx),(float)(y+exit*dy)));
+    }
     static Point within(double x,double y,double radius){
         double scale=radius/Math.max(radius,Math.hypot(x,y));
         return new Point((float)(x*scale),(float)(y*scale));
