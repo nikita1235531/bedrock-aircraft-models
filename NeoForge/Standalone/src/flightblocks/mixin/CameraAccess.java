@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
 abstract class CameraAccess {
+    @Shadow(remap=false) public abstract Vec3 getPosition();
     @Shadow(remap=false) protected abstract void setPosition(Vec3 position);
     @Shadow(remap=false) protected abstract void setRotation(float yaw,float pitch,float roll);
 
@@ -23,6 +24,9 @@ abstract class CameraAccess {
         if(view!=null){
             setPosition(view.position());
             setRotation(view.yaw(),view.pitch(),view.roll());
+        }else{
+            Vec3 offset=Client.climbOffset(rider,tick);
+            if(offset!=Vec3.ZERO)setPosition(getPosition().add(offset));
         }
     }
 }

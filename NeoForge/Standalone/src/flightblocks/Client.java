@@ -32,6 +32,9 @@ public final class Client {
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event){
         externalView(Minecraft.getInstance(),null);
+        climbing=false;
+        ladder=null;
+        previousStep=currentStep=null;
         active=-1;
     }
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
@@ -51,6 +54,35 @@ public final class Client {
                 event.registerEntityRenderer(FlightBlocks.types.get(i).get(),ctx->new JetRenderer(ctx,variant));
             }
         }
+    }
+    private static Jet ladder;
+    private static Vec3 previousStep,currentStep;
+    private static boolean climbing;
+    static void trackClimb(Jet jet,int playerId){
+        var player=Minecraft.getInstance().player;
+        if(player!=null&&player.getId()==playerId){
+            if(ladder!=jet)currentStep=null;
+            ladder=jet;
+            climbing=true;
+        }
+    }
+    private static void sampleClimb(Minecraft mc){
+        if(mc.isPaused())return;
+        if(!climbing||mc.player==null||mc.player.isPassenger()||ladder.isRemoved()||ladder.level()!=mc.level){
+            ladder=null;
+            previousStep=currentStep=null;
+        }else{
+            Vec3 feet=mc.player.position();
+            previousStep=currentStep==null||currentStep.distanceToSqr(feet)>1?feet:currentStep;
+            currentStep=previousStep.lerp(feet,.72);
+        }
+        climbing=false;
+    }
+    // Server corrections reset vanilla interpolation. Smooth only the local climber's camera.
+    public static Vec3 climbOffset(Entity rider,float t){
+        if(currentStep==null||rider!=Minecraft.getInstance().player||rider.isPassenger())return Vec3.ZERO;
+        Vec3 delta=previousStep.lerp(currentStep,t).subtract(rider.getPosition(t));
+        return delta.lengthSqr()<1?delta:Vec3.ZERO;
     }
     private static int active=-1;
     private static float lastYaw,stickX,stickY,camYaw,camPitch,prevYaw,prevPitch;
@@ -74,6 +106,7 @@ public final class Client {
         var mc=Minecraft.getInstance();
         Jet j=mount();
         if(mc.player==null||!(mc.player.getVehicle() instanceof Parachute))externalView(mc,j);
+        sampleClimb(mc);
         BlastCloud.tick(mc);
         CombatParticles.updateSmoke(mc);
         LaunchTrail.tick(mc);

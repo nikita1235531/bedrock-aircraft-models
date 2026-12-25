@@ -43,7 +43,31 @@ final class Boarding {
     final Profile spec;
     boolean requested,emergency;
     private ServerPlayer climber;
-    private int ladder,step;
+    private int ladder,step,approachTicks,seatTicks;
+    private boolean second;
+    int climberId(){return climber==null?-1:climber.getId();}
+
+    // A short acceleration ramp at each end with a constant climbing pace in between.
+    static double travel(double t){
+        if(t<=0)return 0;
+        if(t>=1)return 1;
+        if(t>.5)return 1-travel(1-t);
+        return (t<.2?2.5*t*t:t-.1)/.8;
+    }
+    static int duration(double distance){
+        return Math.max(8,(int)Math.ceil(distance*10));
+    }
+    static Vec3 path(Vec3 start,Vec3 foot,Vec3 top,Vec3 seat,int tick,int approach,int climb,int settle){
+        if(tick<=approach)return start.lerp(foot,travel((double)tick/approach));
+        tick-=approach;
+        if(tick<=climb)return foot.lerp(top,travel((double)tick/climb));
+        double t=travel((double)(tick-climb)/settle);
+        // Cross the sill before lowering the viewpoint into the seat.
+        return top.lerp(seat,t).add(0,.14*4*t*(1-t),0);
+    }
+    private Vec3 seated(ServerPlayer p){
+        return world(jet.eye(second)).subtract(0,p.getEyeHeight(),0);
+    }
     private Vec3 start,last;
     Boarding(Jet j){jet=j;spec=profile(j.variant);}
     boolean ready(){return jet.hood==1&&requested;}
@@ -94,26 +118,29 @@ final class Boarding {
             return;
         }
         start=last=p.position();climber=p;step=0;
+        second=jet.isVehicle();
+        approachTicks=duration(start.distanceTo(rung(ladder,0)));
+        seatTicks=duration(rung(ladder,1).distanceTo(seated(p))+.28);
+        jet.syncSystems();
     }
     void tick(){
         if(!parked())requested=false;
         jet.hood=spec.step(jet.hood,requested);
         ServerPlayer p=climber;
         if(p==null)return;
-        if(!ready()||!p.isAlive()||p.isRemoved()||p.level()!=jet.level()||p.isPassenger()||p.isShiftKeyDown()
+        if(!ready()||second!=jet.isVehicle()||!p.isAlive()||p.isRemoved()||p.level()!=jet.level()||p.isPassenger()||p.isShiftKeyDown()
                 ||p.position().distanceToSqr(last)>1||!jet.canAddPassenger(p)){
             climber=null;return;
         }
-        int duration=(int)Math.ceil(spec.top*10);
-        ++step;
-        Vec3 next=step<=8?start.lerp(rung(ladder,0),step/8.):rung(ladder,(step-8.)/duration);
+        int climb=duration(spec.top);
+        Vec3 next=path(start,rung(ladder,0),rung(ladder,1),seated(p),++step,approachTicks,climb,seatTicks);
         Vec3 delta=next.subtract(p.position());
         if(!jet.level().noCollision(p,p.getBoundingBox().expandTowards(delta).deflate(.005))){
             climber=null;Avionics.note(p,"Лестница перекрыта");return;
         }
         p.teleportTo(next.x,next.y,next.z);
         p.resetFallDistance();last=next;
-        if(step>=8+duration){
+        if(step>=approachTicks+climb+seatTicks){
             climber=null;
             if(p.startRiding(jet)){
                 requested=false;

@@ -98,7 +98,9 @@ public final class Jet extends Entity {
         oldDragChute=dragChute;
         oldGear=gear; oldPower=power; oldHood=hood; oldWheel=wheel;
         if(level().isClientSide){
-            systems.read(entityData.get(SYSTEMS),false);
+            var synced=entityData.get(SYSTEMS);
+            systems.read(synced,false);
+            if(synced.contains("climber"))Client.trackClimb(this,synced.getInt("climber"));
             var pos=playback.position(getX(),getY(),getZ(),entityData.get(VELOCITY));
             setPos(pos.x,pos.y,pos.z);
             var state=entityData.get(STATE);
@@ -205,7 +207,12 @@ public final class Jet extends Entity {
         flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*systems.faults.elevator()*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
     }
     @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}
-    void syncSystems(){entityData.set(SYSTEMS,systems.save());}
+    void syncSystems(){
+        var tag=systems.save();
+        int id=boarding.climberId();
+        if(id!=-1)tag.putInt("climber",id);
+        entityData.set(SYSTEMS,tag);
+    }
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource damage,float value){
         if(level().isClientSide||isRemoved()||value<=0||isInvulnerableTo(damage))return false;
         var direct=damage.getDirectEntity();
