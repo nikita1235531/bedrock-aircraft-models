@@ -36,7 +36,7 @@ jobs:
           mkdir -p "$OUT" run
           cp ../../preview/Shoot.java src/flightblocks/
           python3 ../../preview/fixture.py
-          printf 'version:3955\nlang:ru_ru\nguiScale:2\nrenderDistance:9\nsimulationDistance:5\nclouds:false\nrenderClouds:"false"\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nonboardAccessibility:false\nenableVsync:false\npauseOnLostFocus:false\nshowAutosaveIndicator:false\n' > run/options.txt
+          printf 'version:3955\nlang:ru_ru\nguiScale:2\nrenderDistance:12\nsimulationDistance:5\nclouds:false\nrenderClouds:"false"\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nonboardAccessibility:false\nenableVsync:false\npauseOnLostFocus:false\nshowAutosaveIndicator:false\n' > run/options.txt
           timeout 500 xvfb-run -a -s '-screen 0 1920x1080x24' gradle --no-daemon runClient > ../../preview.log 2>&1 || { grep -E 'PREVIEW|Caused by:|ERROR|Exception|WARN' ../../preview.log | tail -40 || true; tail -65 ../../preview.log; exit 1; }
           grep -E 'PREVIEW|Exception|ERROR' ../../preview.log | tail -35 || true
           tail -10 ../../preview.log

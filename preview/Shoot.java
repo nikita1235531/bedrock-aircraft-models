@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.*;
 public class Shoot {
     static boolean opened,spawned;
     static int ticks,frames,stage,total;
-    static volatile boolean wide;
+    static volatile boolean wide,second;
     static volatile int angle=180;
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) throws Exception {
         var mc=Minecraft.getInstance();
@@ -48,7 +48,7 @@ public class Shoot {
                 var player=server.getPlayerList().getPlayer(id);
                 var level=player.serverLevel();
                 var j=new Jet(FlightBlocks.types.get(6).get(),level,6);
-                j.moveTo(player.getX(),201,player.getZ(),180,0);
+                j.moveTo(player.getX(),180,player.getZ(),180,0);
                 j.systems.refill();j.systems.selected=3;j.systems.gunMode=false;
                 j.systems.target=BlockPos.containing(j.getX()+58,74,j.getZ()-96);
                 j.syncSystems();
@@ -62,11 +62,11 @@ public class Shoot {
     }
     @SubscribeEvent public static void frame(RenderFrameEvent.Post e) throws Exception{
         var mc=Minecraft.getInstance();
-        if(mc.player==null || !(mc.player.getVehicle() instanceof Jet j) || ticks<175 || mc.getOverlay()!=null)return;
+        if(mc.player==null || !(mc.player.getVehicle() instanceof Jet j) || ticks<660 || mc.getOverlay()!=null)return;
         if(++frames<8)return;
         frames=0;
         switch(stage++){
-            case 0 -> {mc.setScreen(new FlightMap(j));}
+            case 0 -> {Tactical.range=128; mc.setScreen(new FlightMap(j));}
             case 1 -> {snap("01-course-31");mc.setScreen(null);}
             case 2 -> {snap("02-hud-31");angle=210;}
             case 3 -> {if(Math.abs(LaunchCourse.correction(j,j.systems.target))>5){stage--;return;}mc.setScreen(new FlightMap(j));}
@@ -78,7 +78,8 @@ public class Shoot {
                 frames=7;
             }
             case 7 -> {snap("05-flares");}
-            case 8 -> {snap("06-fan");mc.stop();}
+            case 8 -> {snap("06-fan"); second=true; j.handleEntityEvent(Jet.FLARE_BURST);frames=7;}
+            case 9 -> {snap("07-rear");mc.stop();}
         }
     }
     static void snap(String name)throws Exception{
