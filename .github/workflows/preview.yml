@@ -1,0 +1,54 @@
+name: Flight Blocks preview
+on:
+  push:
+    branches: ['preview/flightblocks-01312']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      OUT: ${{ github.workspace }}/shots
+      LIBGL_ALWAYS_SOFTWARE: 1
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /NeoForge/Standalone/src/
+            /NeoForge/Standalone/resources/
+            /NeoForge/Standalone/*.gradle
+            /preview/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12.1'
+          cache-read-only: false
+      - name: Record in-game frames
+        working-directory: NeoForge/Standalone
+        run: |
+          mkdir -p "$OUT" run
+          cp ../../preview/Shoot.java src/flightblocks/
+          python3 ../../preview/fixture.py
+          printf 'version:3955\nlang:ru_ru\nguiScale:2\nrenderDistance:9\nsimulationDistance:5\nclouds:false\nrenderClouds:"false"\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nonboardAccessibility:false\nenableVsync:false\npauseOnLostFocus:false\nshowAutosaveIndicator:false\n' > run/options.txt
+          timeout 680 xvfb-run -a -s '-screen 0 1920x1080x24' gradle --no-daemon runClient > ../../preview.log 2>&1 || { tail -100 ../../preview.log; exit 1; }
+          tail -30 ../../preview.log
+      - name: Check previews
+        if: always()
+        run: |
+          for f in shots/*.png; do
+            test -f "$f" || exit 1
+            echo "FRAME $(basename "$f") $(convert "$f" -resize 550x310 -quality 76 jpg:- | base64 -w0)"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FlightBlocks-frames
+          path: shots/*.png
+          if-no-files-found: error
