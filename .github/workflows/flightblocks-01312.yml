@@ -1,36 +1,36 @@
-name: Flight Blocks 0.13.12 verification
+name: Stage verified Flight Blocks JAR
 on:
   push:
     branches: ['build/flightblocks-0.13.12']
 permissions:
-  contents: read
+  actions: read
+  contents: write
 jobs:
-  verify:
+  stage:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /NeoForge/Standalone/src/
-            /NeoForge/Standalone/tests/
-            /NeoForge/Standalone/resources/
-            /NeoForge/Standalone/*.gradle
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.12.1'
-          cache-disabled: true
-      - name: Compile and run flight, asset and systems checks
-        working-directory: NeoForge/Standalone
-        run: gradle --no-daemon check jar
-      - uses: actions/upload-artifact@v4
-        with:
-          name: FlightBlocks-Standalone-0.13.12
-          path: NeoForge/Standalone/build/libs/*.jar
-          if-no-files-found: error
+      - name: Verify the build archive and stage just its JAR as a Git blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, json, os, subprocess, zipfile
+          repo = 'repos/' + os.environ['GITHUB_REPOSITORY']
+          archive = subprocess.check_output(['gh', 'api', repo + '/actions/artifacts/17827187079/zip'])
+          assert hashlib.sha256(archive).hexdigest() == '980436f9f97825406853e11efd0277627b6c31c187ec617a1bfc2171c33b4dae'
+          with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+              [name] = [f for f in bundle.namelist() if f.endswith('.jar')]
+              print(name)
+              jar = bundle.read(name)
+          with zipfile.ZipFile(io.BytesIO(jar)) as z:
+              for name in ['flightblocks/FlareDisplay.class', 'flightblocks/LaunchCourse.class', 'flightblocks/FlarePath.class']:
+                  assert name in z.namelist()
+              assert b'0.13.12' in z.read('META-INF/neoforge.mods.toml')
+              assert z.testzip() is None
+          body = json.dumps({'encoding':'base64', 'content':base64.b64encode(jar).decode('ascii')}).encode()
+          result = subprocess.check_output(['gh','api',repo+'/git/blobs','--input','-','--jq','.sha'], input=body).decode().strip()
+          assert result == hashlib.sha1(b'blob %d\0' % len(jar) + jar).hexdigest()
+          print('JAR_BLOB=' + result)
+          print('SHA256=' + hashlib.sha256(jar).hexdigest())
+          PY
