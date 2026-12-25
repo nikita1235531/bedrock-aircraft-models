@@ -120,15 +120,14 @@ public class FleetPaint {
         if(rafale){
             // Mirrored foreplanes have their own 40 px/block island away from the wing panel lines.
             g.setTransform(new java.awt.geom.AffineTransform());
-            g.setColor(new Color(0x9ca5ae));
+            g.setColor(new Color(0xadb2b8));
             g.fillRect(800,560,100,80);
-            g.setColor(new Color(0x88939f));
-            g.fillPolygon(new int[]{800,812,873,800},new int[]{560,560,632,632},4);
-            g.setColor(new Color(0x8e99a5));
-            g.fillPolygon(new int[]{854,900,900,884},new int[]{560,560,632,632},4);
-            g.fillRect(800,627,100,4);
-            g.setColor(new Color(0x85909b));
-            for(int i=820;i<855;i+=5)g.fillRect(i,569,1,1);
+            // Narrow metal edge along the swept leading face, with a muted root fastener row.
+            g.setColor(new Color(0x9fa5ad));
+            g.drawLine(804,570,870,630);
+            g.fillRect(800,629,100,2);
+            g.setColor(new Color(0x989fa7));
+            for(int i=814;i<852;i+=5)g.fillRect(i,573,1,1);
         }
         g.dispose();
         ImageIO.write(image,"png",new File("resources/assets/flightblocks/textures/bedrock/vehicle/"+model+".png"));
