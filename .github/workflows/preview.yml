@@ -1,56 +1,57 @@
-name: Flight Blocks preview
+name: Share selected Flight Blocks screenshots on GoFile
 on:
   push:
     branches: ['preview/flightblocks-01312']
 permissions:
-  contents: read
+  actions: read
 jobs:
-  preview:
+  publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
-    env:
-      OUT: ${{ github.workspace }}/shots
-      LIBGL_ALWAYS_SOFTWARE: 1
-      ALSOFT_DRIVERS: "null"
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /NeoForge/Standalone/src/
-            /NeoForge/Standalone/resources/
-            /NeoForge/Standalone/*.gradle
-            /preview/
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.12.1'
-          cache-read-only: false
-      - name: Record in-game frames
-        working-directory: NeoForge/Standalone
-        run: |
-          mkdir -p "$OUT" run
-          cp ../../preview/Shoot.java src/flightblocks/
-          python3 ../../preview/fixture.py
-          printf 'version:3955\nlang:ru_ru\nguiScale:2\nrenderDistance:12\nsimulationDistance:5\nclouds:false\nrenderClouds:"false"\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nonboardAccessibility:false\nenableVsync:false\npauseOnLostFocus:false\nshowAutosaveIndicator:false\n' > run/options.txt
-          timeout 500 xvfb-run -a -s '-screen 0 1920x1080x24' gradle --no-daemon runClient > ../../preview.log 2>&1 || { grep -E 'PREVIEW|Caused by:|ERROR|Exception|WARN' ../../preview.log | tail -40 || true; tail -65 ../../preview.log; exit 1; }
-          grep -E 'PREVIEW|Exception|ERROR' ../../preview.log | tail -35 || true
-          tail -10 ../../preview.log
-      - name: Check previews
-        if: always()
-        run: |
-          python3 -m pip install Pillow -q
-          for f in shots/*.png; do
-            test -f "$f" || exit 1
-            python3 -c 'from PIL import Image; import sys,io,base64,os; im=Image.open(sys.argv[1]); im.thumbnail((525,296)); b=io.BytesIO(); im.convert("RGB").save(b,format="JPEG",quality=75); print("FRAME",os.path.basename(sys.argv[1]),base64.b64encode(b.getvalue()).decode())' "$f"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
+          github-token: ${{ github.token }}
+          run-id: 51733481143
           name: FlightBlocks-frames
-          path: shots/*.png
-          if-no-files-found: error
+          path: frames
+      - name: Upload only requested PNG screenshots
+        run: |
+          python3 -c 'import requests' || python3 -m pip install requests
+          python3 - <<'PY'
+          import json, pathlib, requests, time, re
+          folder,token,first=None,None,None
+          for name in ["01-course-31.png","02-hud-31.png","03-course-aligned.png","04-hud-aligned.png","07-rear.png"]:
+              path=pathlib.Path("frames") / name
+              data=path.read_bytes()
+              assert data.startswith(b'\x89PNG') and len(data)<15000000
+              for trial in range(3):
+                  try:
+                      r=requests.post("https://upload.gofile.io/uploadfile",files={"file":(name,data,"image/png")},
+                          headers={"Authorization":"Bearer "+token} if token else {},
+                          data={"folderId":folder} if token and folder else {},timeout=35)
+                      print(name,r.status_code)
+                      msg=r.json()
+                      if msg.get("status")!="ok":
+                          print(str(msg.get("status"))[:60])
+                          if token: token=folder=None
+                          continue
+                      res=msg['data']
+                      url=res.get('downloadPage') or (first if folder and res.get('parentFolder')==folder else '')
+                      if not url: print("Fields",sorted(res.keys()))
+                      if not re.fullmatch(r'https://gofile.io/d/[A-Za-z0-9_-]+',url):raise ValueError()
+                      print("LINK",name,url)
+                      if not token:
+                          first=url
+                          token=res.get('guestToken')
+                          folder=res.get('parentFolder') or res.get('folderId')
+                      break
+                  except Exception as e:
+                      print(type(e).__name__)
+                      time.sleep(2)
+              else:
+                  raise SystemExit(1)
+          if first:
+              page=requests.get(first,timeout=20)
+              print("GoFile page",page.status_code)
+          PY
