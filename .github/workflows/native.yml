@@ -1,0 +1,63 @@
+name: Integrated client and server benchmark
+on:
+  push:
+    branches: ['build/flightblocks-0160']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      OUT: ${{ github.workspace }}/shots
+      LIBGL_ALWAYS_SOFTWARE: 1
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /NeoForge/Standalone/src/
+            /NeoForge/Standalone/resources/
+            /NeoForge/Standalone/*.gradle
+            /preview/
+            /NeoForge/Standalone/FlightBlocks-Standalone-0.15.1.jar
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12.1'
+          cache-read-only: true
+      - name: Install AMW and GeckoLib for this test instance
+        working-directory: NeoForge/Standalone
+        run: |
+          mkdir -p run/mods libs
+          unzip -p FlightBlocks-Standalone-0.15.1.jar META-INF/jarjar/cruisemissiles-1.0.7.jar > libs/cruisemissiles-1.0.7.jar
+          cp libs/cruisemissiles-1.0.7.jar resources/META-INF/jarjar/
+          python3 - <<'PY'
+          import hashlib,requests,pathlib
+          r=requests.get('https://api.modrinth.com/v2/version/nxAPSFAR',headers={'User-Agent':'FlightBlocks/0.15.1 (compatibility test)'})
+          r.raise_for_status()
+          f=next(file for file in r.json()['files'] if file['primary'])
+          print(f['filename'])
+          assert f['url'].startswith('https://cdn.modrinth.com/') and '4.9.4' in f['filename']
+          data=requests.get(f['url']).content
+          assert hashlib.sha512(data).hexdigest()==f['hashes']['sha512']
+          pathlib.Path('libs/gecko.jar').write_bytes(data)
+          p=pathlib.Path('build.gradle')
+          p.write_text(p.read_text().replace("implementation 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.4'","implementation files('libs/gecko.jar')"))
+          PY
+      - name: Run integrated client checks
+        working-directory: NeoForge/Standalone
+        run: |
+          mkdir -p "$OUT" run
+          cp ../../preview/Shoot.java src/flightblocks/
+          python3 ../../preview/fixture.py
+          printf 'version:3955\nlang:ru_ru\nguiScale:2\nrenderDistance:9\nsimulationDistance:5\nclouds:false\nrenderClouds:"false"\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nonboardAccessibility:false\nenableVsync:false\npauseOnLostFocus:false\nshowAutosaveIndicator:false\n' > run/options.txt
+          timeout 500 xvfb-run -a -s '-screen 0 1920x1080x24' gradle --no-daemon runClient > ../../preview.log 2>&1 || { grep -E 'VERIFY|PREVIEW|Caused by:|ERROR|Exception|WARN' ../../preview.log | tail -40 || true; tail -65 ../../preview.log; exit 1; }
+          grep -E 'VERIFY|PREVIEW|Exception|ERROR' ../../preview.log | tail -80 || true
+          tail -10 ../../preview.log
+          grep 'VERIFY integrated' ../../preview.log
