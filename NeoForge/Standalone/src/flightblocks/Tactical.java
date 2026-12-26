@@ -162,10 +162,7 @@ public final class Tactical {
         double distance=8;
         if(weapon.ground()){
             float blend=Mth.clamp((remote?age(t):StoreRenderer.age(m,t))/45,0,1);
-            float eased=blend*blend*(3-2*blend);
-            yaw+=cameraSide*(64-53*eased);
-            distance=(weapon.foldingCruise()?9:7)-1.5*eased;
-            pitch+=7-11*eased;
+            yaw+=cameraSide*65*(1-blend*blend*(3-2*blend));
         }else{
             float u=Mth.clamp((remote?age(t):StoreRenderer.age(m,t))/32,0,1);
             float ease=u*u*(3-2*u);

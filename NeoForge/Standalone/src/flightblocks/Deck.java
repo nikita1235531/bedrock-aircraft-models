@@ -9,9 +9,9 @@ import java.util.function.BooleanSupplier;
 
 /** Shared tablet, loadout and in-flight instrument drawing in scaled GUI pixels. */
 final class Deck {
-    static final int DARK=0xff101617, PANEL=0xff202c2e, FIELD=0xff0b1821, BUTTON=0xff314145,
-        HOVER=0xff42605c, ACTIVE=0xff143d43, LINE=0xff5b7474, SOFT=0xff2b414e,
-        ACCENT=0xff83dbc0, RED=0xffff6860, GOLD=0xffffc165, CYAN=0xffb0ddea,
+    static final int DARK=0xff081017, PANEL=0xff12232d, FIELD=0xff0b1821, BUTTON=0xff1b303e,
+        HOVER=0xff2a4856, ACTIVE=0xff143d43, LINE=0xff48626f, SOFT=0xff2b414e,
+        ACCENT=0xff62e5d2, RED=0xffff6860, GOLD=0xffffc165, CYAN=0xffb0ddea,
         WHITE=0xfff1f3f5, GREY=0xffc2cad0, DIM=0xff9bb0ba, GLASS=0xd410151a;
 
     static Font font(){return Minecraft.getInstance().font;}

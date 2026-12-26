@@ -1,10 +1,16 @@
-Flight Blocks Independent 0.15.0
-Original motor, flyby, release and cannon synthesis by Flight Blocks, tools/independent.py.
-English and Russian warnings synthesized with eSpeak NG (GPL-3.0-or-later, https://github.com/espeak-ng/espeak-ng).
-Only rendered audio is included. No synthesis software or voices are embedded.
-Earlier credits for remaining cues follow.
+Flight Blocks 0.13.11 | Active aircraft banks
 
- | Sound credits
+RITA and Betty warning samples and aircraft engine recordings from the
+supplied War Thunder FMOD archives. Rights remain with their respective
+owners. The project's code license does not apply to third-party audio.
+Source https://github.com/GaijinEntertainment/fmod_studio_warthunder_for_modders
+Terms https://live.warthunder.com/contribution_agreement/?lang=en
+See META-INF/flightblocks-banks.csv for events, source filenames and
+substitutions. Recordings were prepared for Minecraft positional playback
+with mono conversion, peak control and loop repairs where necessary.
+Earlier credits below describe the previous banks and retained legacy cues.
+
+Flight Blocks 0.9.3 | Sound credits
 
 The ten French alerts (rafale_attack, rafale_decoy, rafale_engine,
 rafale_fuel, rafale_g_limit, rafale_hot, rafale_pull_up, rafale_sink_rate,
@@ -42,3 +48,7 @@ The jet intake, burner, power transitions, damaged turbine, distant blast,
 GSh, GIAT and Vulcan effects are original procedural game sounds generated
 with tools/jet_audio.py.
 
+0.9.28 | Engine, cannon and countermeasure samples
+Adapted from the user-supplied 168-file audio pack. F-22 uses F-14 samples.
+MiG-29 and all Sukhoi variants share the same engine recordings.
+No original recordings from the archive are bundled separately.
