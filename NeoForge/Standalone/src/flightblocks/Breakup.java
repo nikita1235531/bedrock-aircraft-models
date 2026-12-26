@@ -26,7 +26,7 @@ final class Breakup extends Particle {
     private final ResourceLocation texture;
     private final Quaternionf attitude;
     private final float pitchRate,rollRate;
-    private final boolean wreck;
+    private final boolean wreck,burning;
     private Quaternionf restingAttitude;
     private int restingTicks;
     private float restingOffset;
@@ -35,6 +35,7 @@ final class Breakup extends Particle {
         super((ClientLevel)jet.level(),center.x,center.y,center.z);
         this.faces=faces;
         this.wreck=wreck;
+        burning=piece==FUSELAGE&&!wreck;
         texture=tex;
         attitude=new Quaternionf(jet.rotation(1));
         float sign=piece%2==0?-1:1;
@@ -51,9 +52,14 @@ final class Breakup extends Particle {
         Vec3 motion=jet.flightVelocity().scale(wreck?.35:.94);
         xd=motion.x+kick.x;yd=motion.y+kick.y;zd=motion.z+kick.z;
         if(wreck)yd=Math.max(.16,yd);
-        pitchRate=(random.nextFloat()-.5f)*.24f;
-        rollRate=sign*(.09f+.12f*random.nextFloat());
+        pitchRate=burning?.012f:(random.nextFloat()-.5f)*.24f;
+        rollRate=burning?.037f:sign*(.09f+.12f*random.nextFloat());
         gravity=1.2f;friction=.957f;lifetime=90;
+        if(burning){
+            friction=.991f;
+            gravity=1.35f;
+            lifetime=180;
+        }
         if(piece>=FIRST_SHARD)setSize(.22f,.13f);
         else setSize(.55f,.35f);
     }
@@ -74,7 +80,8 @@ final class Breakup extends Particle {
     static void spawn(Jet jet,int piece,boolean wreck){
         var mc=Minecraft.getInstance();
         if(!(mc.getEntityRenderDispatcher().getRenderer(jet) instanceof JetRenderer renderer))return;
-        if(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(jet.position())>256*256)return;
+        int range=piece==FUSELAGE&&!wreck?512:256;
+        if(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(jet.position())>range*range)return;
         List<float[]> faces=new ArrayList<>();
         var v=new Vector3f();
         float lowerZ=Float.POSITIVE_INFINITY,upperZ=Float.NEGATIVE_INFINITY;
@@ -220,6 +227,11 @@ final class Breakup extends Particle {
             return;
         }
         super.tick();
+        if(burning&&isAlive()&&!onGround){
+            var cell=net.minecraft.core.BlockPos.containing(x,y,z);
+            if(!level.getFluidState(cell).isEmpty()){remove();return;}
+            WreckTrail.emit(level,new Vec3(xo,yo,zo),new Vec3(x,y,z));
+        }
         if(age<18&&age%2==0)level.addParticle(ParticleTypes.SMOKE,x,y,z,0,.03,0);
         if(level.getBlockState(net.minecraft.core.BlockPos.containing(x,y,z)).liquid())remove();
         else if(onGround){

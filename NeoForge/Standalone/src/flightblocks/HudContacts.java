@@ -26,6 +26,7 @@ final class HudContacts {
     private final float[] xs=new float[14],ys=new float[14];
     private int used;
     private HudLayout.Point locked;
+    private Vec3 trackVelocity;
     private static final int HOSTILE=0xffff8070, FRIEND=0xff87d2ff;
     private HudContacts(HudInk ink,HudLayout ui,Jet j){this.ink=ink;this.ui=ui;jet=j;}
 
@@ -91,8 +92,21 @@ final class HudContacts {
            x<ui.dialRadius()*2+30&&y>ui.height()-ui.dialRadius()*2-30)return;
         if(pin)ink.box(x-3,y-3,6,6,color);
         else if(selected&&jet.systems.locked<0)ink.box(x-12,y-12,24,24,GOLD);
-        else if(selected&&jet.systems.weapon().mode==Weapon.Mode.SARH)ink.ring(x,y,10,RED);
-        else if(selected&&jet.systems.weapon().mode==Weapon.Mode.IR)ink.ring(x,y,10,RED);
+        else if(selected){
+            int green=FlightHud.TRACK;
+            ink.box(x-12,y-12,24,24,green);
+            if(jet.systems.weapon().mode==Weapon.Mode.IR)ink.ring(x,y,11,FlightHud.SEEK);
+            float info=x>ui.width()-83?x-44:x+44;
+            ink.label(distance(world.distanceTo(jet.position())),info,y-10,.86f,green);
+            if(trackVelocity!=null){
+                ink.label(FlightScale.kmh(trackVelocity.length())+" km/h",info,y+2,.86f,green);
+                // Project the relative motion of the contact, independent of weapon type.
+                var drift=project(delta.add(trackVelocity.subtract(jet.flightVelocity()).scale(8)),ui);
+                if(drift!=null&&Math.hypot(drift.x()-x,drift.y()-y)>18){
+                    ink.ring(drift.x(),drift.y(),3.5f,green);
+                }
+            }
+        }
         else ink.diamond(x,y,3.5f,color);
         if(used==xs.length)return;
         for(int i=0;i<used;i++)if(Math.abs(xs[i]-x)<55&&Math.abs(ys[i]-y)<35)return;
@@ -104,7 +118,7 @@ final class HudContacts {
         ink.label(name,x,y-gap-7,.8f,color);
         float rangeY=y+gap;
         if(Math.abs(dx)<34&&Math.abs(rangeY-cy)<23)rangeY=cy+23;
-        ink.label(distance(world.distanceTo(jet.position())),x,rangeY,.78f,color);
+        if(!selected||jet.systems.locked<0)ink.label(distance(world.distanceTo(jet.position())),x,rangeY,.78f,color);
     }
     private void contact(Avionics.Echo e,boolean selected){
         var entity=jet.level().getEntity(e.id());
@@ -115,6 +129,15 @@ final class HudContacts {
             pos=pos.add(0,Jet.AXIS,0);
             if(entity!=null && entity.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player p
                 && !p.isInvisibleTo(Minecraft.getInstance().player))pilot=fit(p.getName().getString(),65);
+        }
+        if(selected){
+            if(entity instanceof Jet target)trackVelocity=target.flightVelocity();
+            else if(entity!=null)trackVelocity=entity.getDeltaMovement();
+            else for(var previous:jet.systems.previousContacts)if(previous.id()==e.id()){
+                // Radar snapshots are five server ticks apart, even beyond entity range.
+                trackVelocity=new Vec3(e.x()-previous.x(),e.y()-previous.y(),e.z()-previous.z()).scale(.2);
+                break;
+            }
         }
         boolean objective=e.id()==jet.systems.mission.contact;
         mark(pos,e.label(),objective?tr("objective"):pilot,objective?GOLD:e.selectable()||selected?HOSTILE:FRIEND,selected,false);

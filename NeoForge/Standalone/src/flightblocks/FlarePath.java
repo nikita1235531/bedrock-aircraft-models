@@ -5,7 +5,7 @@ import org.joml.Quaternionf;
 
 /** Client animation in blocks and ticks. The existing countermeasure timer stays authoritative. */
 record FlarePath(Vec3 origin,Vec3 inherited,Vec3 kick,int delay) {
-    static final int BURN=35,PAIRS=5,TRAIL=12;
+    static final int BURN=35,PAIRS=5,TRAIL=32;
 
     static FlarePath create(Vec3 base,Vec3 velocity,Quaternionf pose,int side,int pair){
         int delay=pair;

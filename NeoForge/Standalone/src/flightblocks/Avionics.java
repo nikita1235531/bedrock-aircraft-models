@@ -82,7 +82,10 @@ final class Avionics {
         });
         r.playToClient(Trace.TYPE,Trace.CODEC,(t,c)->Tracer.add(t));
         r.playToClient(Sweep.TYPE,Sweep.CODEC,(s,c)->{
-            if(c.player().getVehicle() instanceof Jet j && j.getId()==s.jet)j.systems.contacts=s.contacts;
+            if(c.player().getVehicle() instanceof Jet j && j.getId()==s.jet){
+                j.systems.previousContacts=j.systems.contacts;
+                j.systems.contacts=s.contacts;
+            }
         });
     }
     int modules;
@@ -143,7 +146,7 @@ final class Avionics {
     boolean folding,flapsDown;
     float oldFlaps,flaps;
     BlockPos target,waypoint;
-    List<Echo> contacts=List.of();
+    List<Echo> contacts=List.of(),previousContacts=List.of();
     final Cannon cannon=new Cannon();
     int rounds,gunHit;
     final AirframeDamage damage=new AirframeDamage();

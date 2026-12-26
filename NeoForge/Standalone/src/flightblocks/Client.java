@@ -265,6 +265,7 @@ public final class Client {
             LaunchTrail.render(event);
             Tracer.render(event);
             FlareDisplay.render(event);
+            WreckTrail.render(event);
         }
     }
     static float stickX(){return stickX;}

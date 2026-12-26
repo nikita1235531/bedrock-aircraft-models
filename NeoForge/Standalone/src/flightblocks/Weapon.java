@@ -36,6 +36,25 @@ enum Weapon {
         return ground && speed<.001 && power==0 && gear>=.999f && fold==0 && !folding;
     }
 
+    // Relative loads for the game solver. One unit is a medium air-to-air store.
+    double weight(){
+        return switch(this){
+            case R60 -> .32;
+            case AIM9,AIM9X -> .49;
+            case R73,MICA,MICA_EM -> .61;
+            case AIM120C,AIM120D,R77,R771 -> .92;
+            case METEOR,RAVEN -> 1.10;
+            case R27,R27ET -> 1.35;
+            case R27ER -> 1.62;
+            case AGM65,KH25 -> 1.48;
+            case KAB500 -> 2.45;
+            case KH29,KH31 -> 2.8;
+            case KH69 -> 3.15;
+            case KH59M -> 3.7;
+            case STORM,SCALP -> 4.1;
+        };
+    }
+
     boolean ground(){return mode==Mode.XYZ;}
     boolean cruise(){return ground()&&this!=KAB500;}
     boolean foldingCruise(){return this==STORM||this==SCALP||this==KH69;}

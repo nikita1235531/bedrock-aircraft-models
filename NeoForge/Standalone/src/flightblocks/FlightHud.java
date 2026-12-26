@@ -31,6 +31,7 @@ final class FlightHud {
         g.drawCenteredString(font(),fit("["+perspective+"]  "+tr("view")+"     [J]  "+tr("return"),w-16),w/2,h-21,WHITE);
     }
 
+    static final int TRACK=0xff12ff46, SEEK=0xffff2323;
     static final int GREEN=0xff9eeeb3, MINT=0xffd0e7d8;
     private static final int[] PLANE={0,-10,2,-3,9,1,9,5,2,2,2,6,5,8,5,10,0,8,-5,10,-5,8,-2,6,-2,2,-9,5,-9,1,-2,-3,0,-10};
 
@@ -59,30 +60,24 @@ final class FlightHud {
             boolean empty=count==0,lost=s.seeker.lost>0,held=s.locked>=0;
             boolean acquiring=s.seeker.candidate>=0&&!held&&!lost;
             String state=empty?"noAmmo":lost?"lost":held?"locked":acquiring?"acquiring":"search";
-            int color=empty||lost?RED:held?RED:acquiring?GOLD:WHITE;
-            int radius=Math.clamp(ui.height()/9,44,64);
+            boolean infrared=weapon.mode==Weapon.Mode.IR;
+            int color=empty||lost?RED:held?(infrared?SEEK:TRACK):acquiring?GOLD:WHITE;
             if(!empty){
-                p.ring(x,y,radius,WHITE);
-                for(int sign=-1;sign<=1;sign+=2){
-                    p.stroke(x+sign*(radius-3),y,x+sign*(radius+4),y,WHITE);
-                    p.stroke(x,y+sign*(radius-3),x,y+sign*(radius+4),WHITE);
-                }
-                if(!lost&&!held){
-                    float progress=Math.clamp(s.seeker.progress/(float)s.seeker.duration(weapon.mode),0f,1f);
-                    float r=16-6*progress;
-                    var center=tracking?HudLayout.within(lock.x(),lock.y(),radius-r-3):new HudLayout.Point(0,0);
-                    p.ring(x+center.x(),y+center.y(),r,color);
-                    if(acquiring){
-                        int ticks=Math.round(32*progress);
-                        for(int i=0;i<ticks;i++){
-                            double angle=i*Math.PI/16;
-                            float dx=(float)Math.sin(angle),dy=-(float)Math.cos(angle);
-                            p.stroke(x+dx*(radius-6),y+dy*(radius-6),x+dx*(radius-3),y+dy*(radius-3),GOLD);
-                        }
+                if(infrared){
+                    float radius=Math.min(.402f*ui.width(),.714f*ui.height());
+                    p.ring(x,y,radius,held?SEEK:WHITE);
+                    if(!held&&!lost){
+                        float progress=Math.clamp(s.seeker.progress/(float)s.seeker.duration(weapon.mode),0f,1f);
+                        var center=tracking?HudLayout.within(lock.x(),lock.y(),radius-16):new HudLayout.Point(0,0);
+                        p.ring(x+center.x(),y+center.y(),14-4*progress,WHITE);
                     }
+                }else if(!tracking){
+                    p.box(x-13,y-13,26,26,WHITE);
                 }
+                p.ring(x,y,6,TRACK);
+                p.line(x-1,y,x+1,y,2,TRACK);
             }
-            int bar=y+radius+10;
+            int bar=ui.height()/2+Math.min(89,ui.height()/6);
             p.label(weapon.seekerName()+"  "+weapon.label+"  ×"+count,x,bar,.94f,WHITE);
             p.label(tr(state),x,bar+11,.86f,color);
         }
@@ -95,6 +90,7 @@ final class FlightHud {
             }
             return;
         }
+        if(s.airSelected())return;
         var offset=tracking?HudLayout.within(lock.x(),lock.y(),6):
             HudLayout.within(Client.stickX()*7,4+Client.stickY()*7,6);
         float a=x+offset.x(),b=y+offset.y();
@@ -168,12 +164,19 @@ final class FlightHud {
     private static void dial(HudInk p,HudLayout ui,Jet j){
         int r=ui.dialRadius(),x=15+r,y=ui.height()-12-r;
         var s=j.systems;
-        int col=s.hull<35?RED:s.hull<70?AMBER:GREEN;
+        int col=s.hull<35?RED:s.hull<70?AMBER:TRACK;
         p.ring(x,y,r,col);
         p.ring(x,y,16,col);
         for(int i=0;i<12;i++){
             float a=(float)Math.sin(i*Math.PI/6),b=(float)Math.cos(i*Math.PI/6);
             p.stroke(x+a*r,y+b*r,x+a*(r-3),y+b*(r-3),col);
+            boolean incoming=(s.scope.mask&(1<<(12+i)))!=0;
+            if(incoming||(s.scope.mask&(1<<i))!=0){
+                int tint=incoming?SEEK:TRACK;
+                for(int d=18;d<r-8;d+=5)
+                    p.stroke(x+a*d,y-b*d,x+a*(d+3),y-b*(d+3),tint);
+                p.ring(x+a*(r-6),y-b*(r-6),3,tint);
+            }
         }
         for(int i=2;i<PLANE.length;i+=2){
             int c=col;
@@ -322,11 +325,14 @@ final class FlightHud {
             String side=WingDamage.missing(s.wings,0)?(WingDamage.missing(s.wings,1)?"L+R":"L"):"R";
             p.label(tr("wing_lost")+" "+side,15+ui.dialRadius(),ui.height()-2*ui.dialRadius()-49,.85f,RED);
         }
-        if(s.tracked>0||s.incoming>0){
+        if(s.tracked>0||s.incoming>0||s.scope.mask!=0){
             int left=15+ui.dialRadius(),top=ui.height()-2*ui.dialRadius()-35;
-            p.g.fill(left-28,top,left+28,top+14,GLASS);
-            p.box(left-28,top,56,14,GREEN);
-            p.label(s.incoming>0?"MISSILE":"LOCK",left,top+3,1,GREEN);
+            boolean launch=s.incoming>0||(s.scope.mask>>>12)!=0;
+            int tint=launch?SEEK:TRACK;
+            int half=launch?26:19;
+            p.g.fill(left-half,top,left+half,top+14,GLASS);
+            p.box(left-half,top,half*2,14,tint);
+            p.label(launch?"MISSILE":"TRACK",left,top+3,1,tint);
             if(s.incoming>0){
                 double a=Math.toRadians(s.threatAngle-j.getYRot());
                 float dx=(float)Math.sin(-a),dy=-(float)Math.cos(a);
@@ -379,7 +385,7 @@ final class FlightHud {
             Briefing.status(p,ui,j.systems.mission.run);
             if(j.getFirstPassenger()==net.minecraft.client.Minecraft.getInstance().player){
                 sight(p,ui,j,lock);
-                HudContacts.gunSight(p,ui,j);
+                if(!j.systems.airSelected())HudContacts.gunSight(p,ui,j);
             }
         }finally{g.pose().popPose();}
     }

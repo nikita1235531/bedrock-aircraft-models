@@ -10,12 +10,16 @@ import net.minecraft.world.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import org.joml.Vector3f;
 import org.joml.Quaternionf;
 
 public final class Jet extends Entity {
     final Boarding boarding;
+    private static final EntityDataAccessor<Float> FLUTTER=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.FLOAT);
+    private float oldFlutter,flutter;
+    float flutter(float partial){return Mth.lerp(partial,oldFlutter,flutter);}
     private static final EntityDataAccessor<Float> OUTPUT=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.FLOAT);
     float engineOutput(){return entityData.get(OUTPUT);}
     private static final EntityDataAccessor<Vector3f> STATE=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
@@ -82,6 +86,7 @@ public final class Jet extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder b){
         b.define(SYSTEMS,new CompoundTag());
         b.define(ATTITUDE,attitude(0,0,0)).define(VELOCITY,new Vector3f());
+        b.define(FLUTTER,0f);
         b.define(OUTPUT,0f);
         b.define(STATE,new Vector3f(1,0,0)).define(MOTION,new Vector3f(0,0,1)).define(STICK,new Vector3f());
     }
@@ -106,6 +111,7 @@ public final class Jet extends Entity {
             if(synced.contains("climber"))Client.trackClimb(this,synced.getInt("climber"));
             var pos=playback.position(getX(),getY(),getZ(),entityData.get(VELOCITY));
             setPos(pos.x,pos.y,pos.z);
+            oldFlutter=flutter;flutter=entityData.get(FLUTTER);
             var state=entityData.get(STATE);
             gear=state.x; hood=state.y; power=state.z;
             var motion=entityData.get(MOTION);
@@ -179,11 +185,21 @@ public final class Jet extends Entity {
         if(tickCount%2==0)syncSystems();
         entityData.set(ATTITUDE,attitude(getYRot(),getXRot(),roll));
         entityData.set(VELOCITY,new Vector3f((float)v.x,(float)v.y,(float)v.z));
+        entityData.set(FLUTTER,(float)flight.envelope.flutter);
         entityData.set(OUTPUT,(float)flight.engine.output());
         entityData.set(STATE,new Vector3f(gear,hood,power));
         entityData.set(MOTION,new Vector3f(bot==null?flight.aileron():roll/60f,(float)v.length(),(float)flight.load));
         entityData.set(STICK,new Vector3f(flight.aileron(),flight.elevator(),braking?1:0));
     }
+    private double wingClearance(){
+        if(onGround()||Math.abs(roll)>=40||Math.abs(getXRot())>=30)return Double.POSITIVE_INFINITY;
+        var wing=WingDamage.layout(variant);
+        var from=position().add(0,wing.height-LandingGear.settle(variant,gear),0);
+        var hit=level().clip(new ClipContext(from,from.add(0,-wing.span,0),
+            ClipContext.Block.COLLIDER,ClipContext.Fluid.ANY,this));
+        return from.distanceTo(hit.getLocation())/wing.span;
+    }
+
     private void pilotStep(){
         if(tickCount==1)flight.orient(getYRot(),getXRot(),roll);
         if(!isVehicle()||--timeout<0){
@@ -203,13 +219,12 @@ public final class Jet extends Entity {
         float steering=manualRoll||onGround()?x:flight.mouseBank(x);
         float bank=AirframeHealth.authority(systems.modules,steering);
         bank*=systems.faults.pressure()*WingDamage.control(systems.wings,bank<0?0:1);
-        flight.damage(systems.engines.imbalance(power),systems.damage.yawScale(variant));
-        flight.stores=0;
-        for(int i=0;i<systems.slots.length;i++)
-            flight.stores+=systems.ammo[i]*(systems.slots[i].ground()?2:1);
+        flight.payload(systems.slots,systems.racks);
+        flight.clearance=wingClearance();
         flight.altitude(getY());
         double limit=systems.fuel<=0?0:systems.engines.powerLimit();
         if(flight.engine.output()>limit)flight.engine.restore(limit);
+        flight.damage(systems.engines.imbalance((float)flight.engine.output()),systems.damage.yawScale(variant));
         flight.fuel=systems.fuel*.01;
         flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*systems.faults.elevator()*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
     }
@@ -360,7 +375,7 @@ public final class Jet extends Entity {
                 world.broadcastEntityEvent(this,(byte)(breakup+side));
             for(int part=0;part<4;part++)if(!systems.damage.gone(part))
                 world.broadcastEntityEvent(this,(byte)(breakup+4+part));
-            if(crash)world.broadcastEntityEvent(this,(byte)(GROUND_BREAKUP+Breakup.FUSELAGE));
+            world.broadcastEntityEvent(this,crash?(byte)(GROUND_BREAKUP+Breakup.FUSELAGE):AIR_WRECK);
             boolean explodes=bot==null||crash;
             var crew=getPassengers();
             if(explodes)world.broadcastEntityEvent(this,CRASH_SOUND);
@@ -377,10 +392,11 @@ public final class Jet extends Entity {
             }
         }
     }
-    static final byte FLARE_BURST=89, GUN_SOUND=98, CRASH_SOUND=99;
+    static final byte AIR_WRECK=88, FLARE_BURST=89, GUN_SOUND=98, CRASH_SOUND=99;
     int lastFlare=-100;
     private static final int GROUND_BREAKUP=100;
     @Override public void handleEntityEvent(byte event){
+        if(level().isClientSide&&event==AIR_WRECK){Breakup.spawn(this,Breakup.FUSELAGE,false);return;}
         if(level().isClientSide&&event==FLARE_BURST){
             lastFlare=tickCount;
             FlareDisplay.add(this);

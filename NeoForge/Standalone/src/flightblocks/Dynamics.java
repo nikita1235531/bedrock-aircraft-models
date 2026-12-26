@@ -10,7 +10,20 @@ final class Dynamics {
     final Vector3d velocity=new Vector3d(),rates=new Vector3d();
     final AeroSurface left,right,tail,fin;
     private final boolean delta;
-    int stores;
+    final FlightEnvelope envelope=new FlightEnvelope();
+    double stores, storeMoment, clearance=Double.POSITIVE_INFINITY;
+    void payload(Weapon[] slots,int[] racks){
+        stores=storeMoment=0;
+        double speed=velocity.length()*72;
+        for(int i=0;i<slots.length;i++){
+            double mass=slots[i].weight();
+            for(int mask=racks[i];mask!=0;mask&=mask-1){
+                int station=Integer.numberOfTrailingZeros(mask);
+                stores+=mass;
+                storeMoment+=mass*Weapon.mount(variant,i,station,speed).x;
+            }
+        }
+    }
     double fuel;
     private final double agility;
     final FlightProfile profile;
@@ -61,6 +74,7 @@ final class Dynamics {
     private Forces sample(Vector3d v,Vector3d w,double power,double braking,double gear){
         Vector3d force=new Vector3d(), torque=new Vector3d();
         double sweep=profile.sweep(v.length());
+        double spin=envelope.spin;
         double wingScale=1-.19*sweep;
         double mass=profile.mass()+.009*stores+.055*clamp(fuel,0.,1.);
         double trim=clamp(G*mass/(3.7*profile.wing()*wingScale*density*max(3,v.z*v.z)),.018,.16);
@@ -69,13 +83,17 @@ final class Dynamics {
         trim*=1-.15*glide;
         double authority=agility/(1+stores*.018+.075*v.lengthSquared());
         double aileron=bank*.45*authority*handling.roll();
-        left.add(v,w,aileron,trim,force,torque,wingScale);
-        right.add(v,w,-aileron,trim,force,torque,wingScale);
+        double liftScale=wingScale*(1+.12*envelope.cushion)*(1-.48*abs(spin));
+        left.add(v,w,aileron,trim,force,torque,liftScale);
+        right.add(v,w,-aileron,trim,force,torque,liftScale);
         tail.add(v,w,elevator*.64*authority*handling.pitch()*Handling.pitchBoost(variant,v.length(),power),0,force,torque);
         fin.add(v,w,0,0,force,torque);
         // Extra drag from pulling hard and rolling. Swept wings trade lift for less drag.
         double induced=profile.turnDrag()*(elevator*elevator+.18*bank*bank);
-        double drag=profile.drag()*(1-.15*sweep)+.0016*gear+stores*.000055+induced+braking*handling.drag();
+        double external=variant==FlightBlocks.F22?0:stores;
+        double drag=profile.drag()*(1-.15*sweep)+.0016*gear+external*.000055
+            +induced*(1-.32*envelope.cushion)+braking*handling.drag()+.009*abs(spin)
+            +.00012*envelope.flutter*envelope.flutter;
         force.fma(-drag*v.length(),v).mul(density);
         torque.mul(density);
         force.z+=engine.thrust()*pow(density,.8);
@@ -84,6 +102,8 @@ final class Dynamics {
         // Assist control at low dynamic pressure, damp rates as speed builds.
         double flow=clamp(v.length()*sqrt(density)/1.25,0.,1.);
         torque.mul(.58,.42*finAuthority,.48);
+        // Mount coordinates point right, unlike the solver's left axis.
+        torque.z+=.00016*storeMoment*flow+.0016*envelope.flutter;
         torque.y-=.0038*asymmetry;
         torque.z+=.0018*asymmetry*flow;
         torque.add(.009*elevator*flow*handling.pitch(),-.003*bank*flow,.015*bank*flow*handling.roll()).fma(-.18,w);
@@ -93,6 +113,7 @@ final class Dynamics {
         double stall=ease((abs(atan2(v.y,max(.1,v.z)))-toRadians(profile.stallDegrees()))/.39)*flow;
         double slip=clamp(v.x*.6+asymmetry,-1.,1.);
         torque.add(.003*stall*signum(-v.y),.002*stall*slip,-.004*stall*slip);
+        torque.add(.006*abs(spin),.014*spin,-.019*spin);
         torque.div(mass);
         return new Forces(force,torque);
     }
@@ -120,6 +141,9 @@ final class Dynamics {
         brakeTravel+=((brake?1:0)-brakeTravel)*.4;
         double power=engine.output();
         Vector3d v=pose.transformInverse(velocity,new Vector3d());
+        envelope.update(toDegrees(atan2(-v.y,max(.1,v.z))),profile.stallDegrees(),
+            v.x+.3*asymmetry-.45*bank+.012*storeMoment,elevator,v.length()*sqrt(density),
+            clearance,roll,pitch,ground);
         Forces first=sample(v,rates,power,brakeTravel,gear);
         Forces next=sample(v.fma(.5,first.force,new Vector3d()),rates.fma(.5,first.torque,new Vector3d()),power,brakeTravel,gear);
         Vector3d a=first.force.add(next.force).mul(.5);
@@ -128,7 +152,7 @@ final class Dynamics {
         if(!ground){
             double hold=ease((power-.15)/.4)*ease((18-abs(roll))/10)*ease((13-abs(pitch))/7)
                 *ease((v.z-2.25)/.7)*ease((.08-abs(elevator))/.065);
-            velocity.y-=hold*clamp(velocity.y,-.038,.038);
+            velocity.y-=(1-envelope.cushion)*(1-abs(envelope.spin))*hold*clamp(velocity.y,-.038,.038);
         }
         Vector3d angular=first.torque.add(next.torque).mul(.5);
         rates.add(clamp(angular.x,-.012,.012),clamp(angular.y,-.009,.009),clamp(angular.z,-.022,.022));

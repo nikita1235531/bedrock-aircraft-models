@@ -232,6 +232,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 stack.translate(0,Atmosphere.compression(j,time),0);
             }
             stack.mulPose(ImportedRig.pose(FlightBlocks.IDS[j.variant],n,retract));
+        }else if(n.startsWith("move_fb_flex_")){
+            stack.mulPose(Axis.ZP.rotation(.012f*j.flutter(time)));
         }else if(n.equals("move_fb_hook")){
             stack.mulPose(Axis.XP.rotation(.64f*ease(1-retract)));
         }else if(n.startsWith("move_fb_louvre_")){

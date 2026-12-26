@@ -58,13 +58,18 @@ final class CombatParticles {
 
     static void flare(Minecraft mc,FlarePath path,int age){
         if(age==path.delay()){
-            puff(mc,GLINT,path.at(age),path.kick().scale(.24).add(0,.1,0),.8f,7);
+            var random=mc.level.random;
+            for(int i=0;i<4;i++){
+                var scatter=path.kick().scale(.18).add((random.nextDouble()-.5)*.24,
+                    (random.nextDouble()-.5)*.24,(random.nextDouble()-.5)*.24);
+                puff(mc,GLINT,path.at(age),scatter,.65f,4+i);
+            }
             return;
         }
         // Keep the smoke behind the hot core, even when the aircraft is moving fast.
         var p=path.at(Math.max(path.delay(),age-.65));
         var drift=path.kick().scale(.035).add(0,.04,0);
-        puff(mc,SMOKE,p,drift,SMOKE==ParticleTypes.SMOKE?1f:.24f,10);
+        puff(mc,SMOKE,p,drift,SMOKE==ParticleTypes.SMOKE?.75f:.18f,16);
     }
 
     static void ignition(Minecraft mc,Vec3 tail,Vec3 back,MotorStyle style){

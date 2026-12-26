@@ -5,6 +5,49 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 public final class FlightTest {
+    static void envelopeAndPayload(){
+        for(Weapon w:Weapon.values())assert w.weight()>0;
+        for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
+            var d=new Dynamics(variant);
+            Weapon[] weapons=Weapon.layout(variant);
+            int[] racks=new int[weapons.length];
+            java.util.Arrays.fill(racks,3);
+            d.payload(weapons,racks);
+            assert Math.abs(d.storeMoment)<1e-6;
+            double total=d.stores;
+            racks[0]=1;
+            d.payload(weapons,racks);
+            assert Math.abs(total-d.stores-weapons[0].weight())<1e-6;
+            double moment=d.storeMoment;
+            racks[0]=2;
+            d.payload(weapons,racks);
+            assert moment<0&&Math.abs(moment+d.storeMoment)<1e-6;
+            java.util.Arrays.fill(racks,0);
+            d.payload(weapons,racks);
+            assert d.stores==0&&d.storeMoment==0;
+            d.velocity.set(.55,-1.35,1.1);
+            double peak=0;
+            for(int t=0;t<220;t++){
+                d.step(t<45?.75:0,t<65?-1:0,t<65?0:1,false,0,false);
+                peak=Math.max(peak,Math.abs(d.envelope.spin));
+                check(d);
+            }
+            assert peak>.9&&d.envelope.spin==0&&Math.abs(d.pitch)<5:variant;
+            var near=new Dynamics(variant);
+            var far=new Dynamics(variant);
+            near.clearance=.25;
+            near.velocity.z=far.velocity.z=3;
+            near.step(0,0,.8,false,0,false);
+            far.step(0,0,.8,false,0,false);
+            assert near.velocity.y>far.velocity.y;
+            assert near.envelope.flutter==0;
+            far.velocity.set(0,0,Dynamics.MAX);
+            far.step(0,0,1.1,false,0,false);
+            assert Math.abs(far.envelope.flutter)>.1;
+            far.step(0,0,0,false,1,true);
+            assert far.envelope.flutter==0&&far.envelope.cushion==0;
+        }
+    }
     static void powerAndAerodynamics(){
         var profiles=new java.util.HashSet<FlightProfile>();
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
@@ -62,6 +105,7 @@ public final class FlightTest {
     public static void main(String[] args) {
         packetGap();
         powerAndAerodynamics();
+        envelopeAndPayload();
         for(int variant:new int[]{0,2,6,7,9}){
             Dynamics launch=new Dynamics(variant);
             double height=0;
