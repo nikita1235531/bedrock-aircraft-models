@@ -10,6 +10,14 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
+        assert ReceiverRange.accepts(165*165);
+        assert !ReceiverRange.accepts(165*165+.001);
+        assert ReceiverRange.noise(0)==.29f;
+        assert ReceiverRange.noise(80*80)==.47f;
+        assert ReceiverRange.noise(105*105)>.65f;
+        assert ReceiverRange.noise(130*130)==.90f;
+        assert ReceiverRange.noise(165*165)==1;
+        for(int i=1;i<=165;i++)assert ReceiverRange.noise(i*i)>ReceiverRange.noise((i-1)*(i-1));
         try(var in=AssetTest.class.getResourceAsStream("/data/cruisemissiles/tags/entity_type/radar_targets.json")){
             var tag=com.google.gson.JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
             assert !tag.get("replace").getAsBoolean();
@@ -18,7 +26,7 @@ public final class AssetTest {
             assert targets.size()==FlightBlocks.IDS.length;
             for(String id:FlightBlocks.IDS)assert targets.contains("flightblocks:"+id):id;
         }
-        for(String name:List.of("chuika_hand","chuika_inventory","chuika_ground","chuika_third","ew_station","fiber_spool","fpv_fiber")){
+        for(String name:List.of("chuika_hand","chuika_inventory","chuika_ground","chuika_third","ew_station","fiber_spool","fpv_fiber","pilot_monitor")){
             try(var in=resource("models/item/"+name+".json")){
                 var model=com.google.gson.JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject();
                 assert !model.getAsJsonArray("elements").isEmpty():name;
@@ -59,7 +67,7 @@ public final class AssetTest {
         for(String locale:List.of("ru_ru","en_us"))try(var in=resource("lang/"+locale+".json")){
             String labels=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
             for(String key:List.of("item.flightblocks.chuika","item.flightblocks.fiber_spool","block.flightblocks.ew_station",
-                    "flightblocks.chuika.empty","flightblocks.chuika.cut","flightblocks.link.optical","flightblocks.link.radio","flightblocks.link.noise","item.flightblocks.fpv_fiber"))
+                    "flightblocks.chuika.empty","flightblocks.chuika.cut","flightblocks.link.optical","flightblocks.link.radio","flightblocks.link.noise","item.flightblocks.fpv_fiber","item.flightblocks.pilot_monitor","flightblocks.monitor.help"))
                 assert labels.contains(key):locale+" "+key;
             for(String key:"folded deploying undeploying off spinning align fault ammo empty locked remote auto manual select stale fire".split(" "))
                 assert labels.contains("\"flightblocks.buk."+key+"\""):locale+" "+key;

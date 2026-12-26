@@ -23,6 +23,9 @@ public final class Chuika extends Item {
         return stack.getItem() instanceof Chuika && stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY)
             .copyTag().getBoolean("Screen");
     }
+    static boolean blocked(ItemStack stack){
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getBoolean("NoVideo");
+    }
     static UUID link(ItemStack stack){
         var tag=stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag();
         return tag.hasUUID("Camera")?tag.getUUID("Camera"):null;
@@ -30,16 +33,22 @@ public final class Chuika extends Item {
     private static void power(Player p,ItemStack stack,boolean on,UUID camera){
         CustomData.update(DataComponents.CUSTOM_DATA,stack,tag->{
             tag.putBoolean("Screen",on);
+            if(!on){tag.remove("Camera");tag.remove("NoVideo");}
             if(camera!=null)tag.putUUID("Camera",camera);
         });
         p.level().playSound(null,p.blockPosition(),FlightBlocks.AUDIO.get("chuika_key").get(),SoundSource.PLAYERS,.42f,on?1f:.68f);
     }
     private static boolean bind(PlayerInteractEvent event,net.minecraft.world.entity.Entity target){
         var stack=event.getItemStack();
-        if(!(stack.getItem() instanceof Chuika) || !(target instanceof Mavic3TEntity drone)
+        if(!(stack.getItem() instanceof Chuika || stack.getItem() instanceof PilotMonitor) || !(target instanceof Mavic3TEntity drone)
                 || !drone.isAlive() || event.getEntity().isSpectator())return false;
         if(event.getEntity() instanceof ServerPlayer player && player.canInteractWithEntity(drone,0)){
+            if(stack.getItem() instanceof PilotMonitor){
+                PilotMonitor.select(player,stack,drone);
+                return true;
+            }
             CustomData.update(DataComponents.CUSTOM_DATA,stack,tag->{
+                tag.putBoolean("NoVideo",DroneLink.optical(drone));
                 tag.remove("Fiber");
                 tag.remove("Camera");
             });

@@ -65,7 +65,13 @@ final class ChuikaRenderer extends BlockEntityWithoutLevelRenderer {
         int a=(int)(255*ChuikaFeed.fade);
         quad(pose,buffers,PIXEL,6.85f,10.96f,2.3f,1.08f,9.82f,(a<<24)|0x0b282f,false);
         label(mc,pose,buffers,live?(ChuikaFeed.disturbed?"EW":"FPV"):"---",11.52f,9.85f,.075f,(a<<24)|0x86ffdd);
-        quad(pose,buffers,live?ChuikaFeed.IMAGE:PIXEL,4.8f,1,6.4f,4.8f,9.61f,(a<<24)|(live?0xffffff:0x101e2b),live);
+        if(live){
+            float strength=ChuikaFeed.rangeNoise;
+            float[] drift=ReceiverStatic.update(mc.player.tickCount,strength);
+            video(pose,buffers,drift,(a<<24)|0xffffff);
+            int opacity=(int)(a*strength*.974f);
+            quad(pose,buffers,ReceiverStatic.ID,4.8f,1,6.4f,4.8f,9.63f,(opacity<<24)|0xffffff,false);
+        }else quad(pose,buffers,PIXEL,4.8f,1,6.4f,4.8f,9.61f,(a<<24)|0x101e2b,false);
         if(live && ChuikaFeed.disturbed){
             for(int i=0;i<12;i++){
                 float y=1+Math.floorMod(mc.player.tickCount*17+i*31,115)*.04f;
@@ -79,6 +85,21 @@ final class ChuikaRenderer extends BlockEntityWithoutLevelRenderer {
             quad(pose,buffers,PIXEL,4.8f,y,6.4f,.095f,9.67f,0x4467c9dc,false);
         }
         pose.popPose();
+    }
+    private static void video(PoseStack pose,MultiBufferSource buffers,float[] drift,int color){
+        var b=buffers.getBuffer(RenderType.text(ChuikaFeed.IMAGE));
+        var m=pose.last().pose();
+        int light=LightTexture.FULL_BRIGHT;
+        // Move scan lines within the display, never sampling outside the framebuffer.
+        for(int row=0;row<drift.length;row++){
+            float v0=(float)row/drift.length,v1=(float)(row+1)/drift.length;
+            float y=1+4.8f*v0,top=1+4.8f*v1;
+            float left=Math.max(0,drift[row]),right=1+Math.min(0,drift[row]);
+            b.addVertex(m,4.8f,y,9.61f).setColor(color).setUv(left,v0).setLight(light);
+            b.addVertex(m,11.2f,y,9.61f).setColor(color).setUv(right,v0).setLight(light);
+            b.addVertex(m,11.2f,top,9.61f).setColor(color).setUv(right,v1).setLight(light);
+            b.addVertex(m,4.8f,top,9.61f).setColor(color).setUv(left,v1).setLight(light);
+        }
     }
     private static void label(Minecraft mc,PoseStack pose,MultiBufferSource buffers,String text,float y,float z,float scale,int color){
         pose.pushPose();

@@ -20,24 +20,27 @@ public final class ChuikaFeed {
     static final ResourceLocation IMAGE=FlightBlocks.id("chuika_live");
     private static TextureTarget target;
     public static boolean drawing;
-    private static UUID link,frameId;
+    private static UUID link,frameId,selection;
     private static int entityId=-1;
     private static long next;
     static float fade,raise,previousRaise;
     static boolean disturbed;
+    static float rangeNoise;
     static int noise;
     private static final Lens lens=new Lens();
     public static TextureTarget target(){return target;}
 
     static void clear(){
+        ReceiverStatic.release();
         if(target!=null){
             Minecraft.getInstance().getTextureManager().release(IMAGE);
             target.destroyBuffers();
             target=null;
         }
         disturbed=false;
+        rangeNoise=0;
         lens.reset();
-        link=frameId=null;
+        selection=link=frameId=null;
         entityId=-1;
         fade=raise=previousRaise=0;noise=0;next=0;
     }
@@ -49,8 +52,8 @@ public final class ChuikaFeed {
         boolean on=Chuika.powered(stack);
         if(noise>0)noise--;
         var id=Chuika.link(stack);
-        if(!java.util.Objects.equals(link,id)){
-            clear();link=id;
+        if(!java.util.Objects.equals(selection,id)){
+            clear();selection=link=id;
         }
 
         previousRaise=raise;
@@ -58,9 +61,32 @@ public final class ChuikaFeed {
         raise=Math.clamp(raise+(lifting?.18f:-.15f),0f,1f);
         fade=Math.clamp(fade+(on?.16f:-.2f),0f,1f);
         if(!on && fade<=0){clear();return;}
+        if(Chuika.blocked(stack)){
+            link=frameId=null;
+            entityId=-1;
+            return;
+        }
+        // Unpaired receivers use only entities already tracked on this client.
+        if(selection==null && on && drone(mc)==null && (p.tickCount%8==0 || fade<.2f)){
+            double best=Double.POSITIVE_INFINITY;
+            for(var entity:mc.level.entitiesForRendering()){
+                if(!(entity instanceof Mavic3TEntity d)||!d.isAlive()||!d.isKvn()||DroneLink.optical(d))continue;
+                double distance=p.distanceToSqr(d);
+                if(ReceiverRange.accepts(distance) && distance<best){
+                    best=distance;
+                    link=d.getUUID();
+                    entityId=d.getId();
+                }
+            }
+        }
         if(link==null)return;
         if(drone(mc)==null){
             frameId=null;
+            if(selection==null){
+                entityId=-1;
+                link=null;
+                return;
+            }
             if(entityId!=-1 || p.tickCount%8==0){
                 entityId=-1;
                 for(var e:mc.level.entitiesForRendering())
@@ -70,10 +96,10 @@ public final class ChuikaFeed {
     }
     private static Mavic3TEntity drone(Minecraft mc){
         return entityId>=0 && mc.level.getEntity(entityId) instanceof Mavic3TEntity d && d.isAlive()
-            && d.getUUID().equals(link)?d:null;
+            && d.getUUID().equals(link) && !DroneLink.optical(d) && ReceiverRange.accepts(mc.player.distanceToSqr(d))?d:null;
     }
     static boolean live(ItemStack s){
-        return !drawing && frameId!=null && target!=null && frameId.equals(Chuika.link(s));
+        return !drawing && frameId!=null && target!=null && frameId.equals(link) && java.util.Objects.equals(selection,Chuika.link(s));
     }
     private static final class Lens extends Camera {
         void follow(Mavic3TEntity d,float f){
@@ -100,6 +126,7 @@ public final class ChuikaFeed {
         if(d==null || DroneLink.optical(d) || MavicRemoteView.isActive() || !mc.level.hasChunkAt(d.blockPosition())){
             frameId=null;return;
         }
+        rangeNoise=ReceiverRange.noise(mc.player.distanceToSqr(d));
         disturbed=DroneLink.interference(d);
         if(!mc.options.getCameraType().isFirstPerson())return;
         long now=System.nanoTime();

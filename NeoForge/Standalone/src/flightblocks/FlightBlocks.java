@@ -47,6 +47,7 @@ public final class FlightBlocks {
         var stationItem=items.register("ew_station",()->new BlockItem(station.get(),new Item.Properties()));
         var optical=items.register("fpv_fiber",FiberDroneItem::new);
         var spool=items.register("fiber_spool",()->new Item(new Item.Properties()));
+        var pilotMonitor=items.register("pilot_monitor",PilotMonitor::new);
         var receiver=items.register("chuika",Chuika::new);
         blocks.register(bus);
         CART_ITEM=items.register("store_cart",()->new BlockItem(decor.get(),new Item.Properties()));
@@ -120,6 +121,7 @@ public final class FlightBlocks {
                 out.accept(panelItem.get());
                 out.accept(stationItem.get());
                 out.accept(receiver.get());
+                out.accept(pilotMonitor.get());
                 out.accept(spool.get());
                 out.accept(optical.get());
             }).build());
