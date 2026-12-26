@@ -16,6 +16,8 @@ import org.joml.Quaternionf;
 
 public final class Jet extends Entity {
     final Boarding boarding;
+    private static final EntityDataAccessor<Float> OUTPUT=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.FLOAT);
+    float engineOutput(){return entityData.get(OUTPUT);}
     private static final EntityDataAccessor<Vector3f> STATE=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3f> MOTION=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3f> STICK=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
@@ -74,12 +76,13 @@ public final class Jet extends Entity {
         super(type,level);
         this.variant=variant;
         boarding=new Boarding(this);
-        flight=new Dynamics(variant==FlightBlocks.F16C?0:variant);systems=new Avionics(this);
+        flight=new Dynamics(variant);systems=new Avionics(this);
         setNoGravity(true);
     }
     protected void defineSynchedData(SynchedEntityData.Builder b){
         b.define(SYSTEMS,new CompoundTag());
         b.define(ATTITUDE,attitude(0,0,0)).define(VELOCITY,new Vector3f());
+        b.define(OUTPUT,0f);
         b.define(STATE,new Vector3f(1,0,0)).define(MOTION,new Vector3f(0,0,1)).define(STICK,new Vector3f());
     }
     void control(FlightBlocks.Input input){
@@ -176,6 +179,7 @@ public final class Jet extends Entity {
         if(tickCount%2==0)syncSystems();
         entityData.set(ATTITUDE,attitude(getYRot(),getXRot(),roll));
         entityData.set(VELOCITY,new Vector3f((float)v.x,(float)v.y,(float)v.z));
+        entityData.set(OUTPUT,(float)flight.engine.output());
         entityData.set(STATE,new Vector3f(gear,hood,power));
         entityData.set(MOTION,new Vector3f(bot==null?flight.aileron():roll/60f,(float)v.length(),(float)flight.load));
         entityData.set(STICK,new Vector3f(flight.aileron(),flight.elevator(),braking?1:0));
@@ -203,6 +207,9 @@ public final class Jet extends Entity {
         flight.stores=0;
         for(int i=0;i<systems.slots.length;i++)
             flight.stores+=systems.ammo[i]*(systems.slots[i].ground()?2:1);
+        flight.altitude(getY());
+        double limit=systems.fuel<=0?0:systems.engines.powerLimit();
+        if(flight.engine.output()>limit)flight.engine.restore(limit);
         flight.fuel=systems.fuel*.01;
         flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*systems.faults.elevator()*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
     }
@@ -448,11 +455,13 @@ public final class Jet extends Entity {
     }
     @Override protected void addAdditionalSaveData(CompoundTag t){
         t.put("avionics",systems.save());
+        t.putFloat("EngineOutput",(float)flight.engine.output());
         t.putFloat("Roll",roll);t.putFloat("Power",power);t.putFloat("Gear",gear);t.putBoolean("Down",down);
     }
     @Override protected void readAdditionalSaveData(CompoundTag t){
         systems.read(t.getCompound("avionics"),true);
         roll=t.getFloat("Roll");power=t.getFloat("Power");gear=t.getFloat("Gear");down=t.getBoolean("Down");
+        flight.engine.restore(t.contains("EngineOutput")?t.getFloat("EngineOutput"):power);
         var v=getDeltaMovement();flight.velocity.set(v.x,v.y,v.z);
     }
 }

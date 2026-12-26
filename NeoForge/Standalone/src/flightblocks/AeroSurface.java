@@ -12,7 +12,12 @@ final class AeroSurface {
     private final Vector3d arm;
     private final boolean fin;
     private final double area, aspect, slope, chord, fraction, effectiveness;
+    private final double stall;
     AeroSurface(double x,double z,double area,double aspect,double fraction,boolean fin){
+        this(x,z,area,aspect,fraction,fin,19);
+    }
+    AeroSurface(double x,double z,double area,double aspect,double fraction,boolean fin,double stallDegrees){
+        stall=toRadians(stallDegrees);
         arm=new Vector3d(x,0,z);
         this.area=area;
         this.fin=fin;
@@ -35,7 +40,7 @@ final class AeroSurface {
         double delta=effectiveness*(.8-.4*unit((abs(toDegrees(flap))-10)/50))*flap;
         double zero=-trim-delta;
         double shift=delta*(unit(1-.5*(fraction-.1)/.3)-1);
-        double hi=toRadians(19)+shift,lo=toRadians(-18)+shift;
+        double hi=stall+shift,lo=-stall+toRadians(1)+shift;
         if(angle>=lo && angle<=hi)return low(angle-zero);
         double edge=angle>hi?hi:lo;
         double pad=toRadians(10*signum(edge)-toDegrees(flap)*.1);
@@ -60,11 +65,14 @@ final class AeroSurface {
         return -cn*(.25-.175*(1-2*abs(a)/PI));
     }
     void add(Vector3d v,Vector3d omega,double flap,double trim,Vector3d force,Vector3d torque){
+        add(v,omega,flap,trim,force,torque,1);
+    }
+    void add(Vector3d v,Vector3d omega,double flap,double trim,Vector3d force,Vector3d torque,double scale){
         Vector3d flow=omega.cross(arm,new Vector3d()).add(v);
         double h=fin?flow.x:flow.y, f=flow.z, speed=hypot(f,h);
         if(speed<1e-6)return;
         Coeff c=sample(atan2(-h,f),flap,trim);
-        double pressure=.5*area*speed*speed;
+        double pressure=.5*area*speed*speed*scale;
         double normal=pressure*(c.lift*f-c.drag*h)/speed;
         double axial=pressure*(-c.lift*h-c.drag*f)/speed;
         Vector3d local=fin?new Vector3d(normal,0,axial):new Vector3d(0,normal,axial);

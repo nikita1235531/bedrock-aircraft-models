@@ -112,7 +112,7 @@ final class JetAudio {
 
     void tick(Jet jet,boolean crew,double distance,float doppler){
         path(jet,crew,distance);
-        float power=jet.systems.fuel>0?jet.power:0;
+        float power=jet.systems.fuel>0?jet.engineOutput():0;
         var transition=mix.transition(power);
         if(firing&&jet.tickCount-lastShot>=4){
             String gun=JetMix.gun(jet.variant);

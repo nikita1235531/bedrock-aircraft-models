@@ -5,8 +5,63 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 public final class FlightTest {
+    static void powerAndAerodynamics(){
+        var profiles=new java.util.HashSet<FlightProfile>();
+        for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
+            var d=new Dynamics(variant);
+            profiles.add(d.profile);
+            var engine=d.engine;
+            engine.tick(1.1);
+            assert engine.output()>0&&engine.output()<.3;
+            for(int t=0;t<70;t++)engine.tick(1);
+            assert engine.output()==1;
+            double dry=engine.thrust(),burn=engine.consumption();
+            for(int t=0;t<10;t++)engine.tick(1.1);
+            assert engine.thrust()>dry&&engine.consumption()>2*burn;
+            var saved=new Turbofan(d.profile);
+            saved.restore(engine.output());
+            assert Math.abs(saved.thrust()-engine.thrust())<1e-6;
+            engine.tick(0);
+            assert engine.output()>0&&engine.output()<1;
+            for(int t=0;t<100;t++)engine.tick(0);
+            assert engine.consumption()==0&&engine.thrust()==0;
+
+            d.velocity.z=5;
+            double height=0;
+            for(int t=0;t<100;t++){
+                d.step(0,0,0,false,0,false);
+                height+=d.velocity.y;
+            }
+            assert height<0&&height>-45&&d.velocity.z>2 : "glide "+variant;
+            var sea=new Dynamics(variant);
+            var high=new Dynamics(variant);
+            high.altitude(2500);
+            for(int t=0;t<20;t++){
+                sea.step(0,0,1,false,1,true);
+                high.step(0,0,1,false,1,true);
+            }
+            assert high.velocity.z<sea.velocity.z;
+            var straight=new Dynamics(variant);
+            var pull=new Dynamics(variant);
+            straight.velocity.z=pull.velocity.z=5;
+            for(int t=0;t<24;t++){
+                straight.step(0,0,.7,false,0,false);
+                pull.step(0,-.7,.7,false,0,false);
+            }
+            assert pull.velocity.length()<straight.velocity.length();
+            assert pull.pitch<-10;
+            assert d.profile.sweep(2)==0;
+            assert d.profile.sweep(6)==((variant==2||variant==3)?1:0);
+            double edge=Math.toRadians(d.profile.stallDegrees());
+            assert d.left.sample(edge,0,0).lift()>d.left.sample(edge+.2,0,0).lift();
+        }
+        assert profiles.size()==8;
+        assert FlightProfile.of(0)==FlightProfile.of(1);
+        assert FlightProfile.of(2)==FlightProfile.of(3);
+    }
     public static void main(String[] args) {
         packetGap();
+        powerAndAerodynamics();
         for(int variant:new int[]{0,2,6,7,9}){
             Dynamics launch=new Dynamics(variant);
             double height=0;

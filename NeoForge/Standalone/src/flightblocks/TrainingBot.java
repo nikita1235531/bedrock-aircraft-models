@@ -128,6 +128,7 @@ public final class TrainingBot {
         float bank=Mth.clamp(delta*7,-46,46);
         f.orient(jet.getYRot()+.35f*delta,Mth.lerp(.22f*jet.systems.faults.elevator(),jet.getXRot(),pitch),Mth.lerp(.16f*jet.systems.faults.pressure(),jet.roll,bank));
         jet.power=(float)Math.min(jet.systems.engines.powerLimit(),v.length()/5.7);
+        f.engine.tick(jet.systems.fuel>0?jet.power:0);
         var s=jet.systems;
         if(role==Role.IR&&jet.variant==FlightBlocks.F22&&s.ammo[s.selected]==0)
             s.selected=Weapon.shortcut(jet.variant,84,s.selected,s.ammo);

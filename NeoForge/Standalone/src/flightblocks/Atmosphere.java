@@ -132,9 +132,9 @@ public final class Atmosphere {
             if((brake==0||brake==1)&&p.playback.brake(1)!=brake&&Airbrake.degrees(p.variant,"",1)!=0)
                 actuator(p,"brake_servo",.33f);
         }
-        boolean running=p.power>.001f && p.systems.fuel>0;
+        boolean running=p.engineOutput()>.001f && p.systems.fuel>0;
         lights.tick(p.isVehicle(),running);
-        lights.tickHeat(p.power,running,p.systems.engines.offline(0),p.systems.engines.offline(1));
+        lights.tickHeat(p.engineOutput(),running,p.systems.engines.offline(0),p.systems.engines.offline(1));
         damageTrail(p);
         wake(p);
         var mc=Minecraft.getInstance();

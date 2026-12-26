@@ -491,7 +491,7 @@ final class Avionics {
             }
         }
         var pilot=jet.getFirstPassenger();
-        stress=loads.tick(pilot==null?-1:pilot.getId(),!jet.onGround(),(float)jet.flight.load,jet.power);
+        stress=loads.tick(pilot==null?-1:pilot.getId(),!jet.onGround(),(float)jet.flight.load,(float)jet.flight.engine.output());
         if(jet.variant==FlightBlocks.F22){
             if(gunMode)bay.cancel();
             Entity contact=bay.busy()&&!blackout()?current():null;
@@ -499,7 +499,7 @@ final class Avionics {
                 releaseNow(contact);
         }
         if(!(pilot instanceof ServerPlayer sp&&sp.isCreative()))
-            fuel=Math.max(0,fuel-.003f*jet.power-.006f*Throttle.burner(jet.power));
+            fuel=Math.max(0,fuel-jet.flight.engine.consumption());
         if(hot()&&jet.tickCount%40==0)hull=Math.max(1,hull-.5f);
         launches.removeIf(Entity::isRemoved);
         if(!jet.isVehicle())return;
