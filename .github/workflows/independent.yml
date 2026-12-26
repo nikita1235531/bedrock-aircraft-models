@@ -1,23 +1,31 @@
-name: Independent verification
+name: Integrated client and server benchmark
 on:
   push:
     branches: ['build/independent-0150']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  verify:
+  preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [independent, baseline]
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: NeoForge/Standalone
+    timeout-minutes: 18
+    env:
+      OUT: ${{ github.workspace }}/shots
+      LIBGL_ALWAYS_SOFTWARE: 1
+      ALSOFT_DRIVERS: "null"
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /NeoForge/Standalone/
-            !/NeoForge/Standalone/*.jar
-            !/NeoForge/Standalone/preview/
+            /NeoForge/Standalone/src/
+            /NeoForge/Standalone/resources/
+            /NeoForge/Standalone/*.gradle
+            /preview/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,24 +34,51 @@ jobs:
         with:
           gradle-version: '8.12.1'
           cache-read-only: true
-      - run: |
-          grep -inEr 'amw|cruisemissiles|geckolib' src resources/*.json resources/META-INF tests | cut -c1-170 || true
-          gradle --no-daemon check jar
-          cp build/libs/*0.15.0.jar FlightBlocks-Independent-0.15.0.jar
+      - uses: actions/checkout@v4
+        if: matrix.version == 'baseline'
+        with:
+          path: base
+          ref: cb144f4f12f22b3f40e5e7077b39ebe2628cb93e
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /NeoForge/Standalone/src/
+            /NeoForge/Standalone/resources/
+            /NeoForge/Standalone/*.gradle
+            /NeoForge/Standalone/FlightBlocks-Standalone-0.14.2.jar
+      - name: Prepare baseline
+        if: matrix.version == 'baseline'
+        run: |
+          mv NeoForge/Standalone new-src
+          mv base/NeoForge/Standalone NeoForge/Standalone
+      - name: Install AMW and GeckoLib for this test instance
+        if: matrix.version == 'baseline'
+        working-directory: NeoForge/Standalone
+        run: |
+          mkdir -p run/mods libs
+          unzip -p FlightBlocks-Standalone-0.14.2.jar META-INF/jarjar/cruisemissiles-1.0.7.jar > libs/cruisemissiles-1.0.7.jar
+          cp libs/cruisemissiles-1.0.7.jar resources/META-INF/jarjar/
           python3 - <<'PY'
-          import zipfile
-          with zipfile.ZipFile("FlightBlocks-Independent-0.15.0.jar") as z:
-              for n in z.namelist():
-                  assert not n.endswith('.jar') and 'cruisemissiles' not in n and 'jarjar/' not in n,n
-                  if n.endswith(('.class','.toml','.json')):
-                      assert not any(k in z.read(n).lower() for k in (b'cruisemissiles',b'_amw',b'geckolib')),n
-              print("VERIFY independent JAR",len(z.namelist()))
+          import hashlib,requests,pathlib
+          r=requests.get('https://api.modrinth.com/v2/version/nxAPSFAR',headers={'User-Agent':'FlightBlocks/0.14.2 (compatibility test)'})
+          r.raise_for_status()
+          f=next(file for file in r.json()['files'] if file['primary'])
+          print(f['filename'])
+          assert f['url'].startswith('https://cdn.modrinth.com/') and '4.9.4' in f['filename']
+          data=requests.get(f['url']).content
+          assert hashlib.sha512(data).hexdigest()==f['hashes']['sha512']
+          pathlib.Path('libs/gecko.jar').write_bytes(data)
+          p=pathlib.Path('build.gradle')
+          p.write_text(p.read_text().replace("implementation 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.4'","implementation files('libs/gecko.jar')"))
           PY
-          sha256sum FlightBlocks-Independent-0.15.0.jar
-          git add --sparse -f FlightBlocks-Independent-0.15.0.jar
-          git add -A resources
-          git config user.name "Flight Blocks Build"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Stage checked independent resources and JAR"
-          git push origin HEAD:refs/heads/build/independent-assets-$GITHUB_RUN_ID
-          echo "RESULT $(git rev-parse HEAD)"
+      - name: Run integrated client checks
+        working-directory: NeoForge/Standalone
+        run: |
+          mkdir -p "$OUT" run
+          cp ../../preview/Shoot.java src/flightblocks/
+          python3 ../../preview/fixture.py
+          printf 'version:3955\nlang:ru_ru\nguiScale:2\nrenderDistance:9\nsimulationDistance:5\nclouds:false\nrenderClouds:"false"\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nonboardAccessibility:false\nenableVsync:false\npauseOnLostFocus:false\nshowAutosaveIndicator:false\n' > run/options.txt
+          timeout 500 xvfb-run -a -s '-screen 0 1920x1080x24' gradle --no-daemon runClient > ../../preview.log 2>&1 || { grep -E 'VERIFY|PREVIEW|Caused by:|ERROR|Exception|WARN' ../../preview.log | tail -40 || true; tail -65 ../../preview.log; exit 1; }
+          grep -E 'VERIFY|PREVIEW|Exception|ERROR' ../../preview.log | tail -35 || true
+          tail -10 ../../preview.log
+          grep 'VERIFY integrated' ../../preview.log
