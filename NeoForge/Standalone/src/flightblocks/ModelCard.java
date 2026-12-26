@@ -29,9 +29,7 @@ final class ModelCard {
 
         Weapon weapon=Arrays.stream(Weapon.values()).filter(wpn->wpn.id.equals(id)).findFirst().orElse(null);
         if(weapon==null)return false;
-        long now=System.nanoTime();
-        if(previous!=0 && !held && spinning)turn=(turn+Math.clamp((now-previous)*1e-9f,0f,.08f)*24f)%360;
-        previous=now;
+        advance();
         float scale=Math.min(w/5.95f,h/(1.1f+5.25f*(float)Math.abs(Math.sin(Math.toRadians(tilt)))))*zoom;
         Deck.box(g,x,y,w,h,Deck.FIELD,Deck.SOFT);
         g.flush();
@@ -55,4 +53,13 @@ final class ModelCard {
         return true;
     }
 
+    private void advance(){
+        long now=System.nanoTime();
+        if(previous!=0 && !held && spinning)turn=(turn+Math.clamp((now-previous)*1e-9f,0f,.08f)*24f)%360;
+        previous=now;
+    }
+    void aircraft(GuiGraphics g,Avionics s,int x,int y,int group,int station){
+        advance();
+        Miniatures.hangar(g,s,x,y,turn,tilt,zoom,group,station);
+    }
 }

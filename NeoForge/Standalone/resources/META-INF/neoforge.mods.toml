@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="flightblocks"
-version="0.14.1"
+version="0.14.2"
 displayName="Flight Blocks Standalone"
 description="Aircraft with AMW missile integration"
 [[mixins]]

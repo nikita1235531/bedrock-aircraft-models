@@ -98,11 +98,20 @@ public final class FlightBlocks {
             AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");
-        tabs.register("aircraft",()->CreativeModeTab.builder().title(net.minecraft.network.chat.Component.literal("Flight Blocks"))
-            .icon(()->new ItemStack(items.getEntries().iterator().next().get()))
+        var registry=net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        tabs.register("aircraft",()->CreativeModeTab.builder()
+            .title(net.minecraft.network.chat.Component.translatable("flightblocks.ui.hangar"))
+            .icon(()->new ItemStack(registry.get(id(IDS[F22]))))
             .displayItems((p,out)->{
-                items.getEntries().stream().filter(item->!item.getId().equals(id("kh59m"))&&!item.getId().equals(Weapon.RAVEN.itemId())&&!item.getId().equals(Weapon.KAB500.itemId())).forEach(item->out.accept(item.get()));
-                out.accept(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Weapon.KH59M.itemId()));
+                for(String name:IDS)out.accept(registry.get(id(name)));
+                out.accept(CART_ITEM.get());
+            }).build());
+        tabs.register("ordnance",()->CreativeModeTab.builder()
+            .title(net.minecraft.network.chat.Component.translatable("flightblocks.ui.ordnance"))
+            .icon(()->new ItemStack(registry.get(Weapon.R73.itemId())))
+            .displayItems((p,out)->{
+                for(var mode:Weapon.Mode.values())for(var w:Weapon.values())
+                    if(w.mode==mode&&w!=Weapon.RAVEN&&w!=Weapon.KAB500)out.accept(registry.get(w.itemId()));
             }).build());
         tabs.register(bus);
         bus.addListener(Avionics::network);

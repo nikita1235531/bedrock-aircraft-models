@@ -400,8 +400,9 @@ public final class Jet extends Entity {
     @Override public boolean canCollideWith(Entity e){return e instanceof Jet;}
     @Override public boolean shouldRenderAtSqrDistance(double distance){return distance<512*512;}
     @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(12);}
+    static int seats(int variant){return variant==2||variant==3||variant==4||variant==6?2:1;}
     @Override protected boolean canAddPassenger(Entity rider){
-        return bot==null&&getPassengers().size()<((variant==2||variant==3||variant==4||variant==6)?2:1);
+        return bot==null&&getPassengers().size()<seats(variant);
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
         if(bot!=null)return InteractionResult.PASS;

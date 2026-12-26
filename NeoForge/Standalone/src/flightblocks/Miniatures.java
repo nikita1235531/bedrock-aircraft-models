@@ -88,6 +88,53 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
             draw(shape.glazing,FlightBlocks.id("textures/canopy.png"),pose,buffers,light,overlay,true);
         }finally{pose.popPose();}
     }
+    // A static inspection pose with the live rack masks. Keep the world entity untouched.
+    static void hangar(net.minecraft.client.gui.GuiGraphics g,Avionics s,int x,int y,float yaw,float tilt,
+                       float zoom,int group,int station){
+        int v=s.jet.variant;
+        String id=FlightBlocks.IDS[v];
+        Shape shape=models.computeIfAbsent(id.replace("_ua",""),Miniatures::load);
+        var pose=g.pose();
+        var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
+        g.flush();
+        g.enableScissor(x,y,x+144,y+114);
+        pose.pushPose();
+        try{
+            float scale=110*zoom/shape.length;
+            pose.translate(x+72,y+57,140);
+            pose.scale(scale,-scale,scale);
+            pose.mulPose(Axis.XP.rotationDegrees(tilt));
+            pose.mulPose(Axis.YP.rotationDegrees(yaw));
+            pose.translate(0,-shape.centerY,-shape.centerZ);
+            draw(shape.hull,FlightBlocks.id("textures/bedrock/vehicle/"+id+".png"),pose,buffers,0xf000f0,0,false);
+            if(!shape.racks.isEmpty())draw(shape.racks,JetRenderer.PYLON,pose,buffers,0xf000f0,0,false);
+            draw(shape.glazing,FlightBlocks.id("textures/canopy.png"),pose,buffers,0xf000f0,0,true);
+            for(int i=0;i<s.slots.length;i++)for(int n=0;n<Weapon.capacity(v,i);n++){
+                var at=s.slots[i].storePosition(v,i,n,0);
+                if(v!=FlightBlocks.F22&&(s.racks[i]&(1<<n))!=0){
+                    pose.pushPose();
+                    pose.translate(at.x,at.y,at.z);
+                    StoreRenderer.draw(s.slots[i],0,pose,buffers,0xf000f0);
+                    pose.popPose();
+                }
+            }
+            buffers.endBatch();
+            if(group>=0&&group<s.slots.length)for(int n=0;n<Weapon.capacity(v,group);n++){
+                if(station>=0&&n!=station)continue;
+                var at=s.slots[group].storePosition(v,group,n,0);
+                var pt=pose.last().pose().transformPosition((float)at.x,(float)at.y,(float)at.z,new org.joml.Vector3f());
+                pose.pushPose();
+                pose.setIdentity();
+                pose.translate(0,0,260);
+                int color=!Weapon.validStation(v,group,n,s.wings)?Deck.RED:(s.racks[group]&(1<<n))!=0?Deck.ACCENT:Deck.GOLD;
+                g.renderOutline(Math.round(pt.x)-3,Math.round(pt.y)-3,7,7,color);
+                pose.popPose();
+            }
+        }finally{
+            pose.popPose();
+            g.disableScissor();
+        }
+    }
     private static final Map<String,List<JetRenderer.Part>> panels=new HashMap<>();
     static void review(net.minecraft.client.gui.GuiGraphics g,HudInk ink,HudLayout ui,Avionics s){
         String id=FlightBlocks.IDS[s.reviewType],base=id.replace("_ua","");

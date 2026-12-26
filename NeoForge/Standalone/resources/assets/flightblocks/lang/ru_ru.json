@@ -252,5 +252,15 @@
   "entity.flightblocks.store_cart": "Тележка для ракет",
   "item.flightblocks.store_cart": "Тележка (декор)",
   "block.flightblocks.store_cart": "Тележка (декор)",
-  "flightblocks.heavy_missile": "С ракетой нельзя идти. Установите её или освободите инвентарь от ракет."
+  "flightblocks.heavy_missile": "С ракетой нельзя идти. Установите её или освободите инвентарь от ракет.",
+  "flightblocks.ui.hangar": "Ангар",
+  "flightblocks.ui.ordnance": "Боеприпасы",
+  "flightblocks.ui.spec": "Мест — %s   •   Узлов — %s",
+  "flightblocks.ui.standard": "Штатно — %s",
+  "flightblocks.ui.airGround": "Воздух – земля",
+  "flightblocks.ui.air": "Воздух – воздух   /   %s",
+  "flightblocks.ui.fits": "› %s",
+  "flightblocks.ui.orbit": "Вращение — ЛКМ",
+  "flightblocks.ui.wingStatus": "КРЫЛЬЯ",
+  "flightblocks.ui.listView": "Список"
 }

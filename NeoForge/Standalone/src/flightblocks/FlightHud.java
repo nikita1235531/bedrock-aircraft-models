@@ -197,6 +197,8 @@ final class FlightHud {
         }
     }
 
+    private static long boarded;
+    static void board(){boarded=System.nanoTime();}
     private static void stores(HudInk p,HudLayout ui,Avionics s){
 
         int x=ui.stripX(),y=ui.stripY();
@@ -365,7 +367,12 @@ final class FlightHud {
             radar(p,ui,j);
             dial(p,ui,j);
             data(p,ui,j);
+            // Slide the equipment strip only. Targeting cues stay screen-aligned.
+            float remaining=Math.clamp(1-(System.nanoTime()-boarded)/300000000f,0f,1f);
+            g.pose().pushPose();
+            g.pose().translate(22*remaining*remaining,0,0);
             stores(p,ui,j.systems);
+            g.pose().popPose();
             messages(p,ui,j);
             p.label(Tactical.keyLabel(59)+"  CHF ×"+j.systems.chaff,ui.width()-75,ui.height()-13,.82f,WHITE);
             if(j.systems.review>0)Miniatures.review(g,p,ui,j.systems);

@@ -10,6 +10,20 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
+        try(var in=resource("models/item/store_cart.json")){
+            assert new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).contains("flightblocks:block/store_cart");
+        }
+        try(var in=resource("models/block/store_cart.json")){assert in.read()!=-1;}
+        for(String locale:List.of("ru_ru","en_us"))try(var in=resource("lang/"+locale+".json")){
+            String labels=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            for(String key:List.of("hangar","ordnance","spec","standard","airGround","air","fits","orbit","wingStatus","listView"))
+                assert labels.contains("\"flightblocks.ui."+key+"\""):locale+" "+key;
+            for(var weapon:Weapon.values())
+                assert labels.contains("\"item.flightblocks."+weapon.id+"\""):locale+" "+weapon;
+        }
+        for(var weapon:Weapon.values())try(var in=resource("textures/overlay/"+weapon.id+".png")){
+            assert in.read()!=-1;
+        }
         var icons=new ArrayList<>(List.of(FlightBlocks.IDS));
         for(var w:Weapon.values())icons.add(w.id);
         for(String id:icons){

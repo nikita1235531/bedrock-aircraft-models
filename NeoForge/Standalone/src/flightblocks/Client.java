@@ -40,6 +40,9 @@ public final class Client {
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
     public static final class Registry {
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){Tactical.register(event);}
+        @SubscribeEvent public static void decorations(RegisterItemDecorationsEvent event){
+            Hangar.decorate(event);
+        }
         @SubscribeEvent public static void miniatures(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event){
             Miniatures.register(event);
         }
@@ -119,6 +122,7 @@ public final class Client {
         var player=mc.player;
         if(active!=j.getId()){
             active=j.getId();
+            FlightHud.board();
             camera.reset();
             lastYaw=player.getYRot();
             player.setXRot(0);
@@ -264,6 +268,9 @@ public final class Client {
     }
     static float stickX(){return stickX;}
     static float stickY(){return stickY;}
+    @SubscribeEvent public static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event){
+        Hangar.tooltip(event);
+    }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
         Jet j=mount();
         if(Minecraft.getInstance().options.hideGui)return;
@@ -273,7 +280,12 @@ public final class Client {
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.screen!=null)return;
             var hit=Pylon.target(mc.player);
-            if(hit==null)return;
+            if(hit==null){
+                if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult target
+                        &&target.getEntity() instanceof Jet parked&&parked.systems.parked()&&!mc.player.isSpectator())
+                    Hangar.inspect(g,parked);
+                return;
+            }
             String error=hit.problem();
             g.drawCenteredString(mc.font,hit.name()+"  "+(error==null?(hit.removing()?"Снять • ":"ПКМ • ")+hit.store().label:error),
                 g.guiWidth()/2,g.guiHeight()/2+18,error==null?0xffabffcb:0xffffb869);

@@ -9,14 +9,14 @@ import java.util.function.BooleanSupplier;
 
 /** Shared tablet, loadout and in-flight instrument drawing in scaled GUI pixels. */
 final class Deck {
-    static final int DARK=0xff0d1013, PANEL=0xff191e23, FIELD=0xff111519, BUTTON=0xff242a30,
-        HOVER=0xff343e47, ACTIVE=0xff253b44, LINE=0xff58636c, SOFT=0xff384149,
-        ACCENT=0xff9ad4eb, RED=0xffff6860, GOLD=0xffffc05c, CYAN=0xffb7d3e2,
-        WHITE=0xfff1f3f5, GREY=0xffc2cad0, DIM=0xff929ea8, GLASS=0xd410151a;
+    static final int DARK=0xff081017, PANEL=0xff12232d, FIELD=0xff0b1821, BUTTON=0xff1b303e,
+        HOVER=0xff2a4856, ACTIVE=0xff143d43, LINE=0xff48626f, SOFT=0xff2b414e,
+        ACCENT=0xff62e5d2, RED=0xffff6860, GOLD=0xffffc165, CYAN=0xffb0ddea,
+        WHITE=0xfff1f3f5, GREY=0xffc2cad0, DIM=0xff9bb0ba, GLASS=0xd410151a;
 
     static Font font(){return Minecraft.getInstance().font;}
     static String tr(String name){return Component.translatable("flightblocks.ui."+name).getString();}
-    static String name(Weapon weapon){return Component.translatable("entity.flightblocks."+weapon.id).getString();}
+    static String name(Weapon weapon){return Component.translatable("item.flightblocks."+weapon.id).getString();}
     static String storeName(Avionics s,int i){
         return name(s.slots[i])+(s.jet.variant==FlightBlocks.F22?RaptorBay.side(i):"");
     }
@@ -37,7 +37,9 @@ final class Deck {
         if(n>0)g.fill(x,y,x+n,y+2,c);
     }
     static void backdrop(GuiGraphics g,int w,int h){
-        g.fill(0,0,w,h,DARK);
+        g.fillGradient(0,0,w,h,PANEL,DARK);
+        for(int i=0;i<w;i+=24)panel(g,i,0,1,h,0x0b9bdede);
+        for(int i=0;i<h;i+=24)panel(g,0,i,w,1,0x0b9bdede);
     }
     static void panel(GuiGraphics g,int x,int y,int w,int h,int color){
         g.fill(x,y,x+w,y+h,color);
@@ -48,8 +50,9 @@ final class Deck {
     }
     static void control(GuiGraphics g,int x,int y,int w,int h,String label,boolean on,boolean hot,boolean enabled){
         int fill=!enabled?FIELD:hot?HOVER:on?ACTIVE:BUTTON;
-        int border=!enabled?SOFT:hot?WHITE:on?ACCENT:LINE;
+        int border=!enabled?SOFT:hot?GOLD:on?ACCENT:LINE;
         box(g,x,y,w,h,fill,border);
+        if(enabled)panel(g,x+1,y+1,w-2,1,0x16ffffff);
         if(enabled&&on)g.fill(x+1,y+1,x+3,y+h-1,ACCENT);
         center(g,label,x+2,y+(h-8)/2,w-4,!enabled?DIM:on?ACCENT:WHITE);
     }
@@ -78,6 +81,7 @@ final class Deck {
     }
     static class Key extends Button {
         private final BooleanSupplier selected;
+        private long entered;
         Key(int x,int y,int w,int h,String label,Runnable action,BooleanSupplier selected){
             super(x,y,w,h,Component.literal(label),b->action.run(),DEFAULT_NARRATION);
             this.selected=selected;
@@ -87,6 +91,11 @@ final class Deck {
         }
         @Override public void renderWidget(GuiGraphics g,int mx,int my,float t){
             control(g,getX(),getY(),getWidth(),getHeight(),getMessage().getString(),selected.getAsBoolean(),isHoveredOrFocused(),active);
+            if(!isHoveredOrFocused()||!active){entered=0;return;}
+            long now=System.nanoTime();
+            if(entered==0)entered=now;
+            int width=(int)((getWidth()-2)*Math.min(1,(now-entered)/130000000f));
+            if(width>0)panel(g,getX()+1,getY()+getHeight()-2,width,1,GOLD);
         }
     }
 }

@@ -252,5 +252,15 @@
   "entity.flightblocks.store_cart": "Missile trolley",
   "item.flightblocks.store_cart": "Decorative trolley",
   "block.flightblocks.store_cart": "Decorative trolley",
-  "flightblocks.heavy_missile": "Missiles prevent walking. Mount or remove all missiles."
+  "flightblocks.heavy_missile": "Missiles prevent walking. Mount or remove all missiles.",
+  "flightblocks.ui.hangar": "Hangar",
+  "flightblocks.ui.ordnance": "Ordnance",
+  "flightblocks.ui.spec": "Seats %s   •   Stations %s",
+  "flightblocks.ui.standard": "Standard · %s",
+  "flightblocks.ui.airGround": "Air to ground",
+  "flightblocks.ui.air": "Air to air   /   %s",
+  "flightblocks.ui.fits": "› %s",
+  "flightblocks.ui.orbit": "Drag to rotate",
+  "flightblocks.ui.wingStatus": "WINGS",
+  "flightblocks.ui.listView": "List"
 }
