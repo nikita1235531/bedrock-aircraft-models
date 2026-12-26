@@ -1,8 +1,14 @@
-# Flight Blocks 0.15.9 с AMW
+# Flight Blocks 0.15.10 с AMW
 
-[Скачать Flight Blocks 0.15.9](FlightBlocks-Standalone-0.15.9.jar) · [GeckoLib 4.9.4 для NeoForge](https://modrinth.com/mod/geckolib/version/nxAPSFAR)
+[Скачать Flight Blocks 0.15.10](FlightBlocks-Standalone-0.15.10.jar) · [GeckoLib 4.9.4 для NeoForge](https://modrinth.com/mod/geckolib/version/nxAPSFAR)
 
 Minecraft Java 1.21.1, NeoForge 21.1.267, Java 21. Замените прежнюю версию Flight Blocks в папке `mods` клиента и сервера. Туда же установите GeckoLib. AMW 1.0.7 (`cruisemissiles`) обязателен и уже встроен в JAR. Отдельная копия AMW не нужна.
+
+## Обновление 0.15.10 · Стыки обшивки
+
+На десяти вариантах самолётов выровнены цвета камуфляжа вдоль соседних кромок панелей. На Су-30 наплывы и участки под передним стеклом получили текстуру корпуса без изменения формы.
+
+Внешние рендеры до и после — [Су-30 крупно](preview/aircraft-01510/su-30.jpg) · [F-16C, F-22, Rafale C и МиГ-29](preview/aircraft-01510/fleet-1.jpg) · [Су-33, Су-30, Су-34 и Су-24М](preview/aircraft-01510/fleet-2.jpg).
 
 ## Обновление 0.15.9 · Детали обшивки
 
