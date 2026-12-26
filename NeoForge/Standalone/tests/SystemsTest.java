@@ -11,6 +11,7 @@ public final class SystemsTest {
         }
         assert !FlightScale.pin(FlightBlocks.RAFALE,40001,0);
         PlaneCollisionCheck.main(args);
+        TrainingRouteCheck.run();
         BoardingCheck.run();
         WeaponCheck.run();
         PylonCheck.run();

@@ -133,9 +133,10 @@ public final class Jet extends Entity {
             double drag=1-.055*dragChute;
             v.x*=drag;v.z*=drag;
         }
-        if(isVehicle() && (tickCount+getId())%3==0 && v.lengthSquared()>4 && level() instanceof ServerLevel server){
+        boolean training=bot!=null&&bot.freeTraining();
+        if((training||isVehicle()&&v.lengthSquared()>4) && (tickCount+getId())%3==0 && level() instanceof ServerLevel server){
             long previous=Long.MIN_VALUE;
-            for(int ahead=3;ahead<=15;ahead+=3){
+            for(int ahead=training?0:3;ahead<=(training?6:15);ahead+=3){
                 var chunk=new ChunkPos(Mth.floor(getX()+v.x*ahead)>>4,Mth.floor(getZ()+v.z*ahead)>>4);
                 if(chunk.toLong()==previous)continue;
                 previous=chunk.toLong();
