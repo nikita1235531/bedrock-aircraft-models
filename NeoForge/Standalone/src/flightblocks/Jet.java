@@ -226,6 +226,7 @@ public final class Jet extends Entity {
         if(direct!=null&&Missile.tracked(direct)&&direct.getPersistentData().hasUUID("FlightBlocksPilot"))
             attacker=level().getPlayerByUUID(direct.getPersistentData().getUUID("FlightBlocksPilot"));
         if(attacker instanceof Jet carrier)attacker=carrier.getFirstPassenger();
+        AmwRadar.damaged(this);
         impact(point,value,attacker instanceof net.minecraft.server.level.ServerPlayer player?player:null,path);
         return true;
     }

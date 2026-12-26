@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "flightblocks.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["PlaneCollisionMixin"],
+  "mixins": ["PlaneCollisionMixin","BukStationMixin","BukRoundMixin","BukBurstMixin","BukFragmentMixin","BukTeamMixin"],
   "client": ["CacheMixin","CameraAccess","PerspectiveMixin","JetVisibility"]
 }
