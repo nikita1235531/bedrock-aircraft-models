@@ -26,6 +26,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
     record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
+    private final GroundShadow shadow=new GroundShadow();
     private final Scorch scorch=new Scorch();
     final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
@@ -44,7 +45,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         var path=FlightBlocks.id("aircraft/"+model.replace("_ua","")+".mesh");
         parts.putAll(load(path));
         parts.putAll(load(FlightBlocks.id("aircraft/cab_"+model+".mesh")));
-        shadowRadius=2.4f;
+        shadowRadius=0;
     }
     private static PlayerModel<AbstractClientPlayer> seatedModel(EntityRendererProvider.Context context,boolean slim){
         var model=new PlayerModel<AbstractClientPlayer>(context.bakeLayer(slim?ModelLayers.PLAYER_SLIM:ModelLayers.PLAYER),slim);
@@ -296,6 +297,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
     }
     @Override public void render(Jet j,float yaw,float time,PoseStack stack,MultiBufferSource buffers,int light){
         if(Tactical.obstructs(j))return;
+        if(j.tickCount>0&&entityRenderDispatcher.distanceToSqr(j)<96*96)
+            shadow.draw(this,j,time,stack,buffers);
         stack.pushPose();
         if(entityRenderDispatcher.shouldRenderHitBoxes()){
             var lines=buffers.getBuffer(RenderType.lines());

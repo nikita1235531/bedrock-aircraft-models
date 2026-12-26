@@ -9,31 +9,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
-/** Client effects only. Resolve each optional AMW particle independently. */
 final class CombatParticles {
-    private static SimpleParticleType amw(String name,SimpleParticleType fallback){
-        return BuiltInRegistries.PARTICLE_TYPE.getOptional(ResourceLocation.fromNamespaceAndPath("cruisemissiles",name))
-            .filter(SimpleParticleType.class::isInstance).map(SimpleParticleType.class::cast).orElse(fallback);
-    }
-    private static final SimpleParticleType GLINT=amw("hot_glint",ParticleTypes.END_ROD);
-    private static final SimpleParticleType SPARK=amw("improved_spark",ParticleTypes.ELECTRIC_SPARK);
-    private static final SimpleParticleType SMOKE=amw("improved_smoke",amw("sam_launch_smoke",ParticleTypes.SMOKE));
-
-    private static final SimpleParticleType LAUNCH=amw("sam_launch_smoke",ParticleTypes.CLOUD);
-    // AMW grows the cloud again during tick(). Only bound clouds emitted by Flight Blocks.
-    private static java.lang.ref.WeakReference<Object> smokeWorld=new java.lang.ref.WeakReference<>(null);
-    private static final ArrayDeque<SingleQuadParticle> smoke=new ArrayDeque<>();
-    private static void limit(SingleQuadParticle cloud){
-        float radius=cloud.getQuadSize(1);
-        if(radius>.32f)cloud.scale(.32f/radius);
-        cloud.setColor(.76f,.78f,.81f);
-    }
-    static void updateSmoke(Minecraft mc){
-        if(smokeWorld.get()!=mc.level){smoke.clear();smokeWorld=new java.lang.ref.WeakReference<>(mc.level);}
-        smoke.removeIf(cloud->!cloud.isAlive());
-        for(var cloud:smoke)limit(cloud);
-    }
-
+    private static final SimpleParticleType GLINT=ParticleTypes.END_ROD,SPARK=ParticleTypes.ELECTRIC_SPARK,
+        SMOKE=ParticleTypes.SMOKE,LAUNCH=ParticleTypes.CLOUD;
+    private static int budget;
+    static void updateSmoke(Minecraft mc){budget=64*PresentationOptions.quality;}
     // Direct creation allows per-particle size and lifetime. Respect client settings and distance.
     private static void puff(Minecraft mc,SimpleParticleType type,Vec3 p,Vec3 v,float size,int life){
         if(mc.level==null||mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p)>96*96)return;
@@ -42,17 +22,12 @@ final class CombatParticles {
             case DECREASED -> {if(mc.level.random.nextBoolean())return;}
             default -> {}
         }
+        if(budget<=0)return;
+        budget--;
         var particle=mc.particleEngine.createParticle(type,p.x,p.y,p.z,v.x,v.y,v.z);
         if(particle!=null){
             particle.scale(size);
             particle.setLifetime(Math.min(life,particle.getLifetime()));
-            if((type==SMOKE&&type!=ParticleTypes.SMOKE||type==LAUNCH&&type!=ParticleTypes.CLOUD)
-                    &&particle instanceof SingleQuadParticle cloud){
-                if(smokeWorld.get()!=mc.level)updateSmoke(mc);
-                limit(cloud);
-                if(smoke.size()>=256)smoke.removeFirst().remove();
-                smoke.addLast(cloud);
-            }
         }
     }
 
@@ -87,15 +62,19 @@ final class CombatParticles {
         Vec3 muzzle=jet.position().add(Jet.transform(Cannon.muzzle(jet.variant),pose));
         Vec3 forward=new Vec3(pose.transform(new org.joml.Vector3f(0,0,-1)));
         Vec3 side=new Vec3(pose.transform(new org.joml.Vector3f(1,0,0)));
-        Vec3 flash=muzzle.add(forward.scale(.32));
-        puff(mc,ParticleTypes.FLAME,flash,forward.scale(.17),.8f,3);
+        float scale=switch(JetMix.gun(jet.variant)){case "giat"->1.35f;case "vulcan"->.78f;default->1;};
+        Vec3 flash=muzzle.add(forward.scale(.32*scale));
+        puff(mc,GLINT,flash,forward.scale(.09),scale*.62f,2);
+        if(PresentationOptions.quality>1)
+            puff(mc,ParticleTypes.SMALL_FLAME,flash.add(forward.scale(.19)),forward.scale(.23),scale,3);
+        puff(mc,ParticleTypes.FLAME,flash,forward.scale(.17),.8f*scale,3);
         for(int sign=-1;sign<=1;sign+=2){
             double spread=.06+jet.level().random.nextDouble()*.09;
             puff(mc,SPARK,flash,forward.scale(.22).add(side.scale(sign*spread)),.42f,4);
         }
         // A single short wisp per round, swept aft by the slipstream.
         double speed=Math.min(1,jet.flightVelocity().length()/5);
-        puff(mc,ParticleTypes.SMOKE,muzzle,forward.scale(-.04-.16*speed).add(0,.045,0),.65f,9);
+        puff(mc,ParticleTypes.SMOKE,muzzle,forward.scale(-.04-.16*speed).add(0,.045,0),.65f*scale,12);
     }
 
     static void impact(Vec3 point,Vec3 incoming){

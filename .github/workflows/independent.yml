@@ -1,0 +1,31 @@
+name: Independent verification
+on:
+  push:
+    branches: ['build/independent-0150']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: NeoForge/Standalone
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /NeoForge/Standalone/
+            !/NeoForge/Standalone/*.jar
+            !/NeoForge/Standalone/preview/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12.1'
+          cache-read-only: false
+      - run: |
+          grep -inEr 'amw|cruisemissiles|geckolib' src resources/*.json resources/META-INF tests | cut -c1-170 || true
+          gradle --no-daemon check jar
