@@ -20,6 +20,18 @@ final class MissileShard extends Particle {
     private final float pitch,spin,width,length;
     private final int hot;
 
+    static void debris(ClientLevel level,Vec3 point){
+        var mc=Minecraft.getInstance();
+        if(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(point)>128*128)return;
+        int n=switch(mc.options.particles().get()){
+            case MINIMAL -> 0;
+            case DECREASED -> 3;
+            default -> 7;
+        };
+        for(int i=0;i<n;i++)
+            mc.particleEngine.add(new MissileShard(level,point,Vec3.ZERO,i*Math.PI*2/n));
+    }
+
     static void scatter(Missile missile){
         var mc=Minecraft.getInstance();
         if(mc.level!=missile.level())return;

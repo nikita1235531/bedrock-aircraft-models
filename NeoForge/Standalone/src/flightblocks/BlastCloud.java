@@ -42,14 +42,24 @@ final class BlastCloud {
         var rng=world.random;
         if(age==0){
             emit(ParticleTypes.EXPLOSION,center,Vec3.ZERO);
-            if(!water)emit(ParticleTypes.FLASH,center,Vec3.ZERO);
+            if(!water){
+                emit(ParticleTypes.FLASH,center,Vec3.ZERO);
+                if(!air)MissileShard.debris(world,center);
+            }
             for(int i=0;i<count;i++){
                 double angle=i*Math.PI*2/count;
                 Vec3 ray=new Vec3(Math.cos(angle),air?rng.nextDouble()-.5:.08,Math.sin(angle));
                 emit(water?ParticleTypes.SPLASH:air?ParticleTypes.CRIT:ParticleTypes.CLOUD,
                     center.add(ray.scale(size)),ray.scale(.48*size));
-                if(!water)emit(ParticleTypes.ELECTRIC_SPARK,center,
+                if(!water)CombatParticles.ember(center,
                     ray.scale(.7*size).add(0,rng.nextDouble()*.45,0));
+            }
+        }
+        if(!water&&!air&&age>0&&age<7&&dist<96*96){
+            for(int i=0;i<count;i++){
+                double angle=(i+age*.5)*Math.PI*2/count;
+                Vec3 ray=new Vec3(Math.cos(angle),0,Math.sin(angle));
+                emit(ParticleTypes.POOF,center.add(ray.scale(size*(1+age))),ray.scale(.13));
             }
         }
         if(age<5||age%3==0){

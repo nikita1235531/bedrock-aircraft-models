@@ -3,15 +3,7 @@ package flightblocks;
 /** Cosmetic clocks and model-space offsets. No change to a projectile's position or hitbox. */
 final class MissileVisual {
     static int ignition(Weapon w){
-        if(!w.cruise())return AirRole.RELEASE;
-        return switch(w){
-            case KH25 -> 9;
-            case KH29 -> 13;
-            case KH31 -> 8;
-            case AGM65 -> 11;
-            case KH59M -> 12;
-            default -> StormMotion.END_FRAME;
-        };
+        return w.cruise()?MissileMotion.drop(w):AirRole.RELEASE;
     }
     static int burn(Weapon w){return w.cruise()?160:65;}
     // Aft face of each mesh in blocks, measured from the model origin.
