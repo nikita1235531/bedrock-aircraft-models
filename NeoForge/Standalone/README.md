@@ -1,8 +1,14 @@
-# Flight Blocks 0.15.7 с AMW
+# Flight Blocks 0.15.8 с AMW
 
-[Скачать Flight Blocks 0.15.7](FlightBlocks-Standalone-0.15.7.jar) · [GeckoLib 4.9.4 для NeoForge](https://modrinth.com/mod/geckolib/version/nxAPSFAR)
+[Скачать Flight Blocks 0.15.8](FlightBlocks-Standalone-0.15.8.jar) · [GeckoLib 4.9.4 для NeoForge](https://modrinth.com/mod/geckolib/version/nxAPSFAR)
 
 Minecraft Java 1.21.1, NeoForge 21.1.267, Java 21. Замените прежнюю версию Flight Blocks в папке `mods` клиента и сервера. Туда же установите GeckoLib. AMW 1.0.7 (`cruisemissiles`) обязателен и уже встроен в JAR. Отдельная копия AMW не нужна.
+
+## Обновление 0.15.8 · Обшивка Су-33 и Су-34
+
+У Су-34 участок от номера 55 до белого кончика стал светло-голубым. Граница окраски выровнена на обоих бортах и снизу. На Су-33 камуфляж с панельными швами и заклёпками продолжается на наплывах под фонарём. Форма наплывов сохранена.
+
+[Сравнение с 0.15.7 во внешнем рендере](preview/aircraft-0158/comparison.jpg)
 
 ## Обновление 0.15.7 · Самолёты
 
