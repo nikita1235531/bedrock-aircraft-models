@@ -10,12 +10,22 @@ public final class AssetTest {
         return Objects.requireNonNull(AssetTest.class.getResourceAsStream("/assets/flightblocks/"+path),path);
     }
     public static void main(String[] args) throws Exception {
+        try(var in=AssetTest.class.getResourceAsStream("/data/cruisemissiles/tags/entity_type/radar_targets.json")){
+            var tag=com.google.gson.JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            assert !tag.get("replace").getAsBoolean();
+            var targets=new HashSet<String>();
+            tag.getAsJsonArray("values").forEach(v->targets.add(v.getAsString()));
+            assert targets.size()==FlightBlocks.IDS.length;
+            for(String id:FlightBlocks.IDS)assert targets.contains("flightblocks:"+id):id;
+        }
         try(var in=resource("models/item/store_cart.json")){
             assert new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).contains("flightblocks:block/store_cart");
         }
         try(var in=resource("models/block/store_cart.json")){assert in.read()!=-1;}
         for(String locale:List.of("ru_ru","en_us"))try(var in=resource("lang/"+locale+".json")){
             String labels=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            for(String key:"folded deploying undeploying off spinning align fault ammo empty locked remote".split(" "))
+                assert labels.contains("\"flightblocks.buk."+key+"\""):locale+" "+key;
             for(String key:List.of("hangar","ordnance","spec","standard","airGround","air","fits","orbit","wingStatus","listView"))
                 assert labels.contains("\"flightblocks.ui."+key+"\""):locale+" "+key;
             for(var weapon:Weapon.values())

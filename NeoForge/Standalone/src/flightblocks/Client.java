@@ -108,6 +108,7 @@ public final class Client {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();
         Jet j=mount();
+        BukHud.tick(mc);
         if(mc.player==null||!(mc.player.getVehicle() instanceof Parachute))externalView(mc,j);
         sampleClimb(mc);
         BlastCloud.tick(mc);
@@ -279,6 +280,7 @@ public final class Client {
         else{
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.screen!=null)return;
+            if(BukHud.draw(mc,g))return;
             var hit=Pylon.target(mc.player);
             if(hit==null){
                 if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult target

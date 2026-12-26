@@ -226,6 +226,7 @@ public final class Jet extends Entity {
         if(direct!=null&&Missile.tracked(direct)&&direct.getPersistentData().hasUUID("FlightBlocksPilot"))
             attacker=level().getPlayerByUUID(direct.getPersistentData().getUUID("FlightBlocksPilot"));
         if(attacker instanceof Jet carrier)attacker=carrier.getFirstPassenger();
+        AmwRadar.damaged(this);
         impact(point,value,attacker instanceof net.minecraft.server.level.ServerPlayer player?player:null,path);
         return true;
     }
@@ -252,7 +253,7 @@ public final class Jet extends Entity {
             int zone=hit.zone();
             if(zone<0){
                 setPos(at);
-                damageHull(systems.hull,true);
+                damageHull(systems.hull,hit.point());
                 return true;
             }
             int side=zone/3;
@@ -338,8 +339,9 @@ public final class Jet extends Entity {
         systems.hitFlash=12;
         damageHull(value);
     }
-    void damageHull(float value){damageHull(value,false);}
-    private void damageHull(float value,boolean crash){
+    void damageHull(float value){damageHull(value,null);}
+    private void damageHull(float value,Vec3 groundHit){
+        boolean crash=groundHit!=null;
         if(isRemoved())return;
         systems.hull=Math.max(0,systems.hull-value);
         syncSystems();
@@ -364,7 +366,7 @@ public final class Jet extends Entity {
                 for(var passenger:crew)
                     if(passenger instanceof Player player&&!player.isCreative()&&!player.isSpectator())
                         player.hurt(blast,Math.max(200f,player.getMaxHealth()*20f));
-                AircraftBlast.detonate(world,this);
+                AircraftBlast.detonate(world,this,groundHit);
             }
         }
     }

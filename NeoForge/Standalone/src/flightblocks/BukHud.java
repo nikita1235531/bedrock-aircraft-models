@@ -1,0 +1,79 @@
+package flightblocks;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import ru.player.cruisemissiles.entity.BukFireStationEntity;
+import ru.player.cruisemissiles.entity.BukRadarEntity;
+
+final class BukHud {
+    private static int vehicle=-1,mask,count,flash;
+    private static String state;
+    private static Component status;
+    private static Component text(String key){return Component.translatable("flightblocks.buk."+key);}
+
+    static void tick(Minecraft mc){
+        Entity e=mc.player==null?null:mc.player.getVehicle();
+        String deploy,mode;
+        boolean healthy;
+        int slots=0,loaded=0;
+        if(e instanceof BukFireStationEntity s){
+            deploy=s.getDeployState().name();
+            mode=s.getRadarMode().name();
+            healthy=s.vehicleDamage().radarOperational();
+            slots=s.tubeCount();
+            for(int i=0;i<slots;i++)if(s.isTubeLoaded(i))loaded|=1<<i;
+            if(s.usesExternalRadarFeed()){mode="REMOTE";healthy=true;}
+            if(s.lockedContact()!=null && !mode.equals("OFF"))mode="LOCKED";
+        }else if(e instanceof BukRadarEntity r){
+            deploy=r.getDeployState().name();
+            mode=r.getRadarMode().name();
+            healthy=r.vehicleDamage().radarOperational();
+        }else{vehicle=-1;status=null;return;}
+        String next=switch(deploy){
+            case "FOLDED" -> "folded";
+            case "DEPLOYING" -> "deploying";
+            case "UNDEPLOYING" -> "undeploying";
+            default -> !healthy?"fault":switch(mode){
+                case "OFF" -> "off";
+                case "SPINNING" -> "spinning";
+                case "REMOTE" -> "remote";
+                case "LOCKED" -> "locked";
+                default -> "align";
+            };
+        };
+        if(flash>0)flash--;
+        if(vehicle!=e.getId() || !next.equals(state) || mask!=loaded || slots!=count){
+            if(vehicle==e.getId()){
+                mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(),.26f,loaded!=mask?.8f:1.28f);
+                flash=10;
+            }else flash=0;
+            vehicle=e.getId();mask=loaded;count=slots;state=next;
+            status=text(next);
+        }
+    }
+
+    static boolean draw(Minecraft mc,GuiGraphics g){
+        if(status==null || mc.player.getVehicle()==null || mc.player.getVehicle().getId()!=vehicle)return false;
+        int w=Math.max(112,mc.font.width(status)+20);
+        if(count>0)w=Math.max(w,mc.font.width(text(mask==0?"empty":"ammo"))+count*6+18);
+        int color=state.equals("fault")||state.equals("off")||state.equals("folded")?0xffffbf72:0xff7ee8d7;
+        g.fill(7,7,7+w,count==0?26:41,0xd3101924);
+        g.fill(7,7,9,count==0?26:41,color);
+        g.drawString(mc.font,status,14,12,0xffeff6ff);
+        if(count>0){
+            g.drawString(mc.font,text(mask==0?"empty":"ammo"),14,26,mask==0?0xffff9779:0xffcedde9);
+            for(int i=0;i<count;i++){
+                int x=w+1-(count-i)*6;
+                g.fill(x,26,x+4,34,(mask&(1<<i))==0?0xff455261:color);
+            }
+        }
+        if(state.equals("deploying")||state.equals("undeploying")||state.equals("spinning")||flash>0){
+            int x=10+(mc.player.tickCount*3)%(w-20);
+            g.fill(x,22,x+14,23,color);
+        }
+        return true;
+    }
+}

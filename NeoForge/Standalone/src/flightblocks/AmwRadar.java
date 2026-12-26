@@ -1,6 +1,8 @@
 package flightblocks;
 
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -9,6 +11,28 @@ import ru.player.cruisemissiles.entity.SamMissileChunkKeeper;
 
 public final class AmwRadar {
     private AmwRadar() {}
+
+    private static final ThreadLocal<Set<UUID>> BURST=new ThreadLocal<>();
+
+    public static void burst(Runnable action){
+        var parent=BURST.get();
+        BURST.set(new HashSet<>());
+        try{action.run();}
+        finally{
+            if(parent==null)BURST.remove();
+            else BURST.set(parent);
+        }
+    }
+
+    static void damaged(Jet jet){
+        var hit=BURST.get();
+        if(hit!=null)hit.add(jet.getUUID());
+    }
+
+    public static void excludeDamaged(Set<UUID> seen){
+        var hit=BURST.get();
+        if(hit!=null)seen.addAll(hit);
+    }
 
     public static boolean interceptor(Entity entity) {
         return entity instanceof Missile;
