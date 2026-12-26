@@ -347,8 +347,11 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     // Retain the painted glints, with a light neutral film beneath them.
                     if(mat==1&&!(mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson())){
                         for(int i=0;i<v.length;i+=9){
-                            int alpha=36+(int)(20*Math.abs(v[i+6]));
-                            out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(alpha<<24|0x44484a)
+                            // Let the upper panes pick up the sky, keeping side windows clear.
+                            float sky=Math.abs(v[i+6]);
+                            int film=Mth.color(.24f+.46f*sky,.26f+.46f*sky,.27f+.46f*sky);
+                            int alpha=24+(int)(24*sky);
+                            out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(alpha<<24|(film&0xffffff))
                                 .setUv(33.5f/512,16.5f/512).setOverlay(OverlayTexture.NO_OVERLAY)
                                 .setLight(light).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
                         }
@@ -368,7 +371,12 @@ final class JetRenderer extends EntityRenderer<Jet> {
                             if(port!=null){
                                 float dx=x-port.x,dy=y-port.y,dz=z-port.z;
                                 if(bell){
-                                    float scale=1+((useLeft?leftOpen:rightOpen)-1)*AircraftEffects.lip(j.variant,z,port.z);
+                                    float lip=AircraftEffects.lip(j.variant,z,port.z);
+                                    // Some nozzle petals sample a shared white texel. Tint only their metal.
+                                    int r=color>>16&255,g=color>>8&255,b=color&255;
+                                    color=0xff000000|(int)(r*(.94f-.16f*lip))<<16
+                                        |(int)(g*(.90f-.15f*lip))<<8|(int)(b*(.85f-.06f*lip));
+                                    float scale=1+((useLeft?leftOpen:rightOpen)-1)*lip;
                                     if(!raptor)x=port.x+dx*scale;
                                     y=port.y+dy*scale;
                                 }

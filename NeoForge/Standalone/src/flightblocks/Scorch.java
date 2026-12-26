@@ -10,9 +10,7 @@ import java.util.*;
 
 /** Project local impact points onto the nearest exterior triangle once, outside the draw loop. */
 final class Scorch {
-    private static final ResourceLocation WHITE=ResourceLocation.withDefaultNamespace("textures/block/white_concrete.png");
-    private static final int[] TONES={0,0xff5d5660,0xff38363a,0xff19181c,0xff090b12,0xffb6ada2};
-    private static final String[] STAMP={"0010100","0122010","1223521","0134432","1234320","0023210","0101001"};
+    private static final ResourceLocation IMPACT=FlightBlocks.id("textures/bedrock/wreck/impact.png");
     private record Patch(JetRenderer.Part part,Vector3f at,Vector3f normal,Vector3f u,Vector3f v){}
     private final Map<Integer,Patch> cached=new LinkedHashMap<>();
     private static Vector3f get(float[] v,int i,Vector3f p){return p.set(v[i],v[i+1],v[i+2]);}
@@ -50,7 +48,7 @@ final class Scorch {
     }
     void render(Jet j,JetRenderer renderer,float time,PoseStack pose,MultiBufferSource buffers,int light){
         if(j.systems.damage.marks.length==0)return;
-        var out=buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        var out=buffers.getBuffer(RenderType.entityCutoutNoCull(IMPACT));
         for(int mark:j.systems.damage.marks){
             if(!cached.containsKey(mark)){
                 if(cached.size()>=256)cached.remove(cached.keySet().iterator().next());
@@ -60,15 +58,14 @@ final class Scorch {
             if(p==null)continue;
             pose.pushPose();
             if(!renderer.apply(pose,p.part,j,time,0)){pose.popPose();continue;}
-            for(int y=0;y<7;y++)for(int x=0;x<7;x++){
-                int color=TONES[STAMP[y].charAt(x)-'0'];
-                if(color==0)continue;
-                for(int i=0;i<4;i++){
-                    float a=x-3.5f+(i==1||i==2?1:0),b=y-3.5f+(i>1?1:0);
-                    out.addVertex(pose.last(),p.at.x+a*p.u.x+b*p.v.x,p.at.y+a*p.u.y+b*p.v.y,p.at.z+a*p.u.z+b*p.v.z)
-                        .setColor(color).setUv(.5f,.5f).setLight(light).setOverlay(OverlayTexture.NO_OVERLAY)
-                        .setNormal(pose.last(),p.normal.x,p.normal.y,p.normal.z);
-                }
+            // Keep the original footprint and tangent frame. The atlas supplies the chipped edges.
+            int tile=(mark*0x9e3779b9)>>>30;
+            for(int i=0;i<4;i++){
+                int u=i==1||i==2?1:0,v=i>1?1:0;
+                float a=7*u-3.5f,b=7*v-3.5f;
+                out.addVertex(pose.last(),p.at.x+a*p.u.x+b*p.v.x,p.at.y+a*p.u.y+b*p.v.y,p.at.z+a*p.u.z+b*p.v.z)
+                    .setColor(0xffffffff).setUv((tile+u)*.25f,v).setLight(light).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setNormal(pose.last(),p.normal.x,p.normal.y,p.normal.z);
             }
             pose.popPose();
         }

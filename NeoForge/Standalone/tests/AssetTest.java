@@ -33,6 +33,17 @@ public final class AssetTest {
         assert AircraftLod.at(47*47)==AircraftLod.CLOSE;
         assert AircraftLod.at(48*48)==AircraftLod.MEDIUM;
         assert AircraftLod.at(128*128)==AircraftLod.FAR;
+        try(var in=resource("textures/bedrock/wreck/impact.png")){
+            var marks=ImageIO.read(in);
+            assert marks.getWidth()==128&&marks.getHeight()==32;
+            var variants=new HashSet<Integer>();
+            for(int x=0;x<128;x+=32){
+                assert (marks.getRGB(x+16,16)>>>24)==255;
+                assert (marks.getRGB(x,0)>>>24)==0;
+                variants.add(Arrays.hashCode(marks.getRGB(x,0,32,32,null,0,32)));
+            }
+            assert variants.size()==4;
+        }
         try(var in=resource("textures/canopy.png")){
             var glass=ImageIO.read(in);
             assert glass.getWidth()==512&&glass.getHeight()==512;
