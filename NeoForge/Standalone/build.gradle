@@ -2,23 +2,9 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.15.14'
-def amwName = 'cruisemissiles-1.0.7.jar'
-def localAmw = file(findProperty('amwJar') ?: "libs/${amwName}")
-// The tracked standalone release also provides the exact jar for a clean checkout.
-def amw = localAmw.isFile() ? files(localAmw) :
-    zipTree('FlightBlocks-Standalone-0.6.8.jar').matching { include "META-INF/jarjar/${amwName}" }
-repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
-dependencies {
-    compileOnly amw
-    implementation 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.4'
-}
+version = '0.9.0'
 jar {
     manifest { attributes("Main-Class": "flightblocks.TerrainSetup") }
-    from(amw) {
-        includeEmptyDirs = false
-        eachFile { path = "META-INF/jarjar/${amwName}" }
-    }
 }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.267' }
@@ -56,3 +42,45 @@ tasks.register('gearTracks', JavaExec) {
     mainClass = 'flightblocks.GearTracks'
     args layout.buildDirectory.file('gear-tracks.txt').get().asFile.absolutePath
 }
+
+tasks.register('standaloneTest') {
+    dependsOn jar
+    inputs.file(tasks.jar.archiveFile)
+    doLast {
+        def json = new groovy.json.JsonSlurper()
+        new java.util.zip.ZipFile(tasks.jar.archiveFile.get().asFile).withCloseable { archive ->
+            def read = { path ->
+                def entry = archive.getEntry(path)
+                assert entry != null : path
+                archive.getInputStream(entry).withCloseable { it.bytes }
+            }
+            archive.entries().each { entry ->
+                String path = entry.name
+                assert !path.contains('cruisemissiles') && !path.contains('geckolib') : path
+                assert !path.endsWith('.jar') && !path.contains('jarjar/')
+                if (path ==~ /.*[.](class|json|toml|lock)/) {
+                    def contents = new String(read(path), 'ISO-8859-1').toLowerCase(Locale.ROOT)
+                    assert !['cruisemissiles','geckolib','amwmixin'].any { contents.contains(it) } : path
+                }
+            }
+            def base = 'assets/flightblocks/'
+            def models = 'kvn kvn_training mavic_3t molniya_2 lancet shahed136 shahed136_black buk_fire_station buk_m2e buk_radar d30 kf51_panther iskander_m iskander_k helicopter vehicle_round'.tokenize()
+            ['en_us','ru_ru'].each { locale ->
+                def labels = json.parse(read(base+"lang/${locale}.json"))
+                models.each { name ->
+                    assert labels["item.flightblocks.${name}"] && labels["entity.flightblocks.${name}"]
+                }
+            }
+            (models+'rotor dish rack0 rack1 rack2 rack3 rack4'.tokenize()).each { name ->
+                def model = json.parse(read(base+"models/item/${name}.json"))
+                assert model.elements
+                model.elements.each { box ->
+                    assert (0..2).every { i -> box.from[i]<box.to[i] && box.from[i]>=-16 && box.to[i]<=32 }
+                    assert box.faces.size()==6
+                }
+            }
+            println 'Standalone archive, fleet models and translations OK'
+        }
+    }
+}
+check.dependsOn standaloneTest

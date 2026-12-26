@@ -8,7 +8,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
-import ru.player.cruisemissiles.entity.Mavic3TEntity;
 
 /** A cosmetic tether. The server independently checks the held tool, reach and line of sight. */
 final class Fiber {
@@ -16,12 +15,12 @@ final class Fiber {
         static final Type<Cut> TYPE=new Type<>(FlightBlocks.id("cut_fiber"));
         public Type<Cut> type(){return TYPE;}
     }
-    record Line(Mavic3TEntity drone,Vec3 start,Vec3 end){
+    record Line(Drone drone,Vec3 start,Vec3 end){
         Vec3 point(double fraction){
             return start.lerp(end,fraction).add(0,-1.2*fraction*(1-fraction),0);
         }
     }
-    static Line line(Mavic3TEntity d,float partial){
+    static Line line(Drone d,float partial){
         if(!d.isAlive()||!DroneLink.optical(d)||DroneLink.of(d).flightblocks$cut())return null;
         var origin=DroneLink.of(d).flightblocks$anchor().getCenter();
         return new Line(d,origin,d.getPosition(partial).add(0,.1,0));
@@ -34,7 +33,7 @@ final class Fiber {
         end=level.clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player)).getLocation();
         Line best=null;
         double distance=Double.MAX_VALUE;
-        for(var drone:level.getEntitiesOfClass(Mavic3TEntity.class,player.getBoundingBox().inflate(136))){
+        for(var drone:level.getEntitiesOfClass(Drone.class,player.getBoundingBox().inflate(136))){
             Line line=line(drone,1);
             if(line==null||line.start.distanceToSqr(line.end)>128*128)continue;
             int steps=(int)Math.ceil(line.start.distanceTo(line.end)*6)+1;

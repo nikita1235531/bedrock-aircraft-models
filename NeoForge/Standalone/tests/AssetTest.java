@@ -18,7 +18,7 @@ public final class AssetTest {
         assert ReceiverRange.noise(130*130)==.90f;
         assert ReceiverRange.noise(165*165)==.915f;
         for(int i=1;i<=165;i++)assert ReceiverRange.noise(i*i)>ReceiverRange.noise((i-1)*(i-1));
-        try(var in=AssetTest.class.getResourceAsStream("/data/cruisemissiles/tags/entity_type/radar_targets.json")){
+        try(var in=AssetTest.class.getResourceAsStream("/data/flightblocks/tags/entity_type/radar_targets.json")){
             var tag=com.google.gson.JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
             assert !tag.get("replace").getAsBoolean();
             var targets=new HashSet<String>();
@@ -43,7 +43,7 @@ public final class AssetTest {
             var recipe=com.google.gson.JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject();
             var inputs=new HashSet<String>();
             recipe.getAsJsonArray("ingredients").forEach(i->inputs.add(i.getAsJsonObject().get("item").getAsString()));
-            assert inputs.equals(Set.of("cruisemissiles:kvn","flightblocks:fiber_spool"));
+            assert inputs.equals(Set.of("flightblocks:kvn","flightblocks:fiber_spool"));
             assert recipe.getAsJsonObject("result").get("id").getAsString().equals("flightblocks:fpv_fiber");
         }
         try(var in=resource("blockstates/ew_station.json")){

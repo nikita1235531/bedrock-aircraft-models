@@ -1,0 +1,186 @@
+package flightblocks;
+
+import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** Block-scale arcade vehicles. Deployment, crew, ammunition and damage are server-owned. */
+final class Vehicle extends Entity {
+    private static final EntityDataAccessor<Integer> FLAGS=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> HP=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AMMO=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TARGET=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> LIFT=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
+    final String model;
+    private int cooldown,input,last,timeout;
+    private UUID owner;
+    private Vec3 end;
+    private float yaw,pitch;
+    private int steps;
+    Vehicle(EntityType<?> type,Level level,String name){
+        super(type,level);model=name;entityData.set(AMMO,slots());
+    }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b){
+        b.define(FLAGS,0).define(HP,100).define(AMMO,0).define(TARGET,-1).define(LIFT,0);
+    }
+    boolean buk(){return model.startsWith("buk");}
+    boolean rotor(){return model.equals("helicopter");}
+    boolean radar(){return model.equals("buk_radar");}
+    int slots(){return radar()?0:buk()?4:rotor()?6:model.startsWith("iskander")?2:8;}
+    int rounds(){return entityData.get(AMMO);}
+    int health(){return entityData.get(HP);}
+    int lift(){return entityData.get(LIFT);}
+    int target(){return entityData.get(TARGET);}
+    boolean healthy(){return health()>20;}
+    boolean auto(){return (entityData.get(FLAGS)&4)!=0;}
+    boolean deploying(){return (entityData.get(FLAGS)&1)!=0;}
+    boolean armed(){return healthy()&&lift()==40&&(entityData.get(FLAGS)&2)!=0;}
+    String deploy(){return lift()==40?"DEPLOYED":lift()==0?"FOLDED":deploying()?"DEPLOYING":"UNDEPLOYING";}
+    String mode(){return !armed()?"OFF":target()>=0?"LOCKED":linked()?"REMOTE":"SPINNING";}
+    boolean linked(){return (entityData.get(FLAGS)&8)!=0;}
+    void flag(int bits){entityData.set(FLAGS,entityData.get(FLAGS)^bits);}
+    @Override public boolean isPickable(){return true;}
+    @Override public boolean canBeCollidedWith(){return true;}
+    @Override public InteractionResult interact(Player p,InteractionHand hand){
+        if(p.isSpectator())return InteractionResult.PASS;
+        if(!level().isClientSide){
+            if(p.isShiftKeyDown()&&!isVehicle()&&p.getItemInHand(hand).isEmpty()){
+                var item=new ItemStack(BuiltInRegistries.ITEM.get(FlightBlocks.id(model)));
+                var tag=new CompoundTag();addAdditionalSaveData(tag);
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,item,t->t.put("VehicleState",tag));
+                if(!p.getInventory().add(item))p.drop(item,false);
+                discard();
+            }else if(!isVehicle()&&p.startRiding(this)){owner=p.getUUID();input=last=0;}
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+    void input(int keys){
+        int press=keys&~last;
+        last=input=keys;timeout=6;
+        if(buk()){
+            if((press&64)!=0){flag(1);playSound(SoundEvents.PISTON_EXTEND,.5f,.7f);}
+            if((press&128)!=0)flag(2);
+            if((press&256)!=0)flag(4);
+
+        }
+        if((press&1024)!=0 && getFirstPassenger() instanceof Player p && rounds()<slots() && cooldown==0){
+            for(var stack:p.getInventory().items){
+                if(!p.isCreative()&&!stack.is(BuiltInRegistries.ITEM.get(FlightBlocks.id("vehicle_round"))))continue;
+                if(!p.isCreative())stack.shrink(1);
+                entityData.set(AMMO,rounds()+1);
+                playSound(SoundEvents.IRON_TRAPDOOR_CLOSE,.6f,1);cooldown=10;break;
+            }
+        }
+        if((press&2048)!=0)fire();
+    }
+    void pick(Jet jet){
+        if(!buk()||!armed()||!hostile(jet,true))return;
+        if(auto())flag(4);
+        if(linked())flag(8);
+        entityData.set(TARGET,jet.getId());
+    }
+    boolean hostile(Jet jet,boolean manual){
+        if(!jet.isAlive()||jet.onGround()||distanceToSqr(jet)>128*128)return false;
+        Entity crew=jet.getFirstPassenger();
+        var p=owner==null?null:level().getPlayerByUUID(owner);
+        if(crew!=null && (crew==p||crew.isAlliedTo(this)||p!=null&&crew.isAlliedTo(p)))return false;
+        if(jet.getTags().contains("flightblocks:iff_friend")||jet.isAlliedTo(this)||p!=null&&jet.isAlliedTo(p))return false;
+        return manual||jet.bot!=null||jet.getTags().contains("flightblocks:iff_enemy")
+            ||(getTeam()!=null||p!=null&&p.getTeam()!=null)&&(jet.getTeam()!=null||crew!=null&&crew.getTeam()!=null);
+    }
+    private void select(boolean manual){
+        if(!armed()){entityData.set(TARGET,-1);return;}
+        int next=-1;
+        boolean remote=false;
+        if(!radar())for(var other:level().getEntitiesOfClass(Vehicle.class,getBoundingBox().inflate(32))){
+            if(other.radar()&&other.armed()&&other.target()>=0&&owner!=null&&owner.equals(other.owner)
+                &&level().getEntity(other.target()) instanceof Jet j&&hostile(j,manual)){
+                next=j.getId();remote=true;break;
+            }
+        }
+        if(remote!=linked())flag(8);
+        if(next<0){
+            var list=level().getEntitiesOfClass(Jet.class,getBoundingBox().inflate(128),j->hostile(j,manual));
+            list.sort(java.util.Comparator.comparingDouble(j->distanceToSqr(j)));
+            if(!list.isEmpty()){
+                int i=manual?list.indexOf(level().getEntity(target()))+1:0;
+                next=list.get(i%list.size()).getId();
+            }
+        }
+        entityData.set(TARGET,next);
+    }
+    private void fire(){
+        if(!healthy()||cooldown>0||rounds()<=0||!(level() instanceof ServerLevel world))return;
+        var p=owner==null?null:world.getPlayerByUUID(owner);
+        Vec3 start=position().add(0,2,0);
+        Vec3 goal;
+        if(buk()){
+            if(!armed()||!(world.getEntity(target()) instanceof Jet j)||!hostile(j,!auto()))return;
+            goal=j.getBoundingBox().getCenter();
+        }else{
+            if(p==null||p.getVehicle()!=this)return;
+            goal=start.add(p.getLookAngle().scale(64));
+        }
+        var shot=VehicleRound.launch(world,start,goal,this,p);
+        if(!shot)return;
+        cooldown=40;entityData.set(AMMO,rounds()-1);
+        playSound(FlightBlocks.AUDIO.get("store_away").get(),1,1);
+    }
+    @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int n){
+        end=new Vec3(x,y,z);this.yaw=yaw;this.pitch=pitch;steps=Math.clamp(n,1,3);
+    }
+    @Override public void tick(){
+        super.tick();
+        if(level().isClientSide){
+            if(steps>0){setPos(position().lerp(end,1d/steps));setRot(Mth.rotLerp(1f/steps,getYRot(),yaw),pitch);steps--;}
+            return;
+        }
+        if(cooldown>0)cooldown--;
+        if(timeout--<=0||!isVehicle())input=last=0;
+        if(buk()){
+            entityData.set(LIFT,Math.clamp(lift()+(deploying()?1:-1),0,40));
+            if(!armed())entityData.set(TARGET,-1);
+            else if(tickCount%10==0){
+                if(auto()||radar()&&target()<0)select(false);
+                else if(target()>=0&&(!(level().getEntity(target()) instanceof Jet j)||!hostile(j,true)))entityData.set(TARGET,-1);
+                if(auto())fire();
+            }
+        }
+        boolean drive=lift()==0&&isVehicle()&&healthy();
+        if(drive)setYRot(getYRot()+((input>>3&1)-(input>>2&1))*3);
+        double throttle=drive?((input&1)-(input>>1&1))*(rotor()?.64:.24):0;
+        double vertical=rotor()&&drive?((input>>4&1)-(input>>5&1))*.34:Math.max(-1,getDeltaMovement().y-.06);
+        var speed=getDeltaMovement().lerp(Vec3.directionFromRotation(0,getYRot()).scale(throttle).add(0,vertical,0),rotor()?.16:.38);
+        move(MoverType.SELF,speed);
+        setDeltaMovement(speed.x,verticalCollision?0:speed.y,speed.z);
+    }
+    @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource src,float amount){
+        if(level().isClientSide||isRemoved()||isInvulnerableTo(src)||amount<=0)return false;
+        entityData.set(HP,Math.max(0,health()-Mth.ceil(amount)));
+        if(health()==0){
+            discard();
+            if(level() instanceof ServerLevel world)AircraftBlast.effect(world,this,position(),2,false);
+        }
+        return true;
+    }
+    @Override protected void addAdditionalSaveData(CompoundTag t){
+        t.putInt("HealthFB",health());t.putInt("AmmoFB",rounds());t.putInt("ModeFB",entityData.get(FLAGS)&7);
+        t.putInt("LiftFB",lift());if(owner!=null)t.putUUID("CrewFB",owner);
+    }
+    @Override protected void readAdditionalSaveData(CompoundTag t){
+        if(t.contains("HealthFB"))entityData.set(HP,Math.clamp(t.getInt("HealthFB"),1,100));
+        if(t.contains("AmmoFB"))entityData.set(AMMO,Math.clamp(t.getInt("AmmoFB"),0,slots()));
+        entityData.set(FLAGS,t.getInt("ModeFB")&7);entityData.set(LIFT,Math.clamp(t.getInt("LiftFB"),0,40));
+        if(t.hasUUID("CrewFB"))owner=t.getUUID("CrewFB");
+    }
+}

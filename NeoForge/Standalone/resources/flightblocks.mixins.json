@@ -3,6 +3,16 @@
   "minVersion": "0.8",
   "package": "flightblocks.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["FpvLinkMixin","PlaneCollisionMixin","AmwAnimationMixin","AmwRadarGuidanceMixin","AmwRadarInterceptMixin","BukStationMixin","BukRoundMixin","BukBurstMixin","BukFragmentMixin","BukTeamMixin"],
-  "client": ["BoardingPoseMixin","ChuikaFrameMixin","ChuikaTargetMixin","CacheMixin","CameraAccess","PerspectiveMixin","JetVisibility","AmwRendererMixin","AmwDistantMixin"]
+  "mixins": [
+    "PlaneCollisionMixin"
+  ],
+  "client": [
+    "BoardingPoseMixin",
+    "ChuikaFrameMixin",
+    "ChuikaTargetMixin",
+    "CacheMixin",
+    "CameraAccess",
+    "PerspectiveMixin",
+    "JetVisibility"
+  ]
 }

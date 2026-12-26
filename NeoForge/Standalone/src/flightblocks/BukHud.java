@@ -5,9 +5,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
-import ru.player.cruisemissiles.entity.BukFireStationEntity;
-import ru.player.cruisemissiles.entity.BukRadarEntity;
-
 final class BukHud {
     private static int vehicle=-1,mask,count,flash;
     private static String state;
@@ -21,29 +18,14 @@ final class BukHud {
         boolean healthy;
         int slots=0,loaded=0;
         hint=null;
-        if(e instanceof BukFireStationEntity s){
-            deploy=s.getDeployState().name();
-            mode=s.getRadarMode().name();
-            healthy=s.vehicleDamage().radarOperational();
-            slots=s.tubeCount();
-            for(int i=0;i<slots;i++)if(s.isTubeLoaded(i))loaded|=1<<i;
-            if(s.usesExternalRadarFeed()){mode="REMOTE";healthy=true;}
-            if(healthy && loaded!=0 && deploy.equals("DEPLOYED") && !mode.equals("OFF")){
-                var locked=ru.player.cruisemissiles.radar.BukRadarClientState.radarEntityId()==s.getId()
-                    ?ru.player.cruisemissiles.radar.BukRadarClientState.lockedContact():null;
-                if(locked!=null){
-                    mode="LOCKED";
-                    hint=!locked.isFresh()?STALE:locked.iff()==2 && s.isAutoFire()?AUTO:
-                        Component.translatable("flightblocks.buk.fire",mc.options.keyUse.getTranslatedKeyMessage());
-                }else if(!s.isAutoFire())hint=MANUAL;
-                else hint=ru.player.cruisemissiles.radar.BukRadarClientState.contacts().stream()
-                    .anyMatch(c->c.iff()==0 && c.isFresh())?SELECT:AUTO;
-            }
-        }else if(e instanceof BukRadarEntity r){
-            deploy=r.getDeployState().name();
-            mode=r.getRadarMode().name();
-            healthy=r.vehicleDamage().radarOperational();
-        }else{vehicle=-1;status=null;return;}
+        if(!(e instanceof Vehicle s)||!s.buk()){vehicle=-1;status=null;return;}
+        deploy=s.deploy();
+        mode=s.mode();
+        healthy=s.healthy();
+        slots=s.slots();
+        loaded=(1<<s.rounds())-1;
+        if(s.armed()&&!s.radar())hint=s.auto()?AUTO:mode.equals("LOCKED")?
+            Component.translatable("flightblocks.buk.fire",mc.options.keyUse.getTranslatedKeyMessage()):MANUAL;
         String next=switch(deploy){
             case "FOLDED" -> "folded";
             case "DEPLOYING" -> "deploying";
@@ -56,6 +38,7 @@ final class BukHud {
                 default -> "align";
             };
         };
+        if(!s.armed()&&healthy)hint=text(s.deploying()?"power":"deploy");
         if(flash>0)flash--;
         if(vehicle!=e.getId() || !next.equals(state) || mask!=loaded || slots!=count){
             if(vehicle==e.getId()){
@@ -72,7 +55,7 @@ final class BukHud {
         int w=Math.max(112,mc.font.width(status)+20);
         if(count>0)w=Math.max(w,mc.font.width(text(mask==0?"empty":"ammo"))+count*6+18);
         if(hint!=null)w=Math.max(w,mc.font.width(hint)+16);
-        int bottom=count==0?26:hint==null?41:54;
+        int bottom=hint!=null?54:count==0?26:41;
         int color=state.equals("fault")||state.equals("off")||state.equals("folded")?0xffffbf72:0xff7ee8d7;
         g.fill(7,7,7+w,bottom,0xd3101924);
         g.fill(7,7,9,bottom,color);

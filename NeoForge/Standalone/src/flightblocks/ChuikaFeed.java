@@ -12,10 +12,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import ru.player.cruisemissiles.entity.Mavic3TEntity;
-import ru.player.cruisemissiles.client.gui.MavicRemoteView;
 
-/** Read-only view of a locally tracked AMW drone. Never enters pilot mode. */
+/** Read-only view of a locally tracked drone. Never enters pilot mode. */
 public final class ChuikaFeed {
     static final ResourceLocation IMAGE=FlightBlocks.id("chuika_live");
     private static TextureTarget target;
@@ -70,7 +68,7 @@ public final class ChuikaFeed {
         if(selection==null && on && drone(mc)==null && (p.tickCount%8==0 || fade<.2f)){
             double best=Double.POSITIVE_INFINITY;
             for(var entity:mc.level.entitiesForRendering()){
-                if(!(entity instanceof Mavic3TEntity d)||!d.isAlive()||!d.isKvn()||DroneLink.optical(d))continue;
+                if(!(entity instanceof Drone d)||!d.isAlive()||!d.isKvn()||DroneLink.optical(d))continue;
                 double distance=p.distanceToSqr(d);
                 if(ReceiverRange.accepts(distance) && distance<best){
                     best=distance;
@@ -90,32 +88,23 @@ public final class ChuikaFeed {
             if(entityId!=-1 || p.tickCount%8==0){
                 entityId=-1;
                 for(var e:mc.level.entitiesForRendering())
-                    if(e instanceof Mavic3TEntity && e.getUUID().equals(link)){entityId=e.getId();break;}
+                    if(e instanceof Drone && e.getUUID().equals(link)){entityId=e.getId();break;}
             }
         }
     }
-    private static Mavic3TEntity drone(Minecraft mc){
-        return entityId>=0 && mc.level.getEntity(entityId) instanceof Mavic3TEntity d && d.isAlive()
+    private static Drone drone(Minecraft mc){
+        return entityId>=0 && mc.level.getEntity(entityId) instanceof Drone d && d.isAlive()
             && d.getUUID().equals(link) && !DroneLink.optical(d) && ReceiverRange.accepts(mc.player.distanceToSqr(d))?d:null;
     }
+    static boolean source(Drone d){return d.getId()==entityId;}
     static boolean live(ItemStack s){
         return !drawing && frameId!=null && target!=null && frameId.equals(link) && java.util.Objects.equals(selection,Chuika.link(s));
     }
     private static final class Lens extends Camera {
-        void follow(Mavic3TEntity d,float f){
+        void follow(Drone d,float f){
             setup(d.level(),d,false,false,f);
-            if(d.isKvn()){
-                var frame=d.renderFrame(f);
-                var rotation=new Quaternionf(frame.rotation()).normalize();
-                var offset=rotation.transform(new Vector3f(0,.1f,.215f));
-                var angles=new Quaternionf().rotationY((float)Math.PI).mul(rotation).getEulerAnglesYXZ(new Vector3f());
-                setPosition(frame.position().add(offset.x,offset.y,offset.z));
-                setRotation(180-(float)Math.toDegrees(angles.y),-(float)Math.toDegrees(angles.x),(float)Math.toDegrees(angles.z));
-            }else{
-                float yaw=d.getViewYRot(f);
-                setPosition(d.getPosition(f).add(0,.22,0).add(Vec3.directionFromRotation(0,yaw).scale(.1)));
-                setRotation(yaw+d.gimbalYaw(f),d.gimbalPitch(f));
-            }
+            setPosition(d.lens(f));
+            setRotation(d.getViewYRot(f),d.getViewXRot(f));
         }
     }
     public static void frame(DeltaTracker delta){
@@ -123,7 +112,7 @@ public final class ChuikaFeed {
         var mc=Minecraft.getInstance();
         if(mc.level==null || mc.player==null || mc.isPaused() || mc.screen!=null)return;
         var d=drone(mc);
-        if(d==null || DroneLink.optical(d) || MavicRemoteView.isActive() || !mc.level.hasChunkAt(d.blockPosition())){
+        if(d==null || DroneLink.optical(d) || PilotView.isActive() || !mc.level.hasChunkAt(d.blockPosition())){
             frameId=null;return;
         }
         rangeNoise=ReceiverRange.noise(mc.player.distanceToSqr(d));
@@ -148,7 +137,7 @@ public final class ChuikaFeed {
             drawing=true;
             lens.follow(d,delta.getGameTimeDeltaPartialTick(false));
             var view=new Matrix4f().rotation(lens.rotation().conjugate(new Quaternionf()));
-            var proj=new Matrix4f().perspective((float)Math.toRadians(ru.player.cruisemissiles.client.MavicCameraSettings.verticalFov(4d/3)),4f/3,.05f,Math.max(64,gr.getDepthFar()));
+            var proj=new Matrix4f().perspective((float)Math.toRadians(57),4f/3,.05f,Math.max(64,gr.getDepthFar()));
             target.bindWrite(true);
             gr.resetProjectionMatrix(proj);
             mc.levelRenderer.prepareCullFrustum(lens.getPosition(),view,proj);

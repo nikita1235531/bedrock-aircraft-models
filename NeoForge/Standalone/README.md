@@ -1,8 +1,12 @@
-# Flight Blocks 0.15.14 с AMW
+# Flight Blocks Standalone 0.9.0
 
-[Предыдущая сборка 0.15.12](FlightBlocks-Standalone-0.15.12.jar) · [GeckoLib 4.9.4 для NeoForge](https://modrinth.com/mod/geckolib/version/nxAPSFAR)
+Minecraft Java 1.21.1 · NeoForge 21.1.267 · Java 21
 
-Minecraft Java 1.21.1, NeoForge 21.1.267, Java 21. Замените прежнюю версию Flight Blocks в папке `mods` клиента и сервера. Туда же установите GeckoLib. AMW 1.0.7 (`cruisemissiles`) обязателен и уже встроен в JAR. Отдельная копия AMW не нужна.
+Установите один файл `FlightBlocks-Standalone-0.9.0.jar` в папку `mods` клиента и сервера. Для старых миров сначала прочитайте [инструкцию перехода и ограничения](MIGRATION-0.9.0.md). Сборка из этого каталога выполняется командой `gradle clean build` с Gradle 8.12.
+
+## Архив предыдущих версий
+
+Ниже приведена история изменений. Инструкции по зависимостям и механикам старых сборок относятся только к их версиям.
 
 ## Обновление 0.15.13 · «Чуйка» и монитор пилота
 

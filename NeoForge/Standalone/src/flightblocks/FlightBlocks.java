@@ -20,7 +20,7 @@ import net.neoforged.neoforge.registries.*;
 @Mod("flightblocks")
 public final class FlightBlocks {
     static final int RAFALE=7, F16C=8, F22=9;
-    static final String PROTOCOL="flight26amw";
+    static final String PROTOCOL="flightblocks090";
     static final String[] IDS={"mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22"};
     static final String[] NAMES={"MiG-29","MiG-29 UA","Su-24M","Su-24M UA","Su-30SM","Su-33","Su-34","Rafale C","F-16C","F-22 Raptor"};
     static ResourceLocation id(String key){return ResourceLocation.fromNamespaceAndPath("flightblocks",key);}
@@ -45,7 +45,7 @@ public final class FlightBlocks {
         var panelItem=items.register("ew_panel",()->new BlockItem(panel.get(),new Item.Properties()));
         var station=blocks.register("ew_station",EwStation::create);
         var stationItem=items.register("ew_station",()->new BlockItem(station.get(),new Item.Properties()));
-        var optical=items.register("fpv_fiber",FiberDroneItem::new);
+        Fleet.register(entities,items,bus);
         var spool=items.register("fiber_spool",()->new Item(new Item.Properties()));
         var pilotMonitor=items.register("pilot_monitor",PilotMonitor::new);
         var receiver=items.register("chuika",Chuika::new);
@@ -82,8 +82,8 @@ public final class FlightBlocks {
             });
         }
         for(Weapon w:Weapon.values()){
-            if(!w.ground())MISSILES.put(w,entities.register(w.id+"_amw",()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
-                .sized(.75f,.75f).clientTrackingRange(32).updateInterval(1).build(id(w.id+"_amw").toString())));
+            if(w!=Weapon.KAB500)MISSILES.put(w,entities.register(w.id,()->EntityType.Builder.<Missile>of((type,l)->new Missile(type,l,w),MobCategory.MISC)
+                .sized(.75f,.75f).clientTrackingRange(32).updateInterval(1).build(id(w.id).toString())));
             items.register(w.id,()->w==Weapon.KAB500?new Item(new Item.Properties()):new MissileItem());
         }
         var audio=DeferredRegister.create(Registries.SOUND_EVENT,"flightblocks");
@@ -106,7 +106,7 @@ public final class FlightBlocks {
             AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
         for(String key:List.of("us_speed","ru_speed"))
             AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
-        for(String k:List.of("ew_power","chuika_key"))
+        for(String k:List.of("ew_power","chuika_key","drone_motor","rotor_motor","track_motor"))
             AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");
@@ -123,7 +123,7 @@ public final class FlightBlocks {
                 out.accept(receiver.get());
                 out.accept(pilotMonitor.get());
                 out.accept(spool.get());
-                out.accept(optical.get());
+                Fleet.items.forEach(item->out.accept(item.get()));
             }).build());
         tabs.register("ordnance",()->CreativeModeTab.builder()
             .title(net.minecraft.network.chat.Component.translatable("flightblocks.ui.ordnance"))
@@ -139,7 +139,7 @@ public final class FlightBlocks {
         items.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e)->{
             if(e.getTabKey().location().toString().equals("minecraft:tools_and_utilities"))
-                items.getEntries().stream().filter(item->!item.getId().equals(id("kh59m"))&&!item.getId().equals(Weapon.RAVEN.itemId())&&!item.getId().equals(Weapon.KAB500.itemId())).forEach(item->e.accept(item.get()));
+                items.getEntries().stream().filter(item->!item.getId().equals(Weapon.RAVEN.itemId())&&!item.getId().equals(Weapon.KAB500.itemId())).forEach(item->e.accept(item.get()));
         });
         bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar(FlightBlocks.PROTOCOL).playToServer(
             Fiber.Cut.TYPE,StreamCodec.unit(new Fiber.Cut()),(msg,ctx)->Fiber.cut(ctx.player())).playToServer(

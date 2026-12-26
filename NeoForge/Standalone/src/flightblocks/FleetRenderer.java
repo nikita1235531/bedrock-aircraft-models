@@ -1,0 +1,111 @@
+package flightblocks;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.entity.*;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.*;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
+    static void register(EntityRenderersEvent.RegisterRenderers e){
+        Fleet.drones.values().forEach(type->e.registerEntityRenderer(type.get(),FleetRenderer::new));
+        Fleet.vehicles.values().forEach(type->e.registerEntityRenderer(type.get(),FleetRenderer::new));
+        e.registerEntityRenderer(Fleet.scrap.get(),FleetRenderer::new);
+        e.registerEntityRenderer(Fleet.round.get(),ThrownItemRenderer::new);
+    }
+    FleetRenderer(EntityRendererProvider.Context c){super(c);}
+    @Override public ResourceLocation getTextureLocation(T e){return FlightBlocks.id("textures/item/field_kit.png");}
+    @Override public void render(T e,float yaw,float t,PoseStack pose,MultiBufferSource buffers,int light){
+        if(e instanceof Drone d && (PilotView.isViewing(e.getId())&&!PilotView.thirdPerson()
+            ||ChuikaFeed.drawing&&ChuikaFeed.source(d)))return;
+        if(e instanceof Scrap){
+            pose.pushPose();
+            pose.translate(0,.1,0);
+            pose.mulPose(Axis.YP.rotationDegrees(e.getId()*31));
+            pose.scale(1.3f,.21f,.54f);
+            drawPart("rack0",new ItemStack(Items.IRON_INGOT),pose,buffers,light);
+            pose.popPose();
+            return;
+        }
+        String id;
+        float scale;
+        if(e instanceof Drone d){
+            pose.pushPose();
+            id=d.model;
+            scale=id.startsWith("shahed")?2.6f:id.equals("molniya_2")?1.7f:.72f;
+            pose.translate(0,.16,0);
+            pose.mulPose(d.renderFrame(t).rotation());
+        }else{
+            Vehicle v=(Vehicle)e;
+            var client=Minecraft.getInstance();
+            if(client.player!=null&&client.player.getVehicle()==v&&client.options.getCameraType().isFirstPerson())return;
+            pose.pushPose();
+            id=v.model;
+            scale=v.rotor()?5:4;
+            pose.translate(0,scale*.45,0);
+            pose.mulPose(Axis.YP.rotationDegrees(-e.getViewYRot(t)));
+        }
+        pose.scale(scale,scale,scale);
+        var mc=Minecraft.getInstance();
+        var stack=new ItemStack(BuiltInRegistries.ITEM.get(FlightBlocks.id(id)));
+        mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.NONE,light,OverlayTexture.NO_OVERLAY,pose,buffers,e.level(),e.getId());
+        if(e instanceof Vehicle v&&(v.buk()||v.rotor())){
+            pose.translate(0,v.rotor()?.26:.02+v.lift()*.003,0);
+            if(v.rotor()||v.radar()&&v.armed())pose.mulPose(Axis.YP.rotationDegrees((e.tickCount+t)*(v.rotor()?31:3)));
+            if(v.buk()&&!v.radar())pose.mulPose(Axis.XP.rotationDegrees(-v.lift()*.85f));
+            var part=v.rotor()?"rotor":v.radar()?"dish":"rack"+v.rounds();
+            drawPart(part,stack,pose,buffers,light);
+        }
+        if(e instanceof Drone d && (d.isKvn()||id.equals("mavic_3t"))){
+            for(int x:new int[]{-1,1})for(int z:new int[]{-1,1}){
+                pose.pushPose();
+                pose.translate(x*.334,.092,z*.334);
+                pose.mulPose(Axis.YP.rotationDegrees((d.tickCount+t)*x*z*(d.onGround()?2:42)));
+                pose.scale(.43f,.43f,.43f);
+                drawPart("rotor",stack,pose,buffers,light);
+                pose.popPose();
+            }
+        }
+        pose.popPose();
+    }
+    static void models(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event){
+        for(String name:new String[]{"rotor","dish","rack0","rack1","rack2","rack3","rack4"})
+            event.register(part(name));
+    }
+    private static net.minecraft.client.resources.model.ModelResourceLocation part(String name){
+        return net.minecraft.client.resources.model.ModelResourceLocation.standalone(FlightBlocks.id("item/"+name));
+    }
+    private static void drawPart(String name,ItemStack item,PoseStack pose,MultiBufferSource buffers,int light){
+        var mc=Minecraft.getInstance();
+        pose.pushPose();pose.translate(-.5,-.5,-.5);
+        mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(part(name)),item,light,OverlayTexture.NO_OVERLAY,
+            pose,buffers.getBuffer(RenderType.solid()));
+        pose.popPose();
+    }
+    static boolean consoleHeld;
+    static void controls(Minecraft mc){
+        if(mc.player==null||!(mc.player.getVehicle() instanceof Vehicle v))return;
+        boolean z=GLFW.glfwGetKey(mc.getWindow().getWindow(),GLFW.GLFW_KEY_Z)==GLFW.GLFW_PRESS;
+        if(z&&!consoleHeld&&v.buk()&&v.armed()&&mc.screen==null)mc.setScreen(new FleetConsole(v));
+        consoleHeld=z;
+        int keys=0;
+        if(mc.screen==null){
+            var o=mc.options;
+            keys=(o.keyUp.isDown()?1:0)|(o.keyDown.isDown()?2:0)|(o.keyLeft.isDown()?4:0)
+                |(o.keyRight.isDown()?8:0)|(o.keyJump.isDown()?16:0)|(o.keySprint.isDown()?32:0)
+                |(o.keyUse.isDown()?2048:0);
+            int[] hotkeys={GLFW.GLFW_KEY_G,GLFW.GLFW_KEY_R,GLFW.GLFW_KEY_V,GLFW.GLFW_KEY_Z,GLFW.GLFW_KEY_B};
+            for(int i=0;i<hotkeys.length;i++)
+                if(GLFW.glfwGetKey(mc.getWindow().getWindow(),hotkeys[i])==GLFW.GLFW_PRESS)keys|=64<<i;
+        }
+        PacketDistributor.sendToServer(new Fleet.Control(v.getId(),keys,0,0));
+    }
+}

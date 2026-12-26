@@ -1,4 +1,7 @@
 {
+  "drone_motor": {"sounds":["flightblocks:drone_motor"]},
+  "rotor_motor": {"sounds":["flightblocks:rotor_motor"]},
+  "track_motor": {"sounds":["flightblocks:track_motor"]},
   "chuika_key": {"sounds":["flightblocks:chuika_key"]},
   "ew_power": {"sounds":["flightblocks:ew_power"]},
   "su_30_start": {"sounds":["flightblocks:su_30_start"]},

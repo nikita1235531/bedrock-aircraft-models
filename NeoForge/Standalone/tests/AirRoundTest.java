@@ -16,17 +16,17 @@ public final class AirRoundTest {
             for(double descent:new double[]{-6,-3,-1,0,1.5}){
                 Vec3 velocity=Vec3.directionFromRotation(0,yaw).scale(3).add(0,descent,0);
                 var release=CruiseRelease.of(yaw,velocity);
-                var flight=new ru.player.cruisemissiles.missile.MountedReleaseFlight(
-                    release.forward(),release.inherited(),CruiseRelease.DELAY);
-                Vec3 step=flight.initial;
-                double altitude=80;
-                while(!flight.finished()){
-                    step=flight.step(step,2.0);
-                    assert step.dot(release.forward())>0;
-                    altitude+=step.y;
-                    assert altitude>60;
+                var drift=MissileMotion.drift(release.forward(),release.inherited());
+                for(Weapon w:new Weapon[]{Weapon.STORM,Weapon.KH59M}){
+                    var origin=new Vec3(0,80,0);
+                    var last=origin;
+                    for(int frame=1;frame<=CruiseRelease.DELAY;frame++){
+                        var next=MissileMotion.release(w,origin,drift,frame);
+                        assert next.subtract(last).dot(release.forward())>0;
+                        assert next.y>60;
+                        last=next;
+                    }
                 }
-                assert flight.engineActive()&&Math.abs(step.y)<1e-6;
             }
         }
         Vec3 carrier = new Vec3(0, 0, 3);
