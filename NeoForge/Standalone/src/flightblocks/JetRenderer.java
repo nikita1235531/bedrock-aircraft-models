@@ -26,7 +26,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
     record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
-    private final GroundShadow shadow=new GroundShadow();
     private final Scorch scorch=new Scorch();
     final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
@@ -45,7 +44,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         var path=FlightBlocks.id("aircraft/"+model.replace("_ua","")+".mesh");
         parts.putAll(load(path));
         parts.putAll(load(FlightBlocks.id("aircraft/cab_"+model+".mesh")));
-        shadowRadius=0;
+        shadowRadius=2.4f;
     }
     private static PlayerModel<AbstractClientPlayer> seatedModel(EntityRendererProvider.Context context,boolean slim){
         var model=new PlayerModel<AbstractClientPlayer>(context.bakeLayer(slim?ModelLayers.PLAYER_SLIM:ModelLayers.PLAYER),slim);
@@ -113,6 +112,24 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }
     }
 
+    // Continue the shell projection over the radome, including the shared UA mesh.
+    static void finishFencer(String name,float[] data){
+        if(name.startsWith("move_fb_spoiler_")){
+            for(int i=0;i<data.length;i+=9)if(data[i+6]>.9f)data[i+8]=0xffffff;
+        }
+        if(!name.equals("pilot_shell_body"))return;
+        for(int i=0;i<data.length;i+=36){
+            if(data[i+2]>-8.66f||Math.abs(data[i+3]-.95f)>.001f||
+                    Math.abs(data[i+4]-.342f)>.001f)continue;
+            boolean side=Math.abs(data[i+5])>Math.abs(data[i+6]);
+            for(int k=i;k<i+36;k+=9){
+                data[k+3]=(500+40*data[k+2])/1024;
+                data[k+4]=(side?1015-40*data[k+1]:360+40*data[k])/1024;
+                data[k+8]=!side&&data[i+6]<0?0xe2e4e6:0xffffff;
+            }
+        }
+    }
+
     static Map<String,Part> load(ResourceLocation path){
         Map<String,Part> parts=new LinkedHashMap<>();
         try(var stream=new DataInputStream(new BufferedInputStream(new GZIPInputStream(
@@ -126,6 +143,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 if(size<0||size>500000||size%4!=0)throw new IOException(name);
                 float[] data=new float[size*9];
                 for(int j=0;j<data.length;j++)data[j]=stream.readFloat();
+                if(path.getPath().equals("aircraft/su_24m.mesh"))
+                    finishFencer(name,data);
                 // Cabin inserts have their own pixel atlas. Keep the exterior UVs untouched.
                 if(material==0&&path.getPath().startsWith("aircraft/cab_"))material=7;
                 if(name.startsWith("fine_trim_"))material=6;
@@ -257,6 +276,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(n.startsWith("move_fb_spoiler_")){
             float roll=Math.max(0,-j.playback.aileronAngle(side,time)/.30f);
             float lift=Airbrake.spoiler(j.playback.speed(time),j.playback.brake(time),roll);
+            // The complete wing skin is already present beneath the stowed panels.
+            if(lift<=.001f)return false;
             sweptHinge(stack,side,.178f,-.80f*ease(lift));
         }else if(n.startsWith("move_fb_flap_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
@@ -297,8 +318,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
     }
     @Override public void render(Jet j,float yaw,float time,PoseStack stack,MultiBufferSource buffers,int light){
         if(Tactical.obstructs(j))return;
-        if(j.tickCount>0&&entityRenderDispatcher.distanceToSqr(j)<96*96)
-            shadow.draw(this,j,time,stack,buffers);
         stack.pushPose();
         if(entityRenderDispatcher.shouldRenderHitBoxes()){
             var lines=buffers.getBuffer(RenderType.lines());

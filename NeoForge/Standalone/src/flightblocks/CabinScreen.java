@@ -41,19 +41,14 @@ final class CabinScreen extends Screen {
             button(x+130,top+46,120,tr("cabin_gain")+"   "+Math.round(JetAudio.cabins*100)+"%",()->{
                 JetAudio.cabins=cycleVolume(JetAudio.cabins);rebuildWidgets();
             });
-            button(x,top+75,120,tr("audio_guns")+"   "+Math.round(JetAudio.guns*100)+"%",()->{
+            button(x,top+75,250,tr("audio_guns")+"   "+Math.round(JetAudio.guns*100)+"%",()->{
                 JetAudio.guns=cycleVolume(JetAudio.guns);rebuildWidgets();
-            });
-            button(x+130,top+75,120,tr("aviation")+"   "+Math.round(PresentationOptions.aviation*100)+"%",()->{
-                float value=PresentationOptions.aviation;
-                PresentationOptions.aviation=value<=0?1:Math.max(0,value-.25f);
-                rebuildWidgets();
             });
             button(x,top+104,250,tr("audio_radio")+"   "+Math.round(JetAudio.radio*100)+"%",()->{
                 JetAudio.radio=cycleVolume(JetAudio.radio);rebuildWidgets();
             });
             String event=FlightAlerts.warning(jet.variant,"pull_up");
-            String voice=event.startsWith("us_")?"EN":"RU";
+            String voice=event.startsWith("us_")?"Betty":"РИТА";
             button(x,top+124,250,tr("voice_test")+"  /  "+voice,()->Tactical.previewVoice(minecraft,jet))
                 .active=!Tactical.quiet&&JetAudio.radio>0;
             if(AirframeAudio.supports(jet.variant)){

@@ -20,7 +20,7 @@ final class FlybySound extends AbstractTickableSoundInstance {
         x=pos.x; y=pos.y; z=pos.z;
         // Doppler adjusts moving sources in OpenAL. Apply the local fallback only without it.
         pitch = net.neoforged.fml.ModList.get().isLoaded("doppler") ? 1f : mix.pitch;
-        volume=mix.volume*JetAudio.engines*PresentationOptions.aviation*transmission;
+        volume=mix.volume*JetAudio.engines*transmission;
         stale=0;
     }
     @Override public void tick(){

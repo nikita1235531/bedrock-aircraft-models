@@ -26,7 +26,7 @@ final class AirflowSound extends AbstractTickableSoundInstance {
     void update(double speed) {
         stale = 0;
         float flow = EngineLights.ease((float)(speed - .55) / 4.3f);
-        target = (custom&&AirframeAudio.inside()?.14f:.26f) * flow*PresentationOptions.aviation;
+        target = (custom&&AirframeAudio.inside()?.14f:.26f) * flow;
         pitch = .76f + .42f * flow;
     }
 

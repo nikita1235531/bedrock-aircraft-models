@@ -22,7 +22,12 @@ enum Weapon {
     KH25("kh25","Х-25",Mode.XYZ), KH69("kh69","Х-69",Mode.XYZ);
 
     net.minecraft.resources.ResourceLocation itemId(){
-        return FlightBlocks.id(id);
+        return this==KH59M?amwType():FlightBlocks.id(id);
+    }
+    net.minecraft.resources.ResourceLocation amwType(){
+        if(!cruise())throw new IllegalStateException(id);
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cruisemissiles",
+            this==KH59M?"missile_kh59m":"missile_storm_shadow");
     }
     private final AirRole role;
     AirRole role(){return role;}

@@ -34,13 +34,6 @@ final class LaunchTrail {
     void sample(Weapon w,int age,Vec3 pos,float yaw,float pitch){
         if(w==Weapon.KAB500||age<=previous)return;
         if(age!=previous+1)last=null;
-        int ignition=MissileVisual.ignition(w);
-        if(previous<ignition&&age>=ignition&&age<=ignition+2){
-            var camera=Minecraft.getInstance().gameRenderer.getMainCamera();
-            double d=camera.getPosition().distanceTo(pos);
-            JetAudio.cue("motor_release",pos,JetMix.range(d,48,180)*.75f*PresentationOptions.aviation,
-                w.foldingCruise()?.76f:w.ground()?.94f:1.15f,JetMix.delay(d));
-        }
         previous=age;
         int t=age-MissileVisual.ignition(w);
         MotorStyle style=MotorStyle.of(w);
@@ -64,7 +57,7 @@ final class LaunchTrail {
         }
         double length=start.distanceTo(tail);
         if(length<.01||length>=32)return;
-        if(wakes.size()>=MAX*PresentationOptions.quality/2)wakes.removeFirst();
+        if(wakes.size()>=MAX)wakes.removeFirst();
         wakes.addLast(new Segment(start,tail,mc.level.getGameTime(),density,style,t));
         int samples=Math.clamp((int)Math.ceil(length/2.5*density),1,4);
         if(density>.35f||t%3==0)
@@ -73,7 +66,6 @@ final class LaunchTrail {
 
     static void render(RenderLevelStageEvent event){
         var mc=Minecraft.getInstance();
-        GroundMarks.draw(event);
         if(wakes.isEmpty()||mc.level==null||mc.level!=world.get())return;
         double now=mc.level.getGameTime()+event.getPartialTick().getGameTimeDeltaPartialTick(false);
         var eye=event.getCamera().getPosition();

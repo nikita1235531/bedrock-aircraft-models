@@ -1,0 +1,143 @@
+event,recording,asset
+motor_mig_29_start,engines/mig29/start.wav,motor/mig29_start
+motor_mig_29_stop,engines/mig29/stop.wav,motor/mig29_stop
+motor_mig_29_engine,engines/mig29/idle.wav,motor/mig29_engine
+motor_mig_29_intake,Flight Blocks,ru_mig_29_intake
+motor_mig_29_exhaust,engines/mig29/max.wav,motor/mig29_exhaust
+motor_mig_29_hot,Flight Blocks,ru_mig_29_burner
+motor_mig_29_light,engines/mig29/afterburner-001.wav,motor/mig29_light
+motor_mig_29_cab_idle,engines/mig29/idle_cockpit_l.wav,motor/mig29_cab_idle
+motor_mig_29_cab_max,engines/mig29/max_cockpit_l.wav,motor/mig29_cab_max
+motor_mig_29_cab_start,engines/mig29/start_cockpit_l.wav,motor/mig29_cab_start
+motor_mig_29_cab_stop,engines/mig29/stop_cockpit_l.wav,motor/mig29_cab_stop
+motor_mig_29_cab_hot,Flight Blocks,ru_mig_29_burner
+motor_mig_29_ua_start,engines/mig29/start.wav,motor/mig29_start
+motor_mig_29_ua_stop,engines/mig29/stop.wav,motor/mig29_stop
+motor_mig_29_ua_engine,engines/mig29/idle.wav,motor/mig29_engine
+motor_mig_29_ua_intake,Flight Blocks,mig_29_intake
+motor_mig_29_ua_exhaust,engines/mig29/max.wav,motor/mig29_exhaust
+motor_mig_29_ua_hot,Flight Blocks,mig_29_hot
+motor_mig_29_ua_light,engines/mig29/afterburner-002.wav,motor/mig29_light_ua
+motor_mig_29_ua_cab_idle,engines/mig29/idle_cockpit_l.wav,motor/mig29_cab_idle
+motor_mig_29_ua_cab_max,engines/mig29/max_cockpit_l.wav,motor/mig29_cab_max
+motor_mig_29_ua_cab_start,engines/mig29/start_cockpit_l.wav,motor/mig29_cab_start
+motor_mig_29_ua_cab_stop,engines/mig29/stop_cockpit_l.wav,motor/mig29_cab_stop
+motor_mig_29_ua_cab_hot,Flight Blocks,mig_29_cab_hot
+motor_su_24m_start,engines/tornado/start.wav,motor/tornado_start
+motor_su_24m_stop,engines/tornado/stop.wav,motor/tornado_stop
+motor_su_24m_engine,engines/tornado/idle.wav,motor/tornado_engine
+motor_su_24m_intake,Flight Blocks,ru_su_24m_intake
+motor_su_24m_exhaust,engines/tornado/max.wav,motor/tornado_exhaust
+motor_su_24m_hot,Flight Blocks,ru_su_24m_burner
+motor_su_24m_light,engines/tornado/afterburner-001.wav,motor/tornado_light
+motor_su_24m_cab_idle,engines/tornado/idle_cockpit_l.wav,motor/tornado_cab_idle
+motor_su_24m_cab_max,engines/tornado/max_cockpit_l.wav,motor/tornado_cab_max
+motor_su_24m_cab_start,engines/tornado/start_cockpit_l.wav,motor/tornado_cab_start
+motor_su_24m_cab_stop,engines/tornado/stop_cockpit_l.wav,motor/tornado_cab_stop
+motor_su_24m_cab_hot,Flight Blocks,ru_su_24m_burner
+motor_su_24m_ua_start,engines/tornado/start.wav,motor/tornado_start
+motor_su_24m_ua_stop,engines/tornado/stop.wav,motor/tornado_stop
+motor_su_24m_ua_engine,engines/tornado/idle.wav,motor/tornado_engine
+motor_su_24m_ua_intake,Flight Blocks,mig_29_intake
+motor_su_24m_ua_exhaust,engines/tornado/max.wav,motor/tornado_exhaust
+motor_su_24m_ua_hot,Flight Blocks,mig_29_hot
+motor_su_24m_ua_light,engines/tornado/afterburner-002.wav,motor/tornado_light_ua
+motor_su_24m_ua_cab_idle,engines/tornado/idle_cockpit_l.wav,motor/tornado_cab_idle
+motor_su_24m_ua_cab_max,engines/tornado/max_cockpit_l.wav,motor/tornado_cab_max
+motor_su_24m_ua_cab_start,engines/tornado/start_cockpit_l.wav,motor/tornado_cab_start
+motor_su_24m_ua_cab_stop,engines/tornado/stop_cockpit_l.wav,motor/tornado_cab_stop
+motor_su_24m_ua_cab_hot,Flight Blocks,mig_29_cab_hot
+motor_su_30_start,engines/al_31f/start_su_27_exterior.wav,motor/al_31f_start
+motor_su_30_stop,engines/al_31f/stop_su_27_exterior.wav,motor/al_31f_stop
+motor_su_30_engine,engines/al_31f/idle_su_27_exterior.wav,motor/al_31f_engine
+motor_su_30_intake,Flight Blocks,ru_su_30_intake
+motor_su_30_exhaust,engines/al_31f/max_su_27_exterior.wav,motor/al_31f_exhaust
+motor_su_30_hot,engines/al_31f/afterburner_su_27_exterior.wav,motor/al_31f_hot
+motor_su_30_light,engines/al_31f/afterburner_start_su_27_exterior-001.wav,motor/al_31f_light
+motor_su_30_cab_idle,engines/al_31f/idle_su_27_cockpit_l.wav,motor/al_31f_cab_idle
+motor_su_30_cab_max,engines/al_31f/max_su_27_cockpit_l.wav,motor/al_31f_cab_max
+motor_su_30_cab_start,engines/al_31f/start_su_27_cockpit_l.wav,motor/al_31f_cab_start
+motor_su_30_cab_stop,engines/al_31f/stop_su_27_cockpit_l.wav,motor/al_31f_cab_stop
+motor_su_30_cab_hot,engines/al_31f/afterburner_su_27_cockpit_l.wav,motor/al_31f_cab_hot
+motor_su_33_start,engines/al_31f/start_su_27_exterior.wav,motor/al_31f_start
+motor_su_33_stop,engines/al_31f/stop_su_27_exterior.wav,motor/al_31f_stop
+motor_su_33_engine,engines/al_31f/idle_su_27_exterior.wav,motor/al_31f_engine
+motor_su_33_intake,Flight Blocks,ru_su_33_intake
+motor_su_33_exhaust,engines/al_31f/max_su_27_exterior.wav,motor/al_31f_exhaust
+motor_su_33_hot,engines/al_31f/afterburner_su_27_exterior.wav,motor/al_31f_hot
+motor_su_33_light,engines/al_31f/afterburner_start_su_27_exterior-001.wav,motor/al_31f_light
+motor_su_33_cab_idle,engines/al_31f/idle_su_27_cockpit_l.wav,motor/al_31f_cab_idle
+motor_su_33_cab_max,engines/al_31f/max_su_27_cockpit_l.wav,motor/al_31f_cab_max
+motor_su_33_cab_start,engines/al_31f/start_su_27_cockpit_l.wav,motor/al_31f_cab_start
+motor_su_33_cab_stop,engines/al_31f/stop_su_27_cockpit_l.wav,motor/al_31f_cab_stop
+motor_su_33_cab_hot,engines/al_31f/afterburner_su_27_cockpit_l.wav,motor/al_31f_cab_hot
+motor_su_34_start,engines/al_31f/start_su_27_exterior.wav,motor/al_31f_start
+motor_su_34_stop,engines/al_31f/stop_su_27_exterior.wav,motor/al_31f_stop
+motor_su_34_engine,engines/al_31f/idle_su_27_exterior.wav,motor/al_31f_engine
+motor_su_34_intake,Flight Blocks,ru_su_34_intake
+motor_su_34_exhaust,engines/al_31f/max_su_27_exterior.wav,motor/al_31f_exhaust
+motor_su_34_hot,engines/al_31f/afterburner_su_27_exterior.wav,motor/al_31f_hot
+motor_su_34_light,engines/al_31f/afterburner_start_su_27_exterior-001.wav,motor/al_31f_light
+motor_su_34_cab_idle,engines/al_31f/idle_su_27_cockpit_l.wav,motor/al_31f_cab_idle
+motor_su_34_cab_max,engines/al_31f/max_su_27_cockpit_l.wav,motor/al_31f_cab_max
+motor_su_34_cab_start,engines/al_31f/start_su_27_cockpit_l.wav,motor/al_31f_cab_start
+motor_su_34_cab_stop,engines/al_31f/stop_su_27_cockpit_l.wav,motor/al_31f_cab_stop
+motor_su_34_cab_hot,engines/al_31f/afterburner_su_27_cockpit_l.wav,motor/al_31f_cab_hot
+motor_rafale_c_start,engines/rafale_m882/rafale_start.wav,motor/rafale_m882_start
+motor_rafale_c_stop,engines/rafale_m882/rafale_stop.wav,motor/rafale_m882_stop
+motor_rafale_c_engine,engines/rafale_m882/rafale_idle_rear.wav,motor/rafale_m882_engine
+motor_rafale_c_intake,engines/rafale_m882/rafale_max_front.wav,motor/rafale_m882_intake
+motor_rafale_c_exhaust,engines/rafale_m882/rafale_max_rear.wav,motor/rafale_m882_exhaust
+motor_rafale_c_hot,engines/rafale_m882/rafale_afterburner.wav,motor/rafale_m882_hot
+motor_rafale_c_light,Flight Blocks,rafale_c_burn_on
+motor_rafale_c_cab_idle,engines/rafale_m882/rafale_idle_rear_interior_l.wav,motor/rafale_m882_cab_idle
+motor_rafale_c_cab_max,engines/rafale_m882/rafale_max_rear_interior_l.wav,motor/rafale_m882_cab_max
+motor_rafale_c_cab_start,engines/rafale_m882/rafale_start_interior_l.wav,motor/rafale_m882_cab_start
+motor_rafale_c_cab_stop,engines/rafale_m882/rafale_stop_interior_l.wav,motor/rafale_m882_cab_stop
+motor_rafale_c_cab_hot,engines/rafale_m882/rafale_afterburner_interior_l.wav,motor/rafale_m882_cab_hot
+motor_f16c_start,engines/f16/start.wav,motor/f16_start
+motor_f16c_stop,engines/f16/stop.wav,motor/f16_stop
+motor_f16c_engine,engines/f16/idle.wav,motor/f16_engine
+motor_f16c_intake,Flight Blocks,f16c_intake
+motor_f16c_exhaust,engines/f16/max.wav,motor/f16_exhaust
+motor_f16c_hot,Flight Blocks,f16c_burner
+motor_f16c_light,engines/f16/afterburner-001.wav,motor/f16_light
+motor_f16c_cab_idle,engines/f16/idle_cockpit_l.wav,motor/f16_cab_idle
+motor_f16c_cab_max,engines/f16/max_cockpit_l.wav,motor/f16_cab_max
+motor_f16c_cab_start,engines/f16/start_cockpit_l.wav,motor/f16_cab_start
+motor_f16c_cab_stop,engines/f16/stop_cockpit_l.wav,motor/f16_cab_stop
+motor_f16c_cab_hot,Flight Blocks,f16c_burner
+motor_f22_start,engines/f15/start.wav,motor/f15_start
+motor_f22_stop,engines/f15/stop.wav,motor/f15_stop
+motor_f22_engine,engines/f15/idle_rear.wav,motor/f15_engine
+motor_f22_intake,engines/f15/front_max.wav,motor/f15_intake
+motor_f22_exhaust,engines/f15/max_rear.wav,motor/f15_exhaust
+motor_f22_hot,engines/f15/afterburner.wav,motor/f15_hot
+motor_f22_light,engines/f15/afterburner_start-001.wav,motor/f15_light
+motor_f22_cab_idle,engines/f15/idle_rear_cockpit_l.wav,motor/f15_cab_idle
+motor_f22_cab_max,engines/f15/max_rear_cockpit_l.wav,motor/f15_cab_max
+motor_f22_cab_start,engines/f15/start_cockpit_l.wav,motor/f15_cab_start
+motor_f22_cab_stop,engines/f15/stop_cockpit_l.wav,motor/f15_cab_stop
+motor_f22_cab_hot,engines/f15/afterburner_cockpit_l.wav,motor/f15_cab_hot
+ru_attack,rita/vws_lock.wav,ru_attack
+ru_threat,rita/vws_missile_launch.wav,ru_threat
+ru_decoy,rita/vws_chaff_flare.wav,ru_decoy
+ru_g_limit,rita/vws_over_g.wav,ru_g_limit
+ru_engine,rita/vws_engine_fire.wav,ru_engine
+ru_hot,rita/vws_engine_overheat.wav,ru_hot
+ru_fuel,rita/vws_fuel_low.wav,ru_fuel
+ru_pull_up,rita/vws_pull_up.wav,ru_pull_up
+ru_sink_rate,rita/vws_critical_altitude.wav,ru_sink_rate
+ru_too_low_gear,rita/vws_check_gear.wav,ru_too_low_gear
+ru_speed,rita/vws_critical_speed.wav,ru_speed
+us_attack,betty/vws_lock.wav,us_attack
+us_threat,betty/vws_missile_launch.wav,us_threat
+us_decoy,betty/vws_chaff_flare.wav,us_decoy
+us_g_limit,betty/vws_over_g.wav,us_g_limit
+us_engine,betty/vws_engine_fire.wav,us_engine
+us_hot,betty/vws_engine_overheat.wav,us_hot
+us_fuel,betty/vws_fuel_low.wav,us_fuel
+us_pull_up,betty/vws_pull_up.wav,us_pull_up
+us_sink_rate,betty/vws_critical_altitude.wav,us_sink_rate
+us_too_low_gear,betty/vws_check_gear.wav,us_too_low_gear
+us_speed,betty/vws_critical_speed.wav,us_speed
