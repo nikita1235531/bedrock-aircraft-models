@@ -6,28 +6,39 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 public final class PlaneCollisionCheck {
+    private static double floor(java.util.List<OBB> parts){
+        return parts.stream().mapToDouble(p->p.center().y-p.extents().y).min().getAsDouble();
+    }
+    private static double span(java.util.List<OBB> parts){
+        return parts.stream().mapToDouble(p->p.center().x+p.extents().x).max().getAsDouble();
+    }
     public static void main(String[] args){
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
             var model=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,0);
-            int n=variant==FlightBlocks.F16C?23:variant==7?21:variant<4?27:29;
-            assert model.size()==n;
+            double span=span(model);
+            double[] expected={5.51,5.51,8.97,8.97,7.17,7.18,7.34,5.42,4.93,6.67};
+            double[] nose={9.63,9.63,12.08,12.08,10.72,10.75,11.13,7.9,7.62,9.46};
+            assert Math.abs(span-expected[variant])<.03:variant;
+            assert Math.abs(model.stream().mapToDouble(p->p.center().z-p.extents().z).min().getAsDouble()+nose[variant])<.03;
             var clean=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),0,0,0,0);
-            assert clean.size()==n-3;
+            assert floor(model)<.02 && floor(clean)>.4:variant;
             var broken=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.hit(0,2,100));
-            assert broken.size()==n-1;
+            assert broken.size()<model.size():variant;
             for(int side=0;side<2;side++){
-                var site=model.get(n-6-side).center();
+                int sign=side==0?-1:1;
+                var tip=model.stream().max(java.util.Comparator.comparingDouble(p->sign*p.center().x+p.extents().x)).get();
+                var site=tip.center();
                 var start=new net.minecraft.world.phys.Vec3(site.x,site.y,site.z-1);
                 var end=new net.minecraft.world.phys.Vec3(site.x,site.y,site.z+1);
-                assert Double.isFinite(model.get(n-6-side).entry(start,end));
+                assert Double.isFinite(tip.entry(start,end));
                 var cut=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.impact(0,3*side+1,36));
-                assert cut.size()==model.size()-(variant<2?4:3);
+                assert cut.size()<model.size();
                 assert cut.stream().noneMatch(part->Double.isFinite(part.entry(start,end))):variant;
             }
-            var tip=model.get(n-5).center();
-            var moved=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,1,420,0).get(n-5).center();
-            if(variant==5)assert moved.y>tip.y && moved.x<tip.x;
-            if(variant==2)assert moved.z>tip.z && moved.x<tip.x;
+            var moved=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,1,420,0);
+            if(variant==5||variant==2||variant==3)assert span(moved)<span-.9;
+            var tail=BlockStrike.boxes(new BlockStrike.State(variant,1,0,0,0,15,0,0,0,0,0),new Vector3d(),new Quaterniond());
+            assert tail.size()<model.size():variant;
         }
         var wing=new OBB(new Vector3d(4,2.5,-2),new Vector3d(2,.15,.6),
             new Quaterniond());

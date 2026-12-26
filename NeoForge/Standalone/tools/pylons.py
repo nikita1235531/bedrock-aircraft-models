@@ -19,7 +19,7 @@ LAYOUTS = {
     'su_34':[(3.65,WING,.43,1.5,.119),(5.34,WING,.37,1.12,.133),
              (4.49,WING,.40,1.32,.115),(2.81,WING,.48,1.62,.206)],
     'rafale_c':[(2.16,'move_fb_flex',.46,1.58,.30),(3.50,'move_fb_midwing',.36,1.25,.105),
-                (4.78,'move_fb_break',.30,.98,.105)],
+                (4.78,'move_fb_break',.294,.98,.105)],
     'f16c':[(2.18,WING,.34,1.20,.107),(3.23,WING,.32,1.1,.107),(4.42,'move_fb_tip',.29,.94,.083)]
 }
 SWEEP_PARENTS = ('move_fb_inner','move_fb_outer','move_fb_mid')
@@ -75,7 +75,9 @@ def part(model,index,station,side,skins):
                 tu,tv=(1+62*u,1+14*v) if cheek else (2+28*u,19+10*v)
                 vertices.append(struct.pack('>9f',*points[i],tu/64,tv/32,*normal,tint))
 
-    paint=0xb5cdd6 if model.startswith('su') else 0xb4bdc4
+    paint={'su_30':0x65727e, 'su_33':0x98c5d9, 'su_34':0x809db1,
+           'mig_29':0x879ba2, 'su_24m':0x91aabc, 'f16c':0x89949e,
+           'rafale_c':0x90999e}[model]
     # Flush shoulder, swept fairing, stepped shoe, recessed runner and two clamps.
     beam(.208,top-.037,top+.035,-length*.33,length*.33,paint=paint)
     beam(.146,base+.075,top-.027,-length*.44,length*.25,length*.14,length*.06,paint)
@@ -84,6 +86,15 @@ def part(model,index,station,side,skins):
     beam(.15,base,base+.019,-length*.49,length*.49,paint=0x8c9faa)
     for dz in (-length*.27,length*.22):
         beam(.18,base-.018,base+.063,dz-.036,dz+.036,paint=0x738794)
+    # Recessed inspection panel, raised lid, fasteners and amber index stripe.
+    mid=(base+.075+top-.027)/2
+    beam(.151,mid-.061,mid+.061,-length*.19,length*.115,paint=0x323e4a)
+    beam(.155,mid-.050,mid+.050,-length*.18,length*.105,paint=paint)
+    for dz in (-length*.155,length*.08):
+        for dy in (-.03,.03):
+            beam(.161,mid+dy-.009,mid+dy+.009,dz-.009,dz+.009,paint=0xc6ced1)
+    beam(.152,base+.09,top-.045,-length*.285,-length*.255,length*.045,length*.045,0xe9a944)
+    beam(.172,base+.051,base+.074,-length*.45,-length*.38,paint=0xd6e0e3)
     tip=skin in ('move_fb_break','move_fb_tip')
     name=('move_fb_tip_rail_' if tip else 'move_fb_pylon_')+str(index)+'_'+suffix
     parent=(SWEEP_PARENTS[index] if skin==SWEEP else 'move_fb_flex')+'_'+suffix

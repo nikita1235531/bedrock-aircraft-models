@@ -177,6 +177,7 @@ final class FlightMap extends Screen {
         if (!inside(x,y) || minecraft.level == null) return;
         MapPin clicked = mapPin(x,y);
         if (!validPin(clicked)) return;
+        followSelectedContact=false;
         savePin(plane,clicked, surfacePoint(minecraft.level,clicked));
     }
 
@@ -289,6 +290,7 @@ final class FlightMap extends Screen {
             pin=new MapPin(t.getX(),t.getY(),t.getZ());
         }
         if(pin!=null)fitRoute(pin);
+        else radius=goal=defaultRadius();
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override protected void init(){
@@ -593,7 +595,15 @@ final class FlightMap extends Screen {
         return null;
     }
     private void fireSelected(){if(blocked()==null)Tactical.order(Avionics.FIRE);}
-    private void recenter(){followSelectedContact=false;dragX=dragZ=0;goal=128;}
+    private int defaultRadius(){
+        return FlightScale.mapRadius(plane.systems.weapon());
+    }
+    private void recenter(){
+        followSelectedContact=false;
+        if(pin!=null){fitRoute(pin);return;}
+        dragX=dragZ=0;
+        goal=defaultRadius();
+    }
     private void clearSelection(){
         Tactical.order(Avionics.CLEAR);
         friendly=null;previewType=null;forget();
@@ -687,7 +697,7 @@ final class FlightMap extends Screen {
                 } else {
                     followSelectedContact = false;
                 }
-                dragX=dot.x()-plane.getX();dragZ=dot.z()-plane.getZ();goal=512;
+                dragX=dot.x()-plane.getX();dragZ=dot.z()-plane.getZ();goal=Math.max(512,defaultRadius());
             }
             return true;
         }

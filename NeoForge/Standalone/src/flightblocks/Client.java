@@ -216,6 +216,7 @@ public final class Client {
     }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
         if(event.getEntity().getVehicle() instanceof Jet)event.setCanceled(true);
+        else BoardingAnimation.face(event);
     }
     @SubscribeEvent public static void hand(RenderHandEvent event){
         if(mount()!=null)event.setCanceled(true);
@@ -238,6 +239,15 @@ public final class Client {
             Vec3 delta=Vec3.directionFromRotation(pitch,yaw).scale(-8);
             var hit=chute.level().clip(new ClipContext(center,center.add(delta),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,chute));
             return new View(hit.getType()==HitResult.Type.MISS?center.add(delta):hit.getLocation().subtract(delta.scale(.02)),yaw,pitch,0);
+        }
+        // Face the aisle as the climber clears the hatch under the Su-34.
+        if(!detached&&rider==mc.player&&!rider.isPassenger()&&ladder!=null&&ladder.variant==6&&currentStep!=null){
+            float height=(float)(previousStep.lerp(currentStep,t).y-ladder.getY());
+            float blend=Mth.clamp(height/.85f,0,1);
+            float pitch=-24+24*Mth.clamp((height-1.15f)/.6f,0,1);
+            return new View(rider.getEyePosition(t).add(climbOffset(rider,t)),
+                Mth.rotLerp(blend,rider.getViewYRot(t),ladder.getYRot()),
+                Mth.lerp(blend,rider.getViewXRot(t),pitch),0);
         }
         if(j==null||rider!=mc.player)return null;
         float kick=j.systems.cooldown>8&&j.systems.lastShot>=0?

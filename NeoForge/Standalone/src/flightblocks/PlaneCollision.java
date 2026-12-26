@@ -38,62 +38,16 @@ public final class PlaneCollision {
 
     static ArrayList<OBB> partsOf(Jet jet){
         var rotation=jet.level().isClientSide?jet.rotation(1):Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll);
-        return parts(jet.variant,new Vector3d(jet.getX(),jet.getY(),jet.getZ()),new Quaterniond(rotation),
-            jet.gear,jet.systems.fold,jet.speed(),jet.systems.wings,jet.systems.damage.lost());
+        boolean client=jet.level().isClientSide;
+        var state=new BlockStrike.State(jet.variant,jet.gear,jet.systems.fold,jet.speed(),
+            jet.systems.wings,jet.systems.damage.lost(),client?jet.playback.brake(1):jet.brakeTravel,
+            jet.systems.flaps,jet.hood,client?jet.playback.bank(1):jet.flight.aileron(),
+            client?jet.playback.elevator(1):jet.flight.elevator());
+        return BlockStrike.boxes(state,new Vector3d(jet.getX(),jet.getY(),jet.getZ()),new Quaterniond(rotation));
     }
 
     static ArrayList<OBB> parts(int variant,Vector3d origin,Quaterniond pose,float gear,float fold,int speed,long damage){
-        return parts(variant,origin,pose,gear,fold,speed,damage,0);
-    }
-    static ArrayList<OBB> parts(int variant,Vector3d origin,Quaterniond pose,float gear,float fold,int speed,long damage,int tail){
-        var layout=WingDamage.layout(variant);
-        var boxes=HullLayout.forModel(layout);
-        int n=boxes.length;
-        var result=new ArrayList<OBB>(n);
-        for(int i=0;i<n;i++){
-            // SBW vehicle coordinates to baked Bedrock coordinates.
-            var b=boxes[i];
-            var c=new Vector3d(-b[0],b[1],-b[2]);
-            var h=new Vector3d(b[3],b[4],b[5]);
-            var rotation=new Quaterniond(pose);
-            if(tail!=0&&i>=10&&i<(layout==WingDamage.FALCON?14:layout==WingDamage.DELTA?12:16)){
-                boolean fin=layout==WingDamage.FALCON?i<12:i<(layout==WingDamage.FENCER?12:14);
-                int side=fin&&(layout==WingDamage.FALCON||layout==WingDamage.FENCER||layout==WingDamage.DELTA)?1:c.x<0?0:1;
-                if((tail&(1<<((fin?2:0)+side)))!=0)continue;
-            }
-            if(layout==WingDamage.MIG&&i>=n-11&&i<n-9&&WingDamage.missing(damage,c.x<0?0:1))continue;
-            if(i>=n-3){
-                if(gear<=.001f)continue;
-                c.y+=h.y*(1-gear);
-                h.mul(gear);
-            }else if(i>=n-9){
-                int side=c.x<0?0:1;
-                double sign=Math.signum(c.x);
-                if(WingDamage.missing(damage,side))continue;
-                if(WingDamage.broken(damage,side)){
-                    if(i>=n-5)continue;
-                    double trim=Math.max(0,Math.abs(c.x)+h.x-layout.cut)*.5;
-                    c.x-=sign*trim;
-                    h.x-=trim;
-                }
-                if(layout==WingDamage.FENCER){
-                    double angle=-sign*.49*Math.clamp((speed-230)/190.,0.,1.);
-                    c.sub(sign*layout.root,0,23./16).rotateY(angle).add(sign*layout.root,0,23./16);
-                    rotation.rotateY(angle);
-                }else if(layout==WingDamage.FLANKER && i>=n-5){
-                    double angle=fold*Math.PI/2;
-                    double radius=Math.abs(c.x)-layout.cut;
-                    c.x+=sign*radius*(Math.cos(angle)-1);
-                    c.y+=radius*Math.sin(angle);
-                    rotation.rotateZ(sign*angle);
-                }
-            }
-            c.y-=Jet.AXIS;
-            pose.transform(c);
-            c.y+=Jet.AXIS;
-            result.add(new OBB(c.add(origin),h,rotation));
-        }
-        return result;
+        return BlockStrike.boxes(new BlockStrike.State(variant,gear,fold,speed,damage,0,0,0,0,0,0),origin,pose);
     }
 
     public static Vec3 clip(Player p,Vec3 v){

@@ -16,8 +16,17 @@ public final class Atmosphere {
     private final JetAudio audio;
     @SubscribeEvent public static void onLeave(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event){
         if(!event.getLevel().isClientSide||!(event.getEntity() instanceof Jet jet))return;
-        var state=states.remove(jet);
-        if(state==null||state.audio.bank==null)return;
+        silence(states.remove(jet));
+    }
+    private boolean destroyed;
+    static void crash(Jet jet){
+        Atmosphere state=states.computeIfAbsent(jet,Atmosphere::new);
+        state.destroyed=true;
+        silence(state);
+        JetAudio.crash(jet);
+    }
+    private static void silence(Atmosphere state){
+        if(state==null)return;
         // A replacement may start playing before the usual stale-source fade ends.
         var manager=Minecraft.getInstance().getSoundManager();
         if(state.airflow!=null)manager.stop(state.airflow);
@@ -115,7 +124,7 @@ public final class Atmosphere {
     @SubscribeEvent public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Jet p) || !p.level().isClientSide) return;
         Atmosphere a=states.computeIfAbsent(p,Atmosphere::new);
-        if(!p.isRemoved())a.step(p);
+        if(!p.isRemoved()&&!a.destroyed)a.step(p);
     }
 
     private static void actuator(Jet p,String key,float gain){

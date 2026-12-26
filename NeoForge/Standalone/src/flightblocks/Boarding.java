@@ -27,7 +27,7 @@ final class Boarding {
             case 2,3 -> new Profile(81,42,1.08,3.10,-5.9);
             case 4 -> new Profile(34,54,.96,3.12,-4.89);
             case 5 -> new Profile(44,46,.93,3.17,-4.95);
-            case 6 -> new Profile(-88,36,0,2.38,-2.97);
+            case 6 -> new Profile(-88,36,0,1.79,-2.97);
             case 7 -> new Profile(76,38,.96,2.94,-4.46);
             case 8 -> new Profile(42,44,1.02,2.14,-2.98);
             case 9 -> new Profile(36,50,.93,2.21,-5.92);
@@ -64,6 +64,21 @@ final class Boarding {
         double t=travel((double)(tick-climb)/settle);
         // Cross the sill before lowering the viewpoint into the seat.
         return top.lerp(seat,t).add(0,.14*4*t*(1-t),0);
+    }
+    static int climbTime(Profile profile){return (int)Math.ceil(profile.top*19);}
+    static Vec3 hatchPath(Vec3 top,Vec3 seat,Vec3 aisle,double time){
+        // Keep the eye below the roof. Cross the seat backs through the middle.
+        double t=travel(time);
+        double shift=travel((time-.78)/.22);
+        return top.lerp(aisle,t).add(seat.subtract(aisle).scale(shift));
+    }
+    void writeClimb(net.minecraft.nbt.CompoundTag tag){
+        if(climber==null)return;
+        tag.putInt("climber",climber.getId());
+        tag.putInt("step",step-approachTicks);
+        tag.putInt("approach",approachTicks);
+        tag.putInt("settle",seatTicks);
+        tag.putInt("side",jet.variant==6?0:ladder==1&&jet.variant!=4?-1:1);
     }
     private Vec3 seated(ServerPlayer p){
         return world(jet.eye(second)).subtract(0,p.getEyeHeight(),0);
@@ -120,7 +135,7 @@ final class Boarding {
         start=last=p.position();climber=p;step=0;
         second=jet.isVehicle();
         approachTicks=duration(start.distanceTo(rung(ladder,0)));
-        seatTicks=duration(rung(ladder,1).distanceTo(seated(p))+.28);
+        seatTicks=jet.variant==6?42:duration(rung(ladder,1).distanceTo(seated(p))+.28)+8;
         jet.syncSystems();
     }
     void tick(){
@@ -132,8 +147,13 @@ final class Boarding {
                 ||p.position().distanceToSqr(last)>1||!jet.canAddPassenger(p)){
             climber=null;return;
         }
-        int climb=duration(spec.top);
+        int climb=climbTime(spec);
         Vec3 next=path(start,rung(ladder,0),rung(ladder,1),seated(p),++step,approachTicks,climb,seatTicks);
+        int progress=step-approachTicks;
+        if(jet.variant==6&&progress>climb){
+            Vec3 aisle=world(new Vec3(0,3.51,-4.68)).subtract(0,p.getEyeHeight(),0);
+            next=hatchPath(rung(0,1),seated(p),aisle,(progress-climb)/(double)seatTicks);
+        }
         Vec3 delta=next.subtract(p.position());
         if(!jet.level().noCollision(p,p.getBoundingBox().expandTowards(delta).deflate(.005))){
             climber=null;Avionics.note(p,"Лестница перекрыта");return;

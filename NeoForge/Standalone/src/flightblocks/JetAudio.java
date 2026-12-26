@@ -47,8 +47,14 @@ final class JetAudio {
 
     void stopEngineLoops(){
         var manager=Minecraft.getInstance().getSoundManager();
-        for(Emitter sound:new Emitter[]{turbine,intake,exhaust,burner,fault,reflection})
-            if(sound!=null)manager.stop(sound);
+        if(spool!=null)manager.stop(spool);
+        spool=null;
+        for(var sound:emitters){
+            sound.finish();
+            manager.stop(sound);
+        }
+        emitters.clear();
+        turbine=intake=exhaust=burner=fault=reflection=null;
     }
 
     private void spool(String id,Vec3 pos,float gain){
@@ -83,6 +89,7 @@ final class JetAudio {
             attenuation=Attenuation.NONE;
             volume=.005f;
         }
+        void finish(){gain=volume=0;stop();}
         void follow(Vec3 pos,float volume,float pitch){
             x=pos.x;y=pos.y;z=pos.z;
             gain=volume;tone=pitch;stale=0;
@@ -95,7 +102,9 @@ final class JetAudio {
         }
     }
 
-    private static Emitter loop(Emitter e,String id,Vec3 pos,float volume,float pitch,int tick){
+    // Keep fading perspective changes reachable until their channel stops.
+    private final java.util.List<Emitter> emitters=new java.util.ArrayList<>();
+    private Emitter loop(Emitter e,String id,Vec3 pos,float volume,float pitch,int tick){
         var manager=Minecraft.getInstance().getSoundManager();
         if(e!=null&&!id.equals(e.sample)){
             // Let the previous perspective fade out via the stale timer.
@@ -104,7 +113,7 @@ final class JetAudio {
         if(e!=null&&(e.isStopped()||tick%40==0&&!manager.isActive(e)))e=null;
         if(e==null&&volume<.005f)return null;
         boolean start=e==null;
-        if(start)e=new Emitter(id);
+        if(start){e=new Emitter(id);emitters.add(e);}
         e.follow(pos,volume,pitch);
         if(start)manager.play(e);
         return e;
@@ -113,6 +122,7 @@ final class JetAudio {
     void tick(Jet jet,boolean crew,double distance,float doppler){
         path(jet,crew,distance);
         float power=jet.systems.fuel>0?jet.engineOutput():0;
+        emitters.removeIf(Emitter::isStopped);
         var transition=mix.transition(power);
         if(firing&&jet.tickCount-lastShot>=4){
             String gun=JetMix.gun(jet.variant);

@@ -3,6 +3,7 @@ package flightblocks;
 final class FlightScale {
     static final int AIR=18_000, STORES=AIR;
     static final int MARK=40_000;
+    static int mapRadius(Weapon store){return store==Weapon.SCALP?MARK:128;}
     static int pinRange(int variant){
         Weapon[] slots=Weapon.layout(variant);
         for(int i=0;i<slots.length;i++){

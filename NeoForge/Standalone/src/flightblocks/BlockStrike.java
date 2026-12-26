@@ -159,6 +159,73 @@ final class BlockStrike {
         }
     }
 
+    // Cache small local boxes for each structural bone. Split along long spans,
+    // clipping edges at slice boundaries so tapered tips do not get a full chord.
+    private record Slice(Bone bone,Vector3d lo,Vector3d hi){}
+    private static final Map<String,List<Slice>> SLICES=new ConcurrentHashMap<>();
+    private static List<Slice> slices(Map<String,Bone> model){
+        var result=new ArrayList<Slice>();
+        for(var b:model.values()){
+            if(b.xyz.length==0)continue;
+            var span=new Vector3d(b.max).sub(b.min);
+            if(span.lengthSquared()<.04)continue;
+            int axis=span.maxComponent();
+            int count=(int)Math.ceil(span.get(axis)/.83);
+            double width=span.get(axis)/count;
+            var p=new Vector3d();
+            var q=new Vector3d();
+            var cut=new Vector3d();
+            for(int i=0;i<count;i++){
+                double start=b.min.get(axis)+i*width,end=start+width;
+                var lo=new Vector3d(Double.POSITIVE_INFINITY);
+                var hi=new Vector3d(Double.NEGATIVE_INFINITY);
+                for(int j=0;j<b.xyz.length;j+=3){
+                    int k=j%12==9?j-9:j+3;
+                    p.set(b.xyz[j],b.xyz[j+1],b.xyz[j+2]);
+                    q.set(b.xyz[k],b.xyz[k+1],b.xyz[k+2]);
+                    double a=p.get(axis),z=q.get(axis);
+                    if(a>=start&&a<=end){lo.min(p);hi.max(p);}
+                    if(a==z)continue;
+                    for(int edge=0;edge<2;edge++){
+                        double t=((edge==0?start:end)-a)/(z-a);
+                        if(t>0&&t<1){p.lerp(q,t,cut);lo.min(cut);hi.max(cut);}
+                    }
+                }
+                if(lo.isFinite())result.add(new Slice(b,lo,hi));
+            }
+        }
+        return result;
+    }
+
+    static ArrayList<PlaneCollision.OBB> boxes(State s,Vector3d origin,Quaterniond rotation){
+        String key=FlightBlocks.IDS[s.id].replace("_ua","");
+        var model=CACHE.computeIfAbsent(key,BlockStrike::load);
+        var slices=SLICES.computeIfAbsent(key,k->slices(model));
+        var result=new ArrayList<PlaneCollision.OBB>(slices.size());
+        var m=new Matrix4d();
+        Bone last=null;
+        int group=-1;
+        double settle=LandingGear.settle(s.id,s.gear);
+        for(var slice:slices){
+            if(last!=slice.bone){
+                last=slice.bone;
+                group=pose(model,last,m.identity(),s);
+            }
+            if(group<0)continue;
+            var lo=new Vector3d();
+            var hi=new Vector3d();
+            m.transformAab(slice.lo,slice.hi,lo,hi);
+            var center=lo.add(hi,new Vector3d()).mul(.5);
+            var half=hi.sub(lo).mul(.5);
+            half.max(new Vector3d(.012));
+            center.y-=Jet.AXIS+settle;
+            rotation.transform(center);
+            center.y+=Jet.AXIS;
+            result.add(new PlaneCollision.OBB(center.add(origin),half,rotation));
+        }
+        return result;
+    }
+
     static List<Hit> contacts(Jet jet,Vec3 movement,float brake){
         var v=jet.flight;
         var from=new Quaterniond(Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)).normalize();

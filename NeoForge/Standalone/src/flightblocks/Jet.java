@@ -108,7 +108,10 @@ public final class Jet extends Entity {
         if(level().isClientSide){
             var synced=entityData.get(SYSTEMS);
             systems.read(synced,false);
-            if(synced.contains("climber"))Client.trackClimb(this,synced.getInt("climber"));
+            if(synced.contains("climber")){
+                Client.trackClimb(this,synced.getInt("climber"));
+                BoardingAnimation.track(this,synced);
+            }
             var pos=playback.position(getX(),getY(),getZ(),entityData.get(VELOCITY));
             setPos(pos.x,pos.y,pos.z);
             oldFlutter=flutter;flutter=entityData.get(FLUTTER);
@@ -231,8 +234,7 @@ public final class Jet extends Entity {
     @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}
     void syncSystems(){
         var tag=systems.save();
-        int id=boarding.climberId();
-        if(id!=-1)tag.putInt("climber",id);
+        boarding.writeClimb(tag);
         entityData.set(SYSTEMS,tag);
     }
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource damage,float value){
@@ -267,7 +269,7 @@ public final class Jet extends Entity {
         r=layout.root+(r-layout.root)*(Math.cos(sweep)-.46*Math.sin(sweep));
         return new Vec3(side==0?-r:r,layout.height,z);
     }
-    private float brakeTravel;
+    float brakeTravel;
     private boolean strikeBlocks(Vec3 motion){
         var pose=attitude(getYRot(),getXRot(),roll);
         for(var hit:BlockStrike.contacts(this,motion,brakeTravel)){
@@ -407,7 +409,7 @@ public final class Jet extends Entity {
             CombatParticles.muzzle(this);
             return;
         }
-        if(level().isClientSide&&event==CRASH_SOUND){JetAudio.crash(this);return;}
+        if(level().isClientSide&&event==CRASH_SOUND){Atmosphere.crash(this);return;}
         if(event>=GROUND_BREAKUP&&event<=GROUND_BREAKUP+Breakup.FUSELAGE&&level().isClientSide)
             Breakup.spawn(this,event-GROUND_BREAKUP,true);
         else if(event>=90&&event<98&&level().isClientSide)Breakup.spawn(this,event-90,false);

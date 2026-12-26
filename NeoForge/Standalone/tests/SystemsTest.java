@@ -4,6 +4,12 @@ import java.util.*;
 
 public final class SystemsTest {
     public static void main(String[] args) throws Exception {
+        assert FlightScale.mapRadius(Weapon.SCALP)==40000;
+        for(int distance:new int[]{513,6000,18001,40000}){
+            assert FlightScale.pin(FlightBlocks.RAFALE,distance,0);
+            assert FlightScale.radarScale(512,distance,0)>=distance;
+        }
+        assert !FlightScale.pin(FlightBlocks.RAFALE,40001,0);
         PlaneCollisionCheck.main(args);
         BoardingCheck.run();
         WeaponCheck.run();
