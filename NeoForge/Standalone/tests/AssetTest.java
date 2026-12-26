@@ -16,7 +16,7 @@ public final class AssetTest {
         assert ReceiverRange.noise(80*80)==.47f;
         assert ReceiverRange.noise(105*105)>.65f;
         assert ReceiverRange.noise(130*130)==.90f;
-        assert ReceiverRange.noise(165*165)==1;
+        assert ReceiverRange.noise(165*165)==.915f;
         for(int i=1;i<=165;i++)assert ReceiverRange.noise(i*i)>ReceiverRange.noise((i-1)*(i-1));
         try(var in=AssetTest.class.getResourceAsStream("/data/cruisemissiles/tags/entity_type/radar_targets.json")){
             var tag=com.google.gson.JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();

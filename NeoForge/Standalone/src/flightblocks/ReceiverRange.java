@@ -10,6 +10,6 @@ final class ReceiverRange {
         double d=Math.sqrt(squared);
         if(d<=80)return (float)(.29+.18*d/80);
         if(d<=130)return (float)(.47+.43*(d-80)/50);
-        return (float)(.90+.10*Math.min(1,(d-130)/35));
+        return (float)(.90+.015*Math.min(1,(d-130)/35));
     }
 }
