@@ -10,8 +10,15 @@ MOVING = ('move_fb_door_', 'move_gear_', 'move_fb_bogie_', 'move_fb_strut_')
 
 
 def read(model):
+    parts = read_mesh('aircraft', model)
+    if model == 'rafale_c':
+        parts.update(read_mesh('visual', model))
+    return parts
+
+
+def read_mesh(folder, model):
     parts = {}
-    with gzip.open(Path('resources/assets/flightblocks/aircraft')/(model+'.mesh')) as f:
+    with gzip.open(Path('resources/assets/flightblocks')/folder/(model+'.mesh')) as f:
         def string():
             return f.read(int.from_bytes(f.read(2),'big')).decode()
 

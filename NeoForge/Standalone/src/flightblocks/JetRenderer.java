@@ -134,6 +134,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 parts.put(name,new Part(name,parent,x,y,z,material,data));
             }
         }catch(IOException ex){throw new UncheckedIOException(path.toString(),ex);}
+        // Cutouts in the visible skin only. BlockStrike still reads the original collision mesh.
+        if(path.equals(FlightBlocks.id("aircraft/rafale_c.mesh")))
+            parts.putAll(load(FlightBlocks.id("visual/rafale_c.mesh")));
         return parts;
     }
     public ResourceLocation getTextureLocation(Jet jet){return skin;}

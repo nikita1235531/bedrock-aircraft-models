@@ -44,7 +44,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                 racks.add(part.vertices());
                 continue;
             }
-            if(part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1
+            if(part.name().equals("detail_drag_chute")||part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1
                     ||part.name().startsWith("move_fb_scar")||part.name().startsWith("move_fb_breakcap"))continue;
             float[] v=part.vertices();
             (part.material()==1?glazing:hull).add(v);
@@ -113,7 +113,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
             for(var partMesh:parts){
                 String name=partMesh.name();
                 boolean rack=partMesh.material()==JetRenderer.PYLON_MATERIAL;
-                if((partMesh.material()>1&&!rack)||name.startsWith("move_boarding_")||name.startsWith("move_fb_scar")||name.startsWith("move_fb_breakcap")||name.equals("carrier_rack"))continue;
+                if(name.equals("detail_drag_chute")||(partMesh.material()>1&&!rack)||name.startsWith("move_boarding_")||name.startsWith("move_fb_scar")||name.startsWith("move_fb_breakcap")||name.equals("carrier_rack"))continue;
                 int tail=Breakup.tailPart(name);
                 boolean lost=(rack&&WingDamage.missing(s.reviewWings,name.endsWith("_l")?0:1))||tail>=0&&(s.reviewTail&(1<<tail))!=0||
                     !WingDamage.visible(name,s.reviewWings,s.reviewType>=4&&s.reviewType<=6);
