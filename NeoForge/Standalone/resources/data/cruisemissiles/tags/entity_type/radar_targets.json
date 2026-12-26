@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "flightblocks:mig_29",
+    "flightblocks:mig_29_ua",
+    "flightblocks:su_24m",
+    "flightblocks:su_24m_ua",
+    "flightblocks:su_30",
+    "flightblocks:su_33",
+    "flightblocks:su_34",
+    "flightblocks:rafale_c",
+    "flightblocks:f16c",
+    "flightblocks:f22"
+  ]
+}
