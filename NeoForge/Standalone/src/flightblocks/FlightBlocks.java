@@ -39,6 +39,15 @@ public final class FlightBlocks {
         var blocks=DeferredRegister.create(Registries.BLOCK,"flightblocks");
         var decor=blocks.register("store_cart",()->new CartBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
             .strength(1.2f).sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+        var mast=blocks.register("ew_mast",()->EwDecor.create(false));
+        var panel=blocks.register("ew_panel",()->EwDecor.create(true));
+        var mastItem=items.register("ew_mast",()->new BlockItem(mast.get(),new Item.Properties()));
+        var panelItem=items.register("ew_panel",()->new BlockItem(panel.get(),new Item.Properties()));
+        var station=blocks.register("ew_station",EwStation::create);
+        var stationItem=items.register("ew_station",()->new BlockItem(station.get(),new Item.Properties()));
+        var optical=items.register("fpv_fiber",FiberDroneItem::new);
+        var spool=items.register("fiber_spool",()->new Item(new Item.Properties()));
+        var receiver=items.register("chuika",Chuika::new);
         blocks.register(bus);
         CART_ITEM=items.register("store_cart",()->new BlockItem(decor.get(),new Item.Properties()));
         BOMB=entities.register("kab500",()->EntityType.Builder.<Kab500>of(Kab500::new,MobCategory.MISC)
@@ -96,6 +105,8 @@ public final class FlightBlocks {
             AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
         for(String key:List.of("us_speed","ru_speed"))
             AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
+        for(String k:List.of("ew_power","chuika_key"))
+            AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");
         var registry=net.minecraft.core.registries.BuiltInRegistries.ITEM;
@@ -105,6 +116,12 @@ public final class FlightBlocks {
             .displayItems((p,out)->{
                 for(String name:IDS)out.accept(registry.get(id(name)));
                 out.accept(CART_ITEM.get());
+                out.accept(mastItem.get());
+                out.accept(panelItem.get());
+                out.accept(stationItem.get());
+                out.accept(receiver.get());
+                out.accept(spool.get());
+                out.accept(optical.get());
             }).build());
         tabs.register("ordnance",()->CreativeModeTab.builder()
             .title(net.minecraft.network.chat.Component.translatable("flightblocks.ui.ordnance"))
@@ -123,6 +140,7 @@ public final class FlightBlocks {
                 items.getEntries().stream().filter(item->!item.getId().equals(id("kh59m"))&&!item.getId().equals(Weapon.RAVEN.itemId())&&!item.getId().equals(Weapon.KAB500.itemId())).forEach(item->e.accept(item.get()));
         });
         bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar(FlightBlocks.PROTOCOL).playToServer(
+            Fiber.Cut.TYPE,StreamCodec.unit(new Fiber.Cut()),(msg,ctx)->Fiber.cut(ctx.player())).playToServer(
             Input.TYPE,Input.CODEC,(p,ctx)->{
                 if(ctx.player().getVehicle() instanceof Jet jet && jet.getFirstPassenger()==ctx.player())
                     jet.control(p);

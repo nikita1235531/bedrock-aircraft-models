@@ -1,0 +1,6 @@
+{
+  "parent": "flightblocks:block/ew_station_lower",
+  "textures": {
+    "led": "flightblocks:block/field_led_on"
+  }
+}

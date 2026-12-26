@@ -18,12 +18,49 @@ public final class AssetTest {
             assert targets.size()==FlightBlocks.IDS.length;
             for(String id:FlightBlocks.IDS)assert targets.contains("flightblocks:"+id):id;
         }
+        for(String name:List.of("chuika_hand","chuika_inventory","chuika_ground","chuika_third","ew_station","fiber_spool","fpv_fiber")){
+            try(var in=resource("models/item/"+name+".json")){
+                var model=com.google.gson.JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject();
+                assert !model.getAsJsonArray("elements").isEmpty():name;
+                for(var entry:model.getAsJsonObject("textures").entrySet()){
+                    String path=entry.getValue().getAsString();
+                    if(path.startsWith("#"))continue;
+                    try(var texture=resource("textures/"+path.substring("flightblocks:".length())+".png")){
+                        assert ImageIO.read(texture)!=null:path;
+                    }
+                }
+            }
+        }
+        try(var in=AssetTest.class.getResourceAsStream("/data/flightblocks/recipe/fpv_fiber.json")){
+            var recipe=com.google.gson.JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject();
+            var inputs=new HashSet<String>();
+            recipe.getAsJsonArray("ingredients").forEach(i->inputs.add(i.getAsJsonObject().get("item").getAsString()));
+            assert inputs.equals(Set.of("cruisemissiles:kvn","flightblocks:fiber_spool"));
+            assert recipe.getAsJsonObject("result").get("id").getAsString().equals("flightblocks:fpv_fiber");
+        }
+        try(var in=resource("blockstates/ew_station.json")){
+            var states=com.google.gson.JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject().getAsJsonObject("variants");
+            assert states.size()==16;
+            for(String direction:List.of("north","south","west","east"))for(String half:List.of("upper","lower"))
+                for(boolean lit:new boolean[]{true,false}){
+                    var key="facing="+direction+",half="+half+",lit="+lit;
+                    var name="block/ew_station_"+half+(lit?"_on":"");
+                    assert states.getAsJsonObject(key).get("model").getAsString().equals("flightblocks:"+name);
+                    try(var model=resource("models/"+name+".json")){assert model.read()!=-1;}
+                }
+        }
+        for(String sound:List.of("ew_power","chuika_key"))try(var in=resource("sounds/"+sound+".ogg")){
+            assert Arrays.equals(in.readNBytes(4),new byte[]{79,103,103,83});
+        }
         try(var in=resource("models/item/store_cart.json")){
             assert new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).contains("flightblocks:block/store_cart");
         }
         try(var in=resource("models/block/store_cart.json")){assert in.read()!=-1;}
         for(String locale:List.of("ru_ru","en_us"))try(var in=resource("lang/"+locale+".json")){
             String labels=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            for(String key:List.of("item.flightblocks.chuika","item.flightblocks.fiber_spool","block.flightblocks.ew_station",
+                    "flightblocks.chuika.empty","flightblocks.chuika.cut","flightblocks.link.optical","flightblocks.link.radio","flightblocks.link.noise","item.flightblocks.fpv_fiber"))
+                assert labels.contains(key):locale+" "+key;
             for(String key:"folded deploying undeploying off spinning align fault ammo empty locked remote auto manual select stale fire".split(" "))
                 assert labels.contains("\"flightblocks.buk."+key+"\""):locale+" "+key;
             for(String key:List.of("hangar","ordnance","spec","standard","airGround","air","fits","orbit","wingStatus","listView"))
@@ -33,6 +70,21 @@ public final class AssetTest {
         }
         for(var weapon:Weapon.values())try(var in=resource("textures/overlay/"+weapon.id+".png")){
             assert in.read()!=-1;
+        }
+        for(String id:List.of("ew_mast","ew_panel")){
+            try(var in=resource("blockstates/"+id+".json")){
+                var states=com.google.gson.JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject().getAsJsonObject("variants");
+                for(String dir:List.of("north","east","south","west"))for(boolean on:List.of(true,false)){
+                    var entry=states.getAsJsonObject("facing="+dir+",lit="+on);
+                    assert entry.get("model").getAsString().equals("flightblocks:block/"+id+(on?"_on":""));
+                }
+            }
+            for(String file:List.of("item/"+id,"block/"+id,"block/"+id+"_on"))
+                try(var in=resource("models/"+file+".json")){assert in.read()!=-1;}
+        }
+        for(String atlas:List.of("ew_idle","ew_active"))try(var in=resource("textures/block/"+atlas+".png")){
+            var image=ImageIO.read(in);
+            assert image.getWidth()==128 && image.getHeight()==128;
         }
         var icons=new ArrayList<>(List.of(FlightBlocks.IDS));
         for(var w:Weapon.values())icons.add(w.id);

@@ -1,0 +1,6 @@
+{
+  "parent": "flightblocks:block/ew_mast",
+  "textures": {
+    "paint": "flightblocks:block/ew_active"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "flightblocks:block/ew_panel",
+  "textures": {
+    "paint": "flightblocks:block/ew_active"
+  }
+}

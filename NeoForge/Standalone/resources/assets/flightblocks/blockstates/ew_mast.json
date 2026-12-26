@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,lit=true": {
+      "model": "flightblocks:block/ew_mast_on",
+      "y": 0
+    },
+    "facing=north,lit=false": {
+      "model": "flightblocks:block/ew_mast",
+      "y": 0
+    },
+    "facing=east,lit=true": {
+      "model": "flightblocks:block/ew_mast_on",
+      "y": 90
+    },
+    "facing=east,lit=false": {
+      "model": "flightblocks:block/ew_mast",
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "flightblocks:block/ew_mast_on",
+      "y": 180
+    },
+    "facing=south,lit=false": {
+      "model": "flightblocks:block/ew_mast",
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "flightblocks:block/ew_mast_on",
+      "y": 270
+    },
+    "facing=west,lit=false": {
+      "model": "flightblocks:block/ew_mast",
+      "y": 270
+    }
+  }
+}

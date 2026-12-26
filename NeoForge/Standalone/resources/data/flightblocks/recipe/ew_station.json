@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GIG",
+    "GRG",
+    " I "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:green_concrete"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "flightblocks:ew_station",
+    "count": 1
+  }
+}

@@ -31,6 +31,7 @@ public final class Client {
         }
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event){
+        ChuikaFeed.clear();
         externalView(Minecraft.getInstance(),null);
         climbing=false;
         ladder=null;
@@ -39,12 +40,15 @@ public final class Client {
     }
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
     public static final class Registry {
+        @SubscribeEvent public static void receiverModels(ModelEvent.RegisterAdditional e){ChuikaRenderer.models(e);}
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){Tactical.register(event);}
         @SubscribeEvent public static void decorations(RegisterItemDecorationsEvent event){
             Hangar.decorate(event);
+            FiberDisplay.icons(event);
         }
         @SubscribeEvent public static void miniatures(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event){
             Miniatures.register(event);
+            ChuikaRenderer.register(event);
         }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
             Miniatures.clear();
@@ -108,6 +112,7 @@ public final class Client {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();
         Jet j=mount();
+        ChuikaFeed.tick(mc);
         BukHud.tick(mc);
         if(mc.player==null||!(mc.player.getVehicle() instanceof Parachute))externalView(mc,j);
         sampleClimb(mc);
@@ -186,6 +191,11 @@ public final class Client {
         var mc=Minecraft.getInstance();
         if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
                 &&mc.player!=null&&!mc.player.isPassenger()&&mc.screen==null){
+            if(Fiber.target(mc.player)!=null){
+                event.setCanceled(true);
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Fiber.Cut());
+                return;
+            }
             var hit=Pylon.target(mc.player);
             if(hit!=null){
                 event.setCanceled(true);
@@ -261,6 +271,8 @@ public final class Client {
     }
     @SubscribeEvent public static void projection(RenderLevelStageEvent event){
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES){
+            if(ChuikaFeed.drawing)return;
+            FiberDisplay.render(event);
             HudContacts.frame(event,mount());
             LaunchTrail.render(event);
             Tracer.render(event);
@@ -272,6 +284,11 @@ public final class Client {
     static float stickY(){return stickY;}
     @SubscribeEvent public static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event){
         Hangar.tooltip(event);
+        FiberDisplay.tooltip(event);
+    }
+    @SubscribeEvent public static void droneHud(ScreenEvent.Render.Post event){
+        if(event.getScreen() instanceof ru.player.cruisemissiles.client.gui.MavicScreen)
+            FiberDisplay.hud(event.getGuiGraphics());
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
         Jet j=mount();
