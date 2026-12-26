@@ -93,7 +93,7 @@ final class Dynamics {
         double external=variant==FlightBlocks.F22?0:stores;
         double drag=profile.drag()*(1-.15*sweep)+.0016*gear+external*.000055
             +induced*(1-.32*envelope.cushion)+braking*handling.drag()+.009*abs(spin)
-            +.00012*envelope.flutter*envelope.flutter;
+            +envelope.speedDrag;
         force.fma(-drag*v.length(),v).mul(density);
         torque.mul(density);
         force.z+=engine.thrust()*pow(density,.8);
@@ -103,7 +103,7 @@ final class Dynamics {
         double flow=clamp(v.length()*sqrt(density)/1.25,0.,1.);
         torque.mul(.58,.42*finAuthority,.48);
         // Mount coordinates point right, unlike the solver's left axis.
-        torque.z+=.00016*storeMoment*flow+.0016*envelope.flutter;
+        torque.z+=.00016*storeMoment*flow;
         torque.y-=.0038*asymmetry;
         torque.z+=.0018*asymmetry*flow;
         torque.add(.009*elevator*flow*handling.pitch(),-.003*bank*flow,.015*bank*flow*handling.roll()).fma(-.18,w);

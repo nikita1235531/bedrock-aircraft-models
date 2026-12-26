@@ -31,6 +31,10 @@ public final class PlaneCollisionCheck {
                 var start=new net.minecraft.world.phys.Vec3(site.x,site.y,site.z-1);
                 var end=new net.minecraft.world.phys.Vec3(site.x,site.y,site.z+1);
                 assert Double.isFinite(tip.entry(start,end));
+                var high=start.add(0,0,1).add(0,20,0);
+                var low=start.add(0,0,1).add(0,-20,0);
+                assert AirRound.firstContact(model,high,low)<=1;
+                assert !Double.isFinite(AirRound.firstContact(model,high,high.add(0,0,40)));
                 var cut=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.impact(0,3*side+1,36));
                 assert cut.size()<model.size();
                 assert cut.stream().noneMatch(part->Double.isFinite(part.entry(start,end))):variant;

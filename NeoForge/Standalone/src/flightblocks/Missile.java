@@ -22,6 +22,51 @@ final class Missile extends Buk9M317MissileEntity {
     final Weapon weapon;
     private UUID carrier,initialContact;
     private double travelled;
+    private Jet burstTarget;
+    private boolean directBurst;
+
+    void recordBurst(Jet target,boolean direct){
+        burstTarget=target;
+        directBurst=direct;
+    }
+
+    private void resolveHit(ServerLevel world,Jet jet,Vec3 start,float before){
+        if(!jet.isAlive()||own(this,jet)||jet.isInvulnerable()
+                ||jet.getTags().contains("cruisemissiles:iff_friend"))return;
+        Vec3 end=position();
+        boolean burst=burstTarget==jet;
+        if(!burst && (isRemoved()||!hasClearedTube()))return;
+        if(!burst && start.distanceTo(jet.position())>start.distanceTo(end)+16)return;
+        double entry=AirRound.firstContact(PlaneCollision.partsOf(jet),start,end);
+        boolean direct=entry<=1 || (burst&&directBurst);
+        boolean nearby=burst && ru.player.cruisemissiles.missile.SamWarhead.proximityTriggered(end,jet);
+        if(!direct&&!nearby)return;
+        var tag=getPersistentData();
+        ServerPlayer pilot=tag.hasUUID("FlightBlocksPilot")
+            && world.getPlayerByUUID(tag.getUUID("FlightBlocksPilot")) instanceof ServerPlayer p?p:null;
+        var crew=jet.getFirstPassenger();
+        if(pilot!=null&&(jet.isInvulnerableTo(pilot.damageSources().playerAttack(pilot))
+                ||pilot.isAlliedTo(jet)||crew!=null&&(pilot.isAlliedTo(crew)
+                ||crew instanceof net.minecraft.world.entity.player.Player other
+                   &&(!pilot.server.isPvpAllowed()||!pilot.canHarmPlayer(other)))))return;
+        Vec3 point=entry<=1?start.lerp(end,entry):end;
+        if(!burst){
+            // A wing or tail can extend outside AMW's central target box.
+            if(blockedFrom(world,start,point))return;
+            setPos(point);
+            destroyJoltBody();
+            discard();
+            ru.player.cruisemissiles.missile.SamWarhead.detonateAirIntercept(
+                world,point,jet,true,end.subtract(start).normalize());
+        }
+        // Credit any native damage before applying the missing hull loss.
+        float now=jet.systems.hull;
+        float missing=AirRound.remainingDamage(before,now,direct,nearby);
+        if(missing<=0||!jet.isAlive())return;
+        if(now<before)jet.damageHull(missing);
+        else jet.impact(point,missing,pilot,start.subtract(end),true);
+    }
+
     private int coastTicks;
     private long lastFlightTick=Long.MIN_VALUE;
     private Vec3 inherited=Vec3.ZERO;
@@ -137,8 +182,9 @@ final class Missile extends Buk9M317MissileEntity {
             rememberPilot(m,jet);
             if(!level.addFreshEntity(m))return null;
             try{
+                var release=CruiseRelease.of(jet.getYRot(),jet.getDeltaMovement());
                 m.initMountedRoute(List.of(mark),m.getMissileType().flight().defaultCruiseAltitude(),
-                    m.getLookAngle(),jet.getDeltaMovement(),12);
+                    release.forward(),release.inherited(),CruiseRelease.DELAY);
                 return m;
             }catch(RuntimeException ex){
                 m.discard();
@@ -171,7 +217,10 @@ final class Missile extends Buk9M317MissileEntity {
     }
 
     private boolean blocked(ServerLevel world,Vec3 next){
-        return world.clip(new ClipContext(position(),next,ClipContext.Block.COLLIDER,
+        return blockedFrom(world,position(),next);
+    }
+    private boolean blockedFrom(ServerLevel world,Vec3 from,Vec3 next){
+        return world.clip(new ClipContext(from,next,ClipContext.Block.COLLIDER,
             ClipContext.Fluid.NONE,this)).getType()!=HitResult.Type.MISS;
     }
 
@@ -218,7 +267,11 @@ final class Missile extends Buk9M317MissileEntity {
         }
         if(contact instanceof Jet target)warn(target);
         Vec3 before=position();
+        float hull=contact instanceof Jet jet?jet.systems.hull:0;
+        burstTarget=null;
         super.drivenFlightTick(world);
+        if(contact instanceof Jet jet)resolveHit(world,jet,before,hull);
+        burstTarget=null;
         travelled+=before.distanceTo(position());
         if(!isRemoved()&&(travelled>=weapon.airRange()||getFlightTicks()>1050))discard();
     }

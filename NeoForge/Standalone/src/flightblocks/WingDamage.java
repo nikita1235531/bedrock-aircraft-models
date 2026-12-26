@@ -52,6 +52,8 @@ enum WingDamage {
 
     // Bedrock left is negative X after baking. Section cuts and intact tips are exclusive.
     static boolean visible(String bone,long damage,boolean flanker){
+        // Su-24 spoilers are overlay plates above an already complete wing skin.
+        if(bone.startsWith("move_fb_spoiler_"))return false;
         int side=bone.endsWith("_l")?0:1;
         if(bone.startsWith("move_fb_flex_"))return !missing(damage,side);
         boolean gone=broken(damage,side);

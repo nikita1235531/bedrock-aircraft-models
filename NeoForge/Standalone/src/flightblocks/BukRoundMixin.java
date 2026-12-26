@@ -17,7 +17,11 @@ abstract class BukRoundMixin {
     @Inject(method="detonate(Lnet/minecraft/world/entity/Entity;Z)V",at=@At("HEAD"),cancellable=true,require=1)
     private void flightblocks$once(Entity target,boolean direct,CallbackInfo ci){
         Entity e=(Entity)(Object)this;
-        if(e.level().isClientSide || AmwRadar.interceptor(e))return;
+        if(e.level().isClientSide)return;
+        if(AmwRadar.interceptor(e)){
+            AmwRadar.recordBurst(e,target,direct);
+            return;
+        }
         if(e.isRemoved() || flightblocks$spent)ci.cancel();
         else flightblocks$spent=true;
     }

@@ -206,10 +206,16 @@ final class FlightHud {
 
         int x=ui.stripX(),y=ui.stripY();
         String controls=Tactical.keyLabel(89)+"  NEXT     "+Tactical.keyLabel(72)+"  GUN";
-        if(font().width(controls)<148)p.label(controls,x+65,y-11,.8f,GREY);
-        if(s.bay.opening>0)p.label("BAY "+Math.round(100*s.bay.opening)+"%",x+70,y+4,.85f,AMBER);
+        p.label(controls,x+65,ui.controlsY(),HudLayout.fitStrip(font().width(controls),.8f),GREY);
+        if(!s.gunMode&&s.weapon().ground()&&s.target!=null){
+            String xyz="XYZ   "+Tactical.pos(s.target);
+            p.label(xyz,x+65,ui.coordinatesY(),HudLayout.fitStrip(font().width(xyz),.85f),GOLD);
+        }
+        if(s.waypoint!=null)p.label("NAV   "+HudContacts.distance(s.jet.position().distanceTo(s.waypoint.getCenter())),
+            x+65,ui.navigationY(),.85f,GOLD);
+        if(s.bay.opening>0)p.label("BAY "+Math.round(100*s.bay.opening)+"%",x+65,ui.bayY(),.85f,AMBER);
         else if(s.jet.variant==FlightBlocks.F22&&!s.gunMode&&s.weapon().mode==Weapon.Mode.IR)
-            p.label(s.weapon().label+" ×"+s.selectedTotal(),x+73,y+4,.85f,WHITE);
+            p.label(s.weapon().label+" ×"+s.selectedTotal(),x+65,ui.bayY(),.85f,WHITE);
         if(s.gunMode)p.box(x,y,130,17,WHITE);
         if(s.cannon.barrel.heat>0)p.line(x,y+17,x+1.3f*s.cannon.barrel.heat,y+17,2,s.cannon.barrel.heat>=80?RED:AMBER);
         int gun=s.rounds==0?RED:s.rounds<25?AMBER:WHITE;
@@ -343,8 +349,6 @@ final class FlightHud {
             }
         }
         if(Tactical.armed)p.label(tr("camera")+" ...",x,82,1,AMBER);
-        if(!s.gunMode&&s.weapon().ground()&&s.target!=null)p.label("XYZ   "+Tactical.pos(s.target),ui.width()-85,ui.stripY()-14,.85f,GOLD);
-        if(s.waypoint!=null)p.label("NAV   "+HudContacts.distance(j.position().distanceTo(s.waypoint.getCenter())),ui.width()-85,ui.stripY()-27,.85f,GOLD);
     }
 
     static void draw(GuiGraphics g,Jet j){

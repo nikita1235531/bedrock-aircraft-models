@@ -17,9 +17,6 @@ import org.joml.Quaternionf;
 
 public final class Jet extends Entity {
     final Boarding boarding;
-    private static final EntityDataAccessor<Float> FLUTTER=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.FLOAT);
-    private float oldFlutter,flutter;
-    float flutter(float partial){return Mth.lerp(partial,oldFlutter,flutter);}
     private static final EntityDataAccessor<Float> OUTPUT=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.FLOAT);
     float engineOutput(){return entityData.get(OUTPUT);}
     private static final EntityDataAccessor<Vector3f> STATE=SynchedEntityData.defineId(Jet.class,EntityDataSerializers.VECTOR3);
@@ -86,7 +83,6 @@ public final class Jet extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder b){
         b.define(SYSTEMS,new CompoundTag());
         b.define(ATTITUDE,attitude(0,0,0)).define(VELOCITY,new Vector3f());
-        b.define(FLUTTER,0f);
         b.define(OUTPUT,0f);
         b.define(STATE,new Vector3f(1,0,0)).define(MOTION,new Vector3f(0,0,1)).define(STICK,new Vector3f());
     }
@@ -114,7 +110,6 @@ public final class Jet extends Entity {
             }
             var pos=playback.position(getX(),getY(),getZ(),entityData.get(VELOCITY));
             setPos(pos.x,pos.y,pos.z);
-            oldFlutter=flutter;flutter=entityData.get(FLUTTER);
             var state=entityData.get(STATE);
             gear=state.x; hood=state.y; power=state.z;
             var motion=entityData.get(MOTION);
@@ -188,7 +183,6 @@ public final class Jet extends Entity {
         if(tickCount%2==0)syncSystems();
         entityData.set(ATTITUDE,attitude(getYRot(),getXRot(),roll));
         entityData.set(VELOCITY,new Vector3f((float)v.x,(float)v.y,(float)v.z));
-        entityData.set(FLUTTER,(float)flight.envelope.flutter);
         entityData.set(OUTPUT,(float)flight.engine.output());
         entityData.set(STATE,new Vector3f(gear,hood,power));
         entityData.set(MOTION,new Vector3f(bot==null?flight.aileron():roll/60f,(float)v.length(),(float)flight.load));
@@ -313,6 +307,7 @@ public final class Jet extends Entity {
     }
     void impact(Vec3 hit,float value,net.minecraft.server.level.ServerPlayer pilot,Vec3 path,boolean missileHit){
         if(level().isClientSide||isRemoved()||value<=0||!Float.isFinite(value))return;
+        float missileLoss=missileHit?value:0;
         if(hit!=null){
             var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).add(0,-AXIS,0).toVector3f());
             float sweep=(float)Math.clamp((speed()-230)/190.,0.,1.);
@@ -361,7 +356,8 @@ public final class Jet extends Entity {
             systems.modules=AirframeHealth.hit(systems.modules,part,Math.round(value*1.6f));
         }
         systems.hitFlash=12;
-        damageHull(value);
+        // Wing and tail caps limit local gun damage, not the missile blast.
+        damageHull(Math.max(value,missileLoss));
     }
     void damageHull(float value){damageHull(value,null);}
     private void damageHull(float value,Vec3 groundHit){

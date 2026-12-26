@@ -3,6 +3,19 @@ package flightblocks;
 import net.minecraft.world.phys.Vec3;
 
 final class AirRound {
+    // A real strike destroys a full hull. A nearby burst can leave a damaged survivor.
+    static float remainingDamage(float before,float now,boolean direct,boolean nearby){
+        if(now<=0||before<=0)return 0;
+        float hit=direct?100f:nearby?65f:0f;
+        return Math.clamp(hit-Math.max(0,before-now),0f,now);
+    }
+
+    static double firstContact(Iterable<PlaneCollision.OBB> parts,Vec3 start,Vec3 end){
+        double first=Double.POSITIVE_INFINITY;
+        for(var box:parts)first=Math.min(first,box.entry(start,end));
+        return first;
+    }
+
     static boolean passed(Vec3 motion, Vec3 offset, int age) {
         return age > 6 && motion.dot(offset) < 0 && offset.lengthSqr() > 9;
     }

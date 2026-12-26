@@ -10,6 +10,10 @@ final class TabletLayoutCheck {
         assert hud.mapX()+hud.side()<hud.width()/2-hud.compassHalf();
         assert hud.stripY()>hud.height()/2 && hud.stripX()>2*hud.dialRadius()+25;
         assert hud.mapY()+hud.side()+15<hud.height()-2*hud.dialRadius()-20;
+        int[] hudRows={hud.bayY(),hud.contactY(),hud.navigationY(),hud.coordinatesY(),hud.controlsY(),hud.stripY()};
+        assert hudRows[0]>0;
+        for(int i=1;i<hudRows.length;i++)assert hudRows[i]-hudRows[i-1]>=11;
+        for(int width:new int[]{50,130,180,255})assert width*HudLayout.fitStrip(width,.85f)<=130.01;
         var p=HudLayout.within(30,40,6);
         assert Math.abs(Math.hypot(p.x(),p.y())-6)<.001;
         assert HudLayout.radar(0,20,0,false).y()==-20;

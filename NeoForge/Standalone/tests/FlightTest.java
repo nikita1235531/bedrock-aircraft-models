@@ -40,12 +40,17 @@ public final class FlightTest {
             near.step(0,0,.8,false,0,false);
             far.step(0,0,.8,false,0,false);
             assert near.velocity.y>far.velocity.y;
-            assert near.envelope.flutter==0;
+            assert near.envelope.speedDrag==0;
             far.velocity.set(0,0,Dynamics.MAX);
             far.step(0,0,1.1,false,0,false);
-            assert Math.abs(far.envelope.flutter)>.1;
+            assert far.envelope.speedDrag>0;
+            for(int t=0;t<80;t++){
+                far.velocity.set(0,0,Dynamics.MAX);
+                far.step(0,0,1.1,false,0,false);
+                assert Math.abs(far.roll)<.00001:variant;
+            }
             far.step(0,0,0,false,1,true);
-            assert far.envelope.flutter==0&&far.envelope.cushion==0;
+            assert far.envelope.speedDrag==0&&far.envelope.cushion==0;
         }
     }
     static void powerAndAerodynamics(){

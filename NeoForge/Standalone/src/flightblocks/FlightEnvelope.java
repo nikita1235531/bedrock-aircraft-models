@@ -4,8 +4,7 @@ import static java.lang.Math.*;
 
 /** Per-aircraft transient effects. Advance once per server tick, never per force sample. */
 final class FlightEnvelope {
-    double spin, cushion, flutter;
-    private double phase;
+    double spin, cushion, speedDrag;
     private int separated;
 
     private static double smooth(double value){
@@ -16,7 +15,7 @@ final class FlightEnvelope {
     void update(double angle,double stall,double slip,double stick,double airspeed,
                 double clearance,double roll,double pitch,boolean ground){
         if(ground){
-            spin=cushion=flutter=phase=0;
+            spin=cushion=speedDrag=0;
             separated=0;
             return;
         }
@@ -37,7 +36,7 @@ final class FlightEnvelope {
         cushion=smooth(1-clearance)*smooth(1-abs(roll)/40)*smooth(1-abs(pitch)/30)
                 *smooth((airspeed-.9)/1.1)*(1-abs(spin));
         double strength=smooth((airspeed-5.7)/.55);
-        phase=IEEEremainder(phase+1.12+.32*strength,2*PI);
-        flutter=strength*sin(phase);
+        // Retain the mean drag without a periodic roll input.
+        speedDrag=.00006*strength*strength;
     }
 }

@@ -82,13 +82,15 @@ final class HudContacts {
         }else return;
         if(selected){
             locked=new HudLayout.Point(dx,dy);
-            if(p.w<=.01f||Math.abs(dx)>cx-22||Math.abs(dy)>cy-28)
-                ink.label(name+"  "+distance(world.distanceTo(jet.position())),ui.width()-85,ui.stripY()-14,.85f,HOSTILE);
+            if(p.w<=.01f||Math.abs(dx)>cx-22||Math.abs(dy)>cy-28){
+                String contact=name+"  "+distance(world.distanceTo(jet.position()));
+                ink.label(contact,ui.stripX()+65,ui.contactY(),HudLayout.fitStrip(font().width(contact),.85f),HOSTILE);
+            }
         }
         float x=cx+dx,y=cy+dy;
         if(p.w<=.01f||x<22||x>ui.width()-22||y<21||y>ui.height()-28)return;
         if(x<ui.mapX()+ui.side()+10&&y<ui.mapY()+ui.side()+18 ||
-           x>ui.stripX()-10&&y>ui.stripY()-16 ||
+           x>ui.stripX()-30&&y>ui.bayY()-14 ||
            x<ui.dialRadius()*2+30&&y>ui.height()-ui.dialRadius()*2-30)return;
         if(pin)ink.box(x-3,y-3,6,6,color);
         else if(selected&&jet.systems.locked<0)ink.box(x-12,y-12,24,24,GOLD);

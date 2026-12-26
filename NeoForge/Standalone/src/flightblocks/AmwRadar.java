@@ -52,6 +52,11 @@ public final class AmwRadar {
         if(hit!=null)seen.addAll(hit);
     }
 
+    public static void recordBurst(Entity round,Entity target,boolean direct){
+        if(round instanceof Missile missile && target instanceof Jet jet)
+            missile.recordBurst(jet,direct);
+    }
+
     public static boolean interceptor(Entity entity) {
         return entity instanceof Missile;
     }

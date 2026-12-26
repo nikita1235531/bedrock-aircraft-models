@@ -15,6 +15,15 @@ record HudLayout(int width,int height,int slots) {
     int dialRadius(){return Math.min(49,width/12);}
     int stripX(){return width-150;}
     int stripY(){return height-16-21*(slots+2);}
+    // Separate baselines above the stores list, independent of screen scale.
+    int controlsY(){return stripY()-12;}
+    int coordinatesY(){return controlsY()-12;}
+    int navigationY(){return coordinatesY()-12;}
+    int contactY(){return navigationY()-12;}
+    int bayY(){return contactY()-12;}
+    static float fitStrip(int pixels,float scale){
+        return Math.min(scale,130f/Math.max(1,pixels));
+    }
     int compassHalf(){return Math.min(110,width/2-mapX()-side()-14);}
     int telemetryWidth(){return width-2*Math.max(155,2*dialRadius()+20);}
     static int pixel(double offset,int side,int radius){
