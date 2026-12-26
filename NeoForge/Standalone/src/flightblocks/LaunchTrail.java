@@ -66,6 +66,7 @@ final class LaunchTrail {
 
     static void render(RenderLevelStageEvent event){
         var mc=Minecraft.getInstance();
+        CombatParticles.render(event);
         if(wakes.isEmpty()||mc.level==null||mc.level!=world.get())return;
         double now=mc.level.getGameTime()+event.getPartialTick().getGameTimeDeltaPartialTick(false);
         var eye=event.getCamera().getPosition();
@@ -110,7 +111,7 @@ final class LaunchTrail {
             default -> radius;
         };
     }
-    private static void ribbon(VertexConsumer out,Matrix4f m,Vec3 a,Vec3 b,Vec3 left,Vec3 right,int color){
+    static void ribbon(VertexConsumer out,Matrix4f m,Vec3 a,Vec3 b,Vec3 left,Vec3 right,int color){
         vertex(out,m,a.add(left),color);
         vertex(out,m,b.add(right),color);
         vertex(out,m,b.subtract(right),color);
