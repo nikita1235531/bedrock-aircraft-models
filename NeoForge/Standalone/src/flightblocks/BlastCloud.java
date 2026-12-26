@@ -49,6 +49,7 @@ final class BlastCloud {
                 emit(ParticleTypes.POOF,center.add(ray.scale(radius)),ray.scale(.11));
             }
         }
+        if(age==2&&!air&&!water&&dist<96*96)GroundMarks.add(world,center,size);
         if(age==0){
             emit(ParticleTypes.EXPLOSION,center,Vec3.ZERO);
             if(!water)emit(ParticleTypes.FLASH,center,Vec3.ZERO);

@@ -62,6 +62,7 @@ final class Missile extends Entity {
         if(m==null)return null;
         m.carrier=jet.getUUID();
         if(jet.getFirstPassenger()!=null)m.pilot=jet.getFirstPassenger().getUUID();
+        if(m.pilot!=null)m.getPersistentData().putUUID("FlightBlocksPilot",m.pilot);
         m.practice=jet.bot!=null;
         if(m.practice){
             m.inherited=jet.getDeltaMovement();

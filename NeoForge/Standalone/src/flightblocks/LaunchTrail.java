@@ -73,6 +73,7 @@ final class LaunchTrail {
 
     static void render(RenderLevelStageEvent event){
         var mc=Minecraft.getInstance();
+        GroundMarks.draw(event);
         if(wakes.isEmpty()||mc.level==null||mc.level!=world.get())return;
         double now=mc.level.getGameTime()+event.getPartialTick().getGameTimeDeltaPartialTick(false);
         var eye=event.getCamera().getPosition();

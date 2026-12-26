@@ -26,6 +26,7 @@ final class Kab500 extends Entity {
         var bomb=FlightBlocks.BOMB.get().create(level);
         if(bomb==null||target==null||!reachable(jet.position(),target))return null;
         bomb.source=jet.getUUID();
+        if(jet.getFirstPassenger()!=null)bomb.getPersistentData().putUUID("FlightBlocksPilot",jet.getFirstPassenger().getUUID());
         bomb.start=pos;
         bomb.mark=target.immutable();
         bomb.duration=KabMotion.duration(pos.distanceTo(target.getCenter()));
