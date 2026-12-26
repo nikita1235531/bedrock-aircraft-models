@@ -1,5 +1,7 @@
 # Самолёты для Blockbench и Minecraft Bedrock
 
+[Flight Blocks Independent 0.15.0 · Java 1.21.1](NeoForge/Standalone/README.md) · [Скачать JAR](NeoForge/Standalone/FlightBlocks-Independent-0.15.0.jar)
+
 [Тестовый мод для Minecraft Java 1.21.1](NeoForge/README.md) · [JAR](NeoForge/FlightBlocks-0.3.0.jar) · [JAR с AMW](NeoForge/FlightBlocks-0.5.17-AMW.jar)
 
 ### Storm Shadow · Flight Blocks 0.5.17

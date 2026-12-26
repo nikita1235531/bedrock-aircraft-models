@@ -94,7 +94,7 @@ final class BlockStrike {
             double t=s.flaps*s.flaps*(3-2*s.flaps);
             m.translate(0,-.045*t,-.14*t).rotate(-.27*t,1/Math.hypot(1,.494),0,side*.494/Math.hypot(1,.494));
         }else if(n.startsWith("move_fb_spoiler_")){
-            double t=Math.clamp(Math.max(s.brake,.65*side*s.bank),0.,1.);
+            double t=Airbrake.spoiler(s.speed,s.brake,side*s.bank);
             m.rotate(-.8*t*t*(3-2*t),1/Math.hypot(1,.178),0,side*.178/Math.hypot(1,.178));
         }else if(n.startsWith("move_fb_flap_")){
             double t=s.flaps*s.flaps*(3-2*s.flaps);

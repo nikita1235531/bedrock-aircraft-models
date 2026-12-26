@@ -17,6 +17,12 @@ final class Airbrake {
         return limit*t*t*(3-2*t);
     }
 
+    // Wheel braking at a standstill must not raise the Su-24 wing panels.
+    static float spoiler(double speed,float brake,float roll){
+        float moving=Math.clamp((float)((speed-12)/32),0f,1f);
+        return moving*moving*(3-2*moving)*Math.clamp(Math.max(brake,.65f*roll),0f,1f);
+    }
+
     static float step(float position,float command){
         return position+Math.clamp(command-position,-.10f,.08f);
     }

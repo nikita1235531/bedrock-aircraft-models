@@ -291,7 +291,9 @@ final class FlightMap extends Screen {
         if(pin!=null)fitRoute(pin);
     }
     @Override public boolean isPauseScreen(){return false;}
+    private long opened;
     @Override protected void init(){
+        opened=System.nanoTime();
         ui=TabletLayout.of(width,height);
         panelWidth=ui.list();size=ui.size();
         left=ui.mapX();top=ui.top();panel=ui.listX();
@@ -438,10 +440,10 @@ final class FlightMap extends Screen {
         return p.isRemoved()?null:p;
     }
 
-    private static boolean cruise(Entity e){return Missile.storm(e)||Missile.kh59(e);}
+    private static boolean cruise(Entity e){return e instanceof Missile m&&m.weapon.cruise();}
     private static String contactType(Entity e){
         if(Missile.tracked(e))return Missile.store(e).id;
-        return e instanceof ru.player.cruisemissiles.entity.MissileEntity?"amw_missile":null;
+        return null;
     }
     private void drawContact(GuiGraphics g, Entity contact, boolean selected) {
         Vec3 position = contact.getPosition(partialFrame);
@@ -544,7 +546,7 @@ final class FlightMap extends Screen {
             g.fill(panel+3,y,panel+5,y+ROW-2,accent);
             if(selected)g.renderOutline(panel+3,y,panelWidth-8,ROW-2,GOLD);
             int tx=panel+9;
-            if(!"amw_missile".equals(id)&&!id.startsWith("su_")&&!id.startsWith("mig_")){
+            if(!"missile".equals(id)&&!id.startsWith("su_")&&!id.startsWith("mig_")){
                 icon(g,id,tx,y+4,27,7);
                 tx+=30;
             }
@@ -681,7 +683,7 @@ final class FlightMap extends Screen {
                 }
                 friendly=null;
                 String type = FlightScale.label(dot.kind());
-                previewType = dot.kind()==0||"amw_missile".equals(type) ? null : type;
+                previewType = dot.kind()==0||"missile".equals(type) ? null : type;
                 if (enemyTab && dot.selectable() && button == 0 && operator(plane,minecraft.player)) {
                     toggleContact(dot.id());
                 } else {
@@ -763,10 +765,7 @@ final class FlightMap extends Screen {
 
     private void openCamera(Entity entity) {
         if (entity.isRemoved() || entity.level() != plane.level()) return;
-        if(Missile.kh59(entity)&&contacts.contains(entity)&&!hasShiftDown()){
-            minecraft.setScreen(new ru.player.cruisemissiles.client.gui.Kh59SeekerScreen(entity.getId(),this));
-            return;
-        }
+
         if(cruise(entity) && minecraft.player!=null)
             minecraft.player.displayClientMessage(friendlyLabel(entity),true);
         Tactical.watch(plane,entity.getId());
@@ -861,11 +860,11 @@ final class FlightMap extends Screen {
         double step=Math.pow(2,Math.floor(Math.log(radius/3)/Math.log(2)));
         for(double wx=Math.ceil((centerX-radius)/step)*step;wx<centerX+radius;wx+=step){
             int k=left+(int)((wx-centerX+radius)*size/(2*radius));
-            g.fill(k,top,k+1,top+size,0x48dedad1);
+            g.fill(k,top,k+1,top+size,0x4871b9b2);
         }
         for(double wz=Math.ceil((centerZ-radius)/step)*step;wz<centerZ+radius;wz+=step){
             int k=top+(int)((wz-centerZ+radius)*size/(2*radius));
-            g.fill(left,k,left+size,k+1,0x48dedad1);
+            g.fill(left,k,left+size,k+1,0x4871b9b2);
         }
         // The labels and the cursor share the same world grid, even across X/Z zero.
         double stride=step*size/(radius*2);
@@ -917,7 +916,12 @@ final class FlightMap extends Screen {
             }
         }
         if (pin != null) {
-            g.renderOutline(px-5,py-5,11,11,markerColor);
+            int gap=6+(int)(2+2*Math.cos((now-opened)*4e-9));
+            for(int sx:new int[]{-1,1})for(int sy:new int[]{-1,1}){
+                int bx=px+sx*gap,by=py+sy*gap;
+                g.fill(bx,by,bx-4*sx,by+1,markerColor);
+                g.fill(bx,by,bx+1,by-4*sy,markerColor);
+            }
             g.fill(px-1,py-1,px+2,py+2,markerColor);
         }
         g.disableScissor();

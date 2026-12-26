@@ -55,7 +55,7 @@ public final class Atmosphere {
         float pitch = plane.variant<2 ? 1.08f : plane.variant<4 ? .89f : .98f;
         var sound = new net.minecraft.client.resources.sounds.SimpleSoundInstance(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("flightblocks", "sonic_boom"),
-                net.minecraft.sounds.SoundSource.NEUTRAL, volume, pitch, plane.getRandom(), false, 0,
+                net.minecraft.sounds.SoundSource.NEUTRAL, volume*PresentationOptions.aviation, pitch, plane.getRandom(), false, 0,
                 net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
                 crew ? 0 : pos.x, crew ? 0 : pos.y, crew ? 0 : pos.z, crew);
         int delay = crew ? 0 : SonicPass.delay(distance);
@@ -96,9 +96,9 @@ public final class Atmosphere {
         if(flyby==null || flyby.isStopped() || (p.tickCount%20==0 && !manager.isActive(flyby))){
             String id=FlightAlerts.engine(p.variant);
             flyby=new FlybySound(id);
-            flyby.follow(pos,mix);
+            flyby.follow(pos,mix,audio.transmission());
             manager.play(flyby);
-        }else flyby.follow(pos,mix);
+        }else flyby.follow(pos,mix,audio.transmission());
     }
 
     private boolean ground, gearDown;

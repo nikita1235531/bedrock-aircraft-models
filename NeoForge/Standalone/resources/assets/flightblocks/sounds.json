@@ -1,460 +1,2324 @@
 {
-  "su_30_start": {"sounds":["flightblocks:su_30_start"]},
-  "su_30_engine": {"sounds":["flightblocks:su_30_engine"]},
-  "su_30_flyby": {"sounds":["flightblocks:su_30_flyby"]},
-  "su_34_start": {"sounds":["flightblocks:su_34_start"]},
-  "su_34_engine": {"sounds":["flightblocks:su_34_engine"]},
-  "su_34_flyby": {"sounds":["flightblocks:su_34_flyby"]},
-  "f16c_start": {"sounds":["flightblocks:f16c_start"]},
-  "f16c_engine": {"sounds":["flightblocks:f16c_engine"]},
-  "f16c_flyby": {"sounds":["flightblocks:f16c_flyby"]},
-  "f22_start": {"sounds":["flightblocks:f22_start"]},
-  "f22_engine": {"sounds":["flightblocks:f22_engine"]},
-  "f22_flyby": {"sounds":["flightblocks:f22_flyby"]},
-  "gear_servo": {"sounds":["flightblocks:gear_servo"]},
-  "gear_latch": {"sounds":["flightblocks:gear_latch"]},
-  "brake_servo": {"sounds":["flightblocks:brake_servo"]},
-  "us_attack": {"sounds":["flightblocks:us_attack"]},
-  "us_decoy": {"sounds":["flightblocks:us_decoy"]},
-  "us_engine": {"sounds":["flightblocks:us_engine"]},
-  "us_fuel": {"sounds":["flightblocks:us_fuel"]},
-  "us_g_limit": {"sounds":["flightblocks:us_g_limit"]},
-  "us_hot": {"sounds":["flightblocks:us_hot"]},
-  "us_pull_up": {"sounds":["flightblocks:us_pull_up"]},
-  "us_sink_rate": {"sounds":["flightblocks:us_sink_rate"]},
-  "us_threat": {"sounds":["flightblocks:us_threat"]},
-  "us_too_low_gear": {"sounds":["flightblocks:us_too_low_gear"]},
-  "rafale_attack": {"sounds":["flightblocks:rafale_attack"]},
-  "rafale_decoy": {"sounds":["flightblocks:rafale_decoy"]},
-  "rafale_engine": {"sounds":["flightblocks:rafale_engine"]},
-  "rafale_fuel": {"sounds":["flightblocks:rafale_fuel"]},
-  "rafale_g_limit": {"sounds":["flightblocks:rafale_g_limit"]},
-  "rafale_hot": {"sounds":["flightblocks:rafale_hot"]},
-  "rafale_pull_up": {"sounds":["flightblocks:rafale_pull_up"]},
-  "rafale_sink_rate": {"sounds":["flightblocks:rafale_sink_rate"]},
-  "rafale_threat": {"sounds":["flightblocks:rafale_threat"]},
-  "rafale_too_low_gear": {"sounds":["flightblocks:rafale_too_low_gear"]},
-  "strain_air": {"sounds":["flightblocks:strain_air"]},
-  "strain_hull": {"sounds":["flightblocks:strain_hull"]},
-  "flare_burst": {"sounds":["flightblocks:flare_burst_1","flightblocks:flare_burst_2","flightblocks:flare_burst_3","flightblocks:flare_burst_4"]},
-  "jet_roar": {"sounds":["flightblocks:jet_roar"]},
-  "radio_decoy": {"sounds":["flightblocks:radio_decoy"]},
-  "radio_g_limit": {"sounds":["flightblocks:radio_g_limit"]},
-  "radio_attack": {"sounds":["flightblocks:radio_attack"]},
-  "radio_threat": {"sounds":["flightblocks:radio_threat"]},
-  "seeker_lock": {"sounds":["flightblocks:seeker_lock"]},
-  "seeker_scan": {"sounds":["flightblocks:seeker_scan"]},
-  "store_away": {"sounds":["flightblocks:store_away"]},
-  "threat_beep": {"sounds":["flightblocks:threat_beep"]},
-  "aircraft_crash": {"sounds":["flightblocks:aircraft_crash"]},
-  "mig_29_engine": {"sounds":[{"name":"flightblocks:mig_29_engine","stream":false}]},
-  "mig_29_start": {"sounds":[{"name":"flightblocks:mig_29_start","stream":false}]},
-  "su_33_engine": {"sounds":[{"name":"flightblocks:su_33_engine","stream":false}]},
-  "su_33_start": {"sounds":[{"name":"flightblocks:su_33_start","stream":false}]},
-  "su_24m_engine": {"sounds":[{"name":"flightblocks:su_24m_engine","stream":false}]},
-  "su_24m_start": {"sounds":[{"name":"flightblocks:su_24m_start","stream":false}]},
-  "mig_29_too_low_terrain": {"sounds":["flightblocks:su_33_low"]},
-  "mig_29_too_low_gear": {"sounds":["flightblocks:su_33_gear"]},
-  "mig_29_terrain": {"sounds":["flightblocks:su_33_height"]},
-  "mig_29_terrain_ahead": {"sounds":["flightblocks:su_33_close"]},
-  "mig_29_sink_rate": {"sounds":["flightblocks:su_33_low"]},
-  "mig_29_pull_up": {"sounds":["flightblocks:su_33_climb"]},
-  "su_33_too_low_terrain": {"sounds":["flightblocks:su_33_low"]},
-  "su_33_too_low_gear": {"sounds":["flightblocks:su_33_gear"]},
-  "su_33_terrain": {"sounds":["flightblocks:su_33_height"]},
-  "su_33_terrain_ahead": {"sounds":["flightblocks:su_33_close"]},
-  "su_33_sink_rate": {"sounds":["flightblocks:su_33_low"]},
-  "su_33_pull_up": {"sounds":["flightblocks:su_33_climb"]},
-  "su_24m_too_low_terrain": {"sounds":["flightblocks:su_33_low"]},
-  "su_24m_too_low_gear": {"sounds":["flightblocks:su_33_gear"]},
-  "su_24m_terrain": {"sounds":["flightblocks:su_33_height"]},
-  "su_24m_terrain_ahead": {"sounds":["flightblocks:su_33_close"]},
-  "su_24m_sink_rate": {"sounds":["flightblocks:su_33_low"]},
-  "su_24m_pull_up": {"sounds":["flightblocks:su_33_climb"]},
-  "mig_29_chime": {"sounds":["flightblocks:mig_29_chime"]},
-  "su_33_chime": {"sounds":["flightblocks:su_33_chime"]},
-  "su_24m_chime": {"sounds":["flightblocks:su_24m_chime"]},
-  "su_33_incoming": {"sounds":["flightblocks:su_33_incoming"]},
-  "su_33_lock": {"sounds":["flightblocks:su_33_lock"]},
-  "mig_29_flyby": {"sounds":["flightblocks:mig_29_flyby"]},
-  "su_33_flyby": {"sounds":["flightblocks:su_33_flyby"]},
-  "su_24m_flyby": {"sounds":["flightblocks:su_24m_flyby"]},
-  "sonic_boom": {"sounds":["flightblocks:sonic_boom"]},
-  "airflow": {"sounds":["flightblocks:airflow"]},
-  "rafale_c_engine": {"sounds":["flightblocks:rafale_c_engine"]},
-  "rafale_c_start": {"sounds":["flightblocks:rafale_c_start"]},
-  "rafale_c_flyby": {"sounds":["flightblocks:rafale_c_flyby"]},
-  "intake": {"sounds":["flightblocks:intake"]},
-  "burner": {"sounds":["flightblocks:burner"]},
-  "engine_fault": {"sounds":["flightblocks:engine_fault"]},
-  "burner_on": {"sounds":["flightblocks:burner_on"]},
-  "burner_off": {"sounds":["flightblocks:burner_off"]},
-  "throttle_down": {"sounds":["flightblocks:throttle_down"]},
-  "spool_stop": {"sounds":["flightblocks:spool_stop"]},
-  "vulcan_up": {"sounds":["flightblocks:vulcan_up"]},
-  "vulcan_down": {"sounds":["flightblocks:vulcan_down"]},
-  "blast_far": {"sounds":["flightblocks:blast_far"]},
-  "gsh": {"sounds":["flightblocks:gsh_1","flightblocks:gsh_2","flightblocks:gsh_3"]},
-  "vulcan": {"sounds":["flightblocks:vulcan_1","flightblocks:vulcan_2","flightblocks:vulcan_3"]},
-  "giat": {"sounds":["flightblocks:giat_1","flightblocks:giat_2","flightblocks:giat_3"]},
-  "gsh_far": {"sounds":["flightblocks:gsh_far"]},
-  "vulcan_far": {"sounds":["flightblocks:vulcan_far"]},
-  "giat_far": {"sounds":["flightblocks:giat_far"]},
-  "ru_attack": {"sounds":["flightblocks:ru_attack"]},
-  "ru_threat": {"sounds":["flightblocks:ru_threat"]},
-  "ru_decoy": {"sounds":["flightblocks:ru_decoy"]},
-  "ru_g_limit": {"sounds":["flightblocks:ru_g_limit"]},
-  "ru_engine": {"sounds":["flightblocks:ru_engine"]},
-  "ru_hot": {"sounds":["flightblocks:ru_hot"]},
-  "ru_fuel": {"sounds":["flightblocks:ru_fuel"]},
-  "ru_pull_up": {"sounds":["flightblocks:ru_pull_up"]},
-  "ru_sink_rate": {"sounds":["flightblocks:ru_sink_rate"]},
-  "ru_too_low_gear": {"sounds":["flightblocks:ru_too_low_gear"]},
-  "ua_attack": {"sounds":["flightblocks:ua_attack"]},
-  "ua_threat": {"sounds":["flightblocks:ua_threat"]},
-  "ua_decoy": {"sounds":["flightblocks:ua_decoy"]},
-  "ua_g_limit": {"sounds":["flightblocks:ua_g_limit"]},
-  "ua_engine": {"sounds":["flightblocks:ua_engine"]},
-  "ua_hot": {"sounds":["flightblocks:ua_hot"]},
-  "ua_fuel": {"sounds":["flightblocks:ua_fuel"]},
-  "ua_pull_up": {"sounds":["flightblocks:ua_pull_up"]},
-  "ua_sink_rate": {"sounds":["flightblocks:ua_sink_rate"]},
-  "ua_too_low_gear": {"sounds":["flightblocks:ua_too_low_gear"]},
-  "mig_29_intake": {"sounds":["flightblocks:mig_29_intake"]},
-  "mig_29_exhaust": {"sounds":["flightblocks:mig_29_exhaust"]},
-  "mig_29_hot": {"sounds":["flightblocks:mig_29_hot"]},
-  "mig_29_stop": {"sounds":["flightblocks:mig_29_stop"]},
-  "mig_29_cab_idle": {"sounds":["flightblocks:mig_29_cab_idle"]},
-  "mig_29_cab_max": {"sounds":["flightblocks:mig_29_cab_max"]},
-  "mig_29_cab_hot": {"sounds":["flightblocks:mig_29_cab_hot"]},
-  "mig_29_cab_start": {"sounds":["flightblocks:mig_29_cab_start"]},
-  "mig_29_cab_stop": {"sounds":["flightblocks:mig_29_cab_stop"]},
-  "f22_intake": {"sounds":["flightblocks:f22_intake"]},
-  "f22_exhaust": {"sounds":["flightblocks:f22_exhaust"]},
-  "f22_hot": {"sounds":["flightblocks:f22_hot"]},
-  "f22_stop": {"sounds":["flightblocks:f22_stop"]},
-  "f22_cab_idle": {"sounds":["flightblocks:f22_cab_idle"]},
-  "f22_cab_max": {"sounds":["flightblocks:f22_cab_max"]},
-  "f22_cab_hot": {"sounds":["flightblocks:f22_cab_hot"]},
-  "f22_cab_start": {"sounds":["flightblocks:f22_cab_start"]},
-  "f22_cab_stop": {"sounds":["flightblocks:f22_cab_stop"]},
-  "f16c_intake": {"sounds":["flightblocks:f16c_intake"]},
-  "f16c_exhaust": {"sounds":["flightblocks:f16c_exhaust"]},
-  "f16c_hot": {"sounds":["flightblocks:f16c_hot"]},
-  "f16c_stop": {"sounds":["flightblocks:f16c_stop"]},
-  "f16c_cab_idle": {"sounds":["flightblocks:f16c_cab_idle"]},
-  "f16c_cab_max": {"sounds":["flightblocks:f16c_cab_max"]},
-  "f16c_cab_hot": {"sounds":["flightblocks:f16c_cab_hot"]},
-  "f16c_cab_start": {"sounds":["flightblocks:f16c_cab_start"]},
-  "f16c_cab_stop": {"sounds":["flightblocks:f16c_cab_stop"]},
-  "rafale_c_intake": {"sounds":["flightblocks:rafale_c_intake"]},
-  "rafale_c_exhaust": {"sounds":["flightblocks:rafale_c_exhaust"]},
-  "rafale_c_hot": {"sounds":["flightblocks:rafale_c_hot"]},
-  "rafale_c_stop": {"sounds":["flightblocks:rafale_c_stop"]},
-  "rafale_c_cab_idle": {"sounds":["flightblocks:rafale_c_cab_idle"]},
-  "rafale_c_cab_max": {"sounds":["flightblocks:rafale_c_cab_max"]},
-  "rafale_c_cab_hot": {"sounds":["flightblocks:rafale_c_cab_hot"]},
-  "rafale_c_cab_start": {"sounds":["flightblocks:rafale_c_cab_start"]},
-  "rafale_c_cab_stop": {"sounds":["flightblocks:rafale_c_cab_stop"]},
-  "gun_cabin": {"sounds":["flightblocks:gun_cabin"]},
-  "vulcan_cabin": {"sounds":["flightblocks:vulcan_cabin"]},
-  "vulcan_attack": {"sounds":["flightblocks:vulcan_attack"]},
-  "vulcan_release": {"sounds":["flightblocks:vulcan_release"]},
-  "giat_attack": {"sounds":["flightblocks:giat_attack"]},
-  "giat_release": {"sounds":["flightblocks:giat_release"]},
-  "gsh_attack": {"sounds":["flightblocks:gsh_attack"]},
-  "gsh_release": {"sounds":["flightblocks:gsh_release"]},
-  "f16c_burner": {"sounds":["flightblocks:f16c_burner"]},
-  "f16c_wind": {"sounds":["flightblocks:f16c_wind"]},
-  "f16c_fault": {"sounds":["flightblocks:f16c_fault"]},
-  "f16c_decel": {"sounds":["flightblocks:f16c_decel"]},
-  "f16c_burn_on": {"sounds":["flightblocks:f16c_burn_on"]},
-  "f16c_burn_off": {"sounds":["flightblocks:f16c_burn_off"]},
-  "f16c_gear_open": {"sounds":["flightblocks:f16c_gear_open"]},
-  "f16c_gear_close": {"sounds":["flightblocks:f16c_gear_close"]},
-  "f16c_hood_open": {"sounds":["flightblocks:f16c_hood_open"]},
-  "f16c_hood_close": {"sounds":["flightblocks:f16c_hood_close"]},
-  "f16c_latch": {"sounds":["flightblocks:f16c_latch"]},
-  "f16c_switch": {"sounds":["flightblocks:f16c_switch"]},
-  "f16c_touch": {"sounds":["flightblocks:f16c_touch"]},
-  "f16c_hit": {"sounds":["flightblocks:f16c_hit"]},
-  "f16c_crash": {"sounds":["flightblocks:f16c_crash"]},
-  "f16c_caution": {"sounds":["flightblocks:f16c_caution"]},
-  "f16c_urgent": {"sounds":["flightblocks:f16c_urgent"]},
-  "f22_burner": {"sounds":["flightblocks:f22_burner"]},
-  "f22_wind": {"sounds":["flightblocks:f22_wind"]},
-  "f22_fault": {"sounds":["flightblocks:f22_fault"]},
-  "f22_decel": {"sounds":["flightblocks:f22_decel"]},
-  "f22_burn_on": {"sounds":["flightblocks:f22_burn_on"]},
-  "f22_burn_off": {"sounds":["flightblocks:f22_burn_off"]},
-  "f22_gear_open": {"sounds":["flightblocks:f22_gear_open"]},
-  "f22_gear_close": {"sounds":["flightblocks:f22_gear_close"]},
-  "f22_hood_open": {"sounds":["flightblocks:f22_hood_open"]},
-  "f22_hood_close": {"sounds":["flightblocks:f22_hood_close"]},
-  "f22_latch": {"sounds":["flightblocks:f22_latch"]},
-  "f22_switch": {"sounds":["flightblocks:f22_switch"]},
-  "f22_touch": {"sounds":["flightblocks:f22_touch"]},
-  "f22_hit": {"sounds":["flightblocks:f22_hit"]},
-  "f22_crash": {"sounds":["flightblocks:f22_crash"]},
-  "f22_caution": {"sounds":["flightblocks:f22_caution"]},
-  "f22_urgent": {"sounds":["flightblocks:f22_urgent"]},
-  "rafale_c_burner": {"sounds":["flightblocks:rafale_c_burner"]},
-  "rafale_c_wind": {"sounds":["flightblocks:rafale_c_wind"]},
-  "rafale_c_fault": {"sounds":["flightblocks:rafale_c_fault"]},
-  "rafale_c_decel": {"sounds":["flightblocks:rafale_c_decel"]},
-  "rafale_c_burn_on": {"sounds":["flightblocks:rafale_c_burn_on"]},
-  "rafale_c_burn_off": {"sounds":["flightblocks:rafale_c_burn_off"]},
-  "rafale_c_gear_open": {"sounds":["flightblocks:rafale_c_gear_open"]},
-  "rafale_c_gear_close": {"sounds":["flightblocks:rafale_c_gear_close"]},
-  "rafale_c_hood_open": {"sounds":["flightblocks:rafale_c_hood_open"]},
-  "rafale_c_hood_close": {"sounds":["flightblocks:rafale_c_hood_close"]},
-  "rafale_c_latch": {"sounds":["flightblocks:rafale_c_latch"]},
-  "rafale_c_switch": {"sounds":["flightblocks:rafale_c_switch"]},
-  "rafale_c_touch": {"sounds":["flightblocks:rafale_c_touch"]},
-  "rafale_c_hit": {"sounds":["flightblocks:rafale_c_hit"]},
-  "rafale_c_crash": {"sounds":["flightblocks:rafale_c_crash"]},
-  "rafale_c_caution": {"sounds":["flightblocks:rafale_c_caution"]},
-  "rafale_c_urgent": {"sounds":["flightblocks:rafale_c_urgent"]},
-  "ru_mig_29_engine": {"sounds":["flightblocks:ru_mig_29_engine"]},
-  "ru_mig_29_intake": {"sounds":["flightblocks:ru_mig_29_intake"]},
-  "ru_mig_29_exhaust": {"sounds":["flightblocks:ru_mig_29_exhaust"]},
-  "ru_mig_29_burner": {"sounds":["flightblocks:ru_mig_29_burner"]},
-  "ru_mig_29_flyby": {"sounds":["flightblocks:ru_mig_29_flyby"]},
-  "ru_mig_29_wind": {"sounds":["flightblocks:ru_mig_29_wind"]},
-  "ru_mig_29_fault": {"sounds":["flightblocks:ru_mig_29_fault"]},
-  "ru_mig_29_start": {"sounds":["flightblocks:ru_mig_29_start"]},
-  "ru_mig_29_stop": {"sounds":["flightblocks:ru_mig_29_stop"]},
-  "ru_mig_29_decel": {"sounds":["flightblocks:ru_mig_29_decel"]},
-  "ru_mig_29_burn_on": {"sounds":["flightblocks:ru_mig_29_burn_on"]},
-  "ru_mig_29_burn_off": {"sounds":["flightblocks:ru_mig_29_burn_off"]},
-  "ru_mig_29_gear_open": {"sounds":["flightblocks:ru_mig_29_gear_open"]},
-  "ru_mig_29_gear_close": {"sounds":["flightblocks:ru_mig_29_gear_close"]},
-  "ru_mig_29_hood_open": {"sounds":["flightblocks:ru_mig_29_hood_open"]},
-  "ru_mig_29_hood_close": {"sounds":["flightblocks:ru_mig_29_hood_close"]},
-  "ru_mig_29_latch": {"sounds":["flightblocks:ru_mig_29_latch"]},
-  "ru_mig_29_switch": {"sounds":["flightblocks:ru_mig_29_switch"]},
-  "ru_mig_29_touch": {"sounds":["flightblocks:ru_mig_29_touch"]},
-  "ru_mig_29_hit": {"sounds":["flightblocks:ru_mig_29_hit"]},
-  "ru_mig_29_crash": {"sounds":["flightblocks:ru_mig_29_crash"]},
-  "ru_mig_29_ready": {"sounds":["flightblocks:ru_mig_29_ready"]},
-  "ru_mig_29_caution": {"sounds":["flightblocks:ru_mig_29_caution"]},
-  "ru_mig_29_urgent": {"sounds":["flightblocks:ru_mig_29_urgent"]},
-  "ru_su_24m_engine": {"sounds":["flightblocks:ru_su_24m_engine"]},
-  "ru_su_24m_intake": {"sounds":["flightblocks:ru_su_24m_intake"]},
-  "ru_su_24m_exhaust": {"sounds":["flightblocks:ru_su_24m_exhaust"]},
-  "ru_su_24m_burner": {"sounds":["flightblocks:ru_su_24m_burner"]},
-  "ru_su_24m_flyby": {"sounds":["flightblocks:ru_su_24m_flyby"]},
-  "ru_su_24m_wind": {"sounds":["flightblocks:ru_su_24m_wind"]},
-  "ru_su_24m_fault": {"sounds":["flightblocks:ru_su_24m_fault"]},
-  "ru_su_24m_start": {"sounds":["flightblocks:ru_su_24m_start"]},
-  "ru_su_24m_stop": {"sounds":["flightblocks:ru_su_24m_stop"]},
-  "ru_su_24m_decel": {"sounds":["flightblocks:ru_su_24m_decel"]},
-  "ru_su_24m_burn_on": {"sounds":["flightblocks:ru_su_24m_burn_on"]},
-  "ru_su_24m_burn_off": {"sounds":["flightblocks:ru_su_24m_burn_off"]},
-  "ru_su_24m_gear_open": {"sounds":["flightblocks:ru_su_24m_gear_open"]},
-  "ru_su_24m_gear_close": {"sounds":["flightblocks:ru_su_24m_gear_close"]},
-  "ru_su_24m_hood_open": {"sounds":["flightblocks:ru_su_24m_hood_open"]},
-  "ru_su_24m_hood_close": {"sounds":["flightblocks:ru_su_24m_hood_close"]},
-  "ru_su_24m_latch": {"sounds":["flightblocks:ru_su_24m_latch"]},
-  "ru_su_24m_switch": {"sounds":["flightblocks:ru_su_24m_switch"]},
-  "ru_su_24m_touch": {"sounds":["flightblocks:ru_su_24m_touch"]},
-  "ru_su_24m_hit": {"sounds":["flightblocks:ru_su_24m_hit"]},
-  "ru_su_24m_crash": {"sounds":["flightblocks:ru_su_24m_crash"]},
-  "ru_su_24m_ready": {"sounds":["flightblocks:ru_su_24m_ready"]},
-  "ru_su_24m_caution": {"sounds":["flightblocks:ru_su_24m_caution"]},
-  "ru_su_24m_urgent": {"sounds":["flightblocks:ru_su_24m_urgent"]},
-  "ru_su_30_engine": {"sounds":["flightblocks:ru_su_30_engine"]},
-  "ru_su_30_intake": {"sounds":["flightblocks:ru_su_30_intake"]},
-  "ru_su_30_exhaust": {"sounds":["flightblocks:ru_su_30_exhaust"]},
-  "ru_su_30_burner": {"sounds":["flightblocks:ru_su_30_burner"]},
-  "ru_su_30_flyby": {"sounds":["flightblocks:ru_su_30_flyby"]},
-  "ru_su_30_wind": {"sounds":["flightblocks:ru_su_30_wind"]},
-  "ru_su_30_fault": {"sounds":["flightblocks:ru_su_30_fault"]},
-  "ru_su_30_start": {"sounds":["flightblocks:ru_su_30_start"]},
-  "ru_su_30_stop": {"sounds":["flightblocks:ru_su_30_stop"]},
-  "ru_su_30_decel": {"sounds":["flightblocks:ru_su_30_decel"]},
-  "ru_su_30_burn_on": {"sounds":["flightblocks:ru_su_30_burn_on"]},
-  "ru_su_30_burn_off": {"sounds":["flightblocks:ru_su_30_burn_off"]},
-  "ru_su_30_gear_open": {"sounds":["flightblocks:ru_su_30_gear_open"]},
-  "ru_su_30_gear_close": {"sounds":["flightblocks:ru_su_30_gear_close"]},
-  "ru_su_30_hood_open": {"sounds":["flightblocks:ru_su_30_hood_open"]},
-  "ru_su_30_hood_close": {"sounds":["flightblocks:ru_su_30_hood_close"]},
-  "ru_su_30_latch": {"sounds":["flightblocks:ru_su_30_latch"]},
-  "ru_su_30_switch": {"sounds":["flightblocks:ru_su_30_switch"]},
-  "ru_su_30_touch": {"sounds":["flightblocks:ru_su_30_touch"]},
-  "ru_su_30_hit": {"sounds":["flightblocks:ru_su_30_hit"]},
-  "ru_su_30_crash": {"sounds":["flightblocks:ru_su_30_crash"]},
-  "ru_su_30_ready": {"sounds":["flightblocks:ru_su_30_ready"]},
-  "ru_su_30_caution": {"sounds":["flightblocks:ru_su_30_caution"]},
-  "ru_su_30_urgent": {"sounds":["flightblocks:ru_su_30_urgent"]},
-  "ru_su_33_engine": {"sounds":["flightblocks:ru_su_33_engine"]},
-  "ru_su_33_intake": {"sounds":["flightblocks:ru_su_33_intake"]},
-  "ru_su_33_exhaust": {"sounds":["flightblocks:ru_su_33_exhaust"]},
-  "ru_su_33_burner": {"sounds":["flightblocks:ru_su_33_burner"]},
-  "ru_su_33_flyby": {"sounds":["flightblocks:ru_su_33_flyby"]},
-  "ru_su_33_wind": {"sounds":["flightblocks:ru_su_33_wind"]},
-  "ru_su_33_fault": {"sounds":["flightblocks:ru_su_33_fault"]},
-  "ru_su_33_start": {"sounds":["flightblocks:ru_su_33_start"]},
-  "ru_su_33_stop": {"sounds":["flightblocks:ru_su_33_stop"]},
-  "ru_su_33_decel": {"sounds":["flightblocks:ru_su_33_decel"]},
-  "ru_su_33_burn_on": {"sounds":["flightblocks:ru_su_33_burn_on"]},
-  "ru_su_33_burn_off": {"sounds":["flightblocks:ru_su_33_burn_off"]},
-  "ru_su_33_gear_open": {"sounds":["flightblocks:ru_su_33_gear_open"]},
-  "ru_su_33_gear_close": {"sounds":["flightblocks:ru_su_33_gear_close"]},
-  "ru_su_33_hood_open": {"sounds":["flightblocks:ru_su_33_hood_open"]},
-  "ru_su_33_hood_close": {"sounds":["flightblocks:ru_su_33_hood_close"]},
-  "ru_su_33_latch": {"sounds":["flightblocks:ru_su_33_latch"]},
-  "ru_su_33_switch": {"sounds":["flightblocks:ru_su_33_switch"]},
-  "ru_su_33_touch": {"sounds":["flightblocks:ru_su_33_touch"]},
-  "ru_su_33_hit": {"sounds":["flightblocks:ru_su_33_hit"]},
-  "ru_su_33_crash": {"sounds":["flightblocks:ru_su_33_crash"]},
-  "ru_su_33_ready": {"sounds":["flightblocks:ru_su_33_ready"]},
-  "ru_su_33_caution": {"sounds":["flightblocks:ru_su_33_caution"]},
-  "ru_su_33_urgent": {"sounds":["flightblocks:ru_su_33_urgent"]},
-  "ru_su_34_engine": {"sounds":["flightblocks:ru_su_34_engine"]},
-  "ru_su_34_intake": {"sounds":["flightblocks:ru_su_34_intake"]},
-  "ru_su_34_exhaust": {"sounds":["flightblocks:ru_su_34_exhaust"]},
-  "ru_su_34_burner": {"sounds":["flightblocks:ru_su_34_burner"]},
-  "ru_su_34_flyby": {"sounds":["flightblocks:ru_su_34_flyby"]},
-  "ru_su_34_wind": {"sounds":["flightblocks:ru_su_34_wind"]},
-  "ru_su_34_fault": {"sounds":["flightblocks:ru_su_34_fault"]},
-  "ru_su_34_start": {"sounds":["flightblocks:ru_su_34_start"]},
-  "ru_su_34_stop": {"sounds":["flightblocks:ru_su_34_stop"]},
-  "ru_su_34_decel": {"sounds":["flightblocks:ru_su_34_decel"]},
-  "ru_su_34_burn_on": {"sounds":["flightblocks:ru_su_34_burn_on"]},
-  "ru_su_34_burn_off": {"sounds":["flightblocks:ru_su_34_burn_off"]},
-  "ru_su_34_gear_open": {"sounds":["flightblocks:ru_su_34_gear_open"]},
-  "ru_su_34_gear_close": {"sounds":["flightblocks:ru_su_34_gear_close"]},
-  "ru_su_34_hood_open": {"sounds":["flightblocks:ru_su_34_hood_open"]},
-  "ru_su_34_hood_close": {"sounds":["flightblocks:ru_su_34_hood_close"]},
-  "ru_su_34_latch": {"sounds":["flightblocks:ru_su_34_latch"]},
-  "ru_su_34_switch": {"sounds":["flightblocks:ru_su_34_switch"]},
-  "ru_su_34_touch": {"sounds":["flightblocks:ru_su_34_touch"]},
-  "ru_su_34_hit": {"sounds":["flightblocks:ru_su_34_hit"]},
-  "ru_su_34_crash": {"sounds":["flightblocks:ru_su_34_crash"]},
-  "ru_su_34_ready": {"sounds":["flightblocks:ru_su_34_ready"]},
-  "ru_su_34_caution": {"sounds":["flightblocks:ru_su_34_caution"]},
-  "ru_su_34_urgent": {"sounds":["flightblocks:ru_su_34_urgent"]},
-  "motor_mig_29_start": {"sounds":[{"name":"flightblocks:motor/mig29_start","volume":0.631364}]},
-  "motor_mig_29_stop": {"sounds":[{"name":"flightblocks:motor/mig29_stop","volume":1.0}]},
-  "motor_mig_29_engine": {"sounds":[{"name":"flightblocks:motor/mig29_engine","volume":0.822032}]},
-  "motor_mig_29_intake": {"sounds":["flightblocks:ru_mig_29_intake"]},
-  "motor_mig_29_exhaust": {"sounds":[{"name":"flightblocks:motor/mig29_exhaust","volume":0.418643}]},
-  "motor_mig_29_hot": {"sounds":["flightblocks:ru_mig_29_burner"]},
-  "motor_mig_29_light": {"sounds":[{"name":"flightblocks:motor/mig29_light","volume":0.533845}]},
-  "motor_mig_29_cab_idle": {"sounds":[{"name":"flightblocks:motor/mig29_cab_idle","volume":1.0}]},
-  "motor_mig_29_cab_max": {"sounds":[{"name":"flightblocks:motor/mig29_cab_max","volume":0.668357}]},
-  "motor_mig_29_cab_start": {"sounds":[{"name":"flightblocks:motor/mig29_cab_start","volume":1.0}]},
-  "motor_mig_29_cab_stop": {"sounds":[{"name":"flightblocks:motor/mig29_cab_stop","volume":1.0}]},
-  "motor_mig_29_cab_hot": {"sounds":["flightblocks:ru_mig_29_burner"]},
-  "motor_mig_29_ua_start": {"sounds":[{"name":"flightblocks:motor/mig29_start","volume":0.631364}]},
-  "motor_mig_29_ua_stop": {"sounds":[{"name":"flightblocks:motor/mig29_stop","volume":1.0}]},
-  "motor_mig_29_ua_engine": {"sounds":[{"name":"flightblocks:motor/mig29_engine","volume":0.822032}]},
-  "motor_mig_29_ua_intake": {"sounds":["flightblocks:mig_29_intake"]},
-  "motor_mig_29_ua_exhaust": {"sounds":[{"name":"flightblocks:motor/mig29_exhaust","volume":0.418643}]},
-  "motor_mig_29_ua_hot": {"sounds":["flightblocks:mig_29_hot"]},
-  "motor_mig_29_ua_light": {"sounds":[{"name":"flightblocks:motor/mig29_light_ua","volume":0.576603}]},
-  "motor_mig_29_ua_cab_idle": {"sounds":[{"name":"flightblocks:motor/mig29_cab_idle","volume":1.0}]},
-  "motor_mig_29_ua_cab_max": {"sounds":[{"name":"flightblocks:motor/mig29_cab_max","volume":0.668357}]},
-  "motor_mig_29_ua_cab_start": {"sounds":[{"name":"flightblocks:motor/mig29_cab_start","volume":1.0}]},
-  "motor_mig_29_ua_cab_stop": {"sounds":[{"name":"flightblocks:motor/mig29_cab_stop","volume":1.0}]},
-  "motor_mig_29_ua_cab_hot": {"sounds":["flightblocks:mig_29_cab_hot"]},
-  "motor_su_24m_start": {"sounds":[{"name":"flightblocks:motor/tornado_start","volume":1.0}]},
-  "motor_su_24m_stop": {"sounds":[{"name":"flightblocks:motor/tornado_stop","volume":1.0}]},
-  "motor_su_24m_engine": {"sounds":[{"name":"flightblocks:motor/tornado_engine","volume":0.713506}]},
-  "motor_su_24m_intake": {"sounds":["flightblocks:ru_su_24m_intake"]},
-  "motor_su_24m_exhaust": {"sounds":[{"name":"flightblocks:motor/tornado_exhaust","volume":0.592676}]},
-  "motor_su_24m_hot": {"sounds":["flightblocks:ru_su_24m_burner"]},
-  "motor_su_24m_light": {"sounds":[{"name":"flightblocks:motor/tornado_light","volume":0.525413}]},
-  "motor_su_24m_cab_idle": {"sounds":[{"name":"flightblocks:motor/tornado_cab_idle","volume":1.0}]},
-  "motor_su_24m_cab_max": {"sounds":[{"name":"flightblocks:motor/tornado_cab_max","volume":0.677328}]},
-  "motor_su_24m_cab_start": {"sounds":[{"name":"flightblocks:motor/tornado_cab_start","volume":1.0}]},
-  "motor_su_24m_cab_stop": {"sounds":[{"name":"flightblocks:motor/tornado_cab_stop","volume":1.0}]},
-  "motor_su_24m_cab_hot": {"sounds":["flightblocks:ru_su_24m_burner"]},
-  "motor_su_24m_ua_start": {"sounds":[{"name":"flightblocks:motor/tornado_start","volume":1.0}]},
-  "motor_su_24m_ua_stop": {"sounds":[{"name":"flightblocks:motor/tornado_stop","volume":1.0}]},
-  "motor_su_24m_ua_engine": {"sounds":[{"name":"flightblocks:motor/tornado_engine","volume":0.713506}]},
-  "motor_su_24m_ua_intake": {"sounds":["flightblocks:mig_29_intake"]},
-  "motor_su_24m_ua_exhaust": {"sounds":[{"name":"flightblocks:motor/tornado_exhaust","volume":0.592676}]},
-  "motor_su_24m_ua_hot": {"sounds":["flightblocks:mig_29_hot"]},
-  "motor_su_24m_ua_light": {"sounds":[{"name":"flightblocks:motor/tornado_light_ua","volume":0.569367}]},
-  "motor_su_24m_ua_cab_idle": {"sounds":[{"name":"flightblocks:motor/tornado_cab_idle","volume":1.0}]},
-  "motor_su_24m_ua_cab_max": {"sounds":[{"name":"flightblocks:motor/tornado_cab_max","volume":0.677328}]},
-  "motor_su_24m_ua_cab_start": {"sounds":[{"name":"flightblocks:motor/tornado_cab_start","volume":1.0}]},
-  "motor_su_24m_ua_cab_stop": {"sounds":[{"name":"flightblocks:motor/tornado_cab_stop","volume":1.0}]},
-  "motor_su_24m_ua_cab_hot": {"sounds":["flightblocks:mig_29_cab_hot"]},
-  "motor_su_30_start": {"sounds":[{"name":"flightblocks:motor/al_31f_start","volume":0.39898}]},
-  "motor_su_30_stop": {"sounds":[{"name":"flightblocks:motor/al_31f_stop","volume":0.395843}]},
-  "motor_su_30_engine": {"sounds":[{"name":"flightblocks:motor/al_31f_engine","volume":0.52467}]},
-  "motor_su_30_intake": {"sounds":["flightblocks:ru_su_30_intake"]},
-  "motor_su_30_exhaust": {"sounds":[{"name":"flightblocks:motor/al_31f_exhaust","volume":0.575428}]},
-  "motor_su_30_hot": {"sounds":[{"name":"flightblocks:motor/al_31f_hot","volume":0.27797}]},
-  "motor_su_30_light": {"sounds":[{"name":"flightblocks:motor/al_31f_light","volume":0.340868}]},
-  "motor_su_30_cab_idle": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_idle","volume":0.522259}]},
-  "motor_su_30_cab_max": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_max","volume":0.482731}]},
-  "motor_su_30_cab_start": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_start","volume":0.38658}]},
-  "motor_su_30_cab_stop": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_stop","volume":0.369606}]},
-  "motor_su_30_cab_hot": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_hot","volume":0.259996}]},
-  "motor_su_33_start": {"sounds":[{"name":"flightblocks:motor/al_31f_start","volume":0.39898}]},
-  "motor_su_33_stop": {"sounds":[{"name":"flightblocks:motor/al_31f_stop","volume":0.395843}]},
-  "motor_su_33_engine": {"sounds":[{"name":"flightblocks:motor/al_31f_engine","volume":0.52467}]},
-  "motor_su_33_intake": {"sounds":["flightblocks:ru_su_33_intake"]},
-  "motor_su_33_exhaust": {"sounds":[{"name":"flightblocks:motor/al_31f_exhaust","volume":0.575428}]},
-  "motor_su_33_hot": {"sounds":[{"name":"flightblocks:motor/al_31f_hot","volume":0.27797}]},
-  "motor_su_33_light": {"sounds":[{"name":"flightblocks:motor/al_31f_light","volume":0.340868}]},
-  "motor_su_33_cab_idle": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_idle","volume":0.522259}]},
-  "motor_su_33_cab_max": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_max","volume":0.482731}]},
-  "motor_su_33_cab_start": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_start","volume":0.38658}]},
-  "motor_su_33_cab_stop": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_stop","volume":0.369606}]},
-  "motor_su_33_cab_hot": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_hot","volume":0.259996}]},
-  "motor_su_34_start": {"sounds":[{"name":"flightblocks:motor/al_31f_start","volume":0.39898}]},
-  "motor_su_34_stop": {"sounds":[{"name":"flightblocks:motor/al_31f_stop","volume":0.395843}]},
-  "motor_su_34_engine": {"sounds":[{"name":"flightblocks:motor/al_31f_engine","volume":0.52467}]},
-  "motor_su_34_intake": {"sounds":["flightblocks:ru_su_34_intake"]},
-  "motor_su_34_exhaust": {"sounds":[{"name":"flightblocks:motor/al_31f_exhaust","volume":0.575428}]},
-  "motor_su_34_hot": {"sounds":[{"name":"flightblocks:motor/al_31f_hot","volume":0.27797}]},
-  "motor_su_34_light": {"sounds":[{"name":"flightblocks:motor/al_31f_light","volume":0.340868}]},
-  "motor_su_34_cab_idle": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_idle","volume":0.522259}]},
-  "motor_su_34_cab_max": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_max","volume":0.482731}]},
-  "motor_su_34_cab_start": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_start","volume":0.38658}]},
-  "motor_su_34_cab_stop": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_stop","volume":0.369606}]},
-  "motor_su_34_cab_hot": {"sounds":[{"name":"flightblocks:motor/al_31f_cab_hot","volume":0.259996}]},
-  "motor_rafale_c_start": {"sounds":[{"name":"flightblocks:motor/rafale_m882_start","volume":0.452557}]},
-  "motor_rafale_c_stop": {"sounds":[{"name":"flightblocks:motor/rafale_m882_stop","volume":0.388373}]},
-  "motor_rafale_c_engine": {"sounds":[{"name":"flightblocks:motor/rafale_m882_engine","volume":0.444611}]},
-  "motor_rafale_c_intake": {"sounds":[{"name":"flightblocks:motor/rafale_m882_intake","volume":0.493349}]},
-  "motor_rafale_c_exhaust": {"sounds":[{"name":"flightblocks:motor/rafale_m882_exhaust","volume":0.38604}]},
-  "motor_rafale_c_hot": {"sounds":[{"name":"flightblocks:motor/rafale_m882_hot","volume":0.379083}]},
-  "motor_rafale_c_light": {"sounds":["flightblocks:rafale_c_burn_on"]},
-  "motor_rafale_c_cab_idle": {"sounds":[{"name":"flightblocks:motor/rafale_m882_cab_idle","volume":1.0}]},
-  "motor_rafale_c_cab_max": {"sounds":[{"name":"flightblocks:motor/rafale_m882_cab_max","volume":0.980558}]},
-  "motor_rafale_c_cab_start": {"sounds":[{"name":"flightblocks:motor/rafale_m882_cab_start","volume":1.0}]},
-  "motor_rafale_c_cab_stop": {"sounds":[{"name":"flightblocks:motor/rafale_m882_cab_stop","volume":1.0}]},
-  "motor_rafale_c_cab_hot": {"sounds":[{"name":"flightblocks:motor/rafale_m882_cab_hot","volume":0.746868}]},
-  "motor_f16c_start": {"sounds":[{"name":"flightblocks:motor/f16_start","volume":0.823634}]},
-  "motor_f16c_stop": {"sounds":[{"name":"flightblocks:motor/f16_stop","volume":0.79516}]},
-  "motor_f16c_engine": {"sounds":[{"name":"flightblocks:motor/f16_engine","volume":0.562699}]},
-  "motor_f16c_intake": {"sounds":["flightblocks:f16c_intake"]},
-  "motor_f16c_exhaust": {"sounds":[{"name":"flightblocks:motor/f16_exhaust","volume":0.42}]},
-  "motor_f16c_hot": {"sounds":["flightblocks:f16c_burner"]},
-  "motor_f16c_light": {"sounds":[{"name":"flightblocks:motor/f16_light","volume":0.780008}]},
-  "motor_f16c_cab_idle": {"sounds":[{"name":"flightblocks:motor/f16_cab_idle","volume":1.0}]},
-  "motor_f16c_cab_max": {"sounds":[{"name":"flightblocks:motor/f16_cab_max","volume":0.981248}]},
-  "motor_f16c_cab_start": {"sounds":[{"name":"flightblocks:motor/f16_cab_start","volume":1.0}]},
-  "motor_f16c_cab_stop": {"sounds":[{"name":"flightblocks:motor/f16_cab_stop","volume":1.0}]},
-  "motor_f16c_cab_hot": {"sounds":["flightblocks:f16c_burner"]},
-  "motor_f22_start": {"sounds":[{"name":"flightblocks:motor/f15_start","volume":0.985035}]},
-  "motor_f22_stop": {"sounds":[{"name":"flightblocks:motor/f15_stop","volume":1.0}]},
-  "motor_f22_engine": {"sounds":[{"name":"flightblocks:motor/f15_engine","volume":0.627002}]},
-  "motor_f22_intake": {"sounds":[{"name":"flightblocks:motor/f15_intake","volume":0.439952}]},
-  "motor_f22_exhaust": {"sounds":[{"name":"flightblocks:motor/f15_exhaust","volume":0.475347}]},
-  "motor_f22_hot": {"sounds":[{"name":"flightblocks:motor/f15_hot","volume":0.36414}]},
-  "motor_f22_light": {"sounds":[{"name":"flightblocks:motor/f15_light","volume":0.534108}]},
-  "motor_f22_cab_idle": {"sounds":[{"name":"flightblocks:motor/f15_cab_idle","volume":0.820786}]},
-  "motor_f22_cab_max": {"sounds":[{"name":"flightblocks:motor/f15_cab_max","volume":0.359961}]},
-  "motor_f22_cab_start": {"sounds":[{"name":"flightblocks:motor/f15_cab_start","volume":1.0}]},
-  "motor_f22_cab_stop": {"sounds":[{"name":"flightblocks:motor/f15_cab_stop","volume":1.0}]},
-  "motor_f22_cab_hot": {"sounds":[{"name":"flightblocks:motor/f15_cab_hot","volume":0.268273}]},
-  "ru_speed": {"sounds":["flightblocks:ru_speed"]},
-  "us_speed": {"sounds":["flightblocks:us_speed"]}
+ "su_30_start": {
+  "sounds": [
+   "flightblocks:su_30_start"
+  ]
+ },
+ "su_30_engine": {
+  "sounds": [
+   "flightblocks:su_30_engine"
+  ]
+ },
+ "su_30_flyby": {
+  "sounds": [
+   "flightblocks:su_30_flyby"
+  ]
+ },
+ "su_34_start": {
+  "sounds": [
+   "flightblocks:su_34_start"
+  ]
+ },
+ "su_34_engine": {
+  "sounds": [
+   "flightblocks:su_34_engine"
+  ]
+ },
+ "su_34_flyby": {
+  "sounds": [
+   "flightblocks:su_34_flyby"
+  ]
+ },
+ "f16c_start": {
+  "sounds": [
+   "flightblocks:f16c_start"
+  ]
+ },
+ "f16c_engine": {
+  "sounds": [
+   "flightblocks:f16c_engine"
+  ]
+ },
+ "f16c_flyby": {
+  "sounds": [
+   "flightblocks:f16c_flyby"
+  ]
+ },
+ "f22_start": {
+  "sounds": [
+   "flightblocks:f22_start"
+  ]
+ },
+ "f22_engine": {
+  "sounds": [
+   "flightblocks:f22_engine"
+  ]
+ },
+ "f22_flyby": {
+  "sounds": [
+   "flightblocks:f22_flyby"
+  ]
+ },
+ "gear_servo": {
+  "sounds": [
+   "flightblocks:gear_servo"
+  ]
+ },
+ "gear_latch": {
+  "sounds": [
+   "flightblocks:gear_latch"
+  ]
+ },
+ "brake_servo": {
+  "sounds": [
+   "flightblocks:brake_servo"
+  ]
+ },
+ "us_attack": {
+  "sounds": [
+   "flightblocks:us_attack"
+  ]
+ },
+ "us_decoy": {
+  "sounds": [
+   "flightblocks:us_decoy"
+  ]
+ },
+ "us_engine": {
+  "sounds": [
+   "flightblocks:us_engine"
+  ]
+ },
+ "us_fuel": {
+  "sounds": [
+   "flightblocks:us_fuel"
+  ]
+ },
+ "us_g_limit": {
+  "sounds": [
+   "flightblocks:us_g_limit"
+  ]
+ },
+ "us_hot": {
+  "sounds": [
+   "flightblocks:us_hot"
+  ]
+ },
+ "us_pull_up": {
+  "sounds": [
+   "flightblocks:us_pull_up"
+  ]
+ },
+ "us_sink_rate": {
+  "sounds": [
+   "flightblocks:us_sink_rate"
+  ]
+ },
+ "us_threat": {
+  "sounds": [
+   "flightblocks:us_threat"
+  ]
+ },
+ "us_too_low_gear": {
+  "sounds": [
+   "flightblocks:us_too_low_gear"
+  ]
+ },
+ "rafale_attack": {
+  "sounds": [
+   "flightblocks:rafale_attack"
+  ]
+ },
+ "rafale_decoy": {
+  "sounds": [
+   "flightblocks:rafale_decoy"
+  ]
+ },
+ "rafale_engine": {
+  "sounds": [
+   "flightblocks:rafale_engine"
+  ]
+ },
+ "rafale_fuel": {
+  "sounds": [
+   "flightblocks:rafale_fuel"
+  ]
+ },
+ "rafale_g_limit": {
+  "sounds": [
+   "flightblocks:rafale_g_limit"
+  ]
+ },
+ "rafale_hot": {
+  "sounds": [
+   "flightblocks:rafale_hot"
+  ]
+ },
+ "rafale_pull_up": {
+  "sounds": [
+   "flightblocks:rafale_pull_up"
+  ]
+ },
+ "rafale_sink_rate": {
+  "sounds": [
+   "flightblocks:rafale_sink_rate"
+  ]
+ },
+ "rafale_threat": {
+  "sounds": [
+   "flightblocks:rafale_threat"
+  ]
+ },
+ "rafale_too_low_gear": {
+  "sounds": [
+   "flightblocks:rafale_too_low_gear"
+  ]
+ },
+ "strain_air": {
+  "sounds": [
+   "flightblocks:strain_air"
+  ]
+ },
+ "strain_hull": {
+  "sounds": [
+   "flightblocks:strain_hull"
+  ]
+ },
+ "flare_burst": {
+  "sounds": [
+   "flightblocks:flare_burst_1",
+   "flightblocks:flare_burst_2",
+   "flightblocks:flare_burst_3",
+   "flightblocks:flare_burst_4"
+  ]
+ },
+ "jet_roar": {
+  "sounds": [
+   "flightblocks:jet_roar"
+  ]
+ },
+ "radio_decoy": {
+  "sounds": [
+   "flightblocks:radio_decoy"
+  ]
+ },
+ "radio_g_limit": {
+  "sounds": [
+   "flightblocks:radio_g_limit"
+  ]
+ },
+ "radio_attack": {
+  "sounds": [
+   "flightblocks:radio_attack"
+  ]
+ },
+ "radio_threat": {
+  "sounds": [
+   "flightblocks:radio_threat"
+  ]
+ },
+ "seeker_lock": {
+  "sounds": [
+   "flightblocks:seeker_lock"
+  ]
+ },
+ "seeker_scan": {
+  "sounds": [
+   "flightblocks:seeker_scan"
+  ]
+ },
+ "store_away": {
+  "sounds": [
+   "flightblocks:store_away"
+  ]
+ },
+ "threat_beep": {
+  "sounds": [
+   "flightblocks:threat_beep"
+  ]
+ },
+ "aircraft_crash": {
+  "sounds": [
+   "flightblocks:aircraft_crash"
+  ]
+ },
+ "mig_29_engine": {
+  "sounds": [
+   {
+    "name": "flightblocks:mig_29_engine",
+    "stream": false
+   }
+  ]
+ },
+ "mig_29_start": {
+  "sounds": [
+   {
+    "name": "flightblocks:mig_29_start",
+    "stream": false
+   }
+  ]
+ },
+ "su_33_engine": {
+  "sounds": [
+   {
+    "name": "flightblocks:su_33_engine",
+    "stream": false
+   }
+  ]
+ },
+ "su_33_start": {
+  "sounds": [
+   {
+    "name": "flightblocks:su_33_start",
+    "stream": false
+   }
+  ]
+ },
+ "su_24m_engine": {
+  "sounds": [
+   {
+    "name": "flightblocks:su_24m_engine",
+    "stream": false
+   }
+  ]
+ },
+ "su_24m_start": {
+  "sounds": [
+   {
+    "name": "flightblocks:su_24m_start",
+    "stream": false
+   }
+  ]
+ },
+ "mig_29_too_low_terrain": {
+  "sounds": [
+   "flightblocks:su_33_low"
+  ]
+ },
+ "mig_29_too_low_gear": {
+  "sounds": [
+   "flightblocks:su_33_gear"
+  ]
+ },
+ "mig_29_terrain": {
+  "sounds": [
+   "flightblocks:su_33_height"
+  ]
+ },
+ "mig_29_terrain_ahead": {
+  "sounds": [
+   "flightblocks:su_33_close"
+  ]
+ },
+ "mig_29_sink_rate": {
+  "sounds": [
+   "flightblocks:su_33_low"
+  ]
+ },
+ "mig_29_pull_up": {
+  "sounds": [
+   "flightblocks:su_33_climb"
+  ]
+ },
+ "su_33_too_low_terrain": {
+  "sounds": [
+   "flightblocks:su_33_low"
+  ]
+ },
+ "su_33_too_low_gear": {
+  "sounds": [
+   "flightblocks:su_33_gear"
+  ]
+ },
+ "su_33_terrain": {
+  "sounds": [
+   "flightblocks:su_33_height"
+  ]
+ },
+ "su_33_terrain_ahead": {
+  "sounds": [
+   "flightblocks:su_33_close"
+  ]
+ },
+ "su_33_sink_rate": {
+  "sounds": [
+   "flightblocks:su_33_low"
+  ]
+ },
+ "su_33_pull_up": {
+  "sounds": [
+   "flightblocks:su_33_climb"
+  ]
+ },
+ "su_24m_too_low_terrain": {
+  "sounds": [
+   "flightblocks:su_33_low"
+  ]
+ },
+ "su_24m_too_low_gear": {
+  "sounds": [
+   "flightblocks:su_33_gear"
+  ]
+ },
+ "su_24m_terrain": {
+  "sounds": [
+   "flightblocks:su_33_height"
+  ]
+ },
+ "su_24m_terrain_ahead": {
+  "sounds": [
+   "flightblocks:su_33_close"
+  ]
+ },
+ "su_24m_sink_rate": {
+  "sounds": [
+   "flightblocks:su_33_low"
+  ]
+ },
+ "su_24m_pull_up": {
+  "sounds": [
+   "flightblocks:su_33_climb"
+  ]
+ },
+ "mig_29_chime": {
+  "sounds": [
+   "flightblocks:mig_29_chime"
+  ]
+ },
+ "su_33_chime": {
+  "sounds": [
+   "flightblocks:su_33_chime"
+  ]
+ },
+ "su_24m_chime": {
+  "sounds": [
+   "flightblocks:su_24m_chime"
+  ]
+ },
+ "su_33_incoming": {
+  "sounds": [
+   "flightblocks:su_33_incoming"
+  ]
+ },
+ "su_33_lock": {
+  "sounds": [
+   "flightblocks:su_33_lock"
+  ]
+ },
+ "mig_29_flyby": {
+  "sounds": [
+   "flightblocks:mig_29_flyby"
+  ]
+ },
+ "su_33_flyby": {
+  "sounds": [
+   "flightblocks:su_33_flyby"
+  ]
+ },
+ "su_24m_flyby": {
+  "sounds": [
+   "flightblocks:su_24m_flyby"
+  ]
+ },
+ "sonic_boom": {
+  "sounds": [
+   "flightblocks:sonic_boom"
+  ]
+ },
+ "airflow": {
+  "sounds": [
+   "flightblocks:airflow"
+  ]
+ },
+ "rafale_c_engine": {
+  "sounds": [
+   "flightblocks:rafale_c_engine"
+  ]
+ },
+ "rafale_c_start": {
+  "sounds": [
+   "flightblocks:rafale_c_start"
+  ]
+ },
+ "rafale_c_flyby": {
+  "sounds": [
+   "flightblocks:rafale_c_flyby"
+  ]
+ },
+ "intake": {
+  "sounds": [
+   "flightblocks:intake"
+  ]
+ },
+ "burner": {
+  "sounds": [
+   "flightblocks:burner"
+  ]
+ },
+ "engine_fault": {
+  "sounds": [
+   "flightblocks:engine_fault"
+  ]
+ },
+ "burner_on": {
+  "sounds": [
+   "flightblocks:burner_on"
+  ]
+ },
+ "burner_off": {
+  "sounds": [
+   "flightblocks:burner_off"
+  ]
+ },
+ "throttle_down": {
+  "sounds": [
+   "flightblocks:throttle_down"
+  ]
+ },
+ "spool_stop": {
+  "sounds": [
+   "flightblocks:spool_stop"
+  ]
+ },
+ "vulcan_up": {
+  "sounds": [
+   "flightblocks:vulcan_up"
+  ]
+ },
+ "vulcan_down": {
+  "sounds": [
+   "flightblocks:vulcan_down"
+  ]
+ },
+ "blast_far": {
+  "sounds": [
+   "flightblocks:blast_far"
+  ]
+ },
+ "gsh": {
+  "sounds": [
+   "flightblocks:gsh_1",
+   "flightblocks:gsh_2",
+   "flightblocks:gsh_3"
+  ]
+ },
+ "vulcan": {
+  "sounds": [
+   "flightblocks:vulcan_1",
+   "flightblocks:vulcan_2",
+   "flightblocks:vulcan_3"
+  ]
+ },
+ "giat": {
+  "sounds": [
+   "flightblocks:giat_1",
+   "flightblocks:giat_2",
+   "flightblocks:giat_3"
+  ]
+ },
+ "gsh_far": {
+  "sounds": [
+   "flightblocks:gsh_far"
+  ]
+ },
+ "vulcan_far": {
+  "sounds": [
+   "flightblocks:vulcan_far"
+  ]
+ },
+ "giat_far": {
+  "sounds": [
+   "flightblocks:giat_far"
+  ]
+ },
+ "ru_attack": {
+  "sounds": [
+   "flightblocks:ru_attack"
+  ]
+ },
+ "ru_threat": {
+  "sounds": [
+   "flightblocks:ru_threat"
+  ]
+ },
+ "ru_decoy": {
+  "sounds": [
+   "flightblocks:ru_decoy"
+  ]
+ },
+ "ru_g_limit": {
+  "sounds": [
+   "flightblocks:ru_g_limit"
+  ]
+ },
+ "ru_engine": {
+  "sounds": [
+   "flightblocks:ru_engine"
+  ]
+ },
+ "ru_hot": {
+  "sounds": [
+   "flightblocks:ru_hot"
+  ]
+ },
+ "ru_fuel": {
+  "sounds": [
+   "flightblocks:ru_fuel"
+  ]
+ },
+ "ru_pull_up": {
+  "sounds": [
+   "flightblocks:ru_pull_up"
+  ]
+ },
+ "ru_sink_rate": {
+  "sounds": [
+   "flightblocks:ru_sink_rate"
+  ]
+ },
+ "ru_too_low_gear": {
+  "sounds": [
+   "flightblocks:ru_too_low_gear"
+  ]
+ },
+ "ua_attack": {
+  "sounds": [
+   "flightblocks:ua_attack"
+  ]
+ },
+ "ua_threat": {
+  "sounds": [
+   "flightblocks:ua_threat"
+  ]
+ },
+ "ua_decoy": {
+  "sounds": [
+   "flightblocks:ua_decoy"
+  ]
+ },
+ "ua_g_limit": {
+  "sounds": [
+   "flightblocks:ua_g_limit"
+  ]
+ },
+ "ua_engine": {
+  "sounds": [
+   "flightblocks:ua_engine"
+  ]
+ },
+ "ua_hot": {
+  "sounds": [
+   "flightblocks:ua_hot"
+  ]
+ },
+ "ua_fuel": {
+  "sounds": [
+   "flightblocks:ua_fuel"
+  ]
+ },
+ "ua_pull_up": {
+  "sounds": [
+   "flightblocks:ua_pull_up"
+  ]
+ },
+ "ua_sink_rate": {
+  "sounds": [
+   "flightblocks:ua_sink_rate"
+  ]
+ },
+ "ua_too_low_gear": {
+  "sounds": [
+   "flightblocks:ua_too_low_gear"
+  ]
+ },
+ "mig_29_intake": {
+  "sounds": [
+   "flightblocks:mig_29_intake"
+  ]
+ },
+ "mig_29_exhaust": {
+  "sounds": [
+   "flightblocks:mig_29_exhaust"
+  ]
+ },
+ "mig_29_hot": {
+  "sounds": [
+   "flightblocks:mig_29_hot"
+  ]
+ },
+ "mig_29_stop": {
+  "sounds": [
+   "flightblocks:mig_29_stop"
+  ]
+ },
+ "mig_29_cab_idle": {
+  "sounds": [
+   "flightblocks:mig_29_cab_idle"
+  ]
+ },
+ "mig_29_cab_max": {
+  "sounds": [
+   "flightblocks:mig_29_cab_max"
+  ]
+ },
+ "mig_29_cab_hot": {
+  "sounds": [
+   "flightblocks:mig_29_cab_hot"
+  ]
+ },
+ "mig_29_cab_start": {
+  "sounds": [
+   "flightblocks:mig_29_cab_start"
+  ]
+ },
+ "mig_29_cab_stop": {
+  "sounds": [
+   "flightblocks:mig_29_cab_stop"
+  ]
+ },
+ "f22_intake": {
+  "sounds": [
+   "flightblocks:f22_intake"
+  ]
+ },
+ "f22_exhaust": {
+  "sounds": [
+   "flightblocks:f22_exhaust"
+  ]
+ },
+ "f22_hot": {
+  "sounds": [
+   "flightblocks:f22_hot"
+  ]
+ },
+ "f22_stop": {
+  "sounds": [
+   "flightblocks:f22_stop"
+  ]
+ },
+ "f22_cab_idle": {
+  "sounds": [
+   "flightblocks:f22_cab_idle"
+  ]
+ },
+ "f22_cab_max": {
+  "sounds": [
+   "flightblocks:f22_cab_max"
+  ]
+ },
+ "f22_cab_hot": {
+  "sounds": [
+   "flightblocks:f22_cab_hot"
+  ]
+ },
+ "f22_cab_start": {
+  "sounds": [
+   "flightblocks:f22_cab_start"
+  ]
+ },
+ "f22_cab_stop": {
+  "sounds": [
+   "flightblocks:f22_cab_stop"
+  ]
+ },
+ "f16c_intake": {
+  "sounds": [
+   "flightblocks:f16c_intake"
+  ]
+ },
+ "f16c_exhaust": {
+  "sounds": [
+   "flightblocks:f16c_exhaust"
+  ]
+ },
+ "f16c_hot": {
+  "sounds": [
+   "flightblocks:f16c_hot"
+  ]
+ },
+ "f16c_stop": {
+  "sounds": [
+   "flightblocks:f16c_stop"
+  ]
+ },
+ "f16c_cab_idle": {
+  "sounds": [
+   "flightblocks:f16c_cab_idle"
+  ]
+ },
+ "f16c_cab_max": {
+  "sounds": [
+   "flightblocks:f16c_cab_max"
+  ]
+ },
+ "f16c_cab_hot": {
+  "sounds": [
+   "flightblocks:f16c_cab_hot"
+  ]
+ },
+ "f16c_cab_start": {
+  "sounds": [
+   "flightblocks:f16c_cab_start"
+  ]
+ },
+ "f16c_cab_stop": {
+  "sounds": [
+   "flightblocks:f16c_cab_stop"
+  ]
+ },
+ "rafale_c_intake": {
+  "sounds": [
+   "flightblocks:rafale_c_intake"
+  ]
+ },
+ "rafale_c_exhaust": {
+  "sounds": [
+   "flightblocks:rafale_c_exhaust"
+  ]
+ },
+ "rafale_c_hot": {
+  "sounds": [
+   "flightblocks:rafale_c_hot"
+  ]
+ },
+ "rafale_c_stop": {
+  "sounds": [
+   "flightblocks:rafale_c_stop"
+  ]
+ },
+ "rafale_c_cab_idle": {
+  "sounds": [
+   "flightblocks:rafale_c_cab_idle"
+  ]
+ },
+ "rafale_c_cab_max": {
+  "sounds": [
+   "flightblocks:rafale_c_cab_max"
+  ]
+ },
+ "rafale_c_cab_hot": {
+  "sounds": [
+   "flightblocks:rafale_c_cab_hot"
+  ]
+ },
+ "rafale_c_cab_start": {
+  "sounds": [
+   "flightblocks:rafale_c_cab_start"
+  ]
+ },
+ "rafale_c_cab_stop": {
+  "sounds": [
+   "flightblocks:rafale_c_cab_stop"
+  ]
+ },
+ "gun_cabin": {
+  "sounds": [
+   "flightblocks:gun_cabin"
+  ]
+ },
+ "vulcan_cabin": {
+  "sounds": [
+   "flightblocks:vulcan_cabin"
+  ]
+ },
+ "vulcan_attack": {
+  "sounds": [
+   "flightblocks:vulcan_attack"
+  ]
+ },
+ "vulcan_release": {
+  "sounds": [
+   "flightblocks:vulcan_release"
+  ]
+ },
+ "giat_attack": {
+  "sounds": [
+   "flightblocks:giat_attack"
+  ]
+ },
+ "giat_release": {
+  "sounds": [
+   "flightblocks:giat_release"
+  ]
+ },
+ "gsh_attack": {
+  "sounds": [
+   "flightblocks:gsh_attack"
+  ]
+ },
+ "gsh_release": {
+  "sounds": [
+   "flightblocks:gsh_release"
+  ]
+ },
+ "f16c_burner": {
+  "sounds": [
+   "flightblocks:f16c_burner"
+  ]
+ },
+ "f16c_wind": {
+  "sounds": [
+   "flightblocks:f16c_wind"
+  ]
+ },
+ "f16c_fault": {
+  "sounds": [
+   "flightblocks:f16c_fault"
+  ]
+ },
+ "f16c_decel": {
+  "sounds": [
+   "flightblocks:f16c_decel"
+  ]
+ },
+ "f16c_burn_on": {
+  "sounds": [
+   "flightblocks:f16c_burn_on"
+  ]
+ },
+ "f16c_burn_off": {
+  "sounds": [
+   "flightblocks:f16c_burn_off"
+  ]
+ },
+ "f16c_gear_open": {
+  "sounds": [
+   "flightblocks:f16c_gear_open"
+  ]
+ },
+ "f16c_gear_close": {
+  "sounds": [
+   "flightblocks:f16c_gear_close"
+  ]
+ },
+ "f16c_hood_open": {
+  "sounds": [
+   "flightblocks:f16c_hood_open"
+  ]
+ },
+ "f16c_hood_close": {
+  "sounds": [
+   "flightblocks:f16c_hood_close"
+  ]
+ },
+ "f16c_latch": {
+  "sounds": [
+   "flightblocks:f16c_latch"
+  ]
+ },
+ "f16c_switch": {
+  "sounds": [
+   "flightblocks:f16c_switch"
+  ]
+ },
+ "f16c_touch": {
+  "sounds": [
+   "flightblocks:f16c_touch"
+  ]
+ },
+ "f16c_hit": {
+  "sounds": [
+   "flightblocks:f16c_hit"
+  ]
+ },
+ "f16c_crash": {
+  "sounds": [
+   "flightblocks:f16c_crash"
+  ]
+ },
+ "f16c_caution": {
+  "sounds": [
+   "flightblocks:f16c_caution"
+  ]
+ },
+ "f16c_urgent": {
+  "sounds": [
+   "flightblocks:f16c_urgent"
+  ]
+ },
+ "f22_burner": {
+  "sounds": [
+   "flightblocks:f22_burner"
+  ]
+ },
+ "f22_wind": {
+  "sounds": [
+   "flightblocks:f22_wind"
+  ]
+ },
+ "f22_fault": {
+  "sounds": [
+   "flightblocks:f22_fault"
+  ]
+ },
+ "f22_decel": {
+  "sounds": [
+   "flightblocks:f22_decel"
+  ]
+ },
+ "f22_burn_on": {
+  "sounds": [
+   "flightblocks:f22_burn_on"
+  ]
+ },
+ "f22_burn_off": {
+  "sounds": [
+   "flightblocks:f22_burn_off"
+  ]
+ },
+ "f22_gear_open": {
+  "sounds": [
+   "flightblocks:f22_gear_open"
+  ]
+ },
+ "f22_gear_close": {
+  "sounds": [
+   "flightblocks:f22_gear_close"
+  ]
+ },
+ "f22_hood_open": {
+  "sounds": [
+   "flightblocks:f22_hood_open"
+  ]
+ },
+ "f22_hood_close": {
+  "sounds": [
+   "flightblocks:f22_hood_close"
+  ]
+ },
+ "f22_latch": {
+  "sounds": [
+   "flightblocks:f22_latch"
+  ]
+ },
+ "f22_switch": {
+  "sounds": [
+   "flightblocks:f22_switch"
+  ]
+ },
+ "f22_touch": {
+  "sounds": [
+   "flightblocks:f22_touch"
+  ]
+ },
+ "f22_hit": {
+  "sounds": [
+   "flightblocks:f22_hit"
+  ]
+ },
+ "f22_crash": {
+  "sounds": [
+   "flightblocks:f22_crash"
+  ]
+ },
+ "f22_caution": {
+  "sounds": [
+   "flightblocks:f22_caution"
+  ]
+ },
+ "f22_urgent": {
+  "sounds": [
+   "flightblocks:f22_urgent"
+  ]
+ },
+ "rafale_c_burner": {
+  "sounds": [
+   "flightblocks:rafale_c_burner"
+  ]
+ },
+ "rafale_c_wind": {
+  "sounds": [
+   "flightblocks:rafale_c_wind"
+  ]
+ },
+ "rafale_c_fault": {
+  "sounds": [
+   "flightblocks:rafale_c_fault"
+  ]
+ },
+ "rafale_c_decel": {
+  "sounds": [
+   "flightblocks:rafale_c_decel"
+  ]
+ },
+ "rafale_c_burn_on": {
+  "sounds": [
+   "flightblocks:rafale_c_burn_on"
+  ]
+ },
+ "rafale_c_burn_off": {
+  "sounds": [
+   "flightblocks:rafale_c_burn_off"
+  ]
+ },
+ "rafale_c_gear_open": {
+  "sounds": [
+   "flightblocks:rafale_c_gear_open"
+  ]
+ },
+ "rafale_c_gear_close": {
+  "sounds": [
+   "flightblocks:rafale_c_gear_close"
+  ]
+ },
+ "rafale_c_hood_open": {
+  "sounds": [
+   "flightblocks:rafale_c_hood_open"
+  ]
+ },
+ "rafale_c_hood_close": {
+  "sounds": [
+   "flightblocks:rafale_c_hood_close"
+  ]
+ },
+ "rafale_c_latch": {
+  "sounds": [
+   "flightblocks:rafale_c_latch"
+  ]
+ },
+ "rafale_c_switch": {
+  "sounds": [
+   "flightblocks:rafale_c_switch"
+  ]
+ },
+ "rafale_c_touch": {
+  "sounds": [
+   "flightblocks:rafale_c_touch"
+  ]
+ },
+ "rafale_c_hit": {
+  "sounds": [
+   "flightblocks:rafale_c_hit"
+  ]
+ },
+ "rafale_c_crash": {
+  "sounds": [
+   "flightblocks:rafale_c_crash"
+  ]
+ },
+ "rafale_c_caution": {
+  "sounds": [
+   "flightblocks:rafale_c_caution"
+  ]
+ },
+ "rafale_c_urgent": {
+  "sounds": [
+   "flightblocks:rafale_c_urgent"
+  ]
+ },
+ "ru_mig_29_engine": {
+  "sounds": [
+   "flightblocks:ru_mig_29_engine"
+  ]
+ },
+ "ru_mig_29_intake": {
+  "sounds": [
+   "flightblocks:ru_mig_29_intake"
+  ]
+ },
+ "ru_mig_29_exhaust": {
+  "sounds": [
+   "flightblocks:ru_mig_29_exhaust"
+  ]
+ },
+ "ru_mig_29_burner": {
+  "sounds": [
+   "flightblocks:ru_mig_29_burner"
+  ]
+ },
+ "ru_mig_29_flyby": {
+  "sounds": [
+   "flightblocks:ru_mig_29_flyby"
+  ]
+ },
+ "ru_mig_29_wind": {
+  "sounds": [
+   "flightblocks:ru_mig_29_wind"
+  ]
+ },
+ "ru_mig_29_fault": {
+  "sounds": [
+   "flightblocks:ru_mig_29_fault"
+  ]
+ },
+ "ru_mig_29_start": {
+  "sounds": [
+   "flightblocks:ru_mig_29_start"
+  ]
+ },
+ "ru_mig_29_stop": {
+  "sounds": [
+   "flightblocks:ru_mig_29_stop"
+  ]
+ },
+ "ru_mig_29_decel": {
+  "sounds": [
+   "flightblocks:ru_mig_29_decel"
+  ]
+ },
+ "ru_mig_29_burn_on": {
+  "sounds": [
+   "flightblocks:ru_mig_29_burn_on"
+  ]
+ },
+ "ru_mig_29_burn_off": {
+  "sounds": [
+   "flightblocks:ru_mig_29_burn_off"
+  ]
+ },
+ "ru_mig_29_gear_open": {
+  "sounds": [
+   "flightblocks:ru_mig_29_gear_open"
+  ]
+ },
+ "ru_mig_29_gear_close": {
+  "sounds": [
+   "flightblocks:ru_mig_29_gear_close"
+  ]
+ },
+ "ru_mig_29_hood_open": {
+  "sounds": [
+   "flightblocks:ru_mig_29_hood_open"
+  ]
+ },
+ "ru_mig_29_hood_close": {
+  "sounds": [
+   "flightblocks:ru_mig_29_hood_close"
+  ]
+ },
+ "ru_mig_29_latch": {
+  "sounds": [
+   "flightblocks:ru_mig_29_latch"
+  ]
+ },
+ "ru_mig_29_switch": {
+  "sounds": [
+   "flightblocks:ru_mig_29_switch"
+  ]
+ },
+ "ru_mig_29_touch": {
+  "sounds": [
+   "flightblocks:ru_mig_29_touch"
+  ]
+ },
+ "ru_mig_29_hit": {
+  "sounds": [
+   "flightblocks:ru_mig_29_hit"
+  ]
+ },
+ "ru_mig_29_crash": {
+  "sounds": [
+   "flightblocks:ru_mig_29_crash"
+  ]
+ },
+ "ru_mig_29_ready": {
+  "sounds": [
+   "flightblocks:ru_mig_29_ready"
+  ]
+ },
+ "ru_mig_29_caution": {
+  "sounds": [
+   "flightblocks:ru_mig_29_caution"
+  ]
+ },
+ "ru_mig_29_urgent": {
+  "sounds": [
+   "flightblocks:ru_mig_29_urgent"
+  ]
+ },
+ "ru_su_24m_engine": {
+  "sounds": [
+   "flightblocks:ru_su_24m_engine"
+  ]
+ },
+ "ru_su_24m_intake": {
+  "sounds": [
+   "flightblocks:ru_su_24m_intake"
+  ]
+ },
+ "ru_su_24m_exhaust": {
+  "sounds": [
+   "flightblocks:ru_su_24m_exhaust"
+  ]
+ },
+ "ru_su_24m_burner": {
+  "sounds": [
+   "flightblocks:ru_su_24m_burner"
+  ]
+ },
+ "ru_su_24m_flyby": {
+  "sounds": [
+   "flightblocks:ru_su_24m_flyby"
+  ]
+ },
+ "ru_su_24m_wind": {
+  "sounds": [
+   "flightblocks:ru_su_24m_wind"
+  ]
+ },
+ "ru_su_24m_fault": {
+  "sounds": [
+   "flightblocks:ru_su_24m_fault"
+  ]
+ },
+ "ru_su_24m_start": {
+  "sounds": [
+   "flightblocks:ru_su_24m_start"
+  ]
+ },
+ "ru_su_24m_stop": {
+  "sounds": [
+   "flightblocks:ru_su_24m_stop"
+  ]
+ },
+ "ru_su_24m_decel": {
+  "sounds": [
+   "flightblocks:ru_su_24m_decel"
+  ]
+ },
+ "ru_su_24m_burn_on": {
+  "sounds": [
+   "flightblocks:ru_su_24m_burn_on"
+  ]
+ },
+ "ru_su_24m_burn_off": {
+  "sounds": [
+   "flightblocks:ru_su_24m_burn_off"
+  ]
+ },
+ "ru_su_24m_gear_open": {
+  "sounds": [
+   "flightblocks:ru_su_24m_gear_open"
+  ]
+ },
+ "ru_su_24m_gear_close": {
+  "sounds": [
+   "flightblocks:ru_su_24m_gear_close"
+  ]
+ },
+ "ru_su_24m_hood_open": {
+  "sounds": [
+   "flightblocks:ru_su_24m_hood_open"
+  ]
+ },
+ "ru_su_24m_hood_close": {
+  "sounds": [
+   "flightblocks:ru_su_24m_hood_close"
+  ]
+ },
+ "ru_su_24m_latch": {
+  "sounds": [
+   "flightblocks:ru_su_24m_latch"
+  ]
+ },
+ "ru_su_24m_switch": {
+  "sounds": [
+   "flightblocks:ru_su_24m_switch"
+  ]
+ },
+ "ru_su_24m_touch": {
+  "sounds": [
+   "flightblocks:ru_su_24m_touch"
+  ]
+ },
+ "ru_su_24m_hit": {
+  "sounds": [
+   "flightblocks:ru_su_24m_hit"
+  ]
+ },
+ "ru_su_24m_crash": {
+  "sounds": [
+   "flightblocks:ru_su_24m_crash"
+  ]
+ },
+ "ru_su_24m_ready": {
+  "sounds": [
+   "flightblocks:ru_su_24m_ready"
+  ]
+ },
+ "ru_su_24m_caution": {
+  "sounds": [
+   "flightblocks:ru_su_24m_caution"
+  ]
+ },
+ "ru_su_24m_urgent": {
+  "sounds": [
+   "flightblocks:ru_su_24m_urgent"
+  ]
+ },
+ "ru_su_30_engine": {
+  "sounds": [
+   "flightblocks:ru_su_30_engine"
+  ]
+ },
+ "ru_su_30_intake": {
+  "sounds": [
+   "flightblocks:ru_su_30_intake"
+  ]
+ },
+ "ru_su_30_exhaust": {
+  "sounds": [
+   "flightblocks:ru_su_30_exhaust"
+  ]
+ },
+ "ru_su_30_burner": {
+  "sounds": [
+   "flightblocks:ru_su_30_burner"
+  ]
+ },
+ "ru_su_30_flyby": {
+  "sounds": [
+   "flightblocks:ru_su_30_flyby"
+  ]
+ },
+ "ru_su_30_wind": {
+  "sounds": [
+   "flightblocks:ru_su_30_wind"
+  ]
+ },
+ "ru_su_30_fault": {
+  "sounds": [
+   "flightblocks:ru_su_30_fault"
+  ]
+ },
+ "ru_su_30_start": {
+  "sounds": [
+   "flightblocks:ru_su_30_start"
+  ]
+ },
+ "ru_su_30_stop": {
+  "sounds": [
+   "flightblocks:ru_su_30_stop"
+  ]
+ },
+ "ru_su_30_decel": {
+  "sounds": [
+   "flightblocks:ru_su_30_decel"
+  ]
+ },
+ "ru_su_30_burn_on": {
+  "sounds": [
+   "flightblocks:ru_su_30_burn_on"
+  ]
+ },
+ "ru_su_30_burn_off": {
+  "sounds": [
+   "flightblocks:ru_su_30_burn_off"
+  ]
+ },
+ "ru_su_30_gear_open": {
+  "sounds": [
+   "flightblocks:ru_su_30_gear_open"
+  ]
+ },
+ "ru_su_30_gear_close": {
+  "sounds": [
+   "flightblocks:ru_su_30_gear_close"
+  ]
+ },
+ "ru_su_30_hood_open": {
+  "sounds": [
+   "flightblocks:ru_su_30_hood_open"
+  ]
+ },
+ "ru_su_30_hood_close": {
+  "sounds": [
+   "flightblocks:ru_su_30_hood_close"
+  ]
+ },
+ "ru_su_30_latch": {
+  "sounds": [
+   "flightblocks:ru_su_30_latch"
+  ]
+ },
+ "ru_su_30_switch": {
+  "sounds": [
+   "flightblocks:ru_su_30_switch"
+  ]
+ },
+ "ru_su_30_touch": {
+  "sounds": [
+   "flightblocks:ru_su_30_touch"
+  ]
+ },
+ "ru_su_30_hit": {
+  "sounds": [
+   "flightblocks:ru_su_30_hit"
+  ]
+ },
+ "ru_su_30_crash": {
+  "sounds": [
+   "flightblocks:ru_su_30_crash"
+  ]
+ },
+ "ru_su_30_ready": {
+  "sounds": [
+   "flightblocks:ru_su_30_ready"
+  ]
+ },
+ "ru_su_30_caution": {
+  "sounds": [
+   "flightblocks:ru_su_30_caution"
+  ]
+ },
+ "ru_su_30_urgent": {
+  "sounds": [
+   "flightblocks:ru_su_30_urgent"
+  ]
+ },
+ "ru_su_33_engine": {
+  "sounds": [
+   "flightblocks:ru_su_33_engine"
+  ]
+ },
+ "ru_su_33_intake": {
+  "sounds": [
+   "flightblocks:ru_su_33_intake"
+  ]
+ },
+ "ru_su_33_exhaust": {
+  "sounds": [
+   "flightblocks:ru_su_33_exhaust"
+  ]
+ },
+ "ru_su_33_burner": {
+  "sounds": [
+   "flightblocks:ru_su_33_burner"
+  ]
+ },
+ "ru_su_33_flyby": {
+  "sounds": [
+   "flightblocks:ru_su_33_flyby"
+  ]
+ },
+ "ru_su_33_wind": {
+  "sounds": [
+   "flightblocks:ru_su_33_wind"
+  ]
+ },
+ "ru_su_33_fault": {
+  "sounds": [
+   "flightblocks:ru_su_33_fault"
+  ]
+ },
+ "ru_su_33_start": {
+  "sounds": [
+   "flightblocks:ru_su_33_start"
+  ]
+ },
+ "ru_su_33_stop": {
+  "sounds": [
+   "flightblocks:ru_su_33_stop"
+  ]
+ },
+ "ru_su_33_decel": {
+  "sounds": [
+   "flightblocks:ru_su_33_decel"
+  ]
+ },
+ "ru_su_33_burn_on": {
+  "sounds": [
+   "flightblocks:ru_su_33_burn_on"
+  ]
+ },
+ "ru_su_33_burn_off": {
+  "sounds": [
+   "flightblocks:ru_su_33_burn_off"
+  ]
+ },
+ "ru_su_33_gear_open": {
+  "sounds": [
+   "flightblocks:ru_su_33_gear_open"
+  ]
+ },
+ "ru_su_33_gear_close": {
+  "sounds": [
+   "flightblocks:ru_su_33_gear_close"
+  ]
+ },
+ "ru_su_33_hood_open": {
+  "sounds": [
+   "flightblocks:ru_su_33_hood_open"
+  ]
+ },
+ "ru_su_33_hood_close": {
+  "sounds": [
+   "flightblocks:ru_su_33_hood_close"
+  ]
+ },
+ "ru_su_33_latch": {
+  "sounds": [
+   "flightblocks:ru_su_33_latch"
+  ]
+ },
+ "ru_su_33_switch": {
+  "sounds": [
+   "flightblocks:ru_su_33_switch"
+  ]
+ },
+ "ru_su_33_touch": {
+  "sounds": [
+   "flightblocks:ru_su_33_touch"
+  ]
+ },
+ "ru_su_33_hit": {
+  "sounds": [
+   "flightblocks:ru_su_33_hit"
+  ]
+ },
+ "ru_su_33_crash": {
+  "sounds": [
+   "flightblocks:ru_su_33_crash"
+  ]
+ },
+ "ru_su_33_ready": {
+  "sounds": [
+   "flightblocks:ru_su_33_ready"
+  ]
+ },
+ "ru_su_33_caution": {
+  "sounds": [
+   "flightblocks:ru_su_33_caution"
+  ]
+ },
+ "ru_su_33_urgent": {
+  "sounds": [
+   "flightblocks:ru_su_33_urgent"
+  ]
+ },
+ "ru_su_34_engine": {
+  "sounds": [
+   "flightblocks:ru_su_34_engine"
+  ]
+ },
+ "ru_su_34_intake": {
+  "sounds": [
+   "flightblocks:ru_su_34_intake"
+  ]
+ },
+ "ru_su_34_exhaust": {
+  "sounds": [
+   "flightblocks:ru_su_34_exhaust"
+  ]
+ },
+ "ru_su_34_burner": {
+  "sounds": [
+   "flightblocks:ru_su_34_burner"
+  ]
+ },
+ "ru_su_34_flyby": {
+  "sounds": [
+   "flightblocks:ru_su_34_flyby"
+  ]
+ },
+ "ru_su_34_wind": {
+  "sounds": [
+   "flightblocks:ru_su_34_wind"
+  ]
+ },
+ "ru_su_34_fault": {
+  "sounds": [
+   "flightblocks:ru_su_34_fault"
+  ]
+ },
+ "ru_su_34_start": {
+  "sounds": [
+   "flightblocks:ru_su_34_start"
+  ]
+ },
+ "ru_su_34_stop": {
+  "sounds": [
+   "flightblocks:ru_su_34_stop"
+  ]
+ },
+ "ru_su_34_decel": {
+  "sounds": [
+   "flightblocks:ru_su_34_decel"
+  ]
+ },
+ "ru_su_34_burn_on": {
+  "sounds": [
+   "flightblocks:ru_su_34_burn_on"
+  ]
+ },
+ "ru_su_34_burn_off": {
+  "sounds": [
+   "flightblocks:ru_su_34_burn_off"
+  ]
+ },
+ "ru_su_34_gear_open": {
+  "sounds": [
+   "flightblocks:ru_su_34_gear_open"
+  ]
+ },
+ "ru_su_34_gear_close": {
+  "sounds": [
+   "flightblocks:ru_su_34_gear_close"
+  ]
+ },
+ "ru_su_34_hood_open": {
+  "sounds": [
+   "flightblocks:ru_su_34_hood_open"
+  ]
+ },
+ "ru_su_34_hood_close": {
+  "sounds": [
+   "flightblocks:ru_su_34_hood_close"
+  ]
+ },
+ "ru_su_34_latch": {
+  "sounds": [
+   "flightblocks:ru_su_34_latch"
+  ]
+ },
+ "ru_su_34_switch": {
+  "sounds": [
+   "flightblocks:ru_su_34_switch"
+  ]
+ },
+ "ru_su_34_touch": {
+  "sounds": [
+   "flightblocks:ru_su_34_touch"
+  ]
+ },
+ "ru_su_34_hit": {
+  "sounds": [
+   "flightblocks:ru_su_34_hit"
+  ]
+ },
+ "ru_su_34_crash": {
+  "sounds": [
+   "flightblocks:ru_su_34_crash"
+  ]
+ },
+ "ru_su_34_ready": {
+  "sounds": [
+   "flightblocks:ru_su_34_ready"
+  ]
+ },
+ "ru_su_34_caution": {
+  "sounds": [
+   "flightblocks:ru_su_34_caution"
+  ]
+ },
+ "ru_su_34_urgent": {
+  "sounds": [
+   "flightblocks:ru_su_34_urgent"
+  ]
+ },
+ "motor_mig_29_start": {
+  "sounds": [
+   "flightblocks:motor_mig_29_start"
+  ]
+ },
+ "motor_mig_29_stop": {
+  "sounds": [
+   "flightblocks:motor_mig_29_stop"
+  ]
+ },
+ "motor_mig_29_engine": {
+  "sounds": [
+   "flightblocks:motor_mig_29_engine"
+  ]
+ },
+ "motor_mig_29_intake": {
+  "sounds": [
+   "flightblocks:motor_mig_29_intake"
+  ]
+ },
+ "motor_mig_29_exhaust": {
+  "sounds": [
+   "flightblocks:motor_mig_29_exhaust"
+  ]
+ },
+ "motor_mig_29_hot": {
+  "sounds": [
+   "flightblocks:motor_mig_29_hot"
+  ]
+ },
+ "motor_mig_29_light": {
+  "sounds": [
+   "flightblocks:motor_mig_29_light"
+  ]
+ },
+ "motor_mig_29_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_mig_29_cab_idle"
+  ]
+ },
+ "motor_mig_29_cab_max": {
+  "sounds": [
+   "flightblocks:motor_mig_29_cab_max"
+  ]
+ },
+ "motor_mig_29_cab_start": {
+  "sounds": [
+   "flightblocks:motor_mig_29_cab_start"
+  ]
+ },
+ "motor_mig_29_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_mig_29_cab_stop"
+  ]
+ },
+ "motor_mig_29_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_mig_29_cab_hot"
+  ]
+ },
+ "motor_mig_29_ua_start": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_start"
+  ]
+ },
+ "motor_mig_29_ua_stop": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_stop"
+  ]
+ },
+ "motor_mig_29_ua_engine": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_engine"
+  ]
+ },
+ "motor_mig_29_ua_intake": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_intake"
+  ]
+ },
+ "motor_mig_29_ua_exhaust": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_exhaust"
+  ]
+ },
+ "motor_mig_29_ua_hot": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_hot"
+  ]
+ },
+ "motor_mig_29_ua_light": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_light"
+  ]
+ },
+ "motor_mig_29_ua_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_cab_idle"
+  ]
+ },
+ "motor_mig_29_ua_cab_max": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_cab_max"
+  ]
+ },
+ "motor_mig_29_ua_cab_start": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_cab_start"
+  ]
+ },
+ "motor_mig_29_ua_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_cab_stop"
+  ]
+ },
+ "motor_mig_29_ua_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_mig_29_ua_cab_hot"
+  ]
+ },
+ "motor_su_24m_start": {
+  "sounds": [
+   "flightblocks:motor_su_24m_start"
+  ]
+ },
+ "motor_su_24m_stop": {
+  "sounds": [
+   "flightblocks:motor_su_24m_stop"
+  ]
+ },
+ "motor_su_24m_engine": {
+  "sounds": [
+   "flightblocks:motor_su_24m_engine"
+  ]
+ },
+ "motor_su_24m_intake": {
+  "sounds": [
+   "flightblocks:motor_su_24m_intake"
+  ]
+ },
+ "motor_su_24m_exhaust": {
+  "sounds": [
+   "flightblocks:motor_su_24m_exhaust"
+  ]
+ },
+ "motor_su_24m_hot": {
+  "sounds": [
+   "flightblocks:motor_su_24m_hot"
+  ]
+ },
+ "motor_su_24m_light": {
+  "sounds": [
+   "flightblocks:motor_su_24m_light"
+  ]
+ },
+ "motor_su_24m_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_su_24m_cab_idle"
+  ]
+ },
+ "motor_su_24m_cab_max": {
+  "sounds": [
+   "flightblocks:motor_su_24m_cab_max"
+  ]
+ },
+ "motor_su_24m_cab_start": {
+  "sounds": [
+   "flightblocks:motor_su_24m_cab_start"
+  ]
+ },
+ "motor_su_24m_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_su_24m_cab_stop"
+  ]
+ },
+ "motor_su_24m_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_su_24m_cab_hot"
+  ]
+ },
+ "motor_su_24m_ua_start": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_start"
+  ]
+ },
+ "motor_su_24m_ua_stop": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_stop"
+  ]
+ },
+ "motor_su_24m_ua_engine": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_engine"
+  ]
+ },
+ "motor_su_24m_ua_intake": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_intake"
+  ]
+ },
+ "motor_su_24m_ua_exhaust": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_exhaust"
+  ]
+ },
+ "motor_su_24m_ua_hot": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_hot"
+  ]
+ },
+ "motor_su_24m_ua_light": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_light"
+  ]
+ },
+ "motor_su_24m_ua_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_cab_idle"
+  ]
+ },
+ "motor_su_24m_ua_cab_max": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_cab_max"
+  ]
+ },
+ "motor_su_24m_ua_cab_start": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_cab_start"
+  ]
+ },
+ "motor_su_24m_ua_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_cab_stop"
+  ]
+ },
+ "motor_su_24m_ua_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_su_24m_ua_cab_hot"
+  ]
+ },
+ "motor_su_30_start": {
+  "sounds": [
+   "flightblocks:motor_su_30_start"
+  ]
+ },
+ "motor_su_30_stop": {
+  "sounds": [
+   "flightblocks:motor_su_30_stop"
+  ]
+ },
+ "motor_su_30_engine": {
+  "sounds": [
+   "flightblocks:motor_su_30_engine"
+  ]
+ },
+ "motor_su_30_intake": {
+  "sounds": [
+   "flightblocks:motor_su_30_intake"
+  ]
+ },
+ "motor_su_30_exhaust": {
+  "sounds": [
+   "flightblocks:motor_su_30_exhaust"
+  ]
+ },
+ "motor_su_30_hot": {
+  "sounds": [
+   "flightblocks:motor_su_30_hot"
+  ]
+ },
+ "motor_su_30_light": {
+  "sounds": [
+   "flightblocks:motor_su_30_light"
+  ]
+ },
+ "motor_su_30_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_su_30_cab_idle"
+  ]
+ },
+ "motor_su_30_cab_max": {
+  "sounds": [
+   "flightblocks:motor_su_30_cab_max"
+  ]
+ },
+ "motor_su_30_cab_start": {
+  "sounds": [
+   "flightblocks:motor_su_30_cab_start"
+  ]
+ },
+ "motor_su_30_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_su_30_cab_stop"
+  ]
+ },
+ "motor_su_30_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_su_30_cab_hot"
+  ]
+ },
+ "motor_su_33_start": {
+  "sounds": [
+   "flightblocks:motor_su_33_start"
+  ]
+ },
+ "motor_su_33_stop": {
+  "sounds": [
+   "flightblocks:motor_su_33_stop"
+  ]
+ },
+ "motor_su_33_engine": {
+  "sounds": [
+   "flightblocks:motor_su_33_engine"
+  ]
+ },
+ "motor_su_33_intake": {
+  "sounds": [
+   "flightblocks:motor_su_33_intake"
+  ]
+ },
+ "motor_su_33_exhaust": {
+  "sounds": [
+   "flightblocks:motor_su_33_exhaust"
+  ]
+ },
+ "motor_su_33_hot": {
+  "sounds": [
+   "flightblocks:motor_su_33_hot"
+  ]
+ },
+ "motor_su_33_light": {
+  "sounds": [
+   "flightblocks:motor_su_33_light"
+  ]
+ },
+ "motor_su_33_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_su_33_cab_idle"
+  ]
+ },
+ "motor_su_33_cab_max": {
+  "sounds": [
+   "flightblocks:motor_su_33_cab_max"
+  ]
+ },
+ "motor_su_33_cab_start": {
+  "sounds": [
+   "flightblocks:motor_su_33_cab_start"
+  ]
+ },
+ "motor_su_33_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_su_33_cab_stop"
+  ]
+ },
+ "motor_su_33_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_su_33_cab_hot"
+  ]
+ },
+ "motor_su_34_start": {
+  "sounds": [
+   "flightblocks:motor_su_34_start"
+  ]
+ },
+ "motor_su_34_stop": {
+  "sounds": [
+   "flightblocks:motor_su_34_stop"
+  ]
+ },
+ "motor_su_34_engine": {
+  "sounds": [
+   "flightblocks:motor_su_34_engine"
+  ]
+ },
+ "motor_su_34_intake": {
+  "sounds": [
+   "flightblocks:motor_su_34_intake"
+  ]
+ },
+ "motor_su_34_exhaust": {
+  "sounds": [
+   "flightblocks:motor_su_34_exhaust"
+  ]
+ },
+ "motor_su_34_hot": {
+  "sounds": [
+   "flightblocks:motor_su_34_hot"
+  ]
+ },
+ "motor_su_34_light": {
+  "sounds": [
+   "flightblocks:motor_su_34_light"
+  ]
+ },
+ "motor_su_34_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_su_34_cab_idle"
+  ]
+ },
+ "motor_su_34_cab_max": {
+  "sounds": [
+   "flightblocks:motor_su_34_cab_max"
+  ]
+ },
+ "motor_su_34_cab_start": {
+  "sounds": [
+   "flightblocks:motor_su_34_cab_start"
+  ]
+ },
+ "motor_su_34_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_su_34_cab_stop"
+  ]
+ },
+ "motor_su_34_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_su_34_cab_hot"
+  ]
+ },
+ "motor_rafale_c_start": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_start"
+  ]
+ },
+ "motor_rafale_c_stop": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_stop"
+  ]
+ },
+ "motor_rafale_c_engine": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_engine"
+  ]
+ },
+ "motor_rafale_c_intake": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_intake"
+  ]
+ },
+ "motor_rafale_c_exhaust": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_exhaust"
+  ]
+ },
+ "motor_rafale_c_hot": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_hot"
+  ]
+ },
+ "motor_rafale_c_light": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_light"
+  ]
+ },
+ "motor_rafale_c_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_cab_idle"
+  ]
+ },
+ "motor_rafale_c_cab_max": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_cab_max"
+  ]
+ },
+ "motor_rafale_c_cab_start": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_cab_start"
+  ]
+ },
+ "motor_rafale_c_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_cab_stop"
+  ]
+ },
+ "motor_rafale_c_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_rafale_c_cab_hot"
+  ]
+ },
+ "motor_f16c_start": {
+  "sounds": [
+   "flightblocks:motor_f16c_start"
+  ]
+ },
+ "motor_f16c_stop": {
+  "sounds": [
+   "flightblocks:motor_f16c_stop"
+  ]
+ },
+ "motor_f16c_engine": {
+  "sounds": [
+   "flightblocks:motor_f16c_engine"
+  ]
+ },
+ "motor_f16c_intake": {
+  "sounds": [
+   "flightblocks:motor_f16c_intake"
+  ]
+ },
+ "motor_f16c_exhaust": {
+  "sounds": [
+   "flightblocks:motor_f16c_exhaust"
+  ]
+ },
+ "motor_f16c_hot": {
+  "sounds": [
+   "flightblocks:motor_f16c_hot"
+  ]
+ },
+ "motor_f16c_light": {
+  "sounds": [
+   "flightblocks:motor_f16c_light"
+  ]
+ },
+ "motor_f16c_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_f16c_cab_idle"
+  ]
+ },
+ "motor_f16c_cab_max": {
+  "sounds": [
+   "flightblocks:motor_f16c_cab_max"
+  ]
+ },
+ "motor_f16c_cab_start": {
+  "sounds": [
+   "flightblocks:motor_f16c_cab_start"
+  ]
+ },
+ "motor_f16c_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_f16c_cab_stop"
+  ]
+ },
+ "motor_f16c_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_f16c_cab_hot"
+  ]
+ },
+ "motor_f22_start": {
+  "sounds": [
+   "flightblocks:motor_f22_start"
+  ]
+ },
+ "motor_f22_stop": {
+  "sounds": [
+   "flightblocks:motor_f22_stop"
+  ]
+ },
+ "motor_f22_engine": {
+  "sounds": [
+   "flightblocks:motor_f22_engine"
+  ]
+ },
+ "motor_f22_intake": {
+  "sounds": [
+   "flightblocks:motor_f22_intake"
+  ]
+ },
+ "motor_f22_exhaust": {
+  "sounds": [
+   "flightblocks:motor_f22_exhaust"
+  ]
+ },
+ "motor_f22_hot": {
+  "sounds": [
+   "flightblocks:motor_f22_hot"
+  ]
+ },
+ "motor_f22_light": {
+  "sounds": [
+   "flightblocks:motor_f22_light"
+  ]
+ },
+ "motor_f22_cab_idle": {
+  "sounds": [
+   "flightblocks:motor_f22_cab_idle"
+  ]
+ },
+ "motor_f22_cab_max": {
+  "sounds": [
+   "flightblocks:motor_f22_cab_max"
+  ]
+ },
+ "motor_f22_cab_start": {
+  "sounds": [
+   "flightblocks:motor_f22_cab_start"
+  ]
+ },
+ "motor_f22_cab_stop": {
+  "sounds": [
+   "flightblocks:motor_f22_cab_stop"
+  ]
+ },
+ "motor_f22_cab_hot": {
+  "sounds": [
+   "flightblocks:motor_f22_cab_hot"
+  ]
+ },
+ "ru_speed": {
+  "sounds": [
+   "flightblocks:ru_speed"
+  ]
+ },
+ "us_speed": {
+  "sounds": [
+   "flightblocks:us_speed"
+  ]
+ },
+ "motor_release": {
+  "sounds": [
+   "flightblocks:motor_release"
+  ]
+ }
 }

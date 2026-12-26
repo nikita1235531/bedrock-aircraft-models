@@ -12,6 +12,10 @@ public final class SystemsTest {
         TrolleyCheck.run();
         MissileMotionCheck.run();
         MotorStyleCheck.run();
+        assert Airbrake.spoiler(0,1,1)==0;
+        assert Airbrake.spoiler(12,1,0)==0;
+        assert Airbrake.spoiler(28,1,0)==.5f;
+        assert Airbrake.spoiler(60,1,0)==1;
         FlareCourseCheck.run();
         AirRoundTest.main(args);
         BlockStrikeCheck.run();
@@ -169,7 +173,7 @@ public final class SystemsTest {
         assert Weapon.STORM.ordinal()==4 && Weapon.R27.ordinal()==0;
         assert Cannon.capacity(7)==125&&Cannon.capacity(6)==150;
         for(var w:stores)assert w.echo()!=-6&&Weapon.fromEcho(w.echo())==w;
-        assert FlightScale.label(new Avionics.Echo(12,-6,0,0,0,0,false,false).mapKind()).equals("amw_missile");
+        assert FlightScale.label(new Avionics.Echo(12,-6,0,0,0,0,false,false).mapKind()).equals("missile");
         for(int side=0;side<2;side++){
             String suffix=side==0?"_l":"_r";
             for(int zone=0;zone<3;zone++){
