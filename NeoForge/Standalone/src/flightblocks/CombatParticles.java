@@ -5,81 +5,55 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-/** Local sprite clouds and bright streaks. No particle payloads or third-party registry. */
+/** Client effects only. Resolve each optional AMW particle independently. */
 final class CombatParticles {
-    private static final SimpleParticleType GLINT=ParticleTypes.END_ROD,SPARK=ParticleTypes.ELECTRIC_SPARK,
-        SMOKE=ParticleTypes.SMOKE,LAUNCH=ParticleTypes.CLOUD;
-    private record Streak(Vec3 origin,Vec3 velocity,long birth,int life,float width,boolean hot){}
-    private static final ArrayDeque<Streak> sparks=new ArrayDeque<>();
-    private static java.lang.ref.WeakReference<Object> world=new java.lang.ref.WeakReference<>(null);
-    private static int budget;
+    private static SimpleParticleType amw(String name,SimpleParticleType fallback){
+        return BuiltInRegistries.PARTICLE_TYPE.getOptional(ResourceLocation.fromNamespaceAndPath("cruisemissiles",name))
+            .filter(SimpleParticleType.class::isInstance).map(SimpleParticleType.class::cast).orElse(fallback);
+    }
+    private static final SimpleParticleType GLINT=amw("hot_glint",ParticleTypes.END_ROD);
+    private static final SimpleParticleType SPARK=amw("improved_spark",ParticleTypes.ELECTRIC_SPARK);
+    private static final SimpleParticleType SMOKE=amw("improved_smoke",amw("sam_launch_smoke",ParticleTypes.SMOKE));
 
+    private static final SimpleParticleType LAUNCH=amw("sam_launch_smoke",ParticleTypes.CLOUD);
+    // AMW grows the cloud again during tick(). Only bound clouds emitted by Flight Blocks.
+    private static java.lang.ref.WeakReference<Object> smokeWorld=new java.lang.ref.WeakReference<>(null);
+    private static final ArrayDeque<SingleQuadParticle> smoke=new ArrayDeque<>();
+    private static void limit(SingleQuadParticle cloud){
+        float radius=cloud.getQuadSize(1);
+        if(radius>.32f)cloud.scale(.32f/radius);
+        cloud.setColor(.76f,.78f,.81f);
+    }
     static void updateSmoke(Minecraft mc){
-        if(world.get()!=mc.level){
-            sparks.clear();
-            world=new java.lang.ref.WeakReference<>(mc.level);
-        }
-        budget=96;
-        if(mc.level!=null){
-            long now=mc.level.getGameTime();
-            sparks.removeIf(s->now-s.birth>=s.life);
-        }
+        if(smokeWorld.get()!=mc.level){smoke.clear();smokeWorld=new java.lang.ref.WeakReference<>(mc.level);}
+        smoke.removeIf(cloud->!cloud.isAlive());
+        for(var cloud:smoke)limit(cloud);
     }
 
+    // Direct creation allows per-particle size and lifetime. Respect client settings and distance.
     private static void puff(Minecraft mc,SimpleParticleType type,Vec3 p,Vec3 v,float size,int life){
-        if(mc.level==null||mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p)>128*128)return;
-        if(world.get()!=mc.level)updateSmoke(mc);
+        if(mc.level==null||mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p)>96*96)return;
         switch(mc.options.particles().get()){
             case MINIMAL -> {return;}
             case DECREASED -> {if(mc.level.random.nextBoolean())return;}
             default -> {}
         }
-        if(budget<=0)return;
-        budget--;
-        if(type==GLINT||type==SPARK){
-            if(sparks.size()>=256)sparks.removeFirst();
-            sparks.addLast(new Streak(p,v,mc.level.getGameTime(),life,.034f*size,type==GLINT));
-            return;
-        }
         var particle=mc.particleEngine.createParticle(type,p.x,p.y,p.z,v.x,v.y,v.z);
-        if(particle==null)return;
-        if(type==SMOKE||type==LAUNCH){
-            float shade=(type==LAUNCH?.77f:.64f)+mc.level.random.nextFloat()*.10f;
-            particle.setColor(shade,shade+.018f,shade+.038f);
-            particle.setParticleSpeed(v.x,v.y,v.z);
-            if(particle instanceof SingleQuadParticle quad){
-                float radius=quad.getQuadSize(1);
-                size=Math.min(.32f,size*(type==LAUNCH?.39f:.26f))/Math.max(.01f,radius);
+        if(particle!=null){
+            particle.scale(size);
+            particle.setLifetime(Math.min(life,particle.getLifetime()));
+            if((type==SMOKE&&type!=ParticleTypes.SMOKE||type==LAUNCH&&type!=ParticleTypes.CLOUD)
+                    &&particle instanceof SingleQuadParticle cloud){
+                if(smokeWorld.get()!=mc.level)updateSmoke(mc);
+                limit(cloud);
+                if(smoke.size()>=256)smoke.removeFirst().remove();
+                smoke.addLast(cloud);
             }
         }
-        particle.scale(size);
-        particle.setLifetime(life);
-    }
-
-    static void render(RenderLevelStageEvent event){
-        var mc=Minecraft.getInstance();
-        if(sparks.isEmpty()||mc.level==null||world.get()!=mc.level)return;
-        var buffers=mc.renderBuffers().bufferSource();
-        var type=net.minecraft.client.renderer.RenderType.debugQuads();
-        var out=buffers.getBuffer(type);
-        var eye=event.getCamera().getPosition();
-        var mat=event.getPoseStack().last().pose();
-        double now=mc.level.getGameTime()+event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        for(var s:sparks){
-            double t=now-s.birth;
-            if(t<0||t>=s.life)continue;
-            double fade=1-t/s.life;
-            Vec3 tip=s.origin.subtract(eye).add(s.velocity.scale(t)).add(0,-.013*t*t,0);
-            Vec3 tail=tip.subtract(s.velocity.add(0,-.026*t,0).scale(.72));
-            Vec3 side=tip.cross(tail).normalize().scale(s.width*fade);
-            int color=((int)(255*fade)<<24)|(s.hot?0xffe6a3:0xffae51);
-            LaunchTrail.ribbon(out,mat,tail,tip,side.scale(.15),side,color);
-            LaunchTrail.ribbon(out,mat,tail,tip,side,side.scale(2.6),((int)(55*fade)<<24)|0xff630c);
-        }
-        buffers.endBatch(type);
     }
 
     static void flare(Minecraft mc,FlarePath path,int age){
@@ -90,7 +64,7 @@ final class CombatParticles {
         // Keep the smoke behind the hot core, even when the aircraft is moving fast.
         var p=path.at(Math.max(path.delay(),age-.65));
         var drift=path.kick().scale(.035).add(0,.04,0);
-        puff(mc,SMOKE,p,drift,1f,10);
+        puff(mc,SMOKE,p,drift,SMOKE==ParticleTypes.SMOKE?1f:.24f,10);
     }
 
     static void ignition(Minecraft mc,Vec3 tail,Vec3 back,MotorStyle style){
@@ -104,7 +78,7 @@ final class CombatParticles {
         }
     }
     static void wake(Minecraft mc,Vec3 point,float density,MotorStyle style){
-        puff(mc,SMOKE,point,new Vec3(0,style.lift,0),density,style.life/2);
+        puff(mc,SMOKE,point,new Vec3(0,style.lift,0),SMOKE==ParticleTypes.SMOKE?density:.28f*density,style.life/2);
     }
 
     static void muzzle(Jet jet){

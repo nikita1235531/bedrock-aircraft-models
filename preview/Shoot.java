@@ -67,23 +67,26 @@ public class Shoot {
             });
         }
         if(!(mc.player.getVehicle() instanceof Jet j))return;
-        if(++ticks>260)mc.stop();
+        if(++ticks>530||time>225)mc.stop();
     }
     static net.minecraft.world.entity.Entity air,ground;
     static net.minecraft.world.phys.Vec3 startA,startG;
     static int time;
+    static Jet dummy;
     static void step(Jet j){
         if(j.variant!=6||j.getFirstPassenger()==null)return;
         var level=(net.minecraft.server.level.ServerLevel)j.level();
         int t=++time-25;
-        if(t==0){
-            var dummy=new Jet(FlightBlocks.types.get(2).get(),level,2);
+        if(t==-18){
+            dummy=new Jet(FlightBlocks.types.get(2).get(),level,2);
             dummy.moveTo(j.getX(),260,j.getZ()-70,180,0);
             level.addFreshEntity(dummy);
+        }
+        if(t==0){
             j.systems.lock(dummy);
             j.setDeltaMovement(0,0,-3);
             air=Missile.launch(j,1,0,dummy,null);
-            ground=Missile.launch(j,3,0,null,j.blockPosition().offset(0,-150,-350));
+            ground=Missile.launch(j,3,0,null,j.blockPosition().offset(0,-150,-850));
             if(air!=null)startA=air.position();
             if(ground!=null)startG=ground.position();
             System.out.println("VERIFY launch "+air+" "+ground);
@@ -93,6 +96,6 @@ public class Shoot {
             var g=ground==null?"null":ground.position().subtract(startG)+" "+ground.isRemoved();
             System.out.println("VERIFY trace "+t+" "+a+" "+g);
         }
-        if(t==180)System.out.println("VERIFY integrated");
+        if(t==140)System.out.println("VERIFY integrated");
     }
 }

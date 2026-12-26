@@ -14,7 +14,7 @@ import java.util.*;
 
 @net.neoforged.fml.common.EventBusSubscriber(modid="flightblocks",value=net.neoforged.api.distmarker.Dist.CLIENT)
 public final class Tactical {
-    static boolean forwardView,follow,north,analog,night,quiet;
+    static boolean follow,north,analog,night,quiet;
     static int range=512;
     static final int[][] layouts=new int[FlightBlocks.IDS.length*2][4];
     static { layouts[FlightBlocks.RAFALE*2]=new int[]{7,1,5,0}; };
@@ -62,7 +62,6 @@ public final class Tactical {
     private static LaunchTrail remoteTrail;
     static void watch(Jet j,int id){
         viaCycle=false;
-        forwardView=false;
         shot=id;
         armed=false;
         cameraSide=(j.systems.ammo[0]&1)==1?-1:1;
@@ -76,7 +75,7 @@ public final class Tactical {
     static void stop(){
         if(stream.active()&&Minecraft.getInstance().getConnection()!=null)
             PacketDistributor.sendToServer(new FlightLink.Select(-1));
-        forwardView=follow=armed=remote=viaCycle=false;
+        follow=armed=remote=viaCycle=false;
         stream.clear();
         previous=latest=null;
         remoteTrail=null;
@@ -160,11 +159,6 @@ public final class Tactical {
         var weapon=remote?Weapon.values()[latest.kind()]:Missile.store(m);
         float yaw=remote?yaw(t):Mth.rotLerp(t,m.yRotO,m.getYRot());
         float pitch=(remote?pitch(t):Mth.lerp(t,m.xRotO,m.getXRot()))+10;
-        if(forwardView&&weapon==Weapon.KH59M){
-            float aim=pitch-10;
-            Vec3 eye=(remote?position(t):m.getPosition(t)).add(Vec3.directionFromRotation(aim,yaw).scale(2.4));
-            return new Client.View(eye,yaw,aim,0);
-        }
         double distance=8;
         if(weapon.ground()){
             float blend=Mth.clamp((remote?age(t):StoreRenderer.age(m,t))/45,0,1);
