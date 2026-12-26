@@ -49,14 +49,16 @@ def build():
             block(axis+5.1,z,.26,5.5,d,light,angle)
             # Inset the masked faces by half an output pixel to prevent opaque
             # neighbouring texels from outlining the transparent corners.
-            cubes[-1]['uv'] = dict(east=uv(x+w-.5,y+.5,1-w,15),
-                                    west=uv(x+.5,y+.5,w-1,15),south=grey)
+            # The transparent corner is on the leading edge (low Z).
+            # East runs front to back in the baked mesh, west runs back to front.
+            cubes[-1]['uv'] = dict(east=uv(x+.5,y+.5,w-1,15),
+                                    west=uv(x+w-.5,y+.5,1-w,15),south=grey)
             block(axis+7.82,z+shift/2,.27,.12,d-shift,grey,angle)
             tilt = atan2(shift,5.5)
             offset = 5.1*sin(tilt)
             block(axis+5.1*cos(tilt),z-(d-shift)/2-offset,.27,hypot(shift,5.5),.11,grey,angle)
             cubes[-1]['pivot'][2] += offset
-            cubes[-1]['rotation'][0] = -degrees(tilt)
+            cubes[-1]['rotation'][0] = degrees(tilt)
     block(axis-3.1,9.3,1.74,2.35,12.7,grey)
     block(axis-6,9,4,4,12,light,0,(uv(25.75,90.25,-23.5,7.5),uv(2.25,90.25,23.5,7.5)),(dark,dark))
     block(axis+2.61,0,1.9,.12,16,grey)
