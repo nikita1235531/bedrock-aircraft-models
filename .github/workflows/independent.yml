@@ -1,23 +1,27 @@
-name: Independent verification
+name: In-game missile visual checks
 on:
   push:
     branches: ['build/independent-0150']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  verify:
+  preview:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: NeoForge/Standalone
+    timeout-minutes: 18
+    env:
+      OUT: ${{ github.workspace }}/shots
+      LIBGL_ALWAYS_SOFTWARE: 1
+      ALSOFT_DRIVERS: "null"
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /NeoForge/Standalone/
-            !/NeoForge/Standalone/*.jar
-            !/NeoForge/Standalone/preview/
+            /NeoForge/Standalone/src/
+            /NeoForge/Standalone/resources/
+            /NeoForge/Standalone/*.gradle
+            /preview/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,27 +30,14 @@ jobs:
         with:
           gradle-version: '8.12.1'
           cache-read-only: true
-      - run: |
-          grep -inEr 'amw|cruisemissiles|geckolib' src resources/*.json resources/META-INF tests | cut -c1-170 || true
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq espeak-ng
-          python3 -m pip install -q numpy pillow soundfile
-          python3 tools/independent.py
-          gradle --no-daemon check jar
-          cp build/libs/*0.15.0.jar FlightBlocks-Independent-0.15.0.jar
-          python3 - <<'PY'
-          import zipfile
-          with zipfile.ZipFile("FlightBlocks-Independent-0.15.0.jar") as z:
-              for n in z.namelist():
-                  assert not n.endswith('.jar') and 'cruisemissiles' not in n and 'jarjar/' not in n,n
-                  if n.endswith(('.class','.toml','.json')):
-                      assert b'cruisemissiles' not in z.read(n),n
-              print("VERIFY independent JAR",len(z.namelist()))
-          PY
-          git add --sparse -f FlightBlocks-Independent-0.15.0.jar
-          git add -A resources
-          git config user.name "Flight Blocks Build"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Stage checked independent resources and JAR"
-          git push origin HEAD:refs/heads/build/independent-assets-$GITHUB_RUN_ID
-          echo "RESULT $(git rev-parse HEAD)"
+      - name: Run integrated client checks
+        working-directory: NeoForge/Standalone
+        run: |
+          mkdir -p "$OUT" run
+          cp ../../preview/Shoot.java src/flightblocks/
+          python3 ../../preview/fixture.py
+          printf 'version:3955\nlang:ru_ru\nguiScale:2\nrenderDistance:9\nsimulationDistance:5\nclouds:false\nrenderClouds:"false"\ntutorialStep:none\njoinedFirstServer:true\nskipMultiplayerWarning:true\nonboardAccessibility:false\nenableVsync:false\npauseOnLostFocus:false\nshowAutosaveIndicator:false\n' > run/options.txt
+          timeout 500 xvfb-run -a -s '-screen 0 1920x1080x24' gradle --no-daemon runClient > ../../preview.log 2>&1 || { grep -E 'VERIFY|PREVIEW|Caused by:|ERROR|Exception|WARN' ../../preview.log | tail -40 || true; tail -65 ../../preview.log; exit 1; }
+          grep -E 'VERIFY|PREVIEW|Exception|ERROR' ../../preview.log | tail -35 || true
+          tail -10 ../../preview.log
+          grep 'VERIFY integrated' ../../preview.log
