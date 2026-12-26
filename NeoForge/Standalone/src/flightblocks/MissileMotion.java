@@ -18,14 +18,12 @@ final class MissileMotion {
     // Absolute game positions, sampled once so waiting for chunks never advances the animation.
     static Vec3[] separation(Weapon w,Vec3 start,Vec3 axis,Vec3 velocity){
         int frames=Math.min(drop(w),12);
-        var nativePath=AmwSupport.release(axis,velocity,frames);
         Vec3[] path=new Vec3[frames+1];
         for(int i=0;i<=frames;i++){
             // Keep the existing vertical keyframes in standalone worlds, carrying
             // the aircraft's horizontal motion into the initial release.
             double drift=i*(1-i/(2d*frames));
-            var relative=nativePath!=null?nativePath[i]:
-                new Vec3(velocity.x*drift,fall(w,i),velocity.z*drift);
+            var relative=new Vec3(velocity.x*drift,fall(w,i),velocity.z*drift);
             path[i]=start.add(relative);
         }
         return path;

@@ -291,7 +291,9 @@ final class FlightMap extends Screen {
         if(pin!=null)fitRoute(pin);
     }
     @Override public boolean isPauseScreen(){return false;}
+    private long opened;
     @Override protected void init(){
+        opened=System.nanoTime();
         ui=TabletLayout.of(width,height);
         panelWidth=ui.list();size=ui.size();
         left=ui.mapX();top=ui.top();panel=ui.listX();
@@ -858,11 +860,11 @@ final class FlightMap extends Screen {
         double step=Math.pow(2,Math.floor(Math.log(radius/3)/Math.log(2)));
         for(double wx=Math.ceil((centerX-radius)/step)*step;wx<centerX+radius;wx+=step){
             int k=left+(int)((wx-centerX+radius)*size/(2*radius));
-            g.fill(k,top,k+1,top+size,0x48dedad1);
+            g.fill(k,top,k+1,top+size,0x4871b9b2);
         }
         for(double wz=Math.ceil((centerZ-radius)/step)*step;wz<centerZ+radius;wz+=step){
             int k=top+(int)((wz-centerZ+radius)*size/(2*radius));
-            g.fill(left,k,left+size,k+1,0x48dedad1);
+            g.fill(left,k,left+size,k+1,0x4871b9b2);
         }
         // The labels and the cursor share the same world grid, even across X/Z zero.
         double stride=step*size/(radius*2);
@@ -914,7 +916,12 @@ final class FlightMap extends Screen {
             }
         }
         if (pin != null) {
-            g.renderOutline(px-5,py-5,11,11,markerColor);
+            int gap=6+(int)(2+2*Math.cos((now-opened)*4e-9));
+            for(int sx:new int[]{-1,1})for(int sy:new int[]{-1,1}){
+                int bx=px+sx*gap,by=py+sy*gap;
+                g.fill(bx,by,bx-4*sx,by+1,markerColor);
+                g.fill(bx,by,bx+1,by-4*sy,markerColor);
+            }
             g.fill(px-1,py-1,px+2,py+2,markerColor);
         }
         g.disableScissor();

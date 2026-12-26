@@ -34,12 +34,21 @@ final class BlastCloud {
         clouds.removeIf(c->c.world!=mc.level||c.advance(mc.gameRenderer.getMainCamera().getPosition()));
     }
     private void emit(ParticleOptions type,Vec3 at,Vec3 motion){
-        world.addParticle(type,true,at.x,at.y,at.z,motion.x,motion.y,motion.z);
+        world.addParticle(type,false,at.x,at.y,at.z,motion.x,motion.y,motion.z);
     }
     private boolean advance(Vec3 eye){
         double dist=center.distanceToSqr(eye);
         int count=dist>96*96?4:dist>48*48?8:16;
+        count=Math.min(24,count*PresentationOptions.quality/2);
         var rng=world.random;
+        if(!water&&age>0&&age<=6&&dist<96*96&&PresentationOptions.quality>1){
+            double radius=size*(1+age*1.12);
+            for(int i=0;i<count;i++){
+                double a=(i+.5*(age%2))*Math.PI*2/count;
+                Vec3 ray=new Vec3(Math.cos(a),0,Math.sin(a));
+                emit(ParticleTypes.POOF,center.add(ray.scale(radius)),ray.scale(.11));
+            }
+        }
         if(age==0){
             emit(ParticleTypes.EXPLOSION,center,Vec3.ZERO);
             if(!water)emit(ParticleTypes.FLASH,center,Vec3.ZERO);

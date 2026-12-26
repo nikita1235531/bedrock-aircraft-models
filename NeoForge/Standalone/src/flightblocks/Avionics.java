@@ -436,7 +436,7 @@ final class Avionics {
         launches.add(m);
         lastShot=m.getId();cooldown=14;load(selected,racks[selected]&~(1<<station));
         advanceBay();
-        if(!weapon().cruise())jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
+        jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
         return true;
     }
     private Echo echo(Entity e){
