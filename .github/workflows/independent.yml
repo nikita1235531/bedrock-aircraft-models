@@ -25,7 +25,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12.1'
-          cache-read-only: false
+          cache-read-only: true
       - run: |
           grep -inEr 'amw|cruisemissiles|geckolib' src resources/*.json resources/META-INF tests | cut -c1-170 || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng
+          python3 -m pip install -q numpy pillow soundfile
+          python3 tools/independent.py
           gradle --no-daemon check jar
+          cp build/libs/*0.15.0.jar FlightBlocks-Independent-0.15.0.jar
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("FlightBlocks-Independent-0.15.0.jar") as z:
+              for n in z.namelist():
+                  assert not n.endswith('.jar') and 'cruisemissiles' not in n and 'jarjar/' not in n,n
+                  if n.endswith(('.class','.toml','.json')):
+                      assert b'cruisemissiles' not in z.read(n),n
+              print("VERIFY independent JAR",len(z.namelist()))
+          PY
+          git add --sparse -f FlightBlocks-Independent-0.15.0.jar
+          git add -A resources
+          git config user.name "Flight Blocks Build"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Stage checked independent resources and JAR"
+          git push origin HEAD:refs/heads/build/independent-assets-$GITHUB_RUN_ID
+          echo "RESULT $(git rev-parse HEAD)"

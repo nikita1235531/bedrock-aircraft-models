@@ -246,17 +246,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(!falcon&&!raptor&&j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
-        else if(n.startsWith("move_fb_ail_")){
-            float deflection=((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10));
-            if(j.variant==6){
-                // The leading seam runs from (2.18,5.11) to (5.25,6.23), mirrored on the left.
-                float slope=1.12f/3.07f;
-                float hinge=5.11f+(Math.abs(p.x)-2.18f)*slope-p.z;
-                stack.translate(0,0,hinge);
-                sweptHinge(stack,side,slope,deflection);
-                stack.translate(0,0,-hinge);
-            }else stack.mulPose(Axis.XP.rotation(deflection));
-        }
+        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
         else if(n.startsWith("move_fb_gauge_")){
             float value=n.startsWith("move_fb_gauge_speed_")?j.playback.speed(time)/500f:Mth.lerp(time,j.oldPower,j.power);
             stack.mulPose(Axis.ZP.rotationDegrees(135-270*Mth.clamp(value,0f,1f)));
@@ -266,7 +256,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             sweptHinge(stack,side,.494f,-.27f*travel);
         }else if(n.startsWith("move_fb_spoiler_")){
             float roll=Math.max(0,-j.playback.aileronAngle(side,time)/.30f);
-            float lift=Math.max(j.playback.brake(time),.65f*roll);
+            float lift=Airbrake.spoiler(j.playback.speed(time),j.playback.brake(time),roll);
             sweptHinge(stack,side,.178f,-.80f*ease(lift));
         }else if(n.startsWith("move_fb_flap_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
