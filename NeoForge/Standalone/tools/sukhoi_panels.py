@@ -1,4 +1,4 @@
-"""Bake the 0.15.8 skin from the 0.15.7 aircraft and atlases."""
+"""Bake the 0.15.9 skin from the 0.15.7 aircraft and atlases."""
 import numpy as np
 from PIL import Image
 from airframe import parts, root, save
@@ -64,10 +64,11 @@ def naval():
     for i,f in enumerate(parts['airframe'][3].reshape(-1,4,9)):
         x,y,z=f[:,:3].T
         shoulder = 1899<=i<1943 or i in (294,324,832,1386,775,877)
-        if not shoulder:
+        if not shoulder and i != 1449:  # Small blue closing triangle above the join
             if i in (68,920,1758,1807):  # Painted vents on the spine and intake shoulders
                 continue
-            if z.min() < -7.18 or z.max()>7.7 or y.min()<1.45 or y.max()>3.58:
+            # The sloped join with the white radome reaches z=-7.239 at the top.
+            if z.min() < -7.25 or z.max()>7.7 or y.min()<1.45 or y.max()>3.58:
                 continue
             if abs(x).max()>2.15 or np.ptp(z)<.32 or y.mean()<2.12:
                 continue
