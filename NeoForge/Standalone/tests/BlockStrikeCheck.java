@@ -34,6 +34,9 @@ final class BlockStrikeCheck {
             var runway=new AABB(-20,-1,-25,20,0,20);
             var roll=scan(state(id,1,0,0),new Vec3(0,-.01,-1),runway);
             assert roll.isEmpty():id+" taxi "+roll;
+            var water=BlockStrike.sweep(state(id,1,0,0),new Quaterniond(),Vec3.ZERO,new Vec3(0,-.4,0),List.of(runway),0,0);
+            assert !water.isEmpty()&&water.getFirst().zone()<0&&!water.getFirst().hull():id+" water landing";
+            assert BlockStrike.sweep(s,new Quaterniond(),new Vec3(0,5,0),fast,List.of(runway),0,0).isEmpty();
             var drop=new Vec3(0,-4,0);
             var belly=scan(s,drop,runway);
             assert !belly.isEmpty()&&belly.getFirst().hull():id+" belly "+belly;
@@ -45,6 +48,8 @@ final class BlockStrikeCheck {
                 var post=new AABB(x-.06,wing.height-.55,-6,x+.06,wing.height+.55,-5.95);
                 var hits=scan(s,fast,post);
                 assert !hits.isEmpty()&&hits.getFirst().zone()==side*3+2&&!hits.getFirst().hull():id+" tip "+hits;
+                var spray=BlockStrike.sweep(s,new Quaterniond(),Vec3.ZERO,fast,List.of(post),0,0);
+                assert spray.getFirst().zone()<0&&!spray.getFirst().hull():id+" wing in water";
                 var broken=state(id,0,0,WingDamage.impact(0,side*3+2,40));
                 assert scan(broken,fast,post).isEmpty():id+" detached tip";
                 double mid=(side==0?-1:1)*(wing.mid+wing.cut)*.5;

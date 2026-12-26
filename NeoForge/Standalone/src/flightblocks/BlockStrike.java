@@ -5,6 +5,9 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.GZIPInputStream;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4d;
@@ -121,6 +124,41 @@ final class BlockStrike {
         return group;
     }
 
+    // Vanilla collision shapes omit water. Join adjacent cells of equal height
+    // so a low pass over the sea doesn't test every triangle against each cell.
+    private static void addWater(ServerLevel level,AABB box,List<AABB> blocks){
+        int x0=Mth.floor(box.minX),x1=Mth.floor(box.maxX);
+        int z0=Mth.floor(box.minZ),z1=Mth.floor(box.maxZ);
+        int y0=Math.max(level.getMinBuildHeight(),Mth.floor(box.minY));
+        int y1=Math.min(level.getMaxBuildHeight()-1,Mth.floor(box.maxY));
+        var pos=new BlockPos.MutableBlockPos();
+        for(int cx=x0>>4;cx<=x1>>4;cx++)for(int cz=z0>>4;cz<=z1>>4;cz++){
+            var chunk=level.getChunkSource().getChunkNow(cx,cz);
+            if(chunk==null)continue;
+            int left=Math.max(x0,cx*16),right=Math.min(x1,cx*16+15);
+            for(int y=y0;y<=y1;y++){
+                var section=chunk.getSection(chunk.getSectionIndex(y));
+                if(section.hasOnlyAir()||!section.maybeHas(state->state.getFluidState().is(FluidTags.WATER))){
+                    y|=15;
+                    continue;
+                }
+                for(int z=Math.max(z0,cz*16);z<=Math.min(z1,cz*16+15);z++){
+                    int start=left;
+                    float height=0;
+                    for(int x=left;x<=right;x++){
+                        var fluid=chunk.getFluidState(pos.set(x,y,z));
+                        float next=fluid.is(FluidTags.WATER)?fluid.getHeight(level,pos):0;
+                        if(next==height)continue;
+                        if(height>0)blocks.add(new AABB(start,y,z,x,y+height,z+1));
+                        height=next;
+                        start=x;
+                    }
+                    if(height>0)blocks.add(new AABB(start,y,z,right+1,y+height,z+1));
+                }
+            }
+        }
+    }
+
     static List<Hit> contacts(Jet jet,Vec3 movement,float brake){
         var v=jet.flight;
         var from=new Quaterniond(Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)).normalize();
@@ -149,6 +187,8 @@ final class BlockStrike {
         var blocks=new ArrayList<AABB>();
         for(var shape:jet.level().getBlockCollisions(jet,path.move(jet.position())))
             shape.forAllBoxes((x,y,z,u,w,h)->blocks.add(new AABB(x,y,z,u,w,h)));
+        int solidCount=blocks.size();
+        if(jet.level() instanceof ServerLevel level)addWater(level,path.move(jet.position()),blocks);
         if(blocks.isEmpty())return List.of();
         boolean landing=s.gear>=.95&&movement.y<=0&&
             !Dynamics.groundCrash(jet.onGround(),true,movement.y,s.gear,v.pitch,v.roll);
@@ -159,7 +199,7 @@ final class BlockStrike {
         for(int i=0;i<slices;i++){
             var pose=poses[i];
             var start=jet.position().add(step.scale(i));
-            for(var hit:sweep(s,pose,start,step,blocks,support)){
+            for(var hit:sweep(s,pose,start,step,blocks,support,solidCount)){
                 hits.add(new Hit(hit.zone,(i+hit.time)/slices,hit.point,hit.hull));
                 // Only the first blocking contact survives this sweep. Gear
                 // also has zone -1, even though it is not part of the hull.
@@ -172,10 +212,12 @@ final class BlockStrike {
     }
 
     static List<Hit> sweep(State s,Quaterniond rotation,Vec3 start,Vec3 step,List<AABB> blocks,boolean landing){
-        return sweep(s,rotation,start,step,blocks,landing?start.y:Double.NEGATIVE_INFINITY);
+        return sweep(s,rotation,start,step,blocks,landing?start.y:Double.NEGATIVE_INFINITY,blocks.size());
     }
 
-    private static List<Hit> sweep(State s,Quaterniond rotation,Vec3 start,Vec3 step,List<AABB> blocks,double support){
+    // Water entries follow the solids. Even a wingtip or wheel touching
+    // water is a fatal contact, with no runway support or scraping sparks.
+    static List<Hit> sweep(State s,Quaterniond rotation,Vec3 start,Vec3 step,List<AABB> blocks,double support,int solidCount){
         var model=CACHE.computeIfAbsent(FlightBlocks.IDS[s.id].replace("_ua",""),BlockStrike::load);
         var root=new Matrix4d().translation(start.x,start.y+Jet.AXIS,start.z).rotate(rotation)
             .translate(0,-Jet.AXIS-LandingGear.settle(s.id,s.gear),0);
@@ -198,9 +240,11 @@ final class BlockStrike {
             m.transformAab(bone.min,bone.max,lo,hi);
             var bounds=new AABB(lo.x,lo.y,lo.z,hi.x,hi.y,hi.z).expandTowards(step);
             if(group==1||group==2)inverse.set(m).invert();
-            for(var block:blocks){
+            for(int index=0;index<blocks.size();index++){
+                var block=blocks.get(index);
+                boolean water=index>=solidCount;
                 if(!bounds.intersects(block))continue;
-                if(group==3&&block.maxY<=support+1e-4)continue;
+                if(!water&&group==3&&block.maxY<=support+1e-4)continue;
                 for(int i=0;i<xyz.length;i+=12){
                     m.transformPosition(a.set(xyz[i],xyz[i+1],xyz[i+2]));
                     m.transformPosition(b.set(xyz[i+3],xyz[i+4],xyz[i+5]));
@@ -218,14 +262,15 @@ final class BlockStrike {
                                     zone=(group-1)*3+(r>=wing.cut?2:r>=wing.mid?1:0);
                                     if(zone%3==2&&WingDamage.broken(s.wings,group-1)){b.set(c);continue;}
                                 }
+                                if(water)zone=-1;
                                 Hit old=first[zone+1];
                                 if(old==null||old.time>t){
                                     // The block centre buries sparks inside the runway.
-                                    if(group==0)point=new Vec3(
+                                    if(group==0||water)point=new Vec3(
                                         Math.clamp((a.x+b.x+c.x)/3+t*step.x,block.minX,block.maxX),
                                         Math.clamp((a.y+b.y+c.y)/3+t*step.y,block.minY,block.maxY),
                                         Math.clamp((a.z+b.z+c.z)/3+t*step.z,block.minZ,block.maxZ));
-                                    first[zone+1]=new Hit(zone,t,point,group==0);
+                                    first[zone+1]=new Hit(zone,t,point,!water&&group==0);
                                 }
                             }
                         }

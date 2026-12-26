@@ -1,8 +1,12 @@
-# Flight Blocks 0.15.3 с AMW
+# Flight Blocks 0.15.4 с AMW
 
-[Скачать Flight Blocks 0.15.3](FlightBlocks-Standalone-0.15.3.jar) · [GeckoLib 4.9.4 для NeoForge](https://modrinth.com/mod/geckolib/version/nxAPSFAR)
+[Скачать Flight Blocks 0.15.4](FlightBlocks-Standalone-0.15.4.jar) · [GeckoLib 4.9.4 для NeoForge](https://modrinth.com/mod/geckolib/version/nxAPSFAR)
 
 Minecraft Java 1.21.1, NeoForge 21.1.267, Java 21. Замените прежнюю версию Flight Blocks в папке `mods` клиента и сервера. Туда же установите GeckoLib. AMW 1.0.7 (`cruisemissiles`) обязателен и уже встроен в JAR. Отдельная копия AMW не нужна.
+
+## Обновление 0.15.4 · Столкновение с водой
+
+При касании воды корпусом, крылом или шасси самолёт взрывается так же, как при аварии на земле. Проверяется весь путь за игровой тик с учётом высоты воды. Дождь и частицы брызг не вызывают столкновения.
 
 ## Обновление 0.15.3 · Полёт
 
