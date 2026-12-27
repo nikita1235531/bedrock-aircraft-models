@@ -28,6 +28,10 @@ final class Vehicle extends Entity {
     private Vec3 end;
     private float yaw,pitch;
     private int steps;
+    double travel,previousTravel,turn,previousTurn;
+    float wheelAngle(Chassis.Wheel w,float t){
+        return Chassis.angle(w,Mth.lerp(t,previousTravel,travel),Mth.lerp(t,previousTurn,turn),Chassis.scale(model));
+    }
     private boolean running,moving;
     private int soundDelay;
     Vehicle(EntityType<?> type,Level level,String name){
@@ -188,7 +192,15 @@ final class Vehicle extends Entity {
     @Override public void tick(){
         super.tick();
         if(level().isClientSide){
+            previousTravel=travel;previousTurn=turn;
+            double x=getX(),z=getZ(),heading=getYRot();
             if(steps>0){setPos(position().lerp(end,1d/steps));setRot(Mth.rotLerp(1f/steps,getYRot(),yaw),pitch);steps--;}
+            double dx=getX()-x,dz=getZ()-z;
+            if(dx*dx+dz*dz<4&&(!rotor()||Chassis.supported(this))){
+                double delta=Math.toRadians(Mth.wrapDegrees(getYRot()-heading));
+                travel+=Chassis.distance(dx,dz,Math.toRadians(heading)+delta*.5);
+                if(buk()||model.equals("kf51_panther"))turn+=delta;
+            }
             return;
         }
         if(soundDelay>0)soundDelay--;

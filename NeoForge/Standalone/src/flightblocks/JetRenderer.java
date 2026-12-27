@@ -296,7 +296,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(extension<.01f||j.gear<.95f)return false;
             stack.scale(1,extension,1);
         }else if(n.contains("wheel_")){
-            float radius=falcon?(side==0?.239f:.342f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
+            float radius=Math.max(.1f,p.y); // Each new axle pivot is one tyre radius above the runway.
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
             stack.mulPose(Axis.XP.rotation(-(j.variant==FlightBlocks.RAFALE?.41f:.31f)*j.playback.elevator(time)+.09f*j.playback.brake(time)));

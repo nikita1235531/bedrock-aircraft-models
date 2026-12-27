@@ -50,12 +50,25 @@ public final class PlaneCollision {
         return BlockStrike.boxes(new BlockStrike.State(variant,gear,fold,speed,damage,0,0,0,0,0,0),origin,pose);
     }
 
+    public static Vec3 clipVehicle(net.minecraft.world.entity.Entity e,Vec3 motion){
+        return e instanceof Vehicle v?Chassis.clipBlocks(v,motion):motion;
+    }
+    public static boolean segmented(net.minecraft.world.entity.Entity other){return other instanceof Vehicle;}
+
     public static Vec3 clip(Player p,Vec3 v){
         if(p.isPassenger()||p.isSpectator()||p.noPhysics||v.lengthSqr()==0)return v;
         AABB box=p.getBoundingBox(), path=box.expandTowards(v);
         var planes=p.level().getEntitiesOfClass(Jet.class,path.inflate(18));
-        if(planes.isEmpty())return v;
+        var vehicles=p.level().getEntitiesOfClass(Vehicle.class,path.inflate(6));
+        if(planes.isEmpty()&&vehicles.isEmpty())return v;
         var parts=new ArrayList<OBB>();
+        for(var vehicle:vehicles){
+            if(vehicle.isRemoved())continue;
+            for(var obb:Chassis.boxes(vehicle)){
+                var c=obb.center;
+                if(path.distanceToSqr(new Vec3(c.x,c.y,c.z))<=obb.extents.lengthSquared())parts.add(obb);
+            }
+        }
         for(var plane:planes){
             if(plane.isRemoved())continue;
             for(var obb:partsOf(plane)){

@@ -177,7 +177,9 @@ def truck(k,net=False):
   for s in (-1,1):
    wheel(8+s*3.23,z,s,j+1,c)
    group('Wheel arches')
-   box(8+s*3.36,4.628,z,1.78,.26,4.03,c,'panel')
+   box(8+s*3.36,4.628,z,1.78,.26,3.37,c,'panel')
+   for end in (-1,1):
+    box(8+s*3.36,4.544,z+end*1.781,1.779,.245,.454,c,a=end*22.5)
    for r in (-1,1):
     box(8+s*3.37,4.16,z+r*1.816,1.74,.19,1.23,dark,a=r*45)
    box(8+s*3.36,3.14,z-2.025,1.57,1.72,.13,'rubber')
@@ -211,7 +213,10 @@ def truck(k,net=False):
   box(9.94+.49*math.sin(a),6.88+.49*math.cos(a),18.74,.47 if i%4!=2 else .1,.1 if i%4!=2 else .47,.12,'black',a=45 if i%4==3 else -45 if i%4==1 else 0,axis='z')
  box(9.94,6.88,18.75,.97,.11,.14,'frame')
  group('Cabin')
- box(8,8.52,17.45,7.99,.29,6.92,top,'panel')
+ # Soften the cab roof with a narrow crown and two sloped shoulders.
+ box(8,8.51,17.45,7.21,.32,6.92,top,'panel')
+ for s in (-1,1):
+  box(8+s*3.747,8.441,17.45,.535,.26,6.919,top,'panel',-22.5*s,'z')
  box(8,8.72,16.9,3.74,.15,2.43,dark,'deck')
  box(8,6.1,20.78,4.12,2.03,.31,'frame','vents')
  box(8,4.37,20.68,8.46,.86,1.12,'frame','panel')
@@ -302,7 +307,8 @@ def truck(k,net=False):
     box(8+s*4.079,y+.31,z,.085,.12,.65,'steel')
    for j2 in (-1,1):box(8+s*3.992,y-h*.33,z+j2*1.24,.19,.33,.15,'frame')
   group('Roof panels')
-  box(8+3.48*s,roof+.1,2.79,1.03,.67,15.38,c,a=45*s,axis='z')
+  box(8+3.36*s,roof+.207,2.79,.95,.56,15.38,c,a=-22.5*s,axis='z')
+  box(8+3.757*s,roof-.031,2.79,.48,.49,15.375,c,a=45*s,axis='z')
   for j in range(4):
    box(8+s*1.52,roof+.22,-3.02+j*3.88,2.99,.61,3.79,top,'panel')
    box(8+s*2.44,roof+.584,-3.02+j*3.88,.18,.13,3.6,'steel')

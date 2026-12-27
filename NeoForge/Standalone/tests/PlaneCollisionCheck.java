@@ -22,7 +22,7 @@ public final class PlaneCollisionCheck {
             assert Math.abs(span-expected[variant])<.03:variant;
             assert Math.abs(model.stream().mapToDouble(p->p.center().z-p.extents().z).min().getAsDouble()+nose[variant])<.03;
             var clean=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),0,0,0,0);
-            assert floor(model)<.02 && floor(clean)>.4:variant;
+            assert Math.abs(floor(model))<.02 && floor(clean)>.4:variant;
             var broken=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.hit(0,2,100));
             assert broken.size()<model.size():variant;
             for(int side=0;side<2;side++){

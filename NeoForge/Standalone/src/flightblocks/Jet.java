@@ -121,7 +121,11 @@ public final class Jet extends Entity {
             var angles=playback.rotation(1).getEulerAnglesYXZ(new Vector3f());
             setRot(Mth.wrapDegrees(180-angles.y*Mth.RAD_TO_DEG),-angles.x*Mth.RAD_TO_DEG);
             roll=-angles.z*Mth.RAD_TO_DEG;
-            if(gear>.95 && onGround())wheel+=motion.y;
+            if(gear>.95 && Chassis.supported(this)){
+                var velocity=entityData.get(VELOCITY);
+                var forward=Vec3.directionFromRotation(0,getYRot());
+                wheel+=(float)(velocity.x*forward.x+velocity.z*forward.z);
+            }
             return;
         }
         if(bot!=null){

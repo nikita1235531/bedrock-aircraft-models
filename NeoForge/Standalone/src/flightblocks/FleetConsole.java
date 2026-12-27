@@ -1,5 +1,6 @@
 package flightblocks;
 
+import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.Comparator;
 import net.minecraft.client.gui.GuiGraphics;
@@ -56,7 +57,7 @@ final class FleetConsole extends Screen {
                 int fill=live?CYAN:code==3&&active?GOLD:isHoveredOrFocused()?0xff335061:0xff203847;
                 g.fill(getX(),getY(),getX()+getWidth(),getY()+18,fill);
                 if(isHoveredOrFocused()&&active)g.renderOutline(getX(),getY(),getWidth(),18,WHITE);
-                ConsoleInk.button(g,getMessage(),getX(),getY(),getWidth(),live||code==3&&active,active?WHITE:FAINT);
+                g.drawCenteredString(font,getMessage(),getX()+getWidth()/2,getY()+5,live||code==3&&active?0xff0a1a24:active?WHITE:FAINT);
             }
         });
     }
@@ -119,8 +120,11 @@ final class FleetConsole extends Screen {
         }
         return true;
     }
-    private void line(GuiGraphics g,double x,double y,double u,double v,int color){
-        ConsoleInk.line(g,x,y,u,v,1.2,color);
+    private void line(GuiGraphics g,int x,int y,int u,int v,int color){
+        int len=(int)Math.round(Math.hypot(u-x,v-y));if(len<1)return;
+        var pose=g.pose();pose.pushPose();pose.translate(x,y,0);
+        pose.mulPose(Axis.ZP.rotation((float)Math.atan2(v-y,u-x)));
+        g.fill(0,0,len+1,1,color);pose.popPose();
     }
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float t){
         g.fill(0,0,width,height,0xff0c1b27);
@@ -129,13 +133,18 @@ final class FleetConsole extends Screen {
         g.enableScissor(0,29,panel,height-21);
         int a=map.sx(0,0),b=map.sy(0,0,0);
         double r=128*map.scale(),z=r*map.tilt();
-        double originX=map.projectX(0,0),originY=map.projectY(0,0,0);
-        ConsoleInk.ring(g,originX,originY,r,z,0x899be6d6);
-        ConsoleInk.ring(g,originX,originY,r*.5,z*.5,0x899be6d6);
+        for(double f:new double[]{.5,1}){
+            int u=a+(int)(r*f),v=b;
+            for(int i=1;i<=128;i++){
+                double q=i*Math.PI/64;
+                int nx=a+(int)(r*f*Math.cos(q)),ny=b+(int)(z*f*Math.sin(q));
+                line(g,u,v,nx,ny,0x899be6d6);u=nx;v=ny;
+            }
+        }
         double angle=(station.level().getGameTime()%80+t)*Math.PI/40+map.angle();
         for(int i=0;i<18;i++){
             double q=angle-i*.012;
-            line(g,originX,originY,originX+r*Math.cos(q),originY+z*Math.sin(q),i==0?CYAN:((19-i)<<24)|0x85e5d6);
+            line(g,a,b,a+(int)(r*Math.cos(q)),b+(int)(z*Math.sin(q)),i==0?CYAN:((19-i)<<24)|0x85e5d6);
         }
         g.fill(a-3,b-3,a+4,b+4,WHITE);
         for(var j:contacts){
@@ -143,22 +152,22 @@ final class FleetConsole extends Screen {
             int u=px(j),v=py(j);
             boolean selected=station.target()==j.getId();
             int color=selected?GOLD:station.hostile(j,true)?CYAN:FAINT;
-            if(map.depth()>0)line(g,u,v,u,map.sy(j.getX()-map.ox,j.getZ()-map.oz,0),0x799abccc);
+            if(map.relief)line(g,u,v,u,map.sy(j.getX()-map.ox,j.getZ()-map.oz,0),0x799abccc);
             if(selected){
-                for(int n=0;n<20;n+=2)line(g,a+(u-a)*n/20d,b+(v-b)*n/20d,a+(u-a)*(n+1)/20d,b+(v-b)*(n+1)/20d,GOLD);
+                for(int n=0;n<20;n+=2)line(g,a+(u-a)*n/20,b+(v-b)*n/20,a+(u-a)*(n+1)/20,b+(v-b)*(n+1)/20,GOLD);
                 g.renderOutline(u-7,v-7,15,15,GOLD);
             }
             g.fill(u-3,v-3,u+4,v+4,color);
-            ConsoleInk.text(g,"#"+j.getId(),u+8,v-5,color);
+            g.drawString(font,"#"+j.getId(),u+8,v-5,color);
         }
         g.disableScissor();
         g.fill(0,27,width,29,CYAN);
-        ConsoleInk.text(g,ConsoleInk.fit(title.getString(),panel-105),8,10,CYAN);
+        g.drawString(font,title,8,10,CYAN);
         int x=panel+9;
-        ConsoleInk.text(g,ConsoleInk.fit(station.getName().getString(),span-35),x,10,WHITE);
-        if(!station.radar())ConsoleInk.text(g,station.rounds()+"/"+station.slots(),width-29,10,GOLD);
-        ConsoleInk.text(g,tr("list"),x,97,FAINT);
-        if(contacts.isEmpty())ConsoleInk.text(g,tr("none"),x,114,FAINT);
+        g.drawString(font,font.plainSubstrByWidth(station.getName().getString(),span-35),x,10,WHITE);
+        if(!station.radar())g.drawString(font,station.rounds()+"/"+station.slots(),width-29,10,GOLD);
+        g.drawString(font,tr("list"),x,97,FAINT);
+        if(contacts.isEmpty())g.drawString(font,tr("none"),x,114,FAINT);
         for(int row=0;row<rows&&page*rows+row<contacts.size();row++){
             var j=contacts.get(page*rows+row);
             int y=110+row*22;
@@ -168,13 +177,13 @@ final class FleetConsole extends Screen {
             g.fill(x,y,x+2,y+20,color);
             String dist=station.hostile(j,true)?Math.round(station.distanceTo(j))+" m":tr("friend").getString();
             String label="#"+j.getId()+" "+j.getName().getString();
-            int available=span-ConsoleInk.width(dist)-14;
-            if(ConsoleInk.width(label)>available)label=ConsoleInk.fit(label,available);
-            ConsoleInk.text(g,label,x+6,y+6,color);
-            ConsoleInk.text(g,dist,x+span-ConsoleInk.width(dist)-4,y+6,WHITE);
+            int available=span-font.width(dist)-14;
+            if(font.width(label)>available)label=font.plainSubstrByWidth(label,available-font.width("..."))+"...";
+            g.drawString(font,label,x+6,y+6,color);
+            g.drawString(font,dist,x+span-font.width(dist)-4,y+6,WHITE);
         }
-        if(pages()>1)ConsoleInk.center(g,(page+1)+" / "+pages(),x+span/2,height-81,WHITE);
-        if(station.radar())ConsoleInk.text(g,tr("sensor"),x,height-57,FAINT);
-        ConsoleInk.text(g,tr(station.auto()?(station.radar()?"scan_hint":"full_hint"):station.assisted()?"assist_hint":"manual_hint"),8,height-14,WHITE);
+        if(pages()>1)g.drawCenteredString(font,(page+1)+" / "+pages(),x+span/2,height-81,WHITE);
+        if(station.radar())g.drawString(font,tr("sensor"),x,height-57,FAINT);
+        g.drawString(font,tr(station.auto()?(station.radar()?"scan_hint":"full_hint"):station.assisted()?"assist_hint":"manual_hint"),8,height-14,WHITE);
     }
 }

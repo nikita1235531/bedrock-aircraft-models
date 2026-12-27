@@ -32,7 +32,8 @@ final class LandingGear {
     }
 
     static float settle(int variant,float extension){
-        return variant==FlightBlocks.RAFALE?.14f*extension:0;
+        // Current meshes, including Rafale, already put the extended tyre at y=0.
+        return 0;
     }
     static boolean moving(String n){
         return n.startsWith("move_gear_")||n.startsWith("move_fb_door_")

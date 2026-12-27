@@ -10,7 +10,7 @@ enum AircraftLod {
 
     boolean visible(String name,int material) {
         if(this==CLOSE)return true;
-        if(material==2||name.startsWith("fine_")
+        if(material==2||name.startsWith("detail_vents_")||name.startsWith("fine_")
                 ||name.contains("panel")||name.contains("console")||name.startsWith("instrument_"))return false;
         if(this==MEDIUM)return true;
         return !(name.startsWith("pilot_seat")||name.startsWith("detail_")||name.startsWith("seat_")||name.startsWith("move_fb_pedal")

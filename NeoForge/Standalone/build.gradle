@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.9.47'
+version = '0.9.49'
 jar {
     manifest { attributes("Main-Class": "flightblocks.TerrainSetup") }
 }
@@ -92,3 +92,55 @@ tasks.register('standaloneTest') {
     }
 }
 check.dependsOn standaloneTest
+
+// Split the inventory model into rigid parts for world rendering only.
+// Match a tyre by centre and diameter, then consume its contiguous hub group.
+def runningGear = layout.buildDirectory.dir("generated/runningGear")
+tasks.register('splitWheels') {
+    def models=file('resources/assets/flightblocks/models/item')
+    inputs.dir(models)
+    outputs.dir(runningGear)
+    doLast {
+        def out=runningGear.get().dir('assets/flightblocks/models/item').asFile
+        out.mkdirs()
+        def layouts=[:]
+        ['buk_fire_station','buk_m2e','buk_radar','kf51_panther','d30','iskander_m','iskander_k','helicopter'].each { id ->
+            boolean split=id.startsWith('buk') || id=='helicopter'
+            def source=new groovy.json.JsonSlurper().parse(new File(models,id+(split?'_hull':'')+'.json'))
+            def fixed=source.elements.toList()
+            def wheels=[]
+            def save={ name, parts ->
+                new File(out,name+'.json').text=groovy.json.JsonOutput.toJson(
+                    [parent:source.parent,textures:source.textures,elements:parts])
+            }
+            def axle={ x,y,z,r,diam,count ->
+                def index=source.elements.findIndexOf { e ->
+                    !e.rotation && (e.to[1]-e.from[1]-diam).abs()<0.001 &&
+                    (0..2).every { i -> (e.to[i]+e.from[i]-2*[x,y,z][i]).abs()<0.001 }
+                }
+                assert index>=0 : "Missing axle: $id at $x $y $z"
+                def parts=source.elements.subList(index,index+count)
+                parts.each { part -> if(!fixed.remove(part))throw new GradleException("Overlapping wheel groups: $id") }
+                def key=id+'_wheel_'+wheels.size()
+                save(key,parts)
+                wheels.add([name:key,x:x,y:y,z:z,r:r])
+            }
+            [-1,1].each { side ->
+                if(id.startsWith('iskander')){
+                    [-2.08,2.24,12.76,17.08].each { z -> axle(8+side*3.23,2.62,z,1.924,3.61,46) }
+                } else if(id=='d30') axle(8+side*3.1,2.75,9.3,1.96,3.92,9)
+                else if(id=='helicopter'){
+                    axle(8+side*4,1.69,6.16,0.93,1.86,9)
+                    axle(8+side*0.4,1.48,15.18,0.69,1.38,7)
+                } else {
+                    7.times { i -> axle(8+side*4.2,2.16,1.44+2.18*i,1.06,2.12,7) }
+                }
+            }
+            save(id+'_fixed',fixed)
+            layouts[id]=wheels
+        }
+        new File(out.parentFile.parentFile,'axles.json').text=groovy.json.JsonOutput.toJson(layouts)
+    }
+}
+sourceSets.main.resources.srcDir(runningGear)
+tasks.named('processResources') { dependsOn 'splitWheels' }
