@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.9.51'
+version = '0.9.52'
 jar {
     manifest { attributes("Main-Class": "flightblocks.TerrainSetup") }
 }
@@ -68,7 +68,7 @@ tasks.register('standaloneTest') {
             def fleet=sounds.findAll { k, v -> k.startsWith("fleet_") }
             assert fleet.size()==105
             ['fleet_launch','fleet_radar_run'].each { cue ->
-                assert fleet[cue].sounds.first().attenuation_distance==160
+                assert fleet[cue].sounds.first().attenuation_distance==300
             }
             fleet.each { k,v ->
                 def track=v.sounds.first().name

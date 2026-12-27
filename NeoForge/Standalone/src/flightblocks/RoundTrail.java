@@ -6,6 +6,7 @@ import java.util.ArrayDeque;
 import java.util.HashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -16,7 +17,8 @@ final class RoundTrail {
     private static final ResourceLocation ATLAS=FlightBlocks.id("textures/entity/round_smoke.png");
     private static final int LIFE=30*20,MAX=8192;
     private static WeakReference<Object> world=new WeakReference<>(null);
-    private record Segment(Vec3 from,Vec3 to,long time,int seed,int index,double length){}
+    private static final int EMBER_TICKS=5;
+    private record Segment(Vec3 from,Vec3 to,long time,int seed,int index,double length,int brightness){}
     private static final ArrayDeque<Segment> trail=new ArrayDeque<>();
 
     // Only IDs are retained, never the entities or their world.
@@ -44,7 +46,9 @@ final class RoundTrail {
             var oldest=trail.removeFirst();
             heads.remove(oldest.seed,oldest);
         }
-        var segment=new Segment(a,b,mc.level.getGameTime(),round.getId(),round.tickCount,len);
+        // Sample local shadows once per tick. Client skylight can stay at 15 even at midnight.
+        int brightness=mc.level.getMaxLocalRawBrightness(BlockPos.containing(b));
+        var segment=new Segment(a,b,mc.level.getGameTime(),round.getId(),round.tickCount,len,brightness);
         trail.addLast(segment);
         heads.put(segment.seed,segment);
     }
@@ -53,6 +57,9 @@ final class RoundTrail {
         return t*t*(3-2*t);
     }
     static double fade(double age){return (1-.52*smooth((age-40)/185))*(1-smooth((age-536)/(LIFE-536)));}
+    static double ember(double age,int brightness,double night){
+        return Math.max(night,1-smooth((brightness-4)/8.0))*(1-smooth(age/EMBER_TICKS));
+    }
     static double radius(double age,double index){
         return .24+.029*Math.min(age,105)+.004*Math.max(0,age-105)+.58*smooth(age/34)+1.2*smooth(1-index/11)*smooth(age/22);
     }
@@ -70,7 +77,8 @@ final class RoundTrail {
         var m=event.getPoseStack().last().pose();
         float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double time=mc.level.getGameTime()+partial;
-        double light=1-.62*Tracer.nightFactor(mc.level.getTimeOfDay(partial));
+        double night=Tracer.nightFactor(mc.level.getTimeOfDay(partial));
+        double light=1-.62*night;
         var quality=mc.options.particles().get();
         var out=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         for(var s:trail){
@@ -140,6 +148,24 @@ final class RoundTrail {
             int tint=color(light,109,119,124,opacity);
             FlareDisplay.glow(fire,m,p,right,up,r*(1.08+.17*Math.sin(n*2.7)),tint,6);
         }
+        // Use the same tail samples as the smoke. Only the newest few ticks carry light.
+        for(var it=trail.descendingIterator();it.hasNext();){
+            var s=it.next();
+            double age=time-s.time;
+            if(age>=EMBER_TICKS+1)break;
+            if(age<0||(night==0&&s.brightness>=12))continue;
+            var source=heads.get(s.seed)==s?mc.level.getEntity(s.seed):null;
+            Vec3 end=source instanceof VehicleRound round?round.getPosition(partial).add(round.tailOffset()):s.to;
+            Vec3 a=s.from.subtract(eye),b=end.subtract(eye);
+            double distance=b.length();
+            if(distance<.45||distance>=256)continue;
+            double visibility=1-smooth((distance-218)/38);
+            double tail=visibility*ember(age,s.brightness,night);
+            double tip=visibility*ember(Math.max(0,age-1),s.brightness,night);
+            Vec3 side=a.cross(b).normalize().scale(Math.max(.12,distance*.004));
+            strand(fire,m,a,b,side.scale(3.6),0xff832e,64*tail,64*tip);
+            strand(fire,m,a,b,side,0xffdb8a,176*tail,176*tip);
+        }
         for(var head:heads.values()){
             if(!(mc.level.getEntity(head.seed) instanceof VehicleRound round)||round.isRemoved())continue;
             Vec3 p=round.getPosition(partial).add(round.tailOffset()).subtract(eye);
@@ -154,6 +180,16 @@ final class RoundTrail {
             FlareDisplay.glow(fire,m,p,right,up,radius,((int)(255*fade)<<24)|0xffffff,12);
         }
         PlumeBatch.end(fire);
+    }
+    // Two soft edges around a shared spine, batched with the existing exhaust glow.
+    private static void strand(VertexConsumer out,Matrix4f m,Vec3 a,Vec3 b,Vec3 side,int rgb,double tail,double tip){
+        for(int sign=-1;sign<=1;sign+=2){
+            Vec3 offset=side.scale(sign);
+            out.addVertex(m,(float)a.x,(float)a.y,(float)a.z).setColor(((int)tail<<24)|rgb);
+            out.addVertex(m,(float)b.x,(float)b.y,(float)b.z).setColor(((int)tip<<24)|rgb);
+            out.addVertex(m,(float)(b.x+offset.x),(float)(b.y+offset.y),(float)(b.z+offset.z)).setColor(rgb);
+            out.addVertex(m,(float)(a.x+offset.x),(float)(a.y+offset.y),(float)(a.z+offset.z)).setColor(rgb);
+        }
     }
     private static int color(double light,double r,double g,double b,double alpha){
         return ((int)alpha<<24)|((int)(r*light)<<16)|((int)(g*light)<<8)|(int)(b*light);

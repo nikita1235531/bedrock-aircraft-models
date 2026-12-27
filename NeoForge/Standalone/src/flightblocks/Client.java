@@ -300,13 +300,15 @@ public final class Client {
         return new View(pos,yaw,pitch,frame.bank()+kick);
     }
     @SubscribeEvent public static void projection(RenderLevelStageEvent event){
+        // Distant clouds must not paint over a nearby, depth-tested transparent trail.
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER&&!ChuikaFeed.drawing)
+            RoundTrail.render(event);
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES){
             if(ChuikaFeed.drawing)return;
             FiberDisplay.render(event);
             CombatParticles.render(event);
             HudContacts.frame(event,mount());
             LaunchTrail.render(event);
-            RoundTrail.render(event);
             Tracer.render(event);
             FlareDisplay.render(event);
             WreckTrail.render(event);
