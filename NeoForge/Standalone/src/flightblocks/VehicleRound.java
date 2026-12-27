@@ -14,9 +14,13 @@ import net.minecraft.world.phys.*;
 
 final class VehicleRound extends ThrowableItemProjectile {
     private static final EntityDataAccessor<Boolean> GLOW=SynchedEntityData.defineId(VehicleRound.class,EntityDataSerializers.BOOLEAN);
-    // Short, client-only history, released with this entity.
-    Vec3[] path;
-    int cursor;
+    static final byte BUK=1, M=2, K=3;
+    private static final EntityDataAccessor<Byte> BODY=SynchedEntityData.defineId(VehicleRound.class,EntityDataSerializers.BYTE);
+    byte body(){return entityData.get(BODY);}
+    double length(){return body()==BUK?3.58:body()==K?4.6:4.58;}
+    Vec3 tailOffset(){return getDeltaMovement().normalize().scale(-length()*.5);}
+    // Client-only sample to bridge network interpolation steps.
+    Vec3 lastSmoke;
     @Override public boolean shouldRenderAtSqrDistance(double distance){
         return luminous()?distance<256*256:super.shouldRenderAtSqrDistance(distance);
     }
@@ -28,7 +32,7 @@ final class VehicleRound extends ThrowableItemProjectile {
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
         super.defineSynchedData(b);
-        b.define(GLOW,false);
+        b.define(GLOW,false);b.define(BODY,BUK);
     }
     boolean luminous(){return entityData.get(GLOW);}
     VehicleRound(EntityType<? extends VehicleRound> type,Level level){super(type,level);}
@@ -41,6 +45,7 @@ final class VehicleRound extends ThrowableItemProjectile {
         var delta=end.subtract(start);
         round.entityData.set(GLOW,source.iskander()||source.buk());
         if(source.iskander()){
+            round.entityData.set(BODY,source.model.equals("iskander_k")?K:M);
             round.mark=end;
             round.origin=start;
             round.setDeltaMovement(FleetArc.point(start,end,1d/FleetArc.TICKS).subtract(start));
@@ -51,7 +56,9 @@ final class VehicleRound extends ThrowableItemProjectile {
                 round.station=source.getUUID();
             }
         }
-        return level.addFreshEntity(round);
+        boolean added=level.addFreshEntity(round);
+        if(added&&round.luminous())FleetAudio.station(source,source.buk()?FleetAudio.BUK_LAUNCH:FleetAudio.LAUNCH);
+        return added;
     }
     @Override protected Item getDefaultItem(){return BuiltInRegistries.ITEM.get(FlightBlocks.id("vehicle_round"));}
     @Override public void tick(){
@@ -89,7 +96,7 @@ final class VehicleRound extends ThrowableItemProjectile {
     }
     @Override public void addAdditionalSaveData(CompoundTag t){
         super.addAdditionalSaveData(t);
-        t.putBoolean("FBGlow",luminous());
+        t.putBoolean("FBGlow",luminous());t.putByte("FBBody",body());
         if(follow!=null){t.putUUID("FBContact",follow);t.putUUID("FBStation",station);}
         if(mark!=null){
             t.putDouble("FBX",mark.x);t.putDouble("FBY",mark.y);t.putDouble("FBZ",mark.z);
@@ -100,6 +107,8 @@ final class VehicleRound extends ThrowableItemProjectile {
     @Override public void readAdditionalSaveData(CompoundTag t){
         super.readAdditionalSaveData(t);
         entityData.set(GLOW,t.getBoolean("FBGlow"));
+        byte body=t.contains("FBBody")?t.getByte("FBBody"):(t.contains("FBX")?M:BUK);
+        entityData.set(BODY,body==K||body==M?body:BUK);
         if(t.hasUUID("FBContact")&&t.hasUUID("FBStation")){
             follow=t.getUUID("FBContact");station=t.getUUID("FBStation");
         }

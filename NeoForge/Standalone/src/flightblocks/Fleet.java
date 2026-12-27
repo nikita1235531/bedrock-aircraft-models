@@ -82,6 +82,13 @@ final class Fleet {
             (b,v)->b.writeVarInt(v.station).writeVarInt(v.contact),b->new Pick(b.readVarInt(),b.readVarInt()));
         public Type<Pick> type(){return TYPE;}
     }
+    record Signal(int id,net.minecraft.world.phys.Vec3 pos,byte cue) implements CustomPacketPayload{
+        static final Type<Signal> TYPE=new Type<>(FlightBlocks.id("station_audio"));
+        static final StreamCodec<RegistryFriendlyByteBuf,Signal> CODEC=StreamCodec.of(
+            (b,v)->b.writeVarInt(v.id).writeDouble(v.pos.x).writeDouble(v.pos.y).writeDouble(v.pos.z).writeByte(v.cue),
+            b->new Signal(b.readVarInt(),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readByte()));
+        public Type<Signal> type(){return TYPE;}
+    }
     record Open(int id) implements CustomPacketPayload{
         static final Type<Open> TYPE=new Type<>(FlightBlocks.id("monitor"));
         public Type<Open> type(){return TYPE;}
@@ -110,6 +117,7 @@ final class Fleet {
             if(p.getVehicle() instanceof Vehicle station&&station.getFirstPassenger()==p&&station.getId()==v.station
                 &&p.level().getEntity(v.contact) instanceof Jet jet)station.pick(jet);
         });
+        r.playToClient(Signal.TYPE,Signal.CODEC,(v,c)->StationSound.receive(v));
         r.playToClient(Open.TYPE,ByteBufCodecs.VAR_INT.map(Open::new,Open::id),(v,c)->PilotView.open(v.id));
         r.playToServer(Control.TYPE,Control.CODEC,(v,c)->{
             if(!(c.player() instanceof ServerPlayer p)||!Float.isFinite(v.yaw)||!Float.isFinite(v.pitch))return;

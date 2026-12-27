@@ -1,4 +1,6 @@
 {
+  "fleet_launch": {"sounds":[{"name":"flightblocks:fleet/launch","attenuation_distance":160}]},
+  "fleet_radar_run": {"sounds":[{"name":"flightblocks:fleet/radar_run","attenuation_distance":160}]},
   "fleet_buk_motor_far": {"sounds":[{"name":"flightblocks:fleet/buk_motor_far","attenuation_distance":52}]},
   "fleet_truck_motor_far": {"sounds":[{"name":"flightblocks:fleet/truck_motor_far","attenuation_distance":52}]},
   "fleet_buk_idle": {"sounds":[{"name":"flightblocks:fleet/buk_idle","attenuation_distance":52}]},

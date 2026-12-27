@@ -24,6 +24,7 @@ final class FleetSound extends AbstractTickableSoundInstance {
     static void clear(){
         playing.values().forEach(Voice::close);
         playing.clear();
+        StationSound.clear();
     }
     private static void one(Minecraft mc,Vec3 at,String key,float gain){
         mc.level.playLocalSound(at.x,at.y,at.z,FlightBlocks.AUDIO.get("fleet_"+key).get(),
@@ -106,6 +107,7 @@ final class FleetSound extends AbstractTickableSoundInstance {
     static void update(Minecraft mc){
         if(mc.level==null||mc.player==null){clear();return;}
         if(mc.isPaused())return;
+        StationSound.maintain(mc);
         var eye=mc.gameRenderer.getMainCamera().getPosition();
         playing.entrySet().removeIf(pair->{
             var e=pair.getKey();

@@ -32,7 +32,7 @@ final class Vehicle extends Entity {
     float wheelAngle(Chassis.Wheel w,float t){
         return Chassis.angle(w,Mth.lerp(t,previousTravel,travel),Mth.lerp(t,previousTurn,turn),Chassis.scale(model));
     }
-    private boolean running,moving;
+    private boolean running,moving,radarAudible;
     private int soundDelay;
     Vehicle(EntityType<?> type,Level level,String name){
         super(type,level);model=name;entityData.set(AMMO,slots());
@@ -184,7 +184,7 @@ final class Vehicle extends Entity {
         var shot=VehicleRound.launch(world,start,goal,this,p);
         if(!shot)return;
         cooldown=40;entityData.set(AMMO,rounds()-1);
-        FleetAudio.impulse(this,buk()?"buk":rotor()?"rocket":model.startsWith("iskander")?"truck":model.equals("d30")?"gun":"tank");
+        if(!buk()&&!iskander())FleetAudio.impulse(this,rotor()?"rocket":model.equals("d30")?"gun":"tank");
     }
     @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int n){
         end=new Vec3(x,y,z);this.yaw=yaw;this.pitch=pitch;steps=Math.clamp(n,1,3);
@@ -216,6 +216,10 @@ final class Vehicle extends Entity {
         if(buk()){
             if(tickCount%10==0)updateFriends();
             entityData.set(LIFT,Math.clamp(lift()+(deploying()?1:-1),0,40));
+            boolean audible=armed()&&!isSilent();
+            if(audible!=radarAudible||audible&&tickCount%10==0)
+                FleetAudio.station(this,audible?FleetAudio.RUN:FleetAudio.STOP);
+            radarAudible=audible;
             if(!armed())entityData.set(TARGET,-1);
             else if(tickCount%10==0){
                 if(auto()||assisted()&&(!(level().getEntity(target()) instanceof Jet current)||!hostile(current,false)))select(false);

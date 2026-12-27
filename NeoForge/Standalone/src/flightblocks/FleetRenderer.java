@@ -112,13 +112,13 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
             event.register(part(id+"_fixed"));
             for(var wheel:wheels)event.register(part(wheel.name()));
         });
-        for(String name:new String[]{"helicopter_glass","buk_radar_glass","buk_m2e_glass","buk_fire_station_glass","main_rotor","tail_rotor","rotor","dish","rack0","rack1","rack2","rack3","rack4"})
+        for(String name:new String[]{"buk_flight","iskander_m_decor","iskander_k_decor","helicopter_glass","buk_radar_glass","buk_m2e_glass","buk_fire_station_glass","main_rotor","tail_rotor","rotor","dish","rack0","rack1","rack2","rack3","rack4"})
             event.register(part(name));
     }
     private static net.minecraft.client.resources.model.ModelResourceLocation part(String name){
         return net.minecraft.client.resources.model.ModelResourceLocation.standalone(FlightBlocks.id("item/"+name));
     }
-    private static void drawPart(String name,ItemStack item,PoseStack pose,MultiBufferSource buffers,int light){
+    static void drawPart(String name,ItemStack item,PoseStack pose,MultiBufferSource buffers,int light){
         var mc=Minecraft.getInstance();
         pose.pushPose();pose.translate(-.5,-.5,-.5);
         mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(part(name)),item,light,OverlayTexture.NO_OVERLAY,

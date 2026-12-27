@@ -123,6 +123,7 @@ public final class Client {
         BlastCloud.tick(mc);
         CombatParticles.updateSmoke(mc);
         LaunchTrail.tick(mc);
+        RoundTrail.tick(mc);
         FlareDisplay.tick(mc);
         Tactical.tick(mc,j);
         if(j==null){
@@ -305,6 +306,7 @@ public final class Client {
             CombatParticles.render(event);
             HudContacts.frame(event,mount());
             LaunchTrail.render(event);
+            RoundTrail.render(event);
             Tracer.render(event);
             FlareDisplay.render(event);
             WreckTrail.render(event);

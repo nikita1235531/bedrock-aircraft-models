@@ -247,6 +247,12 @@ def railpack(n):
    box(x,9.88,z,.11,1.47,1.85,10)
  return part('rack'+str(n))
 rack=[railpack(n) for n in range(5)]
+# Use the exact same painted body as the first rail, without its brackets.
+flight=json.loads((D/'rack1.json').read_text())
+empty=json.loads((D/'rack0.json').read_text())
+flight['elements']=[e for e in flight['elements'] if e not in empty['elements']]
+assert len(flight['elements'])==16
+(D/'buk_flight.json').write_text(json.dumps(flight,indent=2)+'\n')
 box(8,8.25,8,1.6,2.93,1.44,2,t=1)
 for s in (-1,1):
  box(8+s*2.1,9.16,7.31,.38,3,.44,3,-s*45,'z')

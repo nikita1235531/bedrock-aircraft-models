@@ -4,6 +4,22 @@ import net.minecraft.world.phys.Vec3;
 
 final class FleetArcCheck {
     static void run(){
+        // Older smoke broadens continuously and disappears even after despawn.
+        assert RoundTrail.fade(0)==1&&RoundTrail.fade(500)>0&&RoundTrail.fade(599)>0&&RoundTrail.fade(600)==0;
+        for(int i=1;i<=600;i++){
+            assert RoundTrail.fade(i)<=RoundTrail.fade(i-1);
+            assert RoundTrail.radius(i,32)>RoundTrail.radius(i-1,32);
+        }
+        assert RoundTrail.radius(30,1)>RoundTrail.radius(30,32);
+        double last=2;
+        for(int i=0;i<=160;i++){
+            double gain=FleetAudio.trim(i)*(1-i/160d);
+            assert gain<last&&gain>=0;
+            if(i==100)assert gain>.1&&gain<.22;
+            if(i==150)assert gain>.01&&gain<.03;
+            last=gain;
+        }
+        assert FleetAudio.trim(160)==0&&FleetAudio.trim(200)==0;
         Vec3 start=new Vec3(7,172,-11);
         for(Vec3 offset:new Vec3[]{new Vec3(64,-2,0),new Vec3(0,-130,0),new Vec3(0,100,0),new Vec3(0,0,128)}){
             Vec3 p=start;
