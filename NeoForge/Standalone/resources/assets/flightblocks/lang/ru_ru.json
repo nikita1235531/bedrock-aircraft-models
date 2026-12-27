@@ -348,7 +348,20 @@
   "flightblocks.launch.empty": "Нет ракет · B для зарядки",
   "flightblocks.launch.broken": "Установка повреждена",
   "flightblocks.launch.invalid": "Проверьте координаты и дальность",
-  "flightblocks.launch.distance": "До отметки %s бл. · Подъём 100 бл.",
+  "flightblocks.launch.distance": "До отметки %s бл. · Подъём 200 бл.",
   "flightblocks.launch.wait": "Пуск недоступен · Проверьте готовность",
-  "flightblocks.buk.none": "Нет контактов"
+  "flightblocks.buk.none": "Нет контактов",
+  "flightblocks.launch.reset": "В центр",
+  "flightblocks.launch.mark": "ОТМЕТКА",
+  "flightblocks.launch.blocks": "Дистанция  %s бл.",
+  "flightblocks.launch.range": "Вне карты / зоны",
+  "flightblocks.launch.emptyShort": "Нет ракет",
+  "flightblocks.launch.ammo": "Ракеты    %s / %s",
+  "flightblocks.launch.rise": "Подъём    200 бл.",
+  "flightblocks.launch.limit": "Радиус     128 бл.",
+  "flightblocks.launch.pan": "ЛКМ · Перемещение",
+  "flightblocks.launch.orbit": "ПКМ · Вращение",
+  "flightblocks.launch.wheel": "Колесо · Масштаб",
+  "flightblocks.launch.help2": "ЛКМ · Отметка / сдвиг     Колесо · Масштаб",
+  "flightblocks.launch.help3": "ЛКМ · Отметка / сдвиг    ПКМ · Вращение    Колесо · Зум"
 }

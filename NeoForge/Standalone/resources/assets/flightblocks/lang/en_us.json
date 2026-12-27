@@ -348,7 +348,20 @@
   "flightblocks.launch.empty": "Empty · Press B to load",
   "flightblocks.launch.broken": "Vehicle damaged",
   "flightblocks.launch.invalid": "Check coordinates and range",
-  "flightblocks.launch.distance": "Mark %s blocks · Rise 100 blocks",
+  "flightblocks.launch.distance": "Mark %s blocks · Rise 200 blocks",
   "flightblocks.launch.wait": "Launch unavailable · Check readiness",
-  "flightblocks.buk.none": "No contacts"
+  "flightblocks.buk.none": "No contacts",
+  "flightblocks.launch.reset": "Recenter",
+  "flightblocks.launch.mark": "MARKER",
+  "flightblocks.launch.blocks": "Distance  %s bl.",
+  "flightblocks.launch.range": "Outside map / area",
+  "flightblocks.launch.emptyShort": "No rounds",
+  "flightblocks.launch.ammo": "Rounds    %s / %s",
+  "flightblocks.launch.rise": "Rise    200 blocks",
+  "flightblocks.launch.limit": "Radius  128 blocks",
+  "flightblocks.launch.pan": "Drag · Move",
+  "flightblocks.launch.orbit": "Right drag · Orbit",
+  "flightblocks.launch.wheel": "Wheel · Zoom",
+  "flightblocks.launch.help2": "Click / drag · Mark / pan     Wheel · Zoom",
+  "flightblocks.launch.help3": "Click / drag · Mark / pan    Right drag · Orbit    Wheel · Zoom"
 }

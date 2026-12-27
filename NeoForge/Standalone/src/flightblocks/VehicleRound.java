@@ -21,8 +21,9 @@ final class VehicleRound extends ThrowableItemProjectile {
         return luminous()?distance<256*256:super.shouldRenderAtSqrDistance(distance);
     }
     private Vec3 mark;
-    private double apex;
-    private boolean climbing;
+    private Vec3 origin;
+    private int frame;
+    private boolean legacy;
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
         super.defineSynchedData(b);
         b.define(GLOW,false);
@@ -39,22 +40,21 @@ final class VehicleRound extends ThrowableItemProjectile {
         round.entityData.set(GLOW,source.iskander()||source.buk());
         if(source.iskander()){
             round.mark=end;
-            round.apex=start.y+FleetArc.RISE;
-            round.climbing=true;
-            round.setDeltaMovement(0,FleetArc.SPEED,0);
+            round.origin=start;
+            round.setDeltaMovement(FleetArc.point(start,end,1d/FleetArc.TICKS).subtract(start));
         }else round.shoot(delta.x,delta.y,delta.z,3,0);
         return level.addFreshEntity(round);
     }
     @Override protected Item getDefaultItem(){return BuiltInRegistries.ITEM.get(FlightBlocks.id("vehicle_round"));}
     @Override public void tick(){
         if(!level().isClientSide&&mark!=null){
-            if(climbing&&getY()>=apex-.0001)climbing=false;
-            Vec3 step=FleetArc.step(position(),mark,apex,climbing);
-            if(!climbing&&step.lengthSqr()<.001){
+            if(frame>=FleetArc.TICKS||legacy&&position().distanceToSqr(mark)<.001){
                 AircraftBlast.show((ServerLevel)level(),position(),2,true);
                 discard();return;
             }
-            setDeltaMovement(step);
+            Vec3 next=FleetArc.point(origin,mark,++frame/(double)FleetArc.TICKS);
+            Vec3 delta=legacy?mark.subtract(position()):next.subtract(position());
+            setDeltaMovement(legacy&&delta.lengthSqr()>9?delta.normalize().scale(3):delta);
             hasImpulse=true;
         }
         Vec3 old=position();
@@ -63,21 +63,24 @@ final class VehicleRound extends ThrowableItemProjectile {
         if(level().isClientSide){
             if(luminous())RoundTrail.emit(this,old);
             else level().addParticle(ParticleTypes.CLOUD,getX(),getY(),getZ(),0,.01,0);
-        }else if(tickCount>(mark!=null?145:70))discard();
+        }else if(tickCount>(mark!=null?FleetArc.TICKS+1:70))discard();
     }
     @Override public void addAdditionalSaveData(CompoundTag t){
         super.addAdditionalSaveData(t);
         t.putBoolean("FBGlow",luminous());
         if(mark!=null){
             t.putDouble("FBX",mark.x);t.putDouble("FBY",mark.y);t.putDouble("FBZ",mark.z);
-            t.putDouble("FBTop",apex);t.putBoolean("FBRise",climbing);
+            t.putDouble("FBStartX",origin.x);t.putDouble("FBStartY",origin.y);t.putDouble("FBStartZ",origin.z);
+            t.putInt("FBFrame",frame);t.putBoolean("FBLegacy",legacy);
         }
     }
     @Override public void readAdditionalSaveData(CompoundTag t){
         super.readAdditionalSaveData(t);
         entityData.set(GLOW,t.getBoolean("FBGlow"));
-        if(t.contains("FBTop")){
-            apex=t.getDouble("FBTop");climbing=t.getBoolean("FBRise");
+        if(t.contains("FBFrame")||t.contains("FBTop")){
+            legacy=t.contains("FBTop")||t.getBoolean("FBLegacy");
+            origin=new Vec3(t.getDouble("FBStartX"),t.getDouble("FBStartY"),t.getDouble("FBStartZ"));
+            frame=Math.clamp(t.getInt("FBFrame"),0,FleetArc.TICKS);
             mark=new Vec3(t.getDouble("FBX"),t.getDouble("FBY"),t.getDouble("FBZ"));
         }
     }

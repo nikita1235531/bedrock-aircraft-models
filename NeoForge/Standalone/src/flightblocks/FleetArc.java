@@ -2,13 +2,16 @@ package flightblocks;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Two straight Minecraft animation segments ending at a fixed block marker. */
+/** Arcade animation shared by the vehicle and its preview. */
 final class FleetArc {
-    static final int RISE=100;
-    static final double SPEED=2.5;
-    static Vec3 step(Vec3 pos,Vec3 mark,double apex,boolean climbing){
-        if(climbing)return new Vec3(0,Math.clamp(apex-pos.y,0,SPEED),0);
-        Vec3 delta=mark.subtract(pos);
-        return delta.lengthSqr()>9?delta.normalize().scale(3):delta;
+    static final int RISE=200, TICKS=272;
+    static double along(double t){return .5-.5*Math.cos(Math.PI*t);}
+    static double arch(double t){return Math.sin(Math.PI*t);}
+    static Vec3 point(Vec3 from,Vec3 to,double t){
+        if(t<=0)return from;
+        if(t>=1)return to;
+        Vec3 line=from.lerp(to,along(t));
+        double base=t<=.5?from.y:to.y;
+        return new Vec3(line.x,base+(from.y+RISE-base)*arch(t),line.z);
     }
 }
