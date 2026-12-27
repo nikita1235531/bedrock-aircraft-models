@@ -15,6 +15,29 @@ final class LaunchTerrain {
     private final int accent;
     final int ox,oy,oz;
     private int row;
+    private final int[] colors=new int[W*W];
+    private double viewZoom=1,viewX,viewZ,viewYaw,viewPitch=.68,blend;
+    private long frame;
+    private static double approach(double a,double b,double k){
+        return Math.abs(a-b)<.0001?b:a+(b-a)*k;
+    }
+    private void animate(){
+        long now=System.nanoTime();
+        if(frame==0){blend=relief?1:0;viewYaw=relief?yaw:0;}
+        double dt=Math.min(.08,(now-frame)*1e-9);
+        if(frame!=0&&!dirty&&dt<.006)return;
+        frame=now;
+        double fast=1-Math.exp(-22*dt),slow=1-Math.exp(-13*dt);
+        double z=approach(viewZoom,zoom,fast),u=approach(viewX,cx,fast),v=approach(viewZ,cz,fast);
+        double f=approach(blend,relief?1:0,slow);
+        double target=relief?yaw:0;
+        double a=approach(viewYaw,viewYaw+Math.IEEEremainder(target-viewYaw,2*Math.PI),fast);
+        double b=approach(viewPitch,pitch,fast);
+        if(z!=viewZoom||u!=viewX||v!=viewZ||f!=blend||a!=viewYaw||b!=viewPitch)dirty=true;
+        viewZoom=z;viewX=u;viewZ=v;blend=f;viewYaw=a;viewPitch=b;
+    }
+    double depth(){return blend;}
+    double percent(){return viewZoom*100;}
     private DynamicTexture image;
     private ResourceLocation id;
     private int[] hit;
@@ -56,25 +79,30 @@ final class LaunchTerrain {
                     int i=v*W+u,wx=ox+u-R;
                     int alt=chunk==null?EMPTY:chunk.getHeight(Heightmap.Types.WORLD_SURFACE,wx,z);
                     if(alt<level.getMinBuildHeight())alt=EMPTY;
-                    if(heights[i]!=alt){heights[i]=alt;dirty=true;}
+                    if(heights[i]!=alt){
+                        heights[i]=alt;dirty=true;colors[i]=0;
+                        if(i+1<colors.length)colors[i+1]=0;
+                        if(i+W<colors.length)colors[i+W]=0;
+                    }
                 }
             }
         }
     }
-    double scale(){return Math.min(w,h)*zoom/(R*2.15);}
-    double angle(){return relief?yaw:0;}
-    double tilt(){return relief?Math.sin(pitch):1;}
-    double rise(){return relief?Math.cos(pitch)*.76:0;}
-    int sx(double u,double v){
-        double a=angle();
-        return x+(int)Math.round(w*.5+scale()*((u-cx)*Math.cos(a)-(v-cz)*Math.sin(a)));
+    double scale(){return Math.min(w,h)*viewZoom/(R*2.15);}
+    double angle(){return viewYaw;}
+    double tilt(){return 1+blend*(Math.sin(viewPitch)-1);}
+    double rise(){return blend*Math.cos(viewPitch)*.76;}
+    int sx(double u,double v){return (int)Math.round(projectX(u,v));}
+    int sy(double u,double v,double altitude){return (int)Math.round(projectY(u,v,altitude));}
+    double projectX(double u,double v){
+        return x+w*.5+scale()*((u-viewX)*Math.cos(viewYaw)-(v-viewZ)*Math.sin(viewYaw));
     }
-    int sy(double u,double v,double altitude){
-        double a=angle();
-        return y+(int)Math.round(h*.5+scale()*(((u-cx)*Math.sin(a)+(v-cz)*Math.cos(a))*tilt()-altitude*rise()));
+    double projectY(double u,double v,double altitude){
+        return y+h*.5+scale()*(((u-viewX)*Math.sin(viewYaw)+(v-viewZ)*Math.cos(viewYaw))*tilt()-altitude*rise());
     }
     void move(double dx,double dy){
-        double a=angle(),u=dx/scale(),v=dy/(scale()*tilt());
+        double k=Math.min(w,h)*zoom/(R*2.15);
+        double a=angle(),u=dx/k,v=dy/(k*tilt());
         cx=Math.clamp(cx-u*Math.cos(a)-v*Math.sin(a),-R,R);
         cz=Math.clamp(cz+u*Math.sin(a)-v*Math.cos(a),-R,R);
         dirty=true;
@@ -111,41 +139,54 @@ final class LaunchTerrain {
         pixels.fillRect(0,0,tw,th,0xff21150b);
         double a=angle(),cos=Math.cos(a),sin=Math.sin(a),k=scale(),t=tilt();
         double ys=k*th/h,step=1/(ys*t),lift=rise()*ys;
-        int margin=relief?(int)Math.ceil(R*1.42/step):th/2+1;
-        int offset=relief?(int)Math.round(-(cx*sin+cz*cos)/step):0;
+        double cx=viewX,cz=viewZ;
+        boolean angled=blend>0||Math.abs(sin)>.00001||cos<0;
+        int margin=angled?(int)Math.ceil(R*1.42/step):th/2+1;
+        int offset=angled?(int)Math.round(-(cx*sin+cz*cos)/step):0;
         // Walk from the far edge of the map towards the viewer. Vertical spans
         // close the visible sides of raised blocks. The last visible cell wins.
+        int min=offset-margin,max=offset+margin;
+        if(angled){
+            int low=oy,high=oy;
+            for(int alt:heights)if(alt!=EMPTY){
+                low=Math.min(low,alt);high=Math.max(high,alt);
+            }
+            min=Math.max(min,(int)Math.round((low-oy)*lift)-th/2-2);
+            max=Math.min(max,(int)Math.round((high-oy)*lift)+th/2+2);
+        }
+        int side=shade(.19),middle=shade(.135),deep=shade(.095),base=shade(.055);
+        double du=step*sin,dv=step*cos;
         for(int col=0;col<tw;col++){
             double across=(col+.5-tw*.5)*w/tw/k;
-            double baseU=cx+across*cos,baseV=cz-across*sin;
+            double baseU=cx+across*cos+.5+R+.5*du,baseV=cz-across*sin+.5+R+.5*dv;
             int prev=EMPTY,prevY=0,last=-1,paint=0;
-            for(int j=offset-margin;j<=offset+margin;j++){
-                double depth=(j+.5)*step;
-                int u=(int)Math.floor(baseU+depth*sin+.5)+R,v=(int)Math.floor(baseV+depth*cos+.5)+R;
+            for(int j=min;j<=max;j++){
+                double u=baseU+j*du,v=baseV+j*dv;
                 if(u<0||v<0||u>=W||v>=W){prev=EMPTY;continue;}
-                int i=v*W+u,alt=heights[i];
+                int i=(int)v*W+(int)u,alt=heights[i];
                 if(alt==EMPTY){prev=EMPTY;continue;}
                 int py=th/2+j-(int)Math.round((alt-oy)*lift);
                 if(prev!=EMPTY&&py>prevY+1){
-                    int side=shade(.19);
                     for(int b=Math.max(0,prevY+1);b<Math.min(th,py);b++){
                         int rock=b-prevY;
-                        pixels.setPixelRGBA(col,b,rock<5?side:rock<11?shade(.135):rock<19?shade(.095):shade(.055));
+                        pixels.setPixelRGBA(col,b,rock<5?side:rock<11?middle:rock<19?deep:base);
                         hit[b*tw+col]=last;
                     }
                 }
                 if(py>=0&&py<th){
                     if(last!=i){
-                        paint=surface(i,alt);
+                        if(colors[i]==0)colors[i]=surface(i,alt);
+                        paint=colors[i];
                     }
                     pixels.setPixelRGBA(col,py,paint);hit[py*tw+col]=i;
                 }
                 prev=alt;prevY=py;last=i;
             }
         }
-        image.upload();dirty=false;
+        image.upload();image.setFilter(true,false);dirty=false;
     }
     void draw(GuiGraphics g){
+        animate();
         if(dirty)rebuild();
         g.blit(id,x,y,w,h,0,0,tw,th,tw,th);
     }

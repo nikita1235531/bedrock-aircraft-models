@@ -69,6 +69,13 @@ final class Fleet {
             (b,v)->b.writeVarInt(v.station).writeBlockPos(v.pos),b->new Launch(b.readVarInt(),b.readBlockPos()));
         public Type<Launch> type(){return TYPE;}
     }
+    record Console(int station,int action,int expected) implements CustomPacketPayload{
+        static final Type<Console> TYPE=new Type<>(FlightBlocks.id("fleet_console"));
+        static final StreamCodec<RegistryFriendlyByteBuf,Console> CODEC=StreamCodec.of(
+            (b,v)->b.writeVarInt(v.station).writeVarInt(v.action).writeVarInt(v.expected),
+            b->new Console(b.readVarInt(),b.readVarInt(),b.readVarInt()));
+        public Type<Console> type(){return TYPE;}
+    }
     record Pick(int station,int contact) implements CustomPacketPayload{
         static final Type<Pick> TYPE=new Type<>(FlightBlocks.id("station_pick"));
         static final StreamCodec<RegistryFriendlyByteBuf,Pick> CODEC=StreamCodec.of(
@@ -92,6 +99,11 @@ final class Fleet {
             var p=c.player();
             if(p.getVehicle() instanceof Vehicle station&&station.getId()==v.station&&station.getFirstPassenger()==p)
                 station.requestLaunch(p,v.pos);
+        });
+        r.playToServer(Console.TYPE,Console.CODEC,(v,c)->{
+            var p=c.player();
+            if(p.getVehicle() instanceof Vehicle station&&station.getFirstPassenger()==p&&station.getId()==v.station)
+                station.consoleAction(v.action,v.expected);
         });
         r.playToServer(Pick.TYPE,Pick.CODEC,(v,c)->{
             var p=c.player();

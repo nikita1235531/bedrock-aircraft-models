@@ -24,6 +24,8 @@ final class VehicleRound extends ThrowableItemProjectile {
     private Vec3 origin;
     private int frame;
     private boolean legacy;
+    private java.util.UUID follow,station;
+
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
         super.defineSynchedData(b);
         b.define(GLOW,false);
@@ -42,7 +44,13 @@ final class VehicleRound extends ThrowableItemProjectile {
             round.mark=end;
             round.origin=start;
             round.setDeltaMovement(FleetArc.point(start,end,1d/FleetArc.TICKS).subtract(start));
-        }else round.shoot(delta.x,delta.y,delta.z,3,0);
+        }else{
+            round.shoot(delta.x,delta.y,delta.z,3,0);
+            if(source.buk()&&source.fireMode()!=0&&level.getEntity(source.target()) instanceof Jet j){
+                round.follow=j.getUUID();
+                round.station=source.getUUID();
+            }
+        }
         return level.addFreshEntity(round);
     }
     @Override protected Item getDefaultItem(){return BuiltInRegistries.ITEM.get(FlightBlocks.id("vehicle_round"));}
@@ -57,6 +65,20 @@ final class VehicleRound extends ThrowableItemProjectile {
             setDeltaMovement(legacy&&delta.lengthSqr()>9?delta.normalize().scale(3):delta);
             hasImpulse=true;
         }
+        // Game-only following of the selected entity. Never switch to a different contact.
+        if(follow!=null&&level() instanceof ServerLevel world){
+            if(world.getEntity(station) instanceof Vehicle v&&v.armed()&&v.fireMode()!=0
+                    &&v.target()>=0&&world.getEntity(v.target()) instanceof Jet j
+                    &&follow.equals(j.getUUID())&&v.hostile(j,false)){
+                setDeltaMovement(j.getBoundingBox().getCenter().subtract(position()).normalize().scale(getDeltaMovement().length()));
+                hasImpulse=true;
+            }else follow=null;
+        }
+        // A missed Buk shot must not be suspended indefinitely in an inactive chunk.
+        if(luminous()&&mark==null&&level() instanceof ServerLevel world
+                &&!world.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(position().add(getDeltaMovement())))){
+            discard();return;
+        }
         Vec3 old=position();
         super.tick();
         if(isRemoved())return;
@@ -68,6 +90,7 @@ final class VehicleRound extends ThrowableItemProjectile {
     @Override public void addAdditionalSaveData(CompoundTag t){
         super.addAdditionalSaveData(t);
         t.putBoolean("FBGlow",luminous());
+        if(follow!=null){t.putUUID("FBContact",follow);t.putUUID("FBStation",station);}
         if(mark!=null){
             t.putDouble("FBX",mark.x);t.putDouble("FBY",mark.y);t.putDouble("FBZ",mark.z);
             t.putDouble("FBStartX",origin.x);t.putDouble("FBStartY",origin.y);t.putDouble("FBStartZ",origin.z);
@@ -77,6 +100,9 @@ final class VehicleRound extends ThrowableItemProjectile {
     @Override public void readAdditionalSaveData(CompoundTag t){
         super.readAdditionalSaveData(t);
         entityData.set(GLOW,t.getBoolean("FBGlow"));
+        if(t.hasUUID("FBContact")&&t.hasUUID("FBStation")){
+            follow=t.getUUID("FBContact");station=t.getUUID("FBStation");
+        }
         if(t.contains("FBFrame")||t.contains("FBTop")){
             legacy=t.contains("FBTop")||t.getBoolean("FBLegacy");
             origin=new Vec3(t.getDouble("FBStartX"),t.getDouble("FBStartY"),t.getDouble("FBStartZ"));

@@ -1,6 +1,5 @@
 package flightblocks;
 
-import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -52,7 +51,7 @@ abstract class LaunchScreen extends Screen {
                 int fill=selected||primary&&active?accent:isHoveredOrFocused()?0xff335061:0xff203847;
                 g.fill(getX(),getY(),getX()+getWidth(),getY()+18,fill);
                 if(isHoveredOrFocused()&&active)g.renderOutline(getX(),getY(),getWidth(),18,PAPER);
-                g.drawCenteredString(font,getMessage(),getX()+getWidth()/2,getY()+5,fill==accent?0xff0a1a24:active?PAPER:MUTED);
+                ConsoleInk.button(g,getMessage(),getX(),getY(),getWidth(),fill==accent,active?PAPER:MUTED);
             }
         });
     }
@@ -72,7 +71,16 @@ abstract class LaunchScreen extends Screen {
         int[] values={at.getX(),at.getY(),at.getZ()};
         for(int i=0;i<3;i++){
             String saved=fields[i]==null?Integer.toString(values[i]):fields[i].getValue();
-            var box=new EditBox(font,x+16,57+21*i,span-16,15,Component.literal("XYZ".substring(i,i+1)));
+            var box=new EditBox(font,x+16,57+21*i,span-16,15,Component.literal("XYZ".substring(i,i+1))){
+                @Override public void renderWidget(GuiGraphics g,int mx,int my,float t){
+                    // Keep the native caret, selection and IME behavior during editing.
+                    if(isFocused()){super.renderWidget(g,mx,my,t);return;}
+                    int x=getX(),y=getY();
+                    g.fill(x,y,x+getWidth(),y+getHeight(),0xff0c1b27);
+                    g.renderOutline(x,y,getWidth(),getHeight(),isHovered()?accent:0xff325060);
+                    ConsoleInk.text(g,getValue(),x+4,y+3,PAPER);
+                }
+            };
             box.setMaxLength(9);
             box.setFilter(v->v.matches("-?[0-9]*"));
             box.setValue(saved);
@@ -134,12 +142,8 @@ abstract class LaunchScreen extends Screen {
         }
         return true;
     }
-    private void stroke(GuiGraphics g,int ax,int ay,int bx,int by,int color){
-        int length=(int)Math.round(Math.hypot(bx-ax,by-ay));
-        if(length==0)return;
-        var pose=g.pose();pose.pushPose();pose.translate(ax,ay,0);
-        pose.mulPose(Axis.ZP.rotation((float)Math.atan2(by-ay,bx-ax)));
-        g.fill(0,-1,length,1,color);pose.popPose();
+    private void stroke(GuiGraphics g,double ax,double ay,double bx,double by,int color){
+        ConsoleInk.line(g,ax,ay,bx,by,1.75,color);
     }
     private void route(GuiGraphics g,BlockPos p){
         int x=map.sx(0,0),y=map.sy(0,0,0);
@@ -148,7 +152,9 @@ abstract class LaunchScreen extends Screen {
             int end=map.sx(u,v),bottom=map.sy(u,v,p.getY()-map.oy);
             double distance=Math.hypot(end-x,bottom-y);
             double bow=Math.clamp(distance*.34,14,map.h*.29);
-            double nx=distance<1?1:(bottom-y)/distance,ny=distance<1?0:-(end-x)/distance;
+            double dx=p.getX()-map.ox,dz=p.getZ()-map.oz;
+            double flat=Math.hypot(dx,dz);
+            double nx=flat<1?1:dz/flat,ny=flat<1?0:-dx/flat;
             if(ny>0){nx=-nx;ny=-ny;}
             var start=new net.minecraft.world.phys.Vec3(0,2,0);
             var finish=new net.minecraft.world.phys.Vec3(u,p.getY()-map.oy,v);
@@ -157,23 +163,18 @@ abstract class LaunchScreen extends Screen {
                 double t=i/80d;
                 var point=FleetArc.point(start,finish,t);
                 double lift=FleetArc.arch(t);
-                double a,b;
-                if(map.relief){
-                    a=map.sx(point.x,point.z);
-                    double base=start.y+(finish.y-start.y)*FleetArc.along(t);
-                    double height=point.y-base;
-                    // Compress only the preview's vertical scale to keep the crest in view.
-                    b=map.sy(point.x,point.z,base)-height*Math.min(map.h*.335/FleetArc.RISE,map.scale()*map.rise());
-                }else{
-                    a=x+(end-x)*FleetArc.along(t)+nx*bow*lift;
-                    b=y+(bottom-y)*FleetArc.along(t)+ny*bow*lift;
-                }
+                double base=start.y+(finish.y-start.y)*FleetArc.along(t);
+                double height=point.y-base;
+                // Blend the illustrative bow into the projected arc, anchored at both marks.
+                double a=map.projectX(point.x,point.z)+nx*bow*lift*(1-map.depth());
+                double b=map.projectY(point.x,point.z,base)+ny*bow*lift*(1-map.depth())
+                    -height*Math.min(map.h*.335/FleetArc.RISE*map.depth(),map.scale()*map.rise());
                 double len=Math.hypot(a-px,b-py);
                 for(double s=0;s<len;){
                     double next=Math.min(len,s+(phase<6?6:10)-phase);
                     if(next<=s)break;
-                    if(phase<6)stroke(g,(int)Math.round(px+(a-px)*s/len),(int)Math.round(py+(b-py)*s/len),
-                        (int)Math.round(px+(a-px)*next/len),(int)Math.round(py+(b-py)*next/len),accent);
+                    if(phase<6)stroke(g,px+(a-px)*s/len,py+(b-py)*s/len,
+                        px+(a-px)*next/len,py+(b-py)*next/len,accent);
                     phase+=next-s;
                     if(phase>9.9999)phase=0;
                     else if(Math.abs(phase-6)<.0001)phase=6;
@@ -191,55 +192,52 @@ abstract class LaunchScreen extends Screen {
         g.fill(panel,29,panel+pw,height-21,0xff122634);
         map.draw(g);
         g.enableScissor(map.x,map.y,map.x+map.w,map.y+map.h);
-        int grid=Math.max(24,(int)(32*map.scale()));
-        if(!map.relief&&!left){
-            for(int i=Math.floorMod(map.sx(0,0)-map.x,grid);i<map.w;i+=grid)g.fill(map.x+i,29,map.x+i+1,height-21,0x24b7dbed);
-            for(int i=Math.floorMod(map.sy(0,0,0)-29,grid);i<map.h;i+=grid)g.fill(map.x,29+i,map.x+map.w,30+i,0x24b7dbed);
+        double grid=Math.max(24,32*map.scale());
+        if(map.depth()<1&&!left){
+            int gridColor=((int)(36*(1-map.depth()))<<24)|0xb7dbed;
+            double gx=map.projectX(0,0)-map.x,gy=map.projectY(0,0,0)-29;
+            for(double i=gx-grid*Math.floor(gx/grid);i<map.w;i+=grid)
+                ConsoleInk.line(g,map.x+i,29,map.x+i,height-21,1,gridColor);
+            for(double i=gy-grid*Math.floor(gy/grid);i<map.h;i+=grid)
+                ConsoleInk.line(g,map.x,29+i,map.x+map.w,29+i,1,gridColor);
         }
-        int a=map.sx(0,0),b=map.sy(0,0,0);
         for(int radius:new int[]{80,128}){
             double r=radius*map.scale();
-            int lastX=a+(int)Math.round(r),lastY=b;
-            for(int i=1;i<=128;i++){
-                double theta=i*Math.PI/64;
-                int u=a+(int)Math.round(r*Math.cos(theta)),v=b+(int)Math.round(r*map.tilt()*Math.sin(theta));
-                stroke(g,lastX,lastY,u,v,(accent&0xffffff)|0x54000000);
-                lastX=u;lastY=v;
-            }
+            ConsoleInk.ring(g,map.projectX(0,0),map.projectY(0,0,0),r,r*map.tilt(),(accent&0xffffff)|0x54000000);
         }
         var p=mark();
         route(g,p);
         int nx=map.x+20,ny=50;
-        stroke(g,nx,ny,nx+(int)(11*Math.sin(map.angle())),ny-(int)(11*Math.cos(map.angle())),accent);
-        g.drawCenteredString(font,"N",nx,ny+6,PAPER);
+        stroke(g,nx,ny,nx+(11*Math.sin(map.angle())),ny-(11*Math.cos(map.angle())),accent);
+        ConsoleInk.center(g,"N",nx,ny+6,PAPER);
         var hover=map.pick(mx,my);
         if(hover!=null){
             String xyz=hover.getX()+"  "+hover.getY()+"  "+hover.getZ();
-            int tx=Math.clamp(mx+8,map.x+4,map.x+map.w-font.width(xyz)-6),ty=Math.max(34,my-16);
-            g.fill(tx-3,ty-3,tx+font.width(xyz)+3,ty+11,0xdf0c1b27);
-            g.drawString(font,xyz,tx,ty,truck.validMark(hover)?PAPER:GOLD);
+            int tx=Math.clamp(mx+8,map.x+4,map.x+map.w-ConsoleInk.width(xyz)-6),ty=Math.max(34,my-16);
+            g.fill(tx-3,ty-3,tx+ConsoleInk.width(xyz)+3,ty+11,0xdf0c1b27);
+            ConsoleInk.text(g,xyz,tx,ty,truck.validMark(hover)?PAPER:GOLD);
         }
         g.disableScissor();
         g.fill(0,27,width,29,accent);
         int x=panel+10;
-        insignia(g,x,7);g.drawString(font,title,x+19,10,PAPER);
-        g.drawString(font,tr("mark"),x,40,accent);
-        for(int i=0;i<3;i++)g.drawString(font,"XYZ".substring(i,i+1),x,60+21*i,MUTED);
+        insignia(g,x,7);ConsoleInk.text(g,ConsoleInk.fit(title.getString(),pw-34),x+19,10,PAPER);
+        ConsoleInk.text(g,tr("mark"),x,40,accent);
+        for(int i=0;i<3;i++)ConsoleInk.text(g,"XYZ".substring(i,i+1),x,60+21*i,MUTED);
         var msg=!truck.healthy()?tr("broken"):truck.rounds()==0?tr("emptyShort"):p==null?tr("range"):
             tr("blocks",Math.round(truck.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(p))));
-        g.drawString(font,msg,x,122,launch.active?PAPER:GOLD);
-        g.drawString(font,tr("ammo",truck.rounds(),truck.slots()),x,137,MUTED);
+        ConsoleInk.text(g,msg,x,122,launch.active?PAPER:GOLD);
+        ConsoleInk.text(g,tr("ammo",truck.rounds(),truck.slots()),x,137,MUTED);
         if(height>=278){
             g.fill(x,154,x+pw-20,155,0xff325060);
-            g.drawString(font,tr("rise"),x,164,MUTED);
-            g.drawString(font,tr("limit"),x,177,MUTED);
+            ConsoleInk.text(g,tr("rise"),x,164,MUTED);
+            ConsoleInk.text(g,tr("limit"),x,177,MUTED);
         }
         if(height>=332){
-            g.drawString(font,tr("pan"),x,201,PAPER);
-            g.drawString(font,tr("wheel"),x,215,PAPER);
-            if(map.relief)g.drawString(font,tr("orbit"),x,229,accent);
+            ConsoleInk.text(g,tr("pan"),x,201,PAPER);
+            ConsoleInk.text(g,tr("wheel"),x,215,PAPER);
+            if(map.relief)ConsoleInk.text(g,tr("orbit"),x,229,accent);
         }
-        g.drawString(font,Math.round(map.zoom*100)+"%",map.x+9,10,MUTED);
-        g.drawString(font,tr(map.relief?"help3":"help2"),10,height-14,PAPER);
+        ConsoleInk.text(g,Math.round(map.percent())+"%",map.x+9,10,MUTED);
+        ConsoleInk.text(g,tr(map.relief?"help3":"help2"),10,height-14,PAPER);
     }
 }

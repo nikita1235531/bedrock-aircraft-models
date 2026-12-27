@@ -21,6 +21,7 @@ final class Vehicle extends Entity {
     private static final EntityDataAccessor<Integer> AMMO=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> TARGET=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFT=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> FRIENDS=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.COMPOUND_TAG);
     final String model;
     private int cooldown,input,last,timeout;
     private UUID owner;
@@ -33,7 +34,7 @@ final class Vehicle extends Entity {
         super(type,level);model=name;entityData.set(AMMO,slots());
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
-        b.define(FLAGS,0).define(HP,100).define(AMMO,0).define(TARGET,-1).define(LIFT,0);
+        b.define(FRIENDS,new CompoundTag()).define(FLAGS,0).define(HP,100).define(AMMO,0).define(TARGET,-1).define(LIFT,0);
     }
     boolean iskander(){return model.startsWith("iskander_");}
     boolean buk(){return model.startsWith("buk");}
@@ -45,7 +46,23 @@ final class Vehicle extends Entity {
     int lift(){return entityData.get(LIFT);}
     int target(){return entityData.get(TARGET);}
     boolean healthy(){return health()>20;}
-    boolean auto(){return (entityData.get(FLAGS)&4)!=0;}
+    boolean auto(){return radar()?(entityData.get(FLAGS)&64)==0:(entityData.get(FLAGS)&4)!=0;}
+    boolean assisted(){return (entityData.get(FLAGS)&16)!=0;}
+    int fireMode(){return auto()?2:assisted()?1:0;}
+    boolean waiting(){return (entityData.get(FLAGS)&32)!=0;}
+    private void setFireMode(int mode){
+        int bits=entityData.get(FLAGS)&~(4|16|64);
+        if(radar()&&mode==0)bits|=64;
+        entityData.set(FLAGS,bits|(mode==2?4:mode==1?16:0));
+        if(linked())flag(8);
+        if(mode!=0)select(false);
+    }
+    void consoleAction(int action,int expected){
+        if(!buk()||!armed())return;
+        if(action>=0&&action<=2){
+            if(!radar()||action!=1)setFireMode(action);
+        }else if(action==3&&!radar()&&!auto()&&expected>=0&&target()==expected)fire();
+    }
     boolean deploying(){return (entityData.get(FLAGS)&1)!=0;}
     boolean armed(){return healthy()&&lift()==40&&(entityData.get(FLAGS)&2)!=0;}
     String deploy(){return lift()==40?"DEPLOYED":lift()==0?"FOLDED":deploying()?"DEPLOYING":"UNDEPLOYING";}
@@ -73,7 +90,7 @@ final class Vehicle extends Entity {
         if(buk()){
             if((press&64)!=0){flag(1);FleetAudio.play(this,deploying()?"deploy":"fold",.61f);}
             if((press&128)!=0){flag(2);FleetAudio.play(this,(entityData.get(FLAGS)&2)!=0?"radar_on":"radar_off",.38f);}
-            if((press&256)!=0)flag(4);
+            if((press&256)!=0)setFireMode(auto()?0:2);
 
         }
         if((press&1024)!=0 && getFirstPassenger() instanceof Player p && rounds()<slots() && cooldown==0){
@@ -88,12 +105,22 @@ final class Vehicle extends Entity {
     }
     void pick(Jet jet){
         if(!buk()||!armed()||!hostile(jet,true))return;
-        if(auto())flag(4);
+        if(auto()||assisted()&&!hostile(jet,false))setFireMode(0);
         if(linked())flag(8);
         FleetAudio.play(this,"contact",.38f);
         entityData.set(TARGET,jet.getId());
     }
+    private void updateFriends(){
+        var contacts=new CompoundTag();
+        if(isVehicle()&&armed()){
+            for(var j:level().getEntitiesOfClass(Jet.class,getBoundingBox().inflate(128)))
+                if(j.isAlive()&&!j.onGround()&&distanceToSqr(j)<=128*128&&!hostile(j,true))
+                    contacts.putBoolean(Integer.toString(j.getId()),true);
+        }
+        if(!contacts.equals(entityData.get(FRIENDS)))entityData.set(FRIENDS,contacts);
+    }
     boolean hostile(Jet jet,boolean manual){
+        if(level().isClientSide&&entityData.get(FRIENDS).contains(Integer.toString(jet.getId())))return false;
         if(!jet.isAlive()||jet.onGround()||distanceToSqr(jet)>128*128)return false;
         Entity crew=jet.getFirstPassenger();
         var p=owner==null?null:level().getPlayerByUUID(owner);
@@ -144,7 +171,7 @@ final class Vehicle extends Entity {
         Vec3 start=position().add(0,2,0);
         Vec3 goal;
         if(buk()){
-            if(!armed()||!(world.getEntity(target()) instanceof Jet j)||!hostile(j,!auto()))return;
+            if(radar()||!armed()||!(world.getEntity(target()) instanceof Jet j)||!hostile(j,fireMode()==0))return;
             goal=j.getBoundingBox().getCenter();
         }else{
             if(p==null||p.getVehicle()!=this)return;
@@ -172,14 +199,16 @@ final class Vehicle extends Entity {
             if(!rotor())FleetAudio.play(this,"cab",.29f);
         }
         if(cooldown>0)cooldown--;
+        if(buk()&&waiting()!=(cooldown>0))flag(32);
         if(timeout--<=0||!isVehicle())input=last=0;
         if(buk()){
+            if(tickCount%10==0)updateFriends();
             entityData.set(LIFT,Math.clamp(lift()+(deploying()?1:-1),0,40));
             if(!armed())entityData.set(TARGET,-1);
             else if(tickCount%10==0){
-                if(auto()||radar()&&target()<0)select(false);
+                if(auto()||assisted()&&(!(level().getEntity(target()) instanceof Jet current)||!hostile(current,false)))select(false);
                 else if(target()>=0&&(!(level().getEntity(target()) instanceof Jet j)||!hostile(j,true)))entityData.set(TARGET,-1);
-                if(auto())fire();
+                if(auto()&&!radar())fire();
             }
         }
         boolean drive=lift()==0&&isVehicle()&&healthy();
@@ -212,13 +241,13 @@ final class Vehicle extends Entity {
         return true;
     }
     @Override protected void addAdditionalSaveData(CompoundTag t){
-        t.putInt("HealthFB",health());t.putInt("AmmoFB",rounds());t.putInt("ModeFB",entityData.get(FLAGS)&7);
+        t.putInt("HealthFB",health());t.putInt("AmmoFB",rounds());t.putInt("ModeFB",entityData.get(FLAGS)&87);
         t.putInt("LiftFB",lift());if(owner!=null)t.putUUID("CrewFB",owner);
     }
     @Override protected void readAdditionalSaveData(CompoundTag t){
         if(t.contains("HealthFB"))entityData.set(HP,Math.clamp(t.getInt("HealthFB"),1,100));
         if(t.contains("AmmoFB"))entityData.set(AMMO,Math.clamp(t.getInt("AmmoFB"),0,slots()));
-        entityData.set(FLAGS,t.getInt("ModeFB")&7);entityData.set(LIFT,Math.clamp(t.getInt("LiftFB"),0,40));
+        entityData.set(FLAGS,t.getInt("ModeFB")&87);entityData.set(LIFT,Math.clamp(t.getInt("LiftFB"),0,40));
         if(t.hasUUID("CrewFB"))owner=t.getUUID("CrewFB");
     }
 }
