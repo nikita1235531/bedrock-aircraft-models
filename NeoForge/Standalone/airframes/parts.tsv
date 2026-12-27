@@ -1,0 +1,1237 @@
+file	mesh	parent	pivot_x	pivot_y	pivot_z	faces
+aircraft/cab_f16c.geo.json	pilot_seat_cockpit		-0.0	39.9908676	-42.5422974	0
+aircraft/cab_f16c.geo.json	move_fb_stick_stick		-4.7080312	36.0792122	-50.6316071	32
+aircraft/cab_f16c.geo.json	move_fb_power_throttle		-0.0	36.0792122	-49.2864532	12
+aircraft/cab_f16c.geo.json	move_fb_displays		-0.0	0.0	0.0	1
+aircraft/cab_f16c.geo.json	move_fb_selector_throttle		4.6239572	36.3032112	-52.0864525	0
+aircraft/cab_f16c.geo.json	fine_grip_move_fb_stick_stick	move_fb_stick_stick	-0.0	0.0	0.0	0
+aircraft/cab_f16c.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_f16c.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_f22.geo.json	pilot_seat_cockpit		-0.0	39.6439514	-91.4514694	0
+aircraft/cab_f22.geo.json	move_fb_stick_stick		-4.6430421	35.786293	-99.4291077	32
+aircraft/cab_f22.geo.json	move_fb_power_throttle		-0.0	35.786293	-98.1025238	12
+aircraft/cab_f22.geo.json	move_fb_displays		-0.0	0.0	0.0	1
+aircraft/cab_f22.geo.json	move_fb_selector_throttle		4.5601311	36.0102921	-100.9025269	0
+aircraft/cab_f22.geo.json	fine_grip_move_fb_stick_stick	move_fb_stick_stick	-0.0	0.0	0.0	0
+aircraft/cab_f22.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_f22.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_mig_29.geo.json	pilot_seat_cockpit2		-0.0	43.4967117	-63.1189766	0
+aircraft/cab_mig_29.geo.json	move_fb_stick_stick		-4.673944	39.6133766	-71.1497116	32
+aircraft/cab_mig_29.geo.json	move_fb_power_throttle		-0.0	39.6133766	-69.8143005	12
+aircraft/cab_mig_29.geo.json	move_fb_displays		-0.0	0.0	0.0	1
+aircraft/cab_mig_29.geo.json	move_fb_selector_throttle		4.5904808	39.8373756	-72.6143036	0
+aircraft/cab_mig_29.geo.json	fine_grip_move_fb_stick_stick	move_fb_stick_stick	-0.0	0.0	0.0	0
+aircraft/cab_mig_29.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_mig_29.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_mig_29_ua.geo.json	pilot_seat_cockpit2		-0.0	43.4967117	-63.1189766	0
+aircraft/cab_mig_29_ua.geo.json	move_fb_stick_stick		-4.673944	39.6133766	-71.1497116	32
+aircraft/cab_mig_29_ua.geo.json	move_fb_power_throttle		-0.0	39.6133766	-69.8143005	12
+aircraft/cab_mig_29_ua.geo.json	move_fb_displays		-0.0	0.0	0.0	1
+aircraft/cab_mig_29_ua.geo.json	move_fb_selector_throttle		4.5904808	39.8373756	-72.6143036	0
+aircraft/cab_mig_29_ua.geo.json	fine_grip_move_fb_stick_stick	move_fb_stick_stick	-0.0	0.0	0.0	0
+aircraft/cab_mig_29_ua.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_mig_29_ua.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_rafale_c.geo.json	pilot_seat		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	move_fb_stick_r		-5.9200001	49.1199989	-73.9199982	32
+aircraft/cab_rafale_c.geo.json	move_fb_power_l		6.4000001	48.7999992	-74.8799973	12
+aircraft/cab_rafale_c.geo.json	console		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	hud_frame		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	move_fb_ready		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	move_fb_dials		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	fine_avionics		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	move_fb_displays		-0.0	0.0	0.0	1
+aircraft/cab_rafale_c.geo.json	fine_trim_seat_0		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	fine_trim_wall_0		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	fine_trim_knees		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	fine_trim_coaming		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	fine_trim_pedals		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	fine_trim_switchbanks		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	pilot_seat_cockpit2		-0.0	52.8636971	-68.4735947	0
+aircraft/cab_rafale_c.geo.json	move_fb_stick_stick		-5.0945988	50.1453629	-74.8178711	0
+aircraft/cab_rafale_c.geo.json	move_fb_power_throttle		-0.0	50.1453629	-73.7628937	0
+aircraft/cab_rafale_c.geo.json	seat_back_shell		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	move_fb_selector_throttle		5.003624	50.3693619	-76.5628967	0
+aircraft/cab_rafale_c.geo.json	pilot_seat_surround		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	console_surround		-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	fine_grip_move_fb_stick_stick	move_fb_stick_stick	-0.0	0.0	0.0	0
+aircraft/cab_rafale_c.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_rafale_c.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_su_24m.geo.json	pilot_panel		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m.geo.json	pilot_seat		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m.geo.json	pilot_side_consoles		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m.geo.json	seat_left		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m.geo.json	console_left		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m.geo.json	seat_right		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m.geo.json	console_right		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m.geo.json	instrument_deck		0.0	50.4799995	-120.9280014	0
+aircraft/cab_su_24m.geo.json	move_fb_stick_left		5.5999999	46.6870003	-91.6800003	32
+aircraft/cab_su_24m.geo.json	move_fb_power_left		10.2200003	48.6279984	-90.9800034	12
+aircraft/cab_su_24m.geo.json	move_fb_stick_right		-5.5999999	46.6870003	-91.6800003	32
+aircraft/cab_su_24m.geo.json	move_fb_power_right		-10.2200003	48.6279984	-90.9800034	12
+aircraft/cab_su_24m.geo.json	move_fb_ready		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	move_fb_panel_trim		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	instrument_hardware		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	move_fb_switches		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	fine_avionics		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	move_fb_displays		-0.0	0.0	0.0	2
+aircraft/cab_su_24m.geo.json	fine_trim_seat_0		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	fine_trim_seat_1		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	fine_trim_wall_0		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	fine_trim_mounts		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	fine_trim_knees		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	pilot_seat_cockpit		-0.0	51.3187485	-86.3605118	0
+aircraft/cab_su_24m.geo.json	move_fb_selector_left		10.2200003	48.8519974	-93.7800064	0
+aircraft/cab_su_24m.geo.json	move_fb_selector_right		-10.2200003	48.8519974	-93.7800064	0
+aircraft/cab_su_24m.geo.json	pilot_seat_surround		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	console_surround		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	fine_grip_move_fb_stick_left	move_fb_stick_left	-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	fine_grip_move_fb_stick_right	move_fb_stick_right	-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	cockpit_floor_liner		-0.0	0.0	0.0	0
+aircraft/cab_su_24m.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_su_24m.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_su_24m.geo.json	seat_frame_1		0	0	0	100
+aircraft/cab_su_24m.geo.json	instrument_binnacle_1		0	0	0	96
+aircraft/cab_su_24m_ua.geo.json	pilot_panel		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m_ua.geo.json	pilot_seat		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m_ua.geo.json	pilot_side_consoles		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m_ua.geo.json	seat_left		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m_ua.geo.json	console_left		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m_ua.geo.json	seat_right		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m_ua.geo.json	console_right		0.0	42.7200012	0.0	0
+aircraft/cab_su_24m_ua.geo.json	instrument_deck		0.0	50.4799995	-120.9280014	0
+aircraft/cab_su_24m_ua.geo.json	move_fb_stick_left		5.5999999	46.6870003	-91.6800003	32
+aircraft/cab_su_24m_ua.geo.json	move_fb_power_left		10.2200003	48.6279984	-90.9800034	12
+aircraft/cab_su_24m_ua.geo.json	move_fb_stick_right		-5.5999999	46.6870003	-91.6800003	32
+aircraft/cab_su_24m_ua.geo.json	move_fb_power_right		-10.2200003	48.6279984	-90.9800034	12
+aircraft/cab_su_24m_ua.geo.json	move_fb_ready		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	move_fb_panel_trim		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	instrument_hardware		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	move_fb_switches		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	fine_avionics		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	move_fb_displays		-0.0	0.0	0.0	2
+aircraft/cab_su_24m_ua.geo.json	fine_trim_seat_0		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	fine_trim_seat_1		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	fine_trim_wall_0		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	fine_trim_mounts		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	fine_trim_knees		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	pilot_seat_cockpit		-0.0	51.3187485	-86.3605118	0
+aircraft/cab_su_24m_ua.geo.json	move_fb_selector_left		10.2200003	48.8519974	-93.7800064	0
+aircraft/cab_su_24m_ua.geo.json	move_fb_selector_right		-10.2200003	48.8519974	-93.7800064	0
+aircraft/cab_su_24m_ua.geo.json	pilot_seat_surround		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	console_surround		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	fine_grip_move_fb_stick_left	move_fb_stick_left	-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	fine_grip_move_fb_stick_right	move_fb_stick_right	-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	cockpit_floor_liner		-0.0	0.0	0.0	0
+aircraft/cab_su_24m_ua.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_su_24m_ua.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_su_24m_ua.geo.json	seat_frame_1		0	0	0	100
+aircraft/cab_su_24m_ua.geo.json	instrument_binnacle_1		0	0	0	96
+aircraft/cab_su_30.geo.json	pilot_seat_cockpit		-0.0	52.3249855	-75.0872879	0
+aircraft/cab_su_30.geo.json	move_fb_stick_stick		-4.5948224	48.5073853	-82.9820862	32
+aircraft/cab_su_30.geo.json	move_fb_power_throttle		-0.0	48.5073853	-81.669281	12
+aircraft/cab_su_30.geo.json	pilot_seat_cockpit2		-0.0	55.6638298	-50.4770508	0
+aircraft/cab_su_30.geo.json	move_fb_stick_stick2		-4.5948224	51.8462296	-58.3718452	32
+aircraft/cab_su_30.geo.json	move_fb_power_throttle2		-0.0	51.8462296	-57.0590401	12
+aircraft/cab_su_30.geo.json	move_fb_displays		-0.0	0.0	0.0	2
+aircraft/cab_su_30.geo.json	move_fb_selector_throttle		4.5127721	48.7313843	-84.4692841	0
+aircraft/cab_su_30.geo.json	move_fb_selector_throttle2		4.5127778	52.0702286	-59.8590393	0
+aircraft/cab_su_30.geo.json	fine_grip_move_fb_stick_stick	move_fb_stick_stick	-0.0	0.0	0.0	0
+aircraft/cab_su_30.geo.json	fine_grip_move_fb_stick_stick2	move_fb_stick_stick2	-0.0	0.0	0.0	0
+aircraft/cab_su_30.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_su_30.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_su_30.geo.json	seat_frame_1		0	0	0	100
+aircraft/cab_su_30.geo.json	instrument_binnacle_1		0	0	0	96
+aircraft/cab_su_33.geo.json	pilot_seat_cockpit		-0.7204155	49.0812645	-87.0163116	0
+aircraft/cab_su_33.geo.json	move_fb_stick_stick		-5.562747	46.4794159	-85.4743881	32
+aircraft/cab_su_33.geo.json	move_fb_power_throttle		-0.0	46.4794159	-83.8850327	12
+aircraft/cab_su_33.geo.json	move_fb_displays		-0.0	0.0	0.0	1
+aircraft/cab_su_33.geo.json	move_fb_selector_throttle		5.4634123	46.7034149	-86.6850357	0
+aircraft/cab_su_33.geo.json	fine_grip_move_fb_stick_stick	move_fb_stick_stick	-0.0	0.0	0.0	0
+aircraft/cab_su_33.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_su_33.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_su_34.geo.json	pilot_seat_cockpit		-0.0	49.1484375	-70.9378738	0
+aircraft/cab_su_34.geo.json	move_fb_displays		-0.0	0.0	0.0	2
+aircraft/cab_su_34.geo.json	move_fb_stick_-1		4.8959999	42.4000015	-79.8399963	32
+aircraft/cab_su_34.geo.json	move_fb_power_-1		9.2799997	46.6240005	-78.4000015	12
+aircraft/cab_su_34.geo.json	move_fb_stick_1		-4.8959999	42.4000015	-79.8399963	32
+aircraft/cab_su_34.geo.json	move_fb_power_1		-9.2799997	46.6240005	-78.4000015	12
+aircraft/cab_su_34.geo.json	move_fb_selector_-1		9.2799997	46.8479996	-81.1999969	0
+aircraft/cab_su_34.geo.json	move_fb_selector_1		-9.2799997	46.8479996	-81.1999969	0
+aircraft/cab_su_34.geo.json	fine_grip_move_fb_stick_-1	move_fb_stick_-1	-0.0	0.0	0.0	0
+aircraft/cab_su_34.geo.json	fine_grip_move_fb_stick_1	move_fb_stick_1	-0.0	0.0	0.0	0
+aircraft/cab_su_34.geo.json	seat_frame_0		0	0	0	100
+aircraft/cab_su_34.geo.json	instrument_binnacle_0		0	0	0	96
+aircraft/cab_su_34.geo.json	seat_frame_1		0	0	0	100
+aircraft/cab_su_34.geo.json	instrument_binnacle_1		0	0	0	96
+aircraft/f16c.geo.json	move_fb_canopy		-0.0	40.6399994	-33.632	0
+aircraft/f16c.geo.json	move_fb_jet_l		-0.0	30.8799992	104.1600037	0
+aircraft/f16c.geo.json	airframe		0.0005862	33.8064995	-31.3918648	30
+aircraft/f16c.geo.json	pilot_fin_l		0.0005862	33.8064995	-31.3918648	0
+aircraft/f16c.geo.json	pilot_fin_r		0.0005862	33.8064995	-31.3918648	20
+aircraft/f16c.geo.json	fixed_glass		-0.0	0.0	0.0	7
+aircraft/f16c.geo.json	move_bb_ForwardTyreHatch		-4.8184543	16.6839314	-26.7092819	6
+aircraft/f16c.geo.json	move_bb_RightTyre		-9.7180185	21.6617165	33.5490532	126
+aircraft/f16c.geo.json	move_fb_wheel_r	move_bb_RightTyre	-20.3328724	5.2807117	33.5490532	628
+aircraft/f16c.geo.json	move_bb_LeftTyre		9.7180185	21.6617165	33.5490532	126
+aircraft/f16c.geo.json	move_fb_wheel_l	move_bb_LeftTyre	20.3328724	5.2807117	33.5490532	628
+aircraft/f16c.geo.json	move_bb_Tyre		-0.3431623	18.9679585	-26.812912	126
+aircraft/f16c.geo.json	move_fb_wheel_0	move_bb_Tyre	-0.7073169	4.5174074	-30.1621361	628
+aircraft/f16c.geo.json	glass	move_fb_canopy	-0.0	0.0	0.0	21
+aircraft/f16c.geo.json	detail_frame	move_fb_canopy	-0.0	49.5344963	-32.2952347	0
+aircraft/f16c.geo.json	move_fb_rudder_r		-0.0	66.6316757	102.4572906	0
+aircraft/f16c.geo.json	move_fb_rudder_l		-0.0	66.6316757	102.4572906	20
+aircraft/f16c.geo.json	move_bb_RightTyreHatch		-12.1607742	19.3689423	18.8750839	6
+aircraft/f16c.geo.json	move_bb_LeftTyreHatch		12.1607742	19.3689423	18.8750839	6
+aircraft/f16c.geo.json	move_fb_flex_r		-0.0	29.3262386	39.2057953	0
+aircraft/f16c.geo.json	move_fb_tip_r	move_fb_flex_r	-48.457756	29.3262386	51.6903305	40
+aircraft/f16c.geo.json	pilot_wing_r	move_fb_flex_r	-48.457756	29.3262386	51.6903305	60
+aircraft/f16c.geo.json	move_fb_ail_r	move_fb_flex_r	-46.6705894	29.3262386	37.5739365	60
+aircraft/f16c.geo.json	move_fb_flex_l		-0.0	29.3262386	39.2057953	0
+aircraft/f16c.geo.json	move_fb_tip_l	move_fb_flex_l	48.457756	29.3262386	51.6903305	40
+aircraft/f16c.geo.json	pilot_wing_l	move_fb_flex_l	48.457756	29.3262386	51.6903305	60
+aircraft/f16c.geo.json	move_fb_ail_l	move_fb_flex_l	46.6705894	29.3262386	37.5739365	60
+aircraft/f16c.geo.json	move_fb_tail_r		-17.894783	31.6650352	85.5682526	20
+aircraft/f16c.geo.json	move_fb_tail_l		17.894783	31.6650352	85.5682526	20
+aircraft/f16c.geo.json	move_fb_ail_outer_l	move_fb_tip_l	46.6705894	29.3262386	37.5739365	40
+aircraft/f16c.geo.json	move_fb_ail_outer_r	move_fb_tip_r	-46.6705894	29.3262386	37.5739365	40
+aircraft/f16c.geo.json	hydraulic_move_bb_RightTyre	move_bb_RightTyre	-9.7180185	21.6617165	33.5490532	0
+aircraft/f16c.geo.json	hydraulic_move_bb_LeftTyre	move_bb_LeftTyre	9.7180185	21.6617165	33.5490532	0
+aircraft/f16c.geo.json	hydraulic_move_bb_Tyre	move_bb_Tyre	-0.3431623	18.9679585	-26.812912	0
+aircraft/f16c.geo.json	move_boarding_0		-16.3199997	34.2400017	-47.6800003	94
+aircraft/f16c.geo.json	seal_fixed_glass		-0.0	0.0	0.0	0
+aircraft/f16c.geo.json	seal_glass	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/f16c.geo.json	move_fb_pylon_0_l	move_fb_flex_l	34.8800011	21.1679993	17.8880005	218
+aircraft/f16c.geo.json	move_fb_pylon_0_r	move_fb_flex_r	-34.8800011	21.1679993	17.8880005	218
+aircraft/f16c.geo.json	move_fb_pylon_1_l	move_fb_flex_l	51.6800003	21.4880009	25.8080006	218
+aircraft/f16c.geo.json	move_fb_pylon_1_r	move_fb_flex_r	-51.6800003	21.4880009	25.8080006	218
+aircraft/f16c.geo.json	move_fb_tip_rail_2_l	move_fb_flex_l	70.7200012	22.3519993	38.1599998	240
+aircraft/f16c.geo.json	move_fb_tip_rail_2_r	move_fb_flex_r	-70.7200012	22.3519993	38.1599998	240
+aircraft/f16c.geo.json	shell_radome	airframe	0	0	0	46
+aircraft/f16c.geo.json	shell_forebody	airframe	0	0	0	12
+aircraft/f16c.geo.json	shell_cockpit	airframe	0	0	0	30
+aircraft/f16c.geo.json	shell_belly	airframe	0	0	0	9
+aircraft/f16c.geo.json	shell_dorsal_spine	airframe	0	0	0	6
+aircraft/f16c.geo.json	shell_rear	airframe	0	0	0	20
+aircraft/f16c.geo.json	shell_tail_cone	airframe	0	0	0	20
+aircraft/f16c.geo.json	shell_pitot	airframe	-0.0	28.72	-112.96	40
+aircraft/f16c.geo.json	cockpit_tub	airframe	0	0	0	131
+aircraft/f16c.geo.json	canopy_frame_0	move_fb_canopy	0	0	0	260
+aircraft/f16c.geo.json	canopy_frame_1	move_fb_canopy	0	0	0	40
+aircraft/f16c.geo.json	canopy_frame_2		0	0	0	320
+aircraft/f16c.geo.json	canopy_fairing	airframe	0	0	0	12
+aircraft/f16c.geo.json	detail_dorsal_aerial	airframe	0	0	0	6
+aircraft/f16c.geo.json	detail_vents_-1	airframe	0	0	0	36
+aircraft/f16c.geo.json	detail_vents_1	airframe	0	0	0	36
+aircraft/f16c.geo.json	intake_l		0	0	0	78
+aircraft/f16c.geo.json	nacelle_l		0	0	0	60
+aircraft/f16c.geo.json	exhaust_case_l		0	0	0	160
+aircraft/f16c.geo.json	exhaust_throat_l		0	0	0	418
+aircraft/f16c.geo.json	intake_trim_l		0	0	0	24
+aircraft/f16c.geo.json	nav_lens_l	move_fb_tip_l	0	0	0	6
+aircraft/f16c.geo.json	wingtip_runner_l	move_fb_tip_l	0	0	0	26
+aircraft/f16c.geo.json	shell_strake_l	airframe	0	0	0	20
+aircraft/f16c.geo.json	nav_lens_r	move_fb_tip_r	0	0	0	6
+aircraft/f16c.geo.json	wingtip_runner_r	move_fb_tip_r	0	0	0	26
+aircraft/f16c.geo.json	shell_strake_r	airframe	0	0	0	20
+aircraft/f16c.geo.json	fin_cap_r	pilot_fin_r	0	0	0	6
+aircraft/f16c.geo.json	gear_socket_move_fb_wheel_r	move_bb_RightTyre	0	0	0	6
+aircraft/f16c.geo.json	gear_socket_move_fb_wheel_l	move_bb_LeftTyre	0	0	0	6
+aircraft/f16c.geo.json	gear_socket_move_fb_wheel_0	move_bb_Tyre	0	0	0	6
+aircraft/f16c.geo.json	move_fb_scar0_1_l	move_fb_flex_l	0	0	0	2
+aircraft/f16c.geo.json	move_fb_scar0_2_l	move_fb_flex_l	0	0	0	3
+aircraft/f16c.geo.json	move_fb_scar1_1_l	move_fb_flex_l	0	0	0	2
+aircraft/f16c.geo.json	move_fb_scar1_2_l	move_fb_flex_l	0	0	0	3
+aircraft/f16c.geo.json	move_fb_scar2_1_l	move_fb_flex_l	0	0	0	2
+aircraft/f16c.geo.json	move_fb_scar2_2_l	move_fb_flex_l	0	0	0	3
+aircraft/f16c.geo.json	move_fb_scar0_1_r	move_fb_flex_r	0	0	0	2
+aircraft/f16c.geo.json	move_fb_scar0_2_r	move_fb_flex_r	0	0	0	3
+aircraft/f16c.geo.json	move_fb_scar1_1_r	move_fb_flex_r	0	0	0	2
+aircraft/f16c.geo.json	move_fb_scar1_2_r	move_fb_flex_r	0	0	0	3
+aircraft/f16c.geo.json	move_fb_scar2_1_r	move_fb_flex_r	0	0	0	2
+aircraft/f16c.geo.json	move_fb_scar2_2_r	move_fb_flex_r	0	0	0	3
+aircraft/f16c.geo.json	detail_fin_trim_r	pilot_fin_r	0	0	0	100
+aircraft/f16c.geo.json	canopy_joint_1	move_fb_canopy	0	0	0	280
+aircraft/f16c.geo.json	canopy_joint_2		0	0	0	280
+aircraft/f22.geo.json	move_fb_canopy		-0.0	40.1599998	-68.6633072	0
+aircraft/f22.geo.json	move_fb_jet_l		11.8079996	30.4640007	111.711998	0
+aircraft/f22.geo.json	move_fb_jet_r		-11.8079996	30.4640007	111.711998	0
+aircraft/f22.geo.json	move_bb_LGearHatch		39.5444717	30.8686066	27.6554623	6
+aircraft/f22.geo.json	move_bb_RGearHatch		-39.5444717	30.8686066	27.6554623	6
+aircraft/f22.geo.json	move_bb_LGearHatch2		16.2909355	18.4172745	21.6068249	6
+aircraft/f22.geo.json	move_bb_RGearHatch2		-16.2909355	18.4172745	21.6068249	6
+aircraft/f22.geo.json	move_bb_RGear		-20.6300983	30.6072903	31.4702988	126
+aircraft/f22.geo.json	move_fb_wheel_r	move_bb_RGear	-24.3809128	7.1986775	31.3187695	628
+aircraft/f22.geo.json	move_bb_LGear		20.6300983	30.6072903	31.4702988	126
+aircraft/f22.geo.json	move_fb_wheel_l	move_bb_LGear	24.3809128	7.1986775	31.3187695	628
+aircraft/f22.geo.json	move_bb_FGear		0.0676558	20.1818695	-66.0999222	126
+aircraft/f22.geo.json	move_fb_wheel_0	move_bb_FGear	-0.0	5.6606216	-66.0739288	628
+aircraft/f22.geo.json	move_bb_FLGearHatch		3.4886825	20.7233601	-72.0025253	6
+aircraft/f22.geo.json	move_bb_FRGearHatch		-3.4886825	20.7233601	-72.0025253	6
+aircraft/f22.geo.json	move_fb_rudder_l		33.5976562	56.4002876	93.4105606	20
+aircraft/f22.geo.json	move_fb_rudder_r		-33.5976562	56.4002876	93.4105606	20
+aircraft/f22.geo.json	move_fb_tail_l		33.0982056	31.3419514	109.1477203	20
+aircraft/f22.geo.json	move_fb_tail_r		-33.0982056	31.3419514	109.1477203	20
+aircraft/f22.geo.json	move_fb_ail_l	move_fb_flex_l	57.6205482	30.0175304	67.2045746	60
+aircraft/f22.geo.json	move_fb_ail_r	move_fb_flex_r	-57.6205482	30.0175304	67.2045746	60
+aircraft/f22.geo.json	move_fb_flex_r		-0.0	29.4451351	66.1407318	0
+aircraft/f22.geo.json	pilot_wing_r	move_fb_flex_r	-0.0	0.1584177	-9.1285954	60
+aircraft/f22.geo.json	airframe		-0.0	0.1584177	-9.1285954	30
+aircraft/f22.geo.json	move_fb_flex_l		-0.0	32.630455	4.7408595	0
+aircraft/f22.geo.json	pilot_wing_l	move_fb_flex_l	-0.0	0.1584177	-9.1285954	60
+aircraft/f22.geo.json	move_fb_tip_l	move_fb_flex_l	-0.0	0.1584177	-9.1285954	20
+aircraft/f22.geo.json	move_fb_tip_r	move_fb_flex_r	-0.0	0.1584177	-9.1285954	20
+aircraft/f22.geo.json	pilot_fin_l		-0.0	0.1584177	-9.1285954	20
+aircraft/f22.geo.json	pilot_fin_r		-0.0	0.1584177	-9.1285954	20
+aircraft/f22.geo.json	glass	move_fb_canopy	-0.0	0.0	0.0	18
+aircraft/f22.geo.json	move_fb_ail_outer_l	move_fb_tip_l	57.6205482	30.0175304	67.2045746	20
+aircraft/f22.geo.json	move_fb_ail_outer_r	move_fb_tip_r	-57.6205482	30.0175304	67.2045746	20
+aircraft/f22.geo.json	rim_l	move_fb_jet_l	11.8079996	30.4640007	111.711998	96
+aircraft/f22.geo.json	rim_r	move_fb_jet_r	-11.8079996	30.4640007	111.711998	102
+aircraft/f22.geo.json	hydraulic_move_bb_RGear	move_bb_RGear	-20.6300983	30.6072903	31.4702988	0
+aircraft/f22.geo.json	hydraulic_move_bb_LGear	move_bb_LGear	20.6300983	30.6072903	31.4702988	0
+aircraft/f22.geo.json	hydraulic_move_bb_FGear	move_bb_FGear	0.0676558	20.1818695	-66.0999222	0
+aircraft/f22.geo.json	move_boarding_0		-14.8800001	35.3600006	-94.7200012	94
+aircraft/f22.geo.json	seal_glass	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/f22.geo.json	shell_radome	airframe	0	0	0	46
+aircraft/f22.geo.json	shell_forebody	airframe	0	0	0	12
+aircraft/f22.geo.json	shell_cockpit	airframe	0	0	0	30
+aircraft/f22.geo.json	shell_belly	airframe	0	0	0	10
+aircraft/f22.geo.json	shell_dorsal_spine	airframe	0	0	0	7
+aircraft/f22.geo.json	shell_rear	airframe	0	0	0	20
+aircraft/f22.geo.json	shell_tail_cone	airframe	0	0	0	30
+aircraft/f22.geo.json	cockpit_tub	airframe	0	0	0	131
+aircraft/f22.geo.json	canopy_frame_0	move_fb_canopy	0	0	0	160
+aircraft/f22.geo.json	canopy_frame_1	move_fb_canopy	0	0	0	40
+aircraft/f22.geo.json	canopy_frame_2	move_fb_canopy	0	0	0	160
+aircraft/f22.geo.json	canopy_fairing	airframe	0	0	0	12
+aircraft/f22.geo.json	detail_dorsal_aerial	airframe	0	0	0	6
+aircraft/f22.geo.json	detail_vents_-1	airframe	0	0	0	36
+aircraft/f22.geo.json	detail_vents_1	airframe	0	0	0	36
+aircraft/f22.geo.json	intake_l		0	0	0	96
+aircraft/f22.geo.json	nacelle_l		0	0	0	60
+aircraft/f22.geo.json	exhaust_case_l		0	0	0	46
+aircraft/f22.geo.json	intake_r		0	0	0	96
+aircraft/f22.geo.json	nacelle_r		0	0	0	60
+aircraft/f22.geo.json	exhaust_case_r		0	0	0	46
+aircraft/f22.geo.json	nav_lens_l	move_fb_tip_l	0	0	0	6
+aircraft/f22.geo.json	shell_strake_l	airframe	0	0	0	20
+aircraft/f22.geo.json	fin_cap_l	pilot_fin_l	0	0	0	6
+aircraft/f22.geo.json	nav_lens_r	move_fb_tip_r	0	0	0	6
+aircraft/f22.geo.json	shell_strake_r	airframe	0	0	0	20
+aircraft/f22.geo.json	fin_cap_r	pilot_fin_r	0	0	0	6
+aircraft/f22.geo.json	gear_socket_move_fb_wheel_r	move_bb_RGear	0	0	0	6
+aircraft/f22.geo.json	gear_socket_move_fb_wheel_l	move_bb_LGear	0	0	0	6
+aircraft/f22.geo.json	gear_socket_move_fb_wheel_0	move_bb_FGear	0	0	0	6
+aircraft/f22.geo.json	move_fb_scar0_1_l	move_fb_flex_l	0	0	0	2
+aircraft/f22.geo.json	move_fb_scar0_2_l	move_fb_flex_l	0	0	0	3
+aircraft/f22.geo.json	move_fb_scar1_1_l	move_fb_flex_l	0	0	0	2
+aircraft/f22.geo.json	move_fb_scar1_2_l	move_fb_flex_l	0	0	0	3
+aircraft/f22.geo.json	move_fb_scar2_1_l	move_fb_flex_l	0	0	0	2
+aircraft/f22.geo.json	move_fb_scar2_2_l	move_fb_flex_l	0	0	0	3
+aircraft/f22.geo.json	nozzle_fairing_l		0	0	0	60
+aircraft/f22.geo.json	nozzle_tabs_l		0	0	0	12
+aircraft/f22.geo.json	detail_fin_trim_l	pilot_fin_l	0	0	0	100
+aircraft/f22.geo.json	move_fb_scar0_1_r	move_fb_flex_r	0	0	0	2
+aircraft/f22.geo.json	move_fb_scar0_2_r	move_fb_flex_r	0	0	0	3
+aircraft/f22.geo.json	move_fb_scar1_1_r	move_fb_flex_r	0	0	0	2
+aircraft/f22.geo.json	move_fb_scar1_2_r	move_fb_flex_r	0	0	0	3
+aircraft/f22.geo.json	move_fb_scar2_1_r	move_fb_flex_r	0	0	0	2
+aircraft/f22.geo.json	move_fb_scar2_2_r	move_fb_flex_r	0	0	0	3
+aircraft/f22.geo.json	nozzle_fairing_r		0	0	0	60
+aircraft/f22.geo.json	nozzle_tabs_r		0	0	0	12
+aircraft/f22.geo.json	detail_fin_trim_r	pilot_fin_r	0	0	0	100
+aircraft/f22.geo.json	canopy_joint_1		0	0	0	280
+aircraft/f22.geo.json	canopy_joint_2		0	0	0	280
+aircraft/mig_29.geo.json	move_fb_canopy		-0.0	46.144001	-52.5760002	0
+aircraft/mig_29.geo.json	move_fb_jet_r		-13.7600002	29.4400005	97.9199982	0
+aircraft/mig_29.geo.json	move_fb_jet_l		13.7600002	29.4400005	97.9199982	0
+aircraft/mig_29.geo.json	move_fb_tail_l		26.5917244	33.2780991	86.9210892	20
+aircraft/mig_29.geo.json	move_fb_tail_r		-26.5917244	33.2780991	86.9210892	20
+aircraft/mig_29.geo.json	move_bb_LGearHatch		3.7141163	28.4079704	-32.9396019	6
+aircraft/mig_29.geo.json	move_bb_RGearHatch		-3.7141163	28.4079704	-32.9396019	6
+aircraft/mig_29.geo.json	move_bb_CGearHatch		-1.6275342	27.145752	-60.6096649	6
+aircraft/mig_29.geo.json	move_bb_FGear		-0.0382529	27.4671459	-41.0626945	126
+aircraft/mig_29.geo.json	move_fb_wheel_0	move_bb_FGear	-0.0	5.1191196	-37.5008698	628
+aircraft/mig_29.geo.json	move_bb_LGear		20.5264931	28.259079	26.1878147	126
+aircraft/mig_29.geo.json	move_fb_wheel_l	move_bb_LGear	24.9035759	6.6027265	20.1598282	628
+aircraft/mig_29.geo.json	move_bb_RGear		-20.5264931	28.259079	26.1878147	126
+aircraft/mig_29.geo.json	move_fb_wheel_r	move_bb_RGear	-24.9035759	6.6027265	20.1598282	628
+aircraft/mig_29.geo.json	move_fb_ail_l	move_fb_flex_l	51.1616936	32.0180664	47.5089798	60
+aircraft/mig_29.geo.json	move_fb_ail_r	move_fb_flex_r	-51.1616936	32.0180664	47.5089798	60
+aircraft/mig_29.geo.json	move_fb_rudder_l		28.0731831	49.9099045	89.5355606	20
+aircraft/mig_29.geo.json	move_fb_rudder_r		-28.0731831	49.9099045	89.5355606	20
+aircraft/mig_29.geo.json	airframe		-0.0	43.4967117	-63.1189766	30
+aircraft/mig_29.geo.json	move_fb_flex_l		-0.0	59.9939804	86.3889313	0
+aircraft/mig_29.geo.json	pilot_wing_l	move_fb_flex_l	-0.0	43.4967117	-63.1189766	60
+aircraft/mig_29.geo.json	move_fb_flex_r		-0.0	59.9939804	86.3889313	0
+aircraft/mig_29.geo.json	pilot_wing_r	move_fb_flex_r	-0.0	43.4967117	-63.1189766	60
+aircraft/mig_29.geo.json	move_fb_tip_r	move_fb_flex_r	-56.4255219	31.6499863	33.3654709	40
+aircraft/mig_29.geo.json	move_fb_tip_l	move_fb_flex_l	56.4255219	31.6499863	33.3654709	40
+aircraft/mig_29.geo.json	glass	move_fb_canopy	-0.0	0.0	0.0	16
+aircraft/mig_29.geo.json	move_fb_ail_outer_l	move_fb_tip_l	51.1616936	32.0180664	47.5089798	40
+aircraft/mig_29.geo.json	move_fb_ail_outer_r	move_fb_tip_r	-51.1616936	32.0180664	47.5089798	40
+aircraft/mig_29.geo.json	fixed_glass		-0.0	0.0	0.0	18
+aircraft/mig_29.geo.json	hydraulic_move_bb_FGear	move_bb_FGear	-0.0382529	27.4671459	-41.0626945	0
+aircraft/mig_29.geo.json	hydraulic_move_bb_LGear	move_bb_LGear	20.5264931	28.259079	26.1878147	0
+aircraft/mig_29.geo.json	hydraulic_move_bb_RGear	move_bb_RGear	-20.5264931	28.259079	26.1878147	0
+aircraft/mig_29.geo.json	move_boarding_0		-15.6800003	42.5600014	-66.8799973	94
+aircraft/mig_29.geo.json	seal_glass	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/mig_29.geo.json	seal_fixed_glass		-0.0	0.0	0.0	0
+aircraft/mig_29.geo.json	move_fb_pylon_0_l	move_fb_flex_l	48.9599991	23.3600006	25.6159992	218
+aircraft/mig_29.geo.json	move_fb_pylon_0_r	move_fb_flex_r	-48.9599991	23.3600006	25.6159992	218
+aircraft/mig_29.geo.json	move_fb_pylon_1_l	move_fb_flex_l	35.6800003	24.1280003	18.5599995	218
+aircraft/mig_29.geo.json	move_fb_pylon_1_r	move_fb_flex_r	-35.6800003	24.1280003	18.5599995	218
+aircraft/mig_29.geo.json	move_fb_pylon_2_l	move_fb_flex_l	62.2400017	23.6159992	32.6559982	218
+aircraft/mig_29.geo.json	move_fb_pylon_2_r	move_fb_flex_r	-62.2400017	23.6159992	32.6559982	218
+aircraft/mig_29.geo.json	shell_radome	airframe	0	0	0	46
+aircraft/mig_29.geo.json	shell_forebody	airframe	0	0	0	12
+aircraft/mig_29.geo.json	shell_cockpit	airframe	0	0	0	30
+aircraft/mig_29.geo.json	shell_belly	airframe	0	0	0	10
+aircraft/mig_29.geo.json	shell_dorsal_spine	airframe	0	0	0	7
+aircraft/mig_29.geo.json	shell_rear	airframe	0	0	0	20
+aircraft/mig_29.geo.json	shell_tail_cone	airframe	0	0	0	30
+aircraft/mig_29.geo.json	shell_pitot	airframe	-0.0	29.12	-135.68	40
+aircraft/mig_29.geo.json	cockpit_tub	airframe	0	0	0	131
+aircraft/mig_29.geo.json	canopy_frame_0		0	0	0	400
+aircraft/mig_29.geo.json	canopy_frame_1	move_fb_canopy	0	0	0	200
+aircraft/mig_29.geo.json	canopy_frame_2	move_fb_canopy	0	0	0	200
+aircraft/mig_29.geo.json	canopy_fairing	airframe	0	0	0	12
+aircraft/mig_29.geo.json	detail_dorsal_aerial	airframe	0	0	0	6
+aircraft/mig_29.geo.json	detail_vents_-1	airframe	0	0	0	36
+aircraft/mig_29.geo.json	detail_vents_1	airframe	0	0	0	36
+aircraft/mig_29.geo.json	intake_l		0	0	0	96
+aircraft/mig_29.geo.json	nacelle_l		0	0	0	60
+aircraft/mig_29.geo.json	exhaust_case_l		0	0	0	160
+aircraft/mig_29.geo.json	exhaust_throat_l		0	0	0	418
+aircraft/mig_29.geo.json	intake_trim_l		0	0	0	24
+aircraft/mig_29.geo.json	intake_r		0	0	0	96
+aircraft/mig_29.geo.json	nacelle_r		0	0	0	60
+aircraft/mig_29.geo.json	exhaust_case_r		0	0	0	160
+aircraft/mig_29.geo.json	exhaust_throat_r		0	0	0	418
+aircraft/mig_29.geo.json	intake_trim_r		0	0	0	24
+aircraft/mig_29.geo.json	nav_lens_l	move_fb_tip_l	0	0	0	6
+aircraft/mig_29.geo.json	wingtip_runner_l	move_fb_tip_l	0	0	0	26
+aircraft/mig_29.geo.json	shell_strake_l	airframe	0	0	0	20
+aircraft/mig_29.geo.json	pilot_fin_l		0	0	0	20
+aircraft/mig_29.geo.json	fin_cap_l	pilot_fin_l	0	0	0	6
+aircraft/mig_29.geo.json	nav_lens_r	move_fb_tip_r	0	0	0	6
+aircraft/mig_29.geo.json	wingtip_runner_r	move_fb_tip_r	0	0	0	26
+aircraft/mig_29.geo.json	shell_strake_r	airframe	0	0	0	20
+aircraft/mig_29.geo.json	pilot_fin_r		0	0	0	20
+aircraft/mig_29.geo.json	fin_cap_r	pilot_fin_r	0	0	0	6
+aircraft/mig_29.geo.json	gear_socket_move_fb_wheel_0	move_bb_FGear	0	0	0	6
+aircraft/mig_29.geo.json	gear_socket_move_fb_wheel_l	move_bb_LGear	0	0	0	6
+aircraft/mig_29.geo.json	gear_socket_move_fb_wheel_r	move_bb_RGear	0	0	0	6
+aircraft/mig_29.geo.json	move_fb_scar0_1_l	move_fb_flex_l	0	0	0	2
+aircraft/mig_29.geo.json	move_fb_scar0_2_l	move_fb_flex_l	0	0	0	3
+aircraft/mig_29.geo.json	move_fb_scar1_1_l	move_fb_flex_l	0	0	0	2
+aircraft/mig_29.geo.json	move_fb_scar1_2_l	move_fb_flex_l	0	0	0	3
+aircraft/mig_29.geo.json	move_fb_scar2_1_l	move_fb_flex_l	0	0	0	2
+aircraft/mig_29.geo.json	move_fb_scar2_2_l	move_fb_flex_l	0	0	0	3
+aircraft/mig_29.geo.json	detail_fin_trim_l	pilot_fin_l	0	0	0	100
+aircraft/mig_29.geo.json	move_fb_scar0_1_r	move_fb_flex_r	0	0	0	2
+aircraft/mig_29.geo.json	move_fb_scar0_2_r	move_fb_flex_r	0	0	0	3
+aircraft/mig_29.geo.json	move_fb_scar1_1_r	move_fb_flex_r	0	0	0	2
+aircraft/mig_29.geo.json	move_fb_scar1_2_r	move_fb_flex_r	0	0	0	3
+aircraft/mig_29.geo.json	move_fb_scar2_1_r	move_fb_flex_r	0	0	0	2
+aircraft/mig_29.geo.json	move_fb_scar2_2_r	move_fb_flex_r	0	0	0	3
+aircraft/mig_29.geo.json	detail_fin_trim_r	pilot_fin_r	0	0	0	100
+aircraft/mig_29.geo.json	canopy_joint_1		0	0	0	280
+aircraft/mig_29.geo.json	canopy_joint_2	move_fb_canopy	0	0	0	280
+aircraft/rafale_c.geo.json	airframe		-0.0	0.0	0.0	30
+aircraft/rafale_c.geo.json	pilot_fin_r		-0.0	0.0	0.0	20
+aircraft/rafale_c.geo.json	move_fb_rudder_r	pilot_fin_r	-0.0	48.1759987	101.9200058	20
+aircraft/rafale_c.geo.json	duct_l		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_jet_l		11.2480001	40.4799995	112.6399994	196
+aircraft/rafale_c.geo.json	rim_l		11.2480001	40.4799995	112.6399994	0
+aircraft/rafale_c.geo.json	canard_pivot_l		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_canard_l		15.4879999	50.3520012	-42.7200012	20
+aircraft/rafale_c.geo.json	move_fb_flex_l		-0.0	0.0	0.0	40
+aircraft/rafale_c.geo.json	move_fb_scar0_1_l	move_fb_flex_l	-0.0	0.0	0.0	2
+aircraft/rafale_c.geo.json	move_fb_scar0_2_l	move_fb_flex_l	-0.0	0.0	0.0	3
+aircraft/rafale_c.geo.json	move_fb_midwing_l	move_fb_flex_l	-0.0	0.0	0.0	40
+aircraft/rafale_c.geo.json	move_fb_scar1_1_l	move_fb_flex_l	-0.0	0.0	0.0	2
+aircraft/rafale_c.geo.json	move_fb_scar1_2_l	move_fb_flex_l	-0.0	0.0	0.0	3
+aircraft/rafale_c.geo.json	move_fb_break_l	move_fb_flex_l	-0.0	0.0	0.0	20
+aircraft/rafale_c.geo.json	move_fb_scar2_1_l	move_fb_flex_l	-0.0	0.0	0.0	2
+aircraft/rafale_c.geo.json	move_fb_scar2_2_l	move_fb_flex_l	-0.0	0.0	0.0	3
+aircraft/rafale_c.geo.json	move_fb_breakcap_l	move_fb_flex_l	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_tip_l	move_fb_flex_l	-0.0	0.0	0.0	20
+aircraft/rafale_c.geo.json	move_fb_flap_l	move_fb_flex_l	24.3199997	38.5600014	59.4399986	40
+aircraft/rafale_c.geo.json	move_fb_ail_l	move_fb_flex_l	43.9519997	38.5600014	59.4399986	40
+aircraft/rafale_c.geo.json	move_fb_ailbreak_l	move_fb_ail_l	43.9519997	38.5600014	59.4399986	40
+aircraft/rafale_c.geo.json	move_fb_ailbreakcap_l	move_fb_ail_l	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	rails_l		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	winglamp_l	move_fb_tip_l	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	sill_l		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	duct_r		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_jet_r		-11.2480001	40.4799995	112.6399994	196
+aircraft/rafale_c.geo.json	rim_r		-11.2480001	40.4799995	112.6399994	0
+aircraft/rafale_c.geo.json	canard_pivot_r		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_canard_r		-15.4879999	50.3520012	-42.7200012	20
+aircraft/rafale_c.geo.json	move_fb_flex_r		-0.0	0.0	0.0	40
+aircraft/rafale_c.geo.json	move_fb_scar0_1_r	move_fb_flex_r	-0.0	0.0	0.0	2
+aircraft/rafale_c.geo.json	move_fb_scar0_2_r	move_fb_flex_r	-0.0	0.0	0.0	3
+aircraft/rafale_c.geo.json	move_fb_midwing_r	move_fb_flex_r	-0.0	0.0	0.0	40
+aircraft/rafale_c.geo.json	move_fb_scar1_1_r	move_fb_flex_r	-0.0	0.0	0.0	2
+aircraft/rafale_c.geo.json	move_fb_scar1_2_r	move_fb_flex_r	-0.0	0.0	0.0	3
+aircraft/rafale_c.geo.json	move_fb_break_r	move_fb_flex_r	-0.0	0.0	0.0	20
+aircraft/rafale_c.geo.json	move_fb_scar2_1_r	move_fb_flex_r	-0.0	0.0	0.0	2
+aircraft/rafale_c.geo.json	move_fb_scar2_2_r	move_fb_flex_r	-0.0	0.0	0.0	3
+aircraft/rafale_c.geo.json	move_fb_breakcap_r	move_fb_flex_r	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_tip_r	move_fb_flex_r	-0.0	0.0	0.0	20
+aircraft/rafale_c.geo.json	move_fb_flap_r	move_fb_flex_r	-24.3199997	38.5600014	59.4399986	40
+aircraft/rafale_c.geo.json	move_fb_ail_r	move_fb_flex_r	-43.9519997	38.5600014	59.4399986	40
+aircraft/rafale_c.geo.json	move_fb_ailbreak_r	move_fb_ail_r	-43.9519997	38.5600014	59.4399986	40
+aircraft/rafale_c.geo.json	move_fb_ailbreakcap_r	move_fb_ail_r	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	rails_r		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	winglamp_r	move_fb_tip_r	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	sill_r		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	probe		-0.0	0.0	0.0	86
+aircraft/rafale_c.geo.json	move_fb_canopy		11.4879999	48.9599991	-67.1999969	0
+aircraft/rafale_c.geo.json	windscreen_frame		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	fixed_glass		-0.0	0.0	0.0	14
+aircraft/rafale_c.geo.json	glass	move_fb_canopy	12.7840004	46.8800011	-67.1999969	14
+aircraft/rafale_c.geo.json	pilot_seat		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_stick_r		-5.9200001	49.1199989	-73.9199982	0
+aircraft/rafale_c.geo.json	move_fb_power_l		6.4000001	48.7999992	-74.8799973	0
+aircraft/rafale_c.geo.json	console		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_dials		-0.0	0.0	0.0	6
+aircraft/rafale_c.geo.json	combiner		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	hud_frame		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_ready		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_wheel_0	move_fb_bogie_0	-0.0	6.3520002	-65.9199982	1256
+aircraft/rafale_c.geo.json	move_fb_wheel_-1	move_fb_bogie_-1	21.1200008	7.9520001	13.4399996	628
+aircraft/rafale_c.geo.json	move_fb_wheel_1	move_fb_bogie_1	-21.1200008	7.9520001	13.4399996	628
+aircraft/rafale_c.geo.json	gear_well_0		-0.0	0.0	0.0	6
+aircraft/rafale_c.geo.json	gear_rim_0		-0.0	0.0	0.0	12
+aircraft/rafale_c.geo.json	gear_lip_0_-1		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_door_0_0_-1		3.1229999	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_1_-1		2.7130001	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_2_-1		2.303	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_3_-1		1.893	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_4_-1		1.483	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_5_-1		1.073	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_6_-1		0.663	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_7_-1		0.253	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	gear_lip_0_1		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_door_0_0_1		-3.1229999	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_1_1		-2.7130001	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_2_1		-2.303	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_3_1		-1.893	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_4_1		-1.483	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_5_1		-1.073	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_6_1		-0.663	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_fb_door_0_7_1		-0.253	29.5359993	-52.7200012	1
+aircraft/rafale_c.geo.json	move_gear_0		-0.0	31.3600006	-65.9199982	0
+aircraft/rafale_c.geo.json	move_fb_strut_0	move_gear_0	-0.0	31.3600006	-65.9199982	126
+aircraft/rafale_c.geo.json	move_fb_bogie_0	move_gear_0	-0.0	6.3520002	-65.9199982	0
+aircraft/rafale_c.geo.json	gear_well_-1		-0.0	0.0	0.0	6
+aircraft/rafale_c.geo.json	gear_rim_-1		-0.0	0.0	0.0	12
+aircraft/rafale_c.geo.json	gear_lip_-1_-1		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_door_-1_0_-1		15.559	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_1_-1		15.1890001	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_2_-1		14.8190002	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_3_-1		14.4490004	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_4_-1		14.0790005	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_5_-1		13.7089996	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_6_-1		13.3389997	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_7_-1		12.9689999	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	gear_lip_-1_1		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_door_-1_0_1		9.9130001	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_1_1		10.283	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_2_1		10.6529999	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_3_1		11.0229998	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_4_1		11.3929996	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_5_1		11.7629995	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_6_1		12.1330004	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_-1_7_1		12.5030003	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_gear_-1		12.7360001	28.7999992	13.4399996	0
+aircraft/rafale_c.geo.json	move_fb_strut_-1	move_gear_-1	12.7360001	28.7999992	13.4399996	126
+aircraft/rafale_c.geo.json	move_fb_bogie_-1	move_gear_-1	21.1200008	7.9520001	13.4399996	0
+aircraft/rafale_c.geo.json	gear_well_1		-0.0	0.0	0.0	6
+aircraft/rafale_c.geo.json	gear_rim_1		-0.0	0.0	0.0	12
+aircraft/rafale_c.geo.json	gear_lip_1_-1		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_door_1_0_-1		-9.9130001	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_1_-1		-10.283	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_2_-1		-10.6529999	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_3_-1		-11.0229998	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_4_-1		-11.3929996	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_5_-1		-11.7629995	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_6_-1		-12.1330004	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_7_-1		-12.5030003	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	gear_lip_1_1		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_door_1_0_1		-15.559	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_1_1		-15.1890001	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_2_1		-14.8190002	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_3_1		-14.4490004	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_4_1		-14.0790005	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_5_1		-13.7089996	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_6_1		-13.3389997	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_fb_door_1_7_1		-12.9689999	26.816	25.9200001	1
+aircraft/rafale_c.geo.json	move_gear_1		-12.7360001	28.7999992	13.4399996	0
+aircraft/rafale_c.geo.json	move_fb_strut_1	move_gear_1	-12.7360001	28.7999992	13.4399996	126
+aircraft/rafale_c.geo.json	move_fb_bogie_1	move_gear_1	-21.1200008	7.9520001	13.4399996	0
+aircraft/rafale_c.geo.json	nav_lens_l	move_fb_tip_l	-0.0	0.0	0.0	6
+aircraft/rafale_c.geo.json	move_fb_breakcap_torn_l	move_fb_flex_l	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	nav_lens_r	move_fb_tip_r	-0.0	0.0	0.0	6
+aircraft/rafale_c.geo.json	move_fb_breakcap_torn_r	move_fb_flex_r	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	pilot_spine		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	hydraulic_move_fb_strut_0	move_fb_strut_0	-0.0	31.3600006	-65.9199982	0
+aircraft/rafale_c.geo.json	hydraulic_move_fb_strut_-1	move_fb_strut_-1	12.7360001	28.7999992	13.4399996	0
+aircraft/rafale_c.geo.json	hydraulic_move_fb_strut_1	move_fb_strut_1	-12.7360001	28.7999992	13.4399996	0
+aircraft/rafale_c.geo.json	move_boarding_0		-15.3599997	47.0400009	-71.3600006	94
+aircraft/rafale_c.geo.json	seal_fixed_glass		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	seal_glass	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	forward_service		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	fin_fairing		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	fin_sensor		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	detail_access		-0.0	0.0	0.0	0
+aircraft/rafale_c.geo.json	move_fb_pylon_0_l	move_fb_flex_l	34.5600014	24.8320007	19.2000008	218
+aircraft/rafale_c.geo.json	move_fb_pylon_0_r	move_fb_flex_r	-34.5600014	24.8320007	19.2000008	218
+aircraft/rafale_c.geo.json	move_fb_pylon_1_l	move_fb_flex_l	56.0	29.8239994	32.8160019	218
+aircraft/rafale_c.geo.json	move_fb_pylon_1_r	move_fb_flex_r	-56.0	29.8239994	32.8160019	218
+aircraft/rafale_c.geo.json	move_fb_tip_rail_2_l	move_fb_flex_l	76.4800034	30.9759998	45.7919998	240
+aircraft/rafale_c.geo.json	move_fb_tip_rail_2_r	move_fb_flex_r	-76.4800034	30.9759998	45.7919998	240
+aircraft/rafale_c.geo.json	shell_radome	airframe	0	0	0	46
+aircraft/rafale_c.geo.json	shell_forebody	airframe	0	0	0	12
+aircraft/rafale_c.geo.json	shell_cockpit	airframe	0	0	0	30
+aircraft/rafale_c.geo.json	shell_belly	airframe	0	0	0	9
+aircraft/rafale_c.geo.json	shell_dorsal_spine	airframe	0	0	0	6
+aircraft/rafale_c.geo.json	shell_rear	airframe	0	0	0	20
+aircraft/rafale_c.geo.json	shell_tail_cone	airframe	0	0	0	20
+aircraft/rafale_c.geo.json	cockpit_tub	airframe	0	0	0	131
+aircraft/rafale_c.geo.json	canopy_frame_0		0	0	0	180
+aircraft/rafale_c.geo.json	canopy_frame_1	move_fb_canopy	0	0	0	320
+aircraft/rafale_c.geo.json	canopy_frame_2		0	0	0	320
+aircraft/rafale_c.geo.json	canopy_fairing	airframe	0	0	0	12
+aircraft/rafale_c.geo.json	detail_dorsal_aerial	airframe	0	0	0	6
+aircraft/rafale_c.geo.json	detail_vents_-1	airframe	0	0	0	36
+aircraft/rafale_c.geo.json	detail_vents_1	airframe	0	0	0	36
+aircraft/rafale_c.geo.json	intake_l		0	0	0	78
+aircraft/rafale_c.geo.json	nacelle_l		0	0	0	60
+aircraft/rafale_c.geo.json	exhaust_case_l		0	0	0	0
+aircraft/rafale_c.geo.json	exhaust_throat_l		0	0	0	418
+aircraft/rafale_c.geo.json	intake_trim_l		0	0	0	24
+aircraft/rafale_c.geo.json	intake_r		0	0	0	78
+aircraft/rafale_c.geo.json	nacelle_r		0	0	0	60
+aircraft/rafale_c.geo.json	exhaust_case_r		0	0	0	0
+aircraft/rafale_c.geo.json	exhaust_throat_r		0	0	0	418
+aircraft/rafale_c.geo.json	intake_trim_r		0	0	0	24
+aircraft/rafale_c.geo.json	wingtip_runner_l	move_fb_tip_l	0	0	0	26
+aircraft/rafale_c.geo.json	shell_strake_l	airframe	0	0	0	20
+aircraft/rafale_c.geo.json	canard_socket_l		0	0	0	20
+aircraft/rafale_c.geo.json	wingtip_runner_r	move_fb_tip_r	0	0	0	26
+aircraft/rafale_c.geo.json	shell_strake_r	airframe	0	0	0	20
+aircraft/rafale_c.geo.json	canard_socket_r		0	0	0	20
+aircraft/rafale_c.geo.json	fin_cap_r	pilot_fin_r	0	0	0	6
+aircraft/rafale_c.geo.json	gear_socket_move_fb_wheel_0	move_fb_strut_0	0	0	0	6
+aircraft/rafale_c.geo.json	gear_socket_move_fb_wheel_-1	move_fb_strut_-1	0	0	0	6
+aircraft/rafale_c.geo.json	gear_socket_move_fb_wheel_1	move_fb_strut_1	0	0	0	6
+aircraft/rafale_c.geo.json	detail_fin_trim_r	pilot_fin_r	0	0	0	100
+aircraft/rafale_c.geo.json	canopy_joint_1		0	0	0	280
+aircraft/rafale_c.geo.json	canopy_joint_2		0	0	0	280
+aircraft/su_24m.geo.json	su24m		0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	move_fb_dashboard	su24m	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_flex_l	su24m	40.9599991	46.1199989	23.0	0
+aircraft/su_24m.geo.json	move_fb_nozzle_l	su24m	9.6000004	42.0800018	161.0	0
+aircraft/su_24m.geo.json	move_fb_flex_r	su24m	-40.9599991	46.1199989	23.0	0
+aircraft/su_24m.geo.json	move_fb_nozzle_r	su24m	-9.6000004	42.0800018	161.0	0
+aircraft/su_24m.geo.json	pilot_shell_body	su24m	0.0	42.7200012	0.0	30
+aircraft/su_24m.geo.json	pilot_intake_l	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	pilot_rim_l	move_fb_nozzle_l	0.0	42.7200012	0.0	160
+aircraft/su_24m.geo.json	pilot_wing_l	su24m	0.0	42.7200012	0.0	20
+aircraft/su_24m.geo.json	pilot_intake_r	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	pilot_rim_r	move_fb_nozzle_r	0.0	42.7200012	0.0	160
+aircraft/su_24m.geo.json	pilot_wing_r	su24m	0.0	42.7200012	0.0	20
+aircraft/su_24m.geo.json	pilot_fin_r	su24m	0.0	42.7200012	0.0	20
+aircraft/su_24m.geo.json	pilot_glass	move_fb_canopy	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	pilot_spine	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	pilot_rear_wall	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	pilot_collar	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	pilot_panel	move_fb_dashboard	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	pilot_seat	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	pilot_side_consoles	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	move_fb_inner_l	move_fb_flex_l	52.9599991	40.6399994	47.6800003	0
+aircraft/su_24m.geo.json	move_fb_outer_l	move_fb_flex_l	94.8799973	41.7599983	64.1600037	0
+aircraft/su_24m.geo.json	move_fb_mid_l	move_fb_flex_l	73.9199982	40.3120003	55.9199982	0
+aircraft/su_24m.geo.json	move_fb_inner_r	move_fb_flex_r	-52.9599991	40.6399994	47.6800003	0
+aircraft/su_24m.geo.json	move_fb_outer_r	move_fb_flex_r	-94.8799973	41.7599983	64.1600037	0
+aircraft/su_24m.geo.json	move_fb_mid_r	move_fb_flex_r	-73.9199982	40.3120003	55.9199982	0
+aircraft/su_24m.geo.json	seat_left	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	console_left	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	seat_right	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	console_right	su24m	0.0	42.7200012	0.0	0
+aircraft/su_24m.geo.json	move_fb_canopy	su24m	-0.464	61.2480011	-95.6800003	0
+aircraft/su_24m.geo.json	move_fb_span_l	move_fb_flex_l	40.9599991	46.1199989	23.0	0
+aircraft/su_24m.geo.json	move_fb_sweep_l	move_fb_span_l	40.9599991	46.1199989	23.0	60
+aircraft/su_24m.geo.json	move_fb_span_r	move_fb_flex_r	-40.9599991	46.1199989	23.0	0
+aircraft/su_24m.geo.json	move_fb_sweep_r	move_fb_span_r	-40.9599991	46.1199989	23.0	60
+aircraft/su_24m.geo.json	move_fb_jet_r	su24m	-9.6000004	42.0800018	161.0	0
+aircraft/su_24m.geo.json	move_fb_jet_l	su24m	9.6000004	42.0800018	161.0	0
+aircraft/su_24m.geo.json	move_fb_rack_1_1	move_fb_outer_l	94.8799973	34.8400002	64.1600037	0
+aircraft/su_24m.geo.json	move_fb_store_1	move_fb_inner_l	52.9599991	31.0294418	47.6800003	0
+aircraft/su_24m.geo.json	move_fb_round_0	move_fb_mid_l	73.3499985	32.1119995	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_2	move_fb_mid_l	74.4899979	32.1119995	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_4	move_fb_mid_l	72.2099991	33.2120018	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_6	move_fb_mid_l	73.3499985	33.2120018	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_8	move_fb_mid_l	74.4899979	33.2120018	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_10	move_fb_mid_l	75.6299973	33.2120018	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_12	move_fb_mid_l	73.3499985	34.3120003	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_14	move_fb_mid_l	74.4899979	34.3120003	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_16	move_fb_mid_l	72.2099991	35.4119987	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_18	move_fb_mid_l	73.3499985	35.4119987	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_20	move_fb_mid_l	74.4899979	35.4119987	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_22	move_fb_mid_l	75.6299973	35.4119987	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_24	move_fb_mid_l	73.3499985	36.512001	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_26	move_fb_mid_l	74.4899979	36.512001	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_rack_1_2	move_fb_outer_r	-94.8799973	34.8400002	64.1600037	0
+aircraft/su_24m.geo.json	move_fb_store_2	move_fb_inner_r	-52.9599991	31.0294418	47.6800003	0
+aircraft/su_24m.geo.json	move_fb_round_1	move_fb_mid_r	-74.4899979	32.1119995	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_3	move_fb_mid_r	-73.3499985	32.1119995	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_5	move_fb_mid_r	-75.6299973	33.2120018	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_7	move_fb_mid_r	-74.4899979	33.2120018	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_9	move_fb_mid_r	-73.3499985	33.2120018	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_11	move_fb_mid_r	-72.2099991	33.2120018	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_13	move_fb_mid_r	-74.4899979	34.3120003	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_15	move_fb_mid_r	-73.3499985	34.3120003	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_17	move_fb_mid_r	-75.6299973	35.4119987	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_19	move_fb_mid_r	-74.4899979	35.4119987	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_21	move_fb_mid_r	-73.3499985	35.4119987	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_23	move_fb_mid_r	-72.2099991	35.4119987	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_25	move_fb_mid_r	-74.4899979	36.512001	43.6699982	0
+aircraft/su_24m.geo.json	move_fb_round_27	move_fb_mid_r	-73.3499985	36.512001	43.6699982	0
+aircraft/su_24m.geo.json	instrument_deck	move_fb_dashboard	0.0	50.4799995	-120.9280014	0
+aircraft/su_24m.geo.json	move_fb_dials	move_fb_dashboard	-0.0	0.0	0.0	6
+aircraft/su_24m.geo.json	move_fb_wheel_-1	move_fb_bogie_-1	28.368	5.7233901	36.4000015	628
+aircraft/su_24m.geo.json	move_fb_wheel_0	move_fb_bogie_0	0.0	4.1396618	-88.6399994	1256
+aircraft/su_24m.geo.json	move_fb_lenses	move_fb_strut_0	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_wheel_1	move_fb_bogie_1	-28.368	5.7233901	36.4000015	628
+aircraft/su_24m.geo.json	move_fb_tail_l	su24m	19.0	42.0	125.0	20
+aircraft/su_24m.geo.json	move_fb_flap_l	move_fb_sweep_l	48.0	44.4540176	66.0	40
+aircraft/su_24m.geo.json	move_fb_ail_l	move_fb_sweep_l	95.0	45.0	78.0	40
+aircraft/su_24m.geo.json	move_fb_tail_r	su24m	-19.0	42.0	125.0	20
+aircraft/su_24m.geo.json	move_fb_flap_r	move_fb_sweep_r	-48.0	44.4540176	66.0	40
+aircraft/su_24m.geo.json	move_fb_ail_r	move_fb_sweep_r	-95.0	45.0	78.0	40
+aircraft/su_24m.geo.json	move_fb_rudder_r	su24m	-0.0	50.4640007	144.3679962	20
+aircraft/su_24m.geo.json	move_fb_displays	move_fb_dashboard	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_stick_left	su24m	5.5999999	46.6870003	-91.6800003	0
+aircraft/su_24m.geo.json	move_fb_pedal_left-1	su24m	4.0	46.0429993	-94.4700012	0
+aircraft/su_24m.geo.json	move_fb_pedal_left1	su24m	7.1999998	46.0429993	-94.4700012	0
+aircraft/su_24m.geo.json	move_fb_power_left	su24m	10.2200003	48.6279984	-90.9800034	0
+aircraft/su_24m.geo.json	move_fb_stick_right	su24m	-5.5999999	46.6870003	-91.6800003	0
+aircraft/su_24m.geo.json	move_fb_pedal_right-1	su24m	-7.1999998	46.0429993	-94.4700012	0
+aircraft/su_24m.geo.json	move_fb_pedal_right1	su24m	-4.0	46.0429993	-94.4700012	0
+aircraft/su_24m.geo.json	move_fb_power_right	su24m	-10.2200003	48.6279984	-90.9800034	0
+aircraft/su_24m.geo.json	move_fb_ready	move_fb_dashboard	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_gear	move_fb_dashboard	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_warn	move_fb_dashboard	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_panel_trim	move_fb_dashboard	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_tip_l	move_fb_sweep_l	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_tip_r	move_fb_sweep_r	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_switches	move_fb_dashboard	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_scar0_1_l	move_fb_sweep_l	-0.0	0.0	0.0	2
+aircraft/su_24m.geo.json	move_fb_scar0_2_l	move_fb_sweep_l	-0.0	0.0	0.0	3
+aircraft/su_24m.geo.json	move_fb_scar1_1_l	move_fb_sweep_l	-0.0	0.0	0.0	2
+aircraft/su_24m.geo.json	move_fb_scar1_2_l	move_fb_sweep_l	-0.0	0.0	0.0	3
+aircraft/su_24m.geo.json	move_fb_scar2_1_l	move_fb_sweep_l	-0.0	0.0	0.0	2
+aircraft/su_24m.geo.json	move_fb_scar2_2_l	move_fb_sweep_l	-0.0	0.0	0.0	3
+aircraft/su_24m.geo.json	move_fb_break_l	move_fb_sweep_l	-0.0	0.0	0.0	40
+aircraft/su_24m.geo.json	move_fb_breakcap_l	move_fb_sweep_l	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_ailbreak_l	move_fb_ail_l	-0.0	0.0	0.0	20
+aircraft/su_24m.geo.json	move_fb_ailbreakcap_l	move_fb_ail_l	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_scar0_1_r	move_fb_sweep_r	-0.0	0.0	0.0	2
+aircraft/su_24m.geo.json	move_fb_scar0_2_r	move_fb_sweep_r	-0.0	0.0	0.0	3
+aircraft/su_24m.geo.json	move_fb_scar1_1_r	move_fb_sweep_r	-0.0	0.0	0.0	2
+aircraft/su_24m.geo.json	move_fb_scar1_2_r	move_fb_sweep_r	-0.0	0.0	0.0	3
+aircraft/su_24m.geo.json	move_fb_scar2_1_r	move_fb_sweep_r	-0.0	0.0	0.0	2
+aircraft/su_24m.geo.json	move_fb_scar2_2_r	move_fb_sweep_r	-0.0	0.0	0.0	3
+aircraft/su_24m.geo.json	move_fb_break_r	move_fb_sweep_r	-0.0	0.0	0.0	40
+aircraft/su_24m.geo.json	move_fb_breakcap_r	move_fb_sweep_r	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_ailbreak_r	move_fb_ail_r	-0.0	0.0	0.0	20
+aircraft/su_24m.geo.json	move_fb_ailbreakcap_r	move_fb_ail_r	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_rack_2_1	move_fb_mid_l	73.9199982	34.7999992	55.9199982	0
+aircraft/su_24m.geo.json	move_fb_rack_2_2	move_fb_mid_r	-73.9199982	34.7999992	55.9199982	0
+aircraft/su_24m.geo.json	pilot_hood_seal	su24m	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	pilot_hood_lip	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	instrument_hardware		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_brake_lower_l	pilot_intake_l	-0.0	27.3808994	-23.3600006	1
+aircraft/su_24m.geo.json	move_fb_brake_lower_r	pilot_intake_r	-0.0	27.3977718	-23.3600006	1
+aircraft/su_24m.geo.json	gear_well_0		-0.0	0.0	0.0	6
+aircraft/su_24m.geo.json	gear_rim_0		-0.0	0.0	0.0	12
+aircraft/su_24m.geo.json	gear_lip_0_-1		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_door_0_0_-1		3.7379999	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_1_-1		3.2460001	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_2_-1		2.7539999	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_3_-1		2.2620001	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_4_-1		1.77	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_5_-1		1.278	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_6_-1		0.786	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_7_-1		0.294	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	gear_lip_0_1		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_door_0_0_1		-3.7379999	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_1_1		-3.2460001	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_2_1		-2.7539999	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_3_1		-2.2620001	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_4_1		-1.77	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_5_1		-1.278	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_6_1		-0.786	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_fb_door_0_7_1		-0.294	30.4960003	-73.4400024	1
+aircraft/su_24m.geo.json	move_gear_0	su24m	-0.0	33.5999985	-88.6399994	0
+aircraft/su_24m.geo.json	move_fb_strut_0	move_gear_0	-0.0	33.5999985	-88.6399994	126
+aircraft/su_24m.geo.json	move_fb_bogie_0	move_gear_0	0.0	4.1396618	-88.6399994	0
+aircraft/su_24m.geo.json	gear_well_-1		-0.0	0.0	0.0	6
+aircraft/su_24m.geo.json	gear_rim_-1		-0.0	0.0	0.0	12
+aircraft/su_24m.geo.json	gear_lip_-1_-1		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_door_-1_0_-1		24.6229992	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_1_-1		23.9169998	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_2_-1		23.2110004	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_3_-1		22.5049992	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_4_-1		21.7989998	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_5_-1		21.0930004	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_6_-1		20.3869991	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_7_-1		19.6809998	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	gear_lip_-1_1		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_door_-1_0_1		13.9370003	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_1_1		14.6429996	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_2_1		15.349	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_3_1		16.0550003	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_4_1		16.7609997	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_5_1		17.4669991	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_6_1		18.1730003	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_-1_7_1		18.8789997	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_gear_-1	su24m	19.2800007	28.1599998	36.4000015	0
+aircraft/su_24m.geo.json	move_fb_strut_-1	move_gear_-1	19.2800007	28.1599998	36.4000015	126
+aircraft/su_24m.geo.json	move_fb_bogie_-1	move_gear_-1	28.368	5.7233901	36.4000015	0
+aircraft/su_24m.geo.json	gear_well_1		-0.0	0.0	0.0	6
+aircraft/su_24m.geo.json	gear_rim_1		-0.0	0.0	0.0	12
+aircraft/su_24m.geo.json	gear_lip_1_-1		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_door_1_0_-1		-13.9370003	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_1_-1		-14.6429996	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_2_-1		-15.349	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_3_-1		-16.0550003	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_4_-1		-16.7609997	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_5_-1		-17.4669991	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_6_-1		-18.1730003	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_7_-1		-18.8789997	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	gear_lip_1_1		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_door_1_0_1		-24.6229992	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_1_1		-23.9169998	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_2_1		-23.2110004	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_3_1		-22.5049992	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_4_1		-21.7989998	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_5_1		-21.0930004	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_6_1		-20.3869991	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_fb_door_1_7_1		-19.6809998	25.6959991	22.7999992	1
+aircraft/su_24m.geo.json	move_gear_1	su24m	-19.2800007	28.1599998	36.4000015	0
+aircraft/su_24m.geo.json	move_fb_strut_1	move_gear_1	-19.2800007	28.1599998	36.4000015	126
+aircraft/su_24m.geo.json	move_fb_bogie_1	move_gear_1	-28.368	5.7233901	36.4000015	0
+aircraft/su_24m.geo.json	detail_move_fb_wheel_-1	move_fb_wheel_-1	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	detail_move_fb_wheel_0	move_fb_wheel_0	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	detail_move_fb_wheel_1	move_fb_wheel_1	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	rim_back_l	pilot_rim_l	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	nav_lens_l	move_fb_tip_l	-0.0	0.0	0.0	6
+aircraft/su_24m.geo.json	move_fb_breakcap_torn_l	move_fb_sweep_l	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	rim_back_r	pilot_rim_r	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	nav_lens_r	move_fb_tip_r	-0.0	0.0	0.0	6
+aircraft/su_24m.geo.json	move_fb_breakcap_torn_r	move_fb_sweep_r	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	hydraulic_move_fb_strut_0	move_fb_strut_0	-0.0	33.5999985	-88.6399994	0
+aircraft/su_24m.geo.json	hydraulic_move_fb_strut_-1	move_fb_strut_-1	19.2800007	28.1599998	36.4000015	0
+aircraft/su_24m.geo.json	hydraulic_move_fb_strut_1	move_fb_strut_1	-19.2800007	28.1599998	36.4000015	0
+aircraft/su_24m.geo.json	fixed_glass		-0.0	0.0	0.0	7
+aircraft/su_24m.geo.json	windscreen_frame		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	door_glass_left	move_fb_canopy	-0.0	0.0	0.0	8
+aircraft/su_24m.geo.json	door_frame_left	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_canopy_right	su24m	0.464	61.2480011	-95.6800003	0
+aircraft/su_24m.geo.json	door_glass_right	move_fb_canopy_right	-0.0	0.0	0.0	8
+aircraft/su_24m.geo.json	door_frame_right	move_fb_canopy_right	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_boarding_0		-17.2800007	49.5999985	-94.4000015	94
+aircraft/su_24m.geo.json	move_boarding_1		17.2800007	49.5999985	-94.4000015	94
+aircraft/su_24m.geo.json	seal_fixed_glass		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	seal_door_glass_left	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	seal_door_glass_right	move_fb_canopy_right	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	pitot_mast		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	forward_service		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	fin_fairing		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	fin_sensor		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	detail_access		-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_slat_0_l	move_fb_sweep_l	45.2799988	46.2400017	25.1900806	40
+aircraft/su_24m.geo.json	move_fb_slat_1_l	move_fb_sweep_l	76.4000015	46.2400017	40.5633583	40
+aircraft/su_24m.geo.json	move_fb_slat_2_l	move_fb_break_l	108.9599991	46.2400017	56.6479988	20
+aircraft/su_24m.geo.json	move_fb_spoiler_0_l	move_fb_sweep_l	55.5200005	48.3040009	58.4316788	0
+aircraft/su_24m.geo.json	move_fb_spoiler_1_l	move_fb_sweep_l	73.5999985	48.3040009	61.6499214	0
+aircraft/su_24m.geo.json	detail_pilot_rim_l	pilot_rim_l	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	detail_disc_l	move_fb_wheel_-1	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	detail_link_l	move_fb_strut_-1	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_slat_0_r	move_fb_sweep_r	-45.2799988	46.2400017	25.1900806	40
+aircraft/su_24m.geo.json	move_fb_slat_1_r	move_fb_sweep_r	-76.4000015	46.2400017	40.5633583	40
+aircraft/su_24m.geo.json	move_fb_slat_2_r	move_fb_break_r	-108.9599991	46.2400017	56.6479988	20
+aircraft/su_24m.geo.json	move_fb_spoiler_0_r	move_fb_sweep_r	-55.5200005	48.3040009	58.4316788	0
+aircraft/su_24m.geo.json	move_fb_spoiler_1_r	move_fb_sweep_r	-73.5999985	48.3040009	61.6499214	0
+aircraft/su_24m.geo.json	detail_pilot_rim_r	pilot_rim_r	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	detail_disc_r	move_fb_wheel_1	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	detail_link_r	move_fb_strut_1	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	instrument_gauge_panel	move_fb_dashboard	-0.0	0.0	0.0	0
+aircraft/su_24m.geo.json	move_fb_gauge_speed_l	instrument_gauge_panel	3.296	48.0800018	-95.4240036	0
+aircraft/su_24m.geo.json	move_fb_gauge_power_l	instrument_gauge_panel	4.8959999	48.0800018	-95.4240036	0
+aircraft/su_24m.geo.json	move_fb_gauge_speed_r	instrument_gauge_panel	-3.296	48.0800018	-95.4240036	0
+aircraft/su_24m.geo.json	move_fb_gauge_power_r	instrument_gauge_panel	-4.8959999	48.0800018	-95.4240036	0
+aircraft/su_24m.geo.json	detail_drag_chute	su24m	-0.0	53.1199989	164.9600067	336
+aircraft/su_24m.geo.json	move_fb_pylon_0_l	move_fb_inner_l	52.9599991	30.5599995	47.1520004	218
+aircraft/su_24m.geo.json	move_fb_pylon_0_r	move_fb_inner_r	-52.9599991	30.5599995	47.1520004	218
+aircraft/su_24m.geo.json	move_fb_pylon_1_l	move_fb_outer_l	94.8799973	36.5279999	61.2480011	218
+aircraft/su_24m.geo.json	move_fb_pylon_1_r	move_fb_outer_r	-94.8799973	36.5279999	61.2480011	218
+aircraft/su_24m.geo.json	move_fb_pylon_2_l	move_fb_mid_l	73.9199982	37.3919983	54.1920013	218
+aircraft/su_24m.geo.json	move_fb_pylon_2_r	move_fb_mid_r	-73.9199982	37.3919983	54.1920013	218
+aircraft/su_24m.geo.json	shell_radome	pilot_shell_body	0	0	0	46
+aircraft/su_24m.geo.json	shell_forebody	pilot_shell_body	0	0	0	12
+aircraft/su_24m.geo.json	shell_cockpit	pilot_shell_body	0	0	0	30
+aircraft/su_24m.geo.json	shell_belly	pilot_shell_body	0	0	0	10
+aircraft/su_24m.geo.json	shell_dorsal_spine	pilot_shell_body	0	0	0	7
+aircraft/su_24m.geo.json	shell_rear	pilot_shell_body	0	0	0	20
+aircraft/su_24m.geo.json	shell_tail_cone	pilot_shell_body	0	0	0	30
+aircraft/su_24m.geo.json	shell_pitot	pilot_shell_body	-0.0	41.68	-180.0	40
+aircraft/su_24m.geo.json	cockpit_tub	pilot_shell_body	0	0	0	131
+aircraft/su_24m.geo.json	canopy_frame_0		0	0	0	200
+aircraft/su_24m.geo.json	canopy_frame_1	move_fb_canopy	0	0	0	220
+aircraft/su_24m.geo.json	canopy_frame_2	move_fb_canopy	0	0	0	220
+aircraft/su_24m.geo.json	canopy_fairing	pilot_shell_body	0	0	0	12
+aircraft/su_24m.geo.json	detail_dorsal_aerial	pilot_shell_body	0	0	0	6
+aircraft/su_24m.geo.json	detail_vents_-1	pilot_shell_body	0	0	0	36
+aircraft/su_24m.geo.json	detail_vents_1	pilot_shell_body	0	0	0	36
+aircraft/su_24m.geo.json	intake_l		0	0	0	96
+aircraft/su_24m.geo.json	nacelle_l		0	0	0	60
+aircraft/su_24m.geo.json	exhaust_case_l		0	0	0	0
+aircraft/su_24m.geo.json	exhaust_throat_l		0	0	0	418
+aircraft/su_24m.geo.json	intake_trim_l		0	0	0	24
+aircraft/su_24m.geo.json	intake_r		0	0	0	96
+aircraft/su_24m.geo.json	nacelle_r		0	0	0	60
+aircraft/su_24m.geo.json	exhaust_case_r		0	0	0	0
+aircraft/su_24m.geo.json	exhaust_throat_r		0	0	0	418
+aircraft/su_24m.geo.json	intake_trim_r		0	0	0	24
+aircraft/su_24m.geo.json	shell_strake_l	pilot_shell_body	0	0	0	20
+aircraft/su_24m.geo.json	shell_strake_r	pilot_shell_body	0	0	0	20
+aircraft/su_24m.geo.json	fin_cap_r	pilot_fin_r	0	0	0	6
+aircraft/su_24m.geo.json	gear_socket_move_fb_wheel_-1	move_fb_strut_-1	0	0	0	6
+aircraft/su_24m.geo.json	gear_socket_move_fb_wheel_0	move_fb_strut_0	0	0	0	6
+aircraft/su_24m.geo.json	gear_socket_move_fb_wheel_1	move_fb_strut_1	0	0	0	6
+aircraft/su_24m.geo.json	detail_fin_trim_r	pilot_fin_r	0	0	0	100
+aircraft/su_24m.geo.json	canopy_joint_1		0	0	0	280
+aircraft/su_24m.geo.json	canopy_joint_2		0	0	0	280
+aircraft/su_30.geo.json	move_fb_canopy		-0.0	56.7200012	-45.7599983	0
+aircraft/su_30.geo.json	move_fb_jet_r		-19.2000008	33.2799988	145.7599945	0
+aircraft/su_30.geo.json	move_fb_jet_l		19.2000008	33.2799988	145.7599945	0
+aircraft/su_30.geo.json	airframe		-17.548048	46.5549774	-22.1736984	30
+aircraft/su_30.geo.json	move_fb_flex_l		-0.0	41.1483154	36.1830101	0
+aircraft/su_30.geo.json	pilot_wing_l	move_fb_flex_l	-17.548048	46.5549774	-22.1736984	80
+aircraft/su_30.geo.json	move_fb_tip_l	move_fb_flex_l	-17.548048	46.5549774	-22.1736984	20
+aircraft/su_30.geo.json	move_fb_flex_r		-0.0	41.1483154	91.2401352	0
+aircraft/su_30.geo.json	move_fb_tip_r	move_fb_flex_r	-0.0	-1.5675848	2.6342738	20
+aircraft/su_30.geo.json	move_fb_ail_l	move_fb_flex_l	68.4006195	41.1483154	85.8466797	80
+aircraft/su_30.geo.json	pilot_wing_r	move_fb_flex_r	-0.0	-1.5675848	2.6342738	80
+aircraft/su_30.geo.json	move_fb_canard_l		28.8507118	41.4062233	-21.2774639	20
+aircraft/su_30.geo.json	move_fb_tail_l		28.4762535	31.0899105	115.1619949	20
+aircraft/su_30.geo.json	pilot_fin_l		-0.0	-1.5675848	2.6342738	20
+aircraft/su_30.geo.json	move_fb_rudder_l		31.4647541	57.4300461	112.7849579	20
+aircraft/su_30.geo.json	pilot_fin_r		-0.0	-1.5675848	2.6342738	20
+aircraft/su_30.geo.json	move_bb_FGear		0.3226705	34.614296	-37.5461388	126
+aircraft/su_30.geo.json	move_fb_wheel_0	move_bb_FGear	0.0206326	5.5481238	-37.2685394	1256
+aircraft/su_30.geo.json	move_bb_LGearHatch		33.1755638	40.6502762	21.5848007	6
+aircraft/su_30.geo.json	move_bb_LGear		30.3748131	37.9776459	56.3939323	126
+aircraft/su_30.geo.json	move_fb_wheel_l	move_bb_LGear	35.4239044	8.1611671	55.7041512	628
+aircraft/su_30.geo.json	move_bb_FGearHatch		-5.4808507	33.4105721	-56.4416656	6
+aircraft/su_30.geo.json	glass	move_fb_canopy	-0.0	0.0	0.0	18
+aircraft/su_30.geo.json	move_fb_canard_r		-28.8507118	41.4062233	-21.2774639	20
+aircraft/su_30.geo.json	move_fb_ail_r	move_fb_flex_r	-68.4006195	41.1483154	85.8466797	80
+aircraft/su_30.geo.json	move_fb_tail_r		-28.4762535	31.0899105	115.1619949	20
+aircraft/su_30.geo.json	move_fb_rudder_r		-31.4647541	57.4300461	112.7849579	20
+aircraft/su_30.geo.json	move_bb_RGear		-30.3748131	37.9776459	56.3939323	126
+aircraft/su_30.geo.json	move_fb_wheel_r	move_bb_RGear	-35.4239044	8.1611671	55.7041512	628
+aircraft/su_30.geo.json	move_bb_RGearHatch		-33.1755638	40.6502762	21.5848007	6
+aircraft/su_30.geo.json	move_fb_ail_outer_l	move_fb_tip_l	68.4006195	41.1483154	85.8466797	20
+aircraft/su_30.geo.json	move_fb_ail_outer_r	move_fb_tip_r	-68.4006195	41.1483154	85.8466797	20
+aircraft/su_30.geo.json	canopy_arch	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/su_30.geo.json	fixed_glass		-0.0	0.0	0.0	6
+aircraft/su_30.geo.json	hydraulic_move_bb_FGear	move_bb_FGear	0.3226705	34.614296	-37.5461388	0
+aircraft/su_30.geo.json	hydraulic_move_bb_LGear	move_bb_LGear	30.3748131	37.9776459	56.3939323	0
+aircraft/su_30.geo.json	hydraulic_move_bb_RGear	move_bb_RGear	-30.3748131	37.9776459	56.3939323	0
+aircraft/su_30.geo.json	move_boarding_0		-15.3599997	49.9199982	-78.2399979	94
+aircraft/su_30.geo.json	move_boarding_1		-15.3599997	49.9199982	-54.4000015	94
+aircraft/su_30.geo.json	seal_glass	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/su_30.geo.json	seal_fixed_glass		-0.0	0.0	0.0	0
+aircraft/su_30.geo.json	move_fb_pylon_0_l	move_fb_flex_l	52.7999992	31.8719997	48.8639984	218
+aircraft/su_30.geo.json	move_fb_pylon_0_r	move_fb_flex_r	-52.7999992	31.8719997	48.8639984	218
+aircraft/su_30.geo.json	move_fb_pylon_1_l	move_fb_flex_l	85.4400024	32.7680016	69.5039978	218
+aircraft/su_30.geo.json	move_fb_pylon_1_r	move_fb_flex_r	-85.4400024	32.7680016	69.5039978	218
+aircraft/su_30.geo.json	move_fb_pylon_2_l	move_fb_flex_l	68.9599991	32.5760002	59.0880013	218
+aircraft/su_30.geo.json	move_fb_pylon_2_r	move_fb_flex_r	-68.9599991	32.5760002	59.0880013	218
+aircraft/su_30.geo.json	shell_radome	airframe	0	0	0	46
+aircraft/su_30.geo.json	shell_forebody	airframe	0	0	0	12
+aircraft/su_30.geo.json	shell_cockpit	airframe	0	0	0	30
+aircraft/su_30.geo.json	shell_belly	airframe	0	0	0	10
+aircraft/su_30.geo.json	shell_dorsal_spine	airframe	0	0	0	7
+aircraft/su_30.geo.json	shell_rear	airframe	0	0	0	20
+aircraft/su_30.geo.json	shell_tail_cone	airframe	0	0	0	30
+aircraft/su_30.geo.json	shell_pitot	airframe	-0.0	33.36	-158.72	40
+aircraft/su_30.geo.json	cockpit_tub	airframe	0	0	0	131
+aircraft/su_30.geo.json	canopy_frame_0		0	0	0	160
+aircraft/su_30.geo.json	canopy_frame_1	move_fb_canopy	0	0	0	220
+aircraft/su_30.geo.json	canopy_frame_2	move_fb_canopy	0	0	0	400
+aircraft/su_30.geo.json	canopy_fairing	airframe	0	0	0	12
+aircraft/su_30.geo.json	detail_dorsal_aerial	airframe	0	0	0	6
+aircraft/su_30.geo.json	detail_vents_-1	airframe	0	0	0	36
+aircraft/su_30.geo.json	detail_vents_1	airframe	0	0	0	36
+aircraft/su_30.geo.json	intake_l		0	0	0	96
+aircraft/su_30.geo.json	nacelle_l		0	0	0	60
+aircraft/su_30.geo.json	exhaust_case_l		0	0	0	160
+aircraft/su_30.geo.json	exhaust_throat_l		0	0	0	418
+aircraft/su_30.geo.json	intake_trim_l		0	0	0	24
+aircraft/su_30.geo.json	intake_r		0	0	0	96
+aircraft/su_30.geo.json	nacelle_r		0	0	0	60
+aircraft/su_30.geo.json	exhaust_case_r		0	0	0	160
+aircraft/su_30.geo.json	exhaust_throat_r		0	0	0	418
+aircraft/su_30.geo.json	intake_trim_r		0	0	0	24
+aircraft/su_30.geo.json	nav_lens_l	move_fb_tip_l	0	0	0	6
+aircraft/su_30.geo.json	wingtip_runner_l	move_fb_tip_l	0	0	0	26
+aircraft/su_30.geo.json	shell_strake_l	airframe	0	0	0	20
+aircraft/su_30.geo.json	canard_socket_l		0	0	0	20
+aircraft/su_30.geo.json	fin_cap_l	pilot_fin_l	0	0	0	6
+aircraft/su_30.geo.json	nav_lens_r	move_fb_tip_r	0	0	0	6
+aircraft/su_30.geo.json	wingtip_runner_r	move_fb_tip_r	0	0	0	26
+aircraft/su_30.geo.json	shell_strake_r	airframe	0	0	0	20
+aircraft/su_30.geo.json	canard_socket_r		0	0	0	20
+aircraft/su_30.geo.json	fin_cap_r	pilot_fin_r	0	0	0	6
+aircraft/su_30.geo.json	gear_socket_move_fb_wheel_0	move_bb_FGear	0	0	0	6
+aircraft/su_30.geo.json	gear_socket_move_fb_wheel_l	move_bb_LGear	0	0	0	6
+aircraft/su_30.geo.json	gear_socket_move_fb_wheel_r	move_bb_RGear	0	0	0	6
+aircraft/su_30.geo.json	move_fb_scar0_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_30.geo.json	move_fb_scar0_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_30.geo.json	move_fb_scar1_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_30.geo.json	move_fb_scar1_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_30.geo.json	move_fb_scar2_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_30.geo.json	move_fb_scar2_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_30.geo.json	detail_fin_trim_l	pilot_fin_l	0	0	0	100
+aircraft/su_30.geo.json	move_fb_scar0_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_30.geo.json	move_fb_scar0_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_30.geo.json	move_fb_scar1_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_30.geo.json	move_fb_scar1_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_30.geo.json	move_fb_scar2_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_30.geo.json	move_fb_scar2_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_30.geo.json	detail_fin_trim_r	pilot_fin_r	0	0	0	100
+aircraft/su_30.geo.json	canopy_joint_1		0	0	0	280
+aircraft/su_30.geo.json	canopy_joint_2	move_fb_canopy	0	0	0	280
+aircraft/su_33.geo.json	move_fb_canopy		-0.0	53.0719986	-59.6800003	0
+aircraft/su_33.geo.json	move_fb_jet_r		-19.2000008	33.2799988	145.7599945	0
+aircraft/su_33.geo.json	move_fb_jet_l		19.2000008	33.2799988	145.7599945	0
+aircraft/su_33.geo.json	move_fb_ail_l	move_fb_flex_l	62.9340286	41.2061615	84.3874664	80
+aircraft/su_33.geo.json	move_fb_ail_r	move_fb_flex_r	-62.9340286	41.2061615	84.3874664	80
+aircraft/su_33.geo.json	move_fb_tail_r		-29.3109646	31.1336174	122.2371216	20
+aircraft/su_33.geo.json	move_fb_canard_l		29.0140877	41.4213943	-19.9826908	20
+aircraft/su_33.geo.json	move_fb_canard_r		-29.0140877	41.4213943	-19.9826908	20
+aircraft/su_33.geo.json	move_fb_tail_l		29.3109646	31.1336174	122.2371216	20
+aircraft/su_33.geo.json	move_bb_FRGearHatch		-5.4885559	33.4575424	-56.7598877	6
+aircraft/su_33.geo.json	move_bb_FGear		-0.0	36.0942993	-26.2166309	126
+aircraft/su_33.geo.json	move_fb_wheel_0	move_bb_FGear	0.0206616	5.5559235	-37.5598068	1256
+aircraft/su_33.geo.json	move_bb_RGear		-30.2499886	36.9258919	55.9996758	126
+aircraft/su_33.geo.json	move_fb_wheel_r	move_bb_RGear	-35.4737053	8.1726398	55.5435829	628
+aircraft/su_33.geo.json	move_bb_LGear		30.2499886	36.9258919	55.9996758	126
+aircraft/su_33.geo.json	move_fb_wheel_l	move_bb_LGear	35.4737053	8.1726398	55.5435829	628
+aircraft/su_33.geo.json	move_bb_LGearHatch		33.073185	39.5651054	21.3762703	6
+aircraft/su_33.geo.json	move_bb_LGearHatch2		-33.073185	39.5651054	21.3762703	6
+aircraft/su_33.geo.json	move_fb_rudder_l		31.5089893	54.3320694	111.9099655	20
+aircraft/su_33.geo.json	move_fb_rudder_r		-31.5089893	54.3320694	111.9099655	20
+aircraft/su_33.geo.json	airframe		-0.0	0.0195678	2.3991017	30
+aircraft/su_33.geo.json	move_fb_flex_r		-0.0	41.2061615	91.1295242	0
+aircraft/su_33.geo.json	move_fb_fold_r	move_fb_flex_r	-94.0	41.1199989	78.7200012	0
+aircraft/su_33.geo.json	move_fb_tip_r	move_fb_fold_r	-0.0	0.0195678	2.3991017	20
+aircraft/su_33.geo.json	pilot_wing_r	move_fb_flex_r	-0.0	0.0195678	2.3991017	80
+aircraft/su_33.geo.json	move_fb_flex_l		-0.0	41.2061615	40.7566528	0
+aircraft/su_33.geo.json	pilot_wing_l	move_fb_flex_l	-0.0	0.0195678	2.3991017	80
+aircraft/su_33.geo.json	move_fb_fold_l	move_fb_flex_l	94.0	41.1199989	78.7200012	0
+aircraft/su_33.geo.json	move_fb_tip_l	move_fb_fold_l	-0.0	0.0195678	2.3991017	20
+aircraft/su_33.geo.json	pilot_fin_l		-0.0	0.0195678	2.3991017	20
+aircraft/su_33.geo.json	pilot_fin_r		-0.0	0.0195678	2.3991017	20
+aircraft/su_33.geo.json	glass	move_fb_canopy	-0.0	0.0	0.0	18
+aircraft/su_33.geo.json	move_fb_ail_outer_l	move_fb_tip_l	62.9340286	41.2061615	84.3874664	20
+aircraft/su_33.geo.json	move_fb_ail_outer_r	move_fb_tip_r	-62.9340286	41.2061615	84.3874664	20
+aircraft/su_33.geo.json	canopy_arch	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/su_33.geo.json	fixed_glass		-0.0	0.0	0.0	6
+aircraft/su_33.geo.json	hydraulic_move_bb_FGear	move_bb_FGear	-0.0	36.0942993	-26.2166309	0
+aircraft/su_33.geo.json	hydraulic_move_bb_RGear	move_bb_RGear	-30.2499886	36.9258919	55.9996758	0
+aircraft/su_33.geo.json	hydraulic_move_bb_LGear	move_bb_LGear	30.2499886	36.9258919	55.9996758	0
+aircraft/su_33.geo.json	move_boarding_0		-14.8800001	50.7200012	-79.1999969	94
+aircraft/su_33.geo.json	seal_glass	move_fb_canopy	-0.0	0.0	0.0	0
+aircraft/su_33.geo.json	seal_fixed_glass		-0.0	0.0	0.0	0
+aircraft/su_33.geo.json	move_fb_pylon_0_l	move_fb_flex_l	52.7999992	31.8880005	48.6559982	218
+aircraft/su_33.geo.json	move_fb_pylon_0_r	move_fb_flex_r	-52.7999992	31.8880005	48.6559982	218
+aircraft/su_33.geo.json	move_fb_pylon_1_l	move_fb_flex_l	85.4400024	32.7840004	69.2799988	218
+aircraft/su_33.geo.json	move_fb_pylon_1_r	move_fb_flex_r	-85.4400024	32.7840004	69.2799988	218
+aircraft/su_33.geo.json	move_fb_pylon_2_l	move_fb_flex_l	68.9599991	32.5919991	58.8639984	218
+aircraft/su_33.geo.json	move_fb_pylon_2_r	move_fb_flex_r	-68.9599991	32.5919991	58.8639984	218
+aircraft/su_33.geo.json	exhaust_liners		-0.0	0.0	0.0	0
+aircraft/su_33.geo.json	shell_radome	airframe	0	0	0	46
+aircraft/su_33.geo.json	shell_forebody	airframe	0	0	0	12
+aircraft/su_33.geo.json	shell_cockpit	airframe	0	0	0	30
+aircraft/su_33.geo.json	shell_belly	airframe	0	0	0	10
+aircraft/su_33.geo.json	shell_dorsal_spine	airframe	0	0	0	7
+aircraft/su_33.geo.json	shell_rear	airframe	0	0	0	20
+aircraft/su_33.geo.json	shell_tail_cone	airframe	0	0	0	30
+aircraft/su_33.geo.json	shell_pitot	airframe	-0.0	33.6	-159.04	40
+aircraft/su_33.geo.json	cockpit_tub	airframe	0	0	0	131
+aircraft/su_33.geo.json	canopy_frame_0		0	0	0	160
+aircraft/su_33.geo.json	canopy_frame_1	move_fb_canopy	0	0	0	220
+aircraft/su_33.geo.json	canopy_frame_2	move_fb_canopy	0	0	0	220
+aircraft/su_33.geo.json	canopy_fairing	airframe	0	0	0	12
+aircraft/su_33.geo.json	detail_dorsal_aerial	airframe	0	0	0	6
+aircraft/su_33.geo.json	detail_vents_-1	airframe	0	0	0	36
+aircraft/su_33.geo.json	detail_vents_1	airframe	0	0	0	36
+aircraft/su_33.geo.json	intake_l		0	0	0	96
+aircraft/su_33.geo.json	nacelle_l		0	0	0	60
+aircraft/su_33.geo.json	exhaust_case_l		0	0	0	160
+aircraft/su_33.geo.json	exhaust_throat_l		0	0	0	418
+aircraft/su_33.geo.json	intake_trim_l		0	0	0	24
+aircraft/su_33.geo.json	intake_r		0	0	0	96
+aircraft/su_33.geo.json	nacelle_r		0	0	0	60
+aircraft/su_33.geo.json	exhaust_case_r		0	0	0	160
+aircraft/su_33.geo.json	exhaust_throat_r		0	0	0	418
+aircraft/su_33.geo.json	intake_trim_r		0	0	0	24
+aircraft/su_33.geo.json	nav_lens_l	move_fb_tip_l	0	0	0	6
+aircraft/su_33.geo.json	wingtip_runner_l	move_fb_tip_l	0	0	0	26
+aircraft/su_33.geo.json	shell_strake_l	airframe	0	0	0	20
+aircraft/su_33.geo.json	canard_socket_l		0	0	0	20
+aircraft/su_33.geo.json	fin_cap_l	pilot_fin_l	0	0	0	6
+aircraft/su_33.geo.json	nav_lens_r	move_fb_tip_r	0	0	0	6
+aircraft/su_33.geo.json	wingtip_runner_r	move_fb_tip_r	0	0	0	26
+aircraft/su_33.geo.json	shell_strake_r	airframe	0	0	0	20
+aircraft/su_33.geo.json	canard_socket_r		0	0	0	20
+aircraft/su_33.geo.json	fin_cap_r	pilot_fin_r	0	0	0	6
+aircraft/su_33.geo.json	gear_socket_move_fb_wheel_0	move_bb_FGear	0	0	0	6
+aircraft/su_33.geo.json	gear_socket_move_fb_wheel_r	move_bb_RGear	0	0	0	6
+aircraft/su_33.geo.json	gear_socket_move_fb_wheel_l	move_bb_LGear	0	0	0	6
+aircraft/su_33.geo.json	move_fb_scar0_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_33.geo.json	move_fb_scar0_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_33.geo.json	move_fb_scar1_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_33.geo.json	move_fb_scar1_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_33.geo.json	move_fb_scar2_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_33.geo.json	move_fb_scar2_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_33.geo.json	detail_fin_trim_l	pilot_fin_l	0	0	0	100
+aircraft/su_33.geo.json	move_fb_scar0_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_33.geo.json	move_fb_scar0_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_33.geo.json	move_fb_scar1_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_33.geo.json	move_fb_scar1_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_33.geo.json	move_fb_scar2_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_33.geo.json	move_fb_scar2_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_33.geo.json	detail_fin_trim_r	pilot_fin_r	0	0	0	100
+aircraft/su_33.geo.json	canopy_joint_1		0	0	0	280
+aircraft/su_33.geo.json	canopy_joint_2	move_fb_canopy	0	0	0	280
+aircraft/su_34.geo.json	move_fb_canopy		5.52	36.4160004	-47.5200005	0
+aircraft/su_34.geo.json	move_fb_jet_r		-19.6800003	37.1199989	158.3999939	0
+aircraft/su_34.geo.json	move_fb_jet_l		19.6800003	37.1199989	158.3999939	0
+aircraft/su_34.geo.json	move_bb_RGearHatch		-32.7970695	43.2539825	29.3085556	6
+aircraft/su_34.geo.json	move_fb_rudder_l		32.2177582	60.2785568	123.2852631	20
+aircraft/su_34.geo.json	move_fb_rudder_r		-32.2177582	60.2785568	123.2852631	20
+aircraft/su_34.geo.json	move_fb_ail_r	move_fb_flex_r	-69.7874908	45.1672859	94.3775177	100
+aircraft/su_34.geo.json	move_fb_tail_r		-30.132803	34.8681641	131.9920959	20
+aircraft/su_34.geo.json	move_fb_tail_l		30.132803	34.8681641	131.9920959	20
+aircraft/su_34.geo.json	move_bb_FLGearHatch		4.700624	39.4268608	-34.8628845	6
+aircraft/su_34.geo.json	move_bb_FRGearHatch		-4.700624	39.4268608	-34.8628845	6
+aircraft/su_34.geo.json	move_bb_RGear		29.7397175	43.1304893	53.1336937	252
+aircraft/su_34.geo.json	move_fb_wheel_front_l	move_bb_RGear	34.9197426	7.4373088	44.7520905	628
+aircraft/su_34.geo.json	move_fb_wheel_rear_l	move_bb_RGear	34.9197426	7.4373088	61.1250496	628
+aircraft/su_34.geo.json	move_bb_LGear		-29.7397175	43.1304893	53.1336937	252
+aircraft/su_34.geo.json	move_fb_wheel_front_r	move_bb_LGear	-34.9197426	7.4373088	44.7520905	628
+aircraft/su_34.geo.json	move_fb_wheel_rear_r	move_bb_LGear	-34.9197426	7.4373088	61.1250496	628
+aircraft/su_34.geo.json	move_bb_FGear		-0.0414922	38.1213341	-57.3093796	126
+aircraft/su_34.geo.json	move_fb_wheel_0	move_bb_FGear	-0.0	6.0184722	-52.5192642	1256
+aircraft/su_34.geo.json	move_bb_CGearHatch		-2.059824	36.2201271	-71.4461517	6
+aircraft/su_34.geo.json	move_bb_LGearHatch		32.7970695	43.2539825	29.3085556	6
+aircraft/su_34.geo.json	move_fb_ail_l	move_fb_flex_l	69.7874908	45.1672859	94.3775177	100
+aircraft/su_34.geo.json	move_fb_flex_r		-0.0	45.1672859	102.2649002	0
+aircraft/su_34.geo.json	move_fb_tip_r	move_fb_flex_r	-0.0	0.1629399	16.6733971	20
+aircraft/su_34.geo.json	pilot_wing_r	move_fb_flex_r	-0.0	0.1629399	16.6733971	100
+aircraft/su_34.geo.json	airframe		-0.0	0.1629399	16.6733971	30
+aircraft/su_34.geo.json	pilot_fin_l		-0.0	0.1629399	16.6733971	20
+aircraft/su_34.geo.json	pilot_fin_r		-0.0	0.1629399	16.6733971	20
+aircraft/su_34.geo.json	move_fb_flex_l		-0.0	45.1672859	106.2461319	0
+aircraft/su_34.geo.json	pilot_wing_l	move_fb_flex_l	-0.0	0.1629399	16.6733971	100
+aircraft/su_34.geo.json	move_fb_tip_l	move_fb_flex_l	-0.0	0.1629399	16.6733971	20
+aircraft/su_34.geo.json	glass		-0.0	0.0	0.0	14
+aircraft/su_34.geo.json	move_fb_canard_l		29.9961834	45.431366	-10.702776	20
+aircraft/su_34.geo.json	move_fb_canard_r		-29.9961834	45.431366	-10.702776	20
+aircraft/su_34.geo.json	move_fb_ail_outer_l	move_fb_tip_l	69.7874908	45.1672859	94.3775177	20
+aircraft/su_34.geo.json	move_fb_ail_outer_r	move_fb_tip_r	-69.7874908	45.1672859	94.3775177	20
+aircraft/su_34.geo.json	hydraulic_move_bb_RGear	move_bb_RGear	29.7397175	43.1304893	53.1336937	0
+aircraft/su_34.geo.json	hydraulic_move_bb_LGear	move_bb_LGear	-29.7397175	43.1304893	53.1336937	0
+aircraft/su_34.geo.json	hydraulic_move_bb_FGear	move_bb_FGear	-0.0414922	38.1213341	-57.3093796	0
+aircraft/su_34.geo.json	entry_hatch	move_fb_canopy	-0.0	0.0	0.0	1
+aircraft/su_34.geo.json	move_boarding_0		-0.0	38.0800018	-47.5200005	94
+aircraft/su_34.geo.json	seal_glass		-0.0	0.0	0.0	0
+aircraft/su_34.geo.json	nose_serial		-0.0	0.0	0.0	0
+aircraft/su_34.geo.json	move_fb_pylon_0_l	move_fb_flex_l	58.4000015	34.9920006	61.6160011	218
+aircraft/su_34.geo.json	move_fb_pylon_0_r	move_fb_flex_r	-58.4000015	34.9920006	61.6160011	218
+aircraft/su_34.geo.json	move_fb_pylon_1_l	move_fb_flex_l	85.4400024	35.7280006	85.4240036	218
+aircraft/su_34.geo.json	move_fb_pylon_1_r	move_fb_flex_r	-85.4400024	35.7280006	85.4240036	218
+aircraft/su_34.geo.json	move_fb_pylon_2_l	move_fb_flex_l	71.8399963	35.5359993	70.1119995	218
+aircraft/su_34.geo.json	move_fb_pylon_2_r	move_fb_flex_r	-71.8399963	35.5359993	70.1119995	218
+aircraft/su_34.geo.json	move_fb_pylon_3_l	move_fb_flex_l	44.9599991	32.7999992	53.1199989	218
+aircraft/su_34.geo.json	move_fb_pylon_3_r	move_fb_flex_r	-44.9599991	32.7999992	53.1199989	218
+aircraft/su_34.geo.json	access_liner		-0.0	0.0	0.0	226
+aircraft/su_34.geo.json	detail_access_cabin		-0.0	0.0	0.0	0
+aircraft/su_34.geo.json	shell_radome	airframe	0	0	0	46
+aircraft/su_34.geo.json	shell_forebody	airframe	0	0	0	12
+aircraft/su_34.geo.json	shell_cockpit	airframe	0	0	0	30
+aircraft/su_34.geo.json	shell_belly	airframe	0	0	0	10
+aircraft/su_34.geo.json	shell_dorsal_spine	airframe	0	0	0	8
+aircraft/su_34.geo.json	shell_rear	airframe	0	0	0	20
+aircraft/su_34.geo.json	shell_tail_cone	airframe	0	0	0	40
+aircraft/su_34.geo.json	shell_pitot	airframe	-0.0	31.12	-165.44	40
+aircraft/su_34.geo.json	cockpit_tub	airframe	0	0	0	129
+aircraft/su_34.geo.json	canopy_frame_0		0	0	0	160
+aircraft/su_34.geo.json	canopy_frame_1		0	0	0	60
+aircraft/su_34.geo.json	canopy_frame_2		0	0	0	160
+aircraft/su_34.geo.json	canopy_fairing	airframe	0	0	0	12
+aircraft/su_34.geo.json	detail_dorsal_aerial	airframe	0	0	0	6
+aircraft/su_34.geo.json	detail_vents_-1	airframe	0	0	0	36
+aircraft/su_34.geo.json	detail_vents_1	airframe	0	0	0	36
+aircraft/su_34.geo.json	intake_l		0	0	0	96
+aircraft/su_34.geo.json	nacelle_l		0	0	0	60
+aircraft/su_34.geo.json	exhaust_case_l		0	0	0	160
+aircraft/su_34.geo.json	exhaust_throat_l		0	0	0	418
+aircraft/su_34.geo.json	intake_trim_l		0	0	0	24
+aircraft/su_34.geo.json	intake_r		0	0	0	96
+aircraft/su_34.geo.json	nacelle_r		0	0	0	60
+aircraft/su_34.geo.json	exhaust_case_r		0	0	0	160
+aircraft/su_34.geo.json	exhaust_throat_r		0	0	0	418
+aircraft/su_34.geo.json	intake_trim_r		0	0	0	24
+aircraft/su_34.geo.json	nav_lens_l	move_fb_tip_l	0	0	0	6
+aircraft/su_34.geo.json	wingtip_runner_l	move_fb_tip_l	0	0	0	26
+aircraft/su_34.geo.json	shell_strake_l	airframe	0	0	0	20
+aircraft/su_34.geo.json	canard_socket_l		0	0	0	20
+aircraft/su_34.geo.json	fin_cap_l	pilot_fin_l	0	0	0	6
+aircraft/su_34.geo.json	nav_lens_r	move_fb_tip_r	0	0	0	6
+aircraft/su_34.geo.json	wingtip_runner_r	move_fb_tip_r	0	0	0	26
+aircraft/su_34.geo.json	shell_strake_r	airframe	0	0	0	20
+aircraft/su_34.geo.json	canard_socket_r		0	0	0	20
+aircraft/su_34.geo.json	fin_cap_r	pilot_fin_r	0	0	0	6
+aircraft/su_34.geo.json	gear_socket_move_fb_wheel_front_l	move_bb_RGear	0	0	0	6
+aircraft/su_34.geo.json	gear_socket_move_fb_wheel_rear_l	move_bb_RGear	0	0	0	6
+aircraft/su_34.geo.json	gear_socket_move_fb_wheel_front_r	move_bb_LGear	0	0	0	6
+aircraft/su_34.geo.json	gear_socket_move_fb_wheel_rear_r	move_bb_LGear	0	0	0	6
+aircraft/su_34.geo.json	gear_socket_move_fb_wheel_0	move_bb_FGear	0	0	0	6
+aircraft/su_34.geo.json	move_fb_scar0_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_34.geo.json	move_fb_scar0_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_34.geo.json	move_fb_scar1_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_34.geo.json	move_fb_scar1_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_34.geo.json	move_fb_scar2_1_l	move_fb_flex_l	0	0	0	2
+aircraft/su_34.geo.json	move_fb_scar2_2_l	move_fb_flex_l	0	0	0	3
+aircraft/su_34.geo.json	detail_fin_trim_l	pilot_fin_l	0	0	0	100
+aircraft/su_34.geo.json	move_fb_scar0_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_34.geo.json	move_fb_scar0_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_34.geo.json	move_fb_scar1_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_34.geo.json	move_fb_scar1_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_34.geo.json	move_fb_scar2_1_r	move_fb_flex_r	0	0	0	2
+aircraft/su_34.geo.json	move_fb_scar2_2_r	move_fb_flex_r	0	0	0	3
+aircraft/su_34.geo.json	detail_fin_trim_r	pilot_fin_r	0	0	0	100
+aircraft/su_34.geo.json	canopy_joint_1		0	0	0	280
+aircraft/su_34.geo.json	canopy_joint_2		0	0	0	280
+visual/rafale_c.geo.json	airframe		-0.0	0.0	0.0	30
