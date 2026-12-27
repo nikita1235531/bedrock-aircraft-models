@@ -16,8 +16,9 @@ public final class PlaneCollisionCheck {
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
             var model=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,0);
             double span=span(model);
-            double[] expected={5.51,5.51,8.97,8.97,7.17,7.18,7.34,5.42,4.93,6.67};
-            double[] nose={9.63,9.63,12.08,12.08,10.72,10.75,11.13,7.9,7.62,9.46};
+            // Neutral contact bounds measured before the hinge changes (00d17aa), including tip rails.
+            double[] expected={5.726,5.726,8.84,8.84,7.336,7.396,7.476,5.286,4.986,6.64};
+            double[] nose={9.59,9.59,12.33,12.33,10.74,10.77,11.17,7.91,7.68,9.48};
             assert Math.abs(span-expected[variant])<.03:variant;
             assert Math.abs(model.stream().mapToDouble(p->p.center().z-p.extents().z).min().getAsDouble()+nose[variant])<.03;
             var clean=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),0,0,0,0);

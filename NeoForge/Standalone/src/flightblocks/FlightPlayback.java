@@ -19,8 +19,9 @@ final class FlightPlayback {
         aileron+=Math.clamp(command-aileron,-.20f,.20f);
         if(command==0 && Math.abs(aileron)<.001f)aileron=0;
     }
+    float rollInput(float t){return oldAileron+(aileron-oldAileron)*t;}
     float aileronAngle(int side,float t){
-        return side*.30f*(oldAileron+(aileron-oldAileron)*t);
+        return side*.30f*rollInput(t);
     }
 
     void receive(double x,double y,double z){

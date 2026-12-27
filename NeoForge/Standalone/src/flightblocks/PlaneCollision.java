@@ -41,7 +41,7 @@ public final class PlaneCollision {
         boolean client=jet.level().isClientSide;
         var state=new BlockStrike.State(jet.variant,jet.gear,jet.systems.fold,jet.speed(),
             jet.systems.wings,jet.systems.damage.lost(),client?jet.playback.brake(1):jet.brakeTravel,
-            jet.systems.flaps,jet.hood,client?jet.playback.bank(1):jet.flight.aileron(),
+            jet.systems.flaps,jet.hood,client?jet.playback.rollInput(1):jet.flight.aileron(),
             client?jet.playback.elevator(1):jet.flight.elevator());
         return BlockStrike.boxes(state,new Vector3d(jet.getX(),jet.getY(),jet.getZ()),new Quaterniond(rotation));
     }

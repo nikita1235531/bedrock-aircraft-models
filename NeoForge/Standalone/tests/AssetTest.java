@@ -157,7 +157,12 @@ public final class AssetTest {
             var anchors=new HashSet<String>();
             var pivots=new HashMap<String,Float>();
             int wheels=0,rings=0,panels=0,scars=0;
+            var hinges=new TrailingEdgeTest();
             int[] crowns=new int[2];
+            // Match JetRenderer's override order. On the Su-24 the base mesh
+            // has an empty display anchor and all active displays are in cab_*.
+            record Faces(int material,int count){}
+            var rendered=new HashMap<String,Faces>();
             int[] cost=new int[3];
             try(var in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(resource("aircraft/"+model+".mesh"))))){
                 int count=in.readInt();
@@ -190,11 +195,7 @@ public final class AssetTest {
                     int mat=in.readInt(),vertices=in.readInt();
                     assert mat>=0&&mat<=3&&vertices>=0&&vertices%4==0;
                     if(name.startsWith("move_fb_scar") && vertices>0)scars++;
-                    for(var lod:AircraftLod.values()){
-                        if(lod.visible(name,mat))cost[lod.ordinal()]+=vertices/4;
-                        else assert !name.startsWith("move_fb_jet_")&&!name.startsWith("move_fb_door_")
-                                &&!name.startsWith("move_bay_")&&!name.startsWith("move_fb_wheel_"):name;
-                    }
+                    rendered.put(name,new Faces(mat,vertices/4));
                     if(mat==1){
                         panes+=vertices/4;
                         if(parent.isEmpty())fixedPanes+=vertices/4;
@@ -214,7 +215,6 @@ public final class AssetTest {
                         assert parent.equals("move_fb_jet_"+name.substring(4));
                         assert vertices/4==(name.endsWith("_l")?96:102);
                     }
-                    if(mat==2)panels+=vertices/4;
                     if(mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
                     boolean rafaleGlass=id.equals("rafale_c")&&(name.equals("glass")||name.equals("fixed_glass"));
@@ -222,12 +222,15 @@ public final class AssetTest {
                             (name.startsWith("move_fb_door_")||name.startsWith("gear_lip_")||
                              name.startsWith("move_fb_canard_")||name.startsWith("move_fb_brake_lower_")||
                              name.equals("pilot_shell_body"));
+                    float[] surface=vertices>0&&(TrailingEdge.surface(name)||name.startsWith("move_fb_sweep_"))
+                            ?new float[vertices*9]:null;
                     float firstU=0,firstV=0;
                     float x=0,z=0,u=0,uvY=0;
                     float[] center=new float[3];
                     for(int j=0;j<vertices;j++){
                         for(int k=0;k<9;k++){
                             float v=in.readFloat();
+                            if(surface!=null)surface[9*j+k]=v;
                             assert Float.isFinite(v):name;
                             if(k<3)assert Math.abs(v)<32:name;
                             if(id.equals("f22")&&name.startsWith("duct_")){
@@ -250,7 +253,8 @@ public final class AssetTest {
                                     float texY=foreplane?528+40*Math.abs(x):360+40*x;
                                     assert Math.abs(u*1024-texX)<.01f:id+" "+name+" U";
                                     assert Math.abs(uvY*1024-texY)<.01f:id+" "+name+" V";
-                                    if(foreplane)assert texX>=800&&texX<900&&texY>=560&&texY<640;
+                                    // Rafale canard root starts at |x|=0.77 (v=558.8 px).
+                                    if(foreplane)assert texX>=800&&texX<900&&texY>=558.79f&&texY<640;
                                 }
                             }
                             if(rafaleGlass&&k==3){
@@ -264,9 +268,35 @@ public final class AssetTest {
                             if(k==3||k==4)assert v>=-.001f&&v<=1.001f:name+" UV "+v;
                         }
                     }
+                    if(surface!=null)hinges.check(variant,name,surface);
                 }
                 assert in.read()==-1;
             }
+            hinges.finish(variant);
+            try(var in=new DataInputStream(new GZIPInputStream(resource("aircraft/cab_"+id+".mesh")))){
+                for(int n=in.readInt();n>0;n--){
+                    String name=in.readUTF();
+                    in.readUTF();
+                    in.skipNBytes(12);
+                    int mat=in.readInt(),vertices=in.readInt();
+                    assert vertices>=0&&vertices%4==0;
+                    in.skipNBytes(36L*vertices);
+                    rendered.put(name,new Faces(mat,vertices/4));
+                }
+                assert in.read()==-1;
+            }
+            for(var entry:rendered.entrySet()){
+                String name=entry.getKey();
+                var f=entry.getValue();
+                if(f.material==2)panels+=f.count;
+                for(var lod:AircraftLod.values()){
+                    if(lod.visible(name,f.material))cost[lod.ordinal()]+=f.count;
+                    else assert !name.startsWith("move_fb_jet_")&&!name.startsWith("move_fb_door_")
+                            &&!name.startsWith("move_bay_")&&!name.startsWith("move_fb_wheel_"):name;
+                }
+            }
+            int seats=model.equals("su_30")||model.equals("su_24m")||model.equals("su_34")?2:1;
+            assert panels==seats:id+" active displays "+panels;
             int expected=switch(model){
                 case "mig_29","su_24m","su_30","su_33","rafale_c","f16c" -> 6;
                 case "su_34" -> 8;
@@ -370,7 +400,7 @@ public final class AssetTest {
                 continue;
             }
             assert scars==12:id;
-            assert rings==2 && wheels==(id.equals("su_34")?5:3) && panels>=5;
+            assert rings==2 && wheels==(id.equals("su_34")?5:3);
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
         try(var in=resource("textures/pylon.png")){

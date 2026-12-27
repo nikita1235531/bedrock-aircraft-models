@@ -25,7 +25,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
     static final int PYLON_MATERIAL=8;
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
-    record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
+    record Part(String name,String parent,float x,float y,float z,int material,float[] vertices,TrailingEdge.Hinge hinge){}
     private final Scorch scorch=new Scorch();
     final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
@@ -34,6 +34,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private ResourceLocation displayId;
     private int frame=-1,plane=-1;
     private final ResourceLocation skin,cabinSkin;
+    private final Map<String,List<TrailingEdge.Piece>> spoilers=new HashMap<>();
     JetRenderer(EntityRendererProvider.Context context,int variant){
         super(context);
         pilot=seatedModel(context,false);
@@ -44,6 +45,12 @@ final class JetRenderer extends EntityRenderer<Jet> {
         var path=FlightBlocks.id("aircraft/"+model.replace("_ua","")+".mesh");
         parts.putAll(load(path));
         parts.putAll(load(FlightBlocks.id("aircraft/cab_"+model+".mesh")));
+        if(variant==2||variant==3){
+            for(String key:List.of("move_fb_sweep_l","move_fb_sweep_r")){
+                Part wing=parts.get(key);
+                if(wing!=null)spoilers.put(key,FencerSpoilers.panels(wing.vertices));
+            }
+        }
         shadowRadius=2.4f;
     }
     private static PlayerModel<AbstractClientPlayer> seatedModel(EntityRendererProvider.Context context,boolean slim){
@@ -114,9 +121,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
 
     // Continue the shell projection over the radome, including the shared UA mesh.
     static void finishFencer(String name,float[] data){
-        if(name.startsWith("move_fb_spoiler_")){
-            for(int i=0;i<data.length;i+=9)if(data[i+6]>.9f)data[i+8]=0xffffff;
-        }
         if(!name.equals("pilot_shell_body"))return;
         for(int i=0;i<data.length;i+=36){
             if(data[i+2]>-8.66f||Math.abs(data[i+3]-.95f)>.001f||
@@ -151,7 +155,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 else if(name.equals("fine_avionics")||name.endsWith("_raptor_controls")
                         ||name.equals("move_fb_stick_operator"))material=5;
                 if(name.startsWith("move_fb_pylon_")||name.startsWith("move_fb_tip_rail_"))material=PYLON_MATERIAL;
-                parts.put(name,new Part(name,parent,x,y,z,material,data));
+                for(var piece:TrailingEdge.bind(name,data,9)){
+                    parts.put(piece.key(),new Part(name,parent,x,y,z,material,piece.vertices(),piece.hinge()));
+                }
             }
         }catch(IOException ex){throw new UncheckedIOException(path.toString(),ex);}
         // Cutouts in the visible skin only. BlockStrike still reads the original collision mesh.
@@ -201,6 +207,31 @@ final class JetRenderer extends EntityRenderer<Jet> {
         stack.mulPose(Axis.XP.rotation(angle));
         stack.mulPose(Axis.YP.rotation(-yaw));
     }
+    private static void rotatePanel(PoseStack stack,TrailingEdge.Hinge h,float angle){
+        if(angle==0)return;
+        stack.translate(h.x(),h.y(),h.z());
+        stack.mulPose(new org.joml.Quaternionf().rotationAxis(angle,h.ax(),h.ay(),h.az()));
+        stack.translate(-h.x(),-h.y(),-h.z());
+    }
+
+    private void drawSpoilers(PoseStack stack,VertexConsumer out,Part wing,Jet j,float time,int light){
+        int side=wing.name.endsWith("_l")?0:1;
+        float angle=FencerSpoilers.angle(j.playback.speed(time),j.playback.brake(time),
+                j.playback.rollInput(time),side,j.systems.wings);
+        if(Math.abs(angle)<.001f)return;
+        for(var panel:spoilers.get(wing.name)){
+            stack.pushPose();
+            rotatePanel(stack,panel.hinge(),angle);
+            float[] v=panel.vertices();
+            for(int i=0;i<v.length;i+=9){
+                out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(0xff000000|(int)v[i+8])
+                        .setUv(v[i+3],v[i+4]).setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(light).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
+            }
+            stack.popPose();
+        }
+    }
+
     boolean apply(PoseStack stack,Part p,Jet j,float time,int depth){
         if(depth>16)return false;
         Part parent=parts.get(p.parent);
@@ -220,6 +251,15 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }
         if(!n.startsWith("move_"))return true;
         if(!WingDamage.visible(n,j.systems.wings,j.variant>=4&&j.variant<=6))return false;
+        if(p.hinge!=null){
+            var h=p.hinge;
+            float angle=h.radians(j.variant,j.playback.rollInput(time),j.playback.elevator(time),
+                    Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps),
+                    Mth.lerp(time,j.systems.oldFold,j.systems.fold),j.systems.wings,j.playback.speed(time));
+            rotatePanel(stack,h,angle);
+            return true;
+        }
+        if(TrailingEdge.surface(n)&&p.vertices.length==0)return true;
         float retract=1-Mth.lerp(time,j.oldGear,j.gear);
         boolean flanker=j.variant==4||j.variant==5;
         int side=n.endsWith("-1")||n.endsWith("_r")?-1:n.endsWith("0")?0:1;
@@ -270,15 +310,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
             float value=n.startsWith("move_fb_gauge_speed_")?j.playback.speed(time)/500f:Mth.lerp(time,j.oldPower,j.power);
             stack.mulPose(Axis.ZP.rotationDegrees(135-270*Mth.clamp(value,0f,1f)));
         }else if(n.startsWith("move_fb_slat_")){
-            float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
+            float travel=TrailingEdge.flapTravel(j.variant,Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps),j.playback.speed(time));
             stack.translate(0,-.045f*travel,-.14f*travel);
-            sweptHinge(stack,side,.494f,-.27f*travel);
-        }else if(n.startsWith("move_fb_spoiler_")){
-            float roll=Math.max(0,-j.playback.aileronAngle(side,time)/.30f);
-            float lift=Airbrake.spoiler(j.playback.speed(time),j.playback.brake(time),roll);
-            // The complete wing skin is already present beneath the stowed panels.
-            if(lift<=.001f)return false;
-            sweptHinge(stack,side,.178f,-.80f*ease(lift));
+            sweptHinge(stack,side,.494f,-27*Mth.DEG_TO_RAD*travel);
         }else if(n.startsWith("move_fb_flap_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
             if(j.variant==2||j.variant==3){
@@ -417,6 +451,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
                         out.addVertex(stack.last(),x,y,z).setColor(color).setUv(v[i+3],v[i+4])
                             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(vertexLight).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
                     }
+                    if(!spoilers.isEmpty()&&spoilers.containsKey(p.name)&&lod!=AircraftLod.FAR)
+                        drawSpoilers(stack,out,p,j,time,light);
                 }
                 stack.popPose();
             }

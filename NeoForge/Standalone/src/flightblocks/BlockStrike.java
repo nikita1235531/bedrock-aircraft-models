@@ -19,7 +19,7 @@ final class BlockStrike {
     record Hit(int zone,double time,Vec3 point,boolean hull){}
     record State(int id,float gear,float fold,double speed,long wings,int lost,
                  float brake,float flaps,float hood,float bank,float elevator){}
-    private record Bone(String name,String parent,Vector3d pivot,float[] xyz,Vector3d min,Vector3d max){}
+    private record Bone(String name,String parent,Vector3d pivot,float[] xyz,Vector3d min,Vector3d max,TrailingEdge.Hinge hinge){}
     private static final Map<String,Map<String,Bone>> CACHE=new ConcurrentHashMap<>();
 
     private static Map<String,Bone> load(String id){
@@ -38,17 +38,21 @@ final class BlockStrike {
                     ||name.equals("move_fb_recess")||name.startsWith("move_fb_jet_");
                 if(decoration){in.skipNBytes(n*36L);n=0;}
                 float[] xyz=new float[3*n];
-                var lo=new Vector3d(Double.POSITIVE_INFINITY);
-                var hi=new Vector3d(Double.NEGATIVE_INFINITY);
                 for(int j=0;j<xyz.length;j+=3){
-                    for(int k=0;k<3;k++){
-                        double p=xyz[j+k]=in.readFloat();
-                        lo.setComponent(k,Math.min(p,lo.get(k)));
-                        hi.setComponent(k,Math.max(p,hi.get(k)));
-                    }
+                    for(int k=0;k<3;k++)xyz[j+k]=in.readFloat();
                     in.skipNBytes(24);
                 }
-                bones.put(name,new Bone(name,parent,pivot,xyz,lo,hi));
+                for(var piece:TrailingEdge.bind(name,xyz,3)){
+                    var lo=new Vector3d(Double.POSITIVE_INFINITY);
+                    var hi=new Vector3d(Double.NEGATIVE_INFINITY);
+                    float[] vertices=piece.vertices();
+                    for(int j=0;j<vertices.length;j++){
+                        int k=j%3;
+                        lo.setComponent(k,Math.min(vertices[j],lo.get(k)));
+                        hi.setComponent(k,Math.max(vertices[j],hi.get(k)));
+                    }
+                    bones.put(piece.key(),new Bone(name,parent,pivot,vertices,lo,hi,piece.hinge()));
+                }
             }
         }catch(IOException e){throw new UncheckedIOException(path,e);}
         return bones;
@@ -70,6 +74,14 @@ final class BlockStrike {
         if(!n.startsWith("move_"))return group;
         boolean flank=s.id>=4&&s.id<=6;
         if(!WingDamage.visible(n,s.wings,flank))return -1;
+        if(b.hinge!=null){
+            var h=b.hinge;
+            float angle=h.radians(s.id,s.bank,s.elevator,s.flaps,s.fold,s.wings,s.speed);
+            if(angle!=0)m.translate(h.x(),h.y(),h.z()).rotate(angle,h.ax(),h.ay(),h.az())
+                    .translate(-h.x(),-h.y(),-h.z());
+            return group;
+        }
+        if(TrailingEdge.surface(n)&&b.xyz.length==0)return group;
         int side=n.endsWith("_l")?-1:1;
         var p=b.pivot;
         m.translate(p);
@@ -94,11 +106,8 @@ final class BlockStrike {
             if(Airbrake.dorsal(s.id)&&s.brake<=.001f)return -1;
             m.rotateX(Math.toRadians(Airbrake.degrees(s.id,n,s.brake)));
         }else if(n.startsWith("move_fb_slat_")){
-            double t=s.flaps*s.flaps*(3-2*s.flaps);
-            m.translate(0,-.045*t,-.14*t).rotate(-.27*t,1/Math.hypot(1,.494),0,side*.494/Math.hypot(1,.494));
-        }else if(n.startsWith("move_fb_spoiler_")){
-            double t=Airbrake.spoiler(s.speed,s.brake,side*s.bank);
-            m.rotate(-.8*t*t*(3-2*t),1/Math.hypot(1,.178),0,side*.178/Math.hypot(1,.178));
+            double t=TrailingEdge.flapTravel(s.id,s.flaps,s.speed);
+            m.translate(0,-.045*t,-.14*t).rotate(-Math.toRadians(27)*t,1/Math.hypot(1,.494),0,side*.494/Math.hypot(1,.494));
         }else if(n.startsWith("move_fb_flap_")){
             double t=s.flaps*s.flaps*(3-2*s.flaps);
             if(s.id==2||s.id==3)

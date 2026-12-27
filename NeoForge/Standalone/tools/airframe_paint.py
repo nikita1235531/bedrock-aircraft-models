@@ -245,7 +245,12 @@ def bake(name):
             d.point((x,y),ink+(58,))
             if y%6==0:
                 d.point((x+2,y),ink+(103,))
+    # Functional junctions between panels, measured at existing x stations.
+    joints = {'mig_29':(3.06,), 'su_24m':(4.62,), 'su_33':(5.34,5.88),
+              'rafale_c':(2.81,), 'f16c':(3.82,), 'f22':(4.02,)}
     for y,(a,b) in controls.items():
+        if model=='f16c' and abs(y-360)>round(3.82*scale):
+            continue  # rigid wingtip beyond the flaperon
         d.line((a,y,b,y),dark+(83,))
         d.line((a-1,y,a,y),ink+(111,))
         d.point((a+2,y),white+(80,))
@@ -254,6 +259,24 @@ def bake(name):
         if abs(360-y)%24 in (0,1,2):
             d.line((a-3,y,a+4,y),ink+(112,))
     for sign in (-1,1):
+        for joint in joints.get(model,()):
+            y = 360 + sign*round(scale*joint)
+            a,b = controls[y]
+            seam([(a,y),(b,y)],153)
+        if model=='su_24m':
+            # Outlines match the upper strips exposed by FencerSpoilers.
+            side = 'l' if sign<0 else 'r'
+            bays = 0
+            for face in meshes['move_fb_sweep_'+side]:
+                if len(face)!=4:
+                    continue
+                a,b,c,e = face
+                if b[0]-a[0]<.8*scale or abs(a[1]-360)<3*scale or sign*(c[1]-a[1])<scale:
+                    continue
+                front = a+.69*(b-a)
+                seam([front,a+.98*(b-a),e+.98*(c-e),e+.69*(c-e),front],110)
+                bays += 1
+            assert bays==2
         for span in range(76,356,38):
             y=360+sign*span
             if y not in wing:
