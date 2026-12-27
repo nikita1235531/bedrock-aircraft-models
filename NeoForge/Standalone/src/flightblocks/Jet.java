@@ -250,7 +250,7 @@ public final class Jet extends Entity {
     }
     Vec3 wingPoint(int side,double r){
         var layout=WingDamage.layout(variant);
-        double sweep=layout==WingDamage.FENCER?.49*Math.clamp((speed()-230)/190.,0.,1.):0;
+        double sweep=layout==WingDamage.FENCER?.49*FlightProfile.fencerSweep(speed()):0;
         double z=switch(layout){
             case FALCON->.39*r+.28;
             case RAPTOR->.62*r-.25;
@@ -310,7 +310,7 @@ public final class Jet extends Entity {
         float missileLoss=missileHit?value:0;
         if(hit!=null){
             var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).add(0,-AXIS,0).toVector3f());
-            float sweep=(float)Math.clamp((speed()-230)/190.,0.,1.);
+            float sweep=(float)FlightProfile.fencerSweep(speed());
             int zone=WingDamage.layout(variant).zone(-local.x,local.y+AXIS,-local.z,sweep,systems.fold);
             int tail=zone<0?AirframeDamage.section(variant,local.x,local.y+AXIS,local.z):-1;
             int fault=systems.faults.strike(zone,tail,local.x,local.y,local.z,value);

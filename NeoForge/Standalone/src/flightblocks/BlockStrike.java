@@ -87,7 +87,7 @@ final class BlockStrike {
         }else if(n.startsWith("move_fb_fold_")){
             m.rotateZ(side*1.57*s.fold);
         }else if(n.startsWith("move_fb_sweep_")){
-            double a=.49*Math.clamp((s.speed-230)/190,0.,1.);
+            double a=.49*FlightProfile.fencerSweep(s.speed);
             // Combined span and sweep transforms form an affine shear.
             m.mul(new Matrix4d().m00(Math.cos(a)-.46*Math.sin(a)).m02(side*(Math.sin(a)+.46*(Math.cos(a)-1))));
         }else if(n.startsWith("move_fb_brake_")){

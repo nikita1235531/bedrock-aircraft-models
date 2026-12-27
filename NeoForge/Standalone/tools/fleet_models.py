@@ -30,10 +30,19 @@ for row in range(8):
     for b in (3,28):
      d.rectangle((x+a,y+b,x+a+1,y+b+1),fill=shade(i,.54))
      d.point((x+a,y+b),fill=shade(i,1.55))
+  if typ in (1,2):
+   # Recessed lower edge, two small hinge plates and a catch.
+   d.line((x+2,y+29,x+29,y+29),fill=shade(i,.78))
+   for j in (7,21):
+    d.rectangle((x+2,y+j,x+5,y+j+2),fill=shade(i,.59))
+    d.line((x+2,y+j,x+5,y+j),fill=shade(i,1.42))
+   d.rectangle((x+24,y+14,x+28,y+17),fill=shade(i,.63))
+   d.line((x+25,y+15,x+27,y+15),fill=shade(i,1.49))
   if typ==3:
    for v in range(6,28,4):
     d.rectangle((x+4,y+v,x+27,y+v+2),fill=shade(i,.35))
     d.line((x+4,y+v,x+27,y+v),fill=shade(i,1.22))
+    d.line((x+5,y+v+2,x+26,y+v+2),fill=shade(i,.62))
 texture=A/'textures/item/fleet.png'
 atlas=atlas.convert('RGBA')
 d=ImageDraw.Draw(atlas)

@@ -137,7 +137,7 @@ enum Weapon {
     }
     // The Fencer's swept panel translates the anchors while the rails stay parallel to the fuselage.
     static Vec3 sweepOffset(double x,double speed){
-        double a=.49*Math.clamp((speed-230)/190.,0.,1.);
+        double a=.49*FlightProfile.fencerSweep(speed);
         double dx=Math.abs(x)-2.56;
         return new Vec3(Math.signum(x)*dx*(Math.cos(a)-.46*Math.sin(a)-1),0,
             dx*(Math.sin(a)+.46*(Math.cos(a)-1)));

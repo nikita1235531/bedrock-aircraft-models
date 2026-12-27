@@ -302,7 +302,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             var offset=Weapon.sweepOffset(p.x,j.playback.speed(time));
             stack.translate(offset.x,0,offset.z);
         }else if(n.startsWith("move_fb_span_")||n.startsWith("move_fb_sweep_")){
-            double angle=.49*Math.clamp((j.playback.speed(time)-230)/190.,0.,1.);
+            double angle=.49*FlightProfile.fencerSweep(j.playback.speed(time));
             if(angle>0){
                 double a=Math.cos(angle)-.46*Math.sin(angle), b=Math.sin(angle)+.46*(Math.cos(angle)-1);
                 boolean span=n.startsWith("move_fb_span_");

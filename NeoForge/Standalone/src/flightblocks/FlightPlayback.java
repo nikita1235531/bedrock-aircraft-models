@@ -60,7 +60,8 @@ final class FlightPlayback {
         // Follow turns immediately; spread small timing errors over multiple ticks.
         double dx=target.x-x-2*velocity.x,dy=target.y-y-2*velocity.y,dz=target.z-z-2*velocity.z;
         double error=Math.sqrt(dx*dx+dy*dy+dz*dz);
-        double gain=Math.min(.25,(.02+.018*speed)/Math.max(error,1e-6));
+        // Cap correction per frame even at 500 km/h when a packet arrives early.
+        double gain=Math.min(.25,Math.min(.135,.02+.018*speed)/Math.max(error,1e-6));
         return next.add(velocity.x+gain*dx,velocity.y+gain*dy,velocity.z+gain*dz);
     }
 

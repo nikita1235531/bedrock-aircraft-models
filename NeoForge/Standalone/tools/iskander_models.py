@@ -51,6 +51,10 @@ def patch(key,w,h):
    for i in range(5,w-3,11):
     d.line((i,1,i+2,1),fill=col(c,1.57))
     d.line((i-2,h-2,i,h-2),fill=col(c,.71))
+   if style in ('door','hatch','panel'):
+    for y in range(5,h-4,14):
+     d.rectangle((2,y,4,y+2),fill=col(c,.55))
+     d.line((2,y,4,y),fill=col(c,1.46))
    if style in ('door','hatch'):
     d.line((5,h-5,10,h-5),fill=col('sage',1.45))
     d.line((5,h-4,8,h-4),fill=col('steel',1.6))
@@ -72,6 +76,7 @@ def patch(key,w,h):
   for j in range(0,h,4):
    for i in range(0,w,5):
     d.line((i,j,i+3,j+1),fill=col(c,.61))
+    d.line((i,j+1,i+3,j+2),fill=col(c,1.29))
  if style=='net':
   r=random.Random(921+w+h)
   for j in range(0,h,2):

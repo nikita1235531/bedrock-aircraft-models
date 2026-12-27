@@ -12,7 +12,7 @@ final class FlightEnvelope {
         return t*t*(3-2*t);
     }
 
-    void update(double angle,double stall,double slip,double stick,double airspeed,
+    void update(double angle,double stall,double slip,double stick,double airspeed,double limit,
                 double clearance,double roll,double pitch,boolean ground){
         if(ground){
             spin=cushion=speedDrag=0;
@@ -35,7 +35,7 @@ final class FlightEnvelope {
         // Clearance is measured in half spans, from the wing plane.
         cushion=smooth(1-clearance)*smooth(1-abs(roll)/40)*smooth(1-abs(pitch)/30)
                 *smooth((airspeed-.9)/1.1)*(1-abs(spin));
-        double strength=smooth((airspeed-5.7)/.55);
+        double strength=smooth((airspeed/limit-.91)/.09);
         // Retain the mean drag without a periodic roll input.
         speedDrag=.00006*strength*strength;
     }

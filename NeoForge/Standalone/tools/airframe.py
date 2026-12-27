@@ -58,8 +58,9 @@ def loft(x,stations,col,uv=None,n=20):
     rings=[ring(x,y,z,w,h,n) for z,y,w,h in stations]
     for a,b in zip(rings,rings[1:]):bridge(a,b,col,uv)
     cap(rings[0][::-1],col);cap(rings[-1],col)
-def save(id):
-    with gzip.GzipFile(filename='',fileobj=(root/'aircraft'/(id+'.mesh')).open('wb'),mode='wb',mtime=0) as f:
+def save(id, folder='aircraft'):
+    path = root/folder/(id+'.mesh')
+    with path.open('wb') as file, gzip.GzipFile(filename='',fileobj=file,mode='wb',mtime=0) as f:
         f.write(struct.pack('>i',len(parts)))
         for name,(parent,center,mat,verts) in parts.items():
             for s in [name,parent]:f.write(struct.pack('>H',len(s))+s.encode())
