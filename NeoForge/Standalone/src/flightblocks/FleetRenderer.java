@@ -49,19 +49,28 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
             if(client.player!=null&&client.player.getVehicle()==v&&client.options.getCameraType().isFirstPerson())return;
             pose.pushPose();
             id=v.model;
-            scale=v.rotor()?5:4;
+            scale=v.rotor()?5:v.model.startsWith("iskander")?4.6f:4;
             pose.translate(0,scale*.45,0);
             pose.mulPose(Axis.YP.rotationDegrees(-e.getViewYRot(t)));
         }
         pose.scale(scale,scale,scale);
         var mc=Minecraft.getInstance();
         var stack=new ItemStack(BuiltInRegistries.ITEM.get(FlightBlocks.id(id)));
-        mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.NONE,light,OverlayTexture.NO_OVERLAY,pose,buffers,e.level(),e.getId());
+        if(e instanceof Vehicle v&&(v.buk()||v.rotor()))drawPart(id+"_hull",stack,pose,buffers,light);
+        else mc.getItemRenderer().renderStatic(stack,ItemDisplayContext.NONE,light,OverlayTexture.NO_OVERLAY,pose,buffers,e.level(),e.getId());
         if(e instanceof Vehicle v&&(v.buk()||v.rotor())){
-            pose.translate(0,v.rotor()?.26:.02+v.lift()*.003,0);
-            if(v.rotor()||v.radar()&&v.armed())pose.mulPose(Axis.YP.rotationDegrees((e.tickCount+t)*(v.rotor()?31:3)));
+            drawPart(id+"_glass",stack,pose,buffers,light);
+            if(v.rotor()){
+                pose.pushPose();
+                pose.translate(.0375,.1825,-1.248125);
+                pose.mulPose(Axis.XP.rotationDegrees((e.tickCount+t)*(v.isVehicle()?43:0)));
+                drawPart("tail_rotor",stack,pose,buffers,light);
+                pose.popPose();
+            }
+            pose.translate(0,v.rotor()?.26:.02+v.lift()*.003,v.rotor()?0:-.0625);
+            if(v.rotor()&&v.isVehicle()||v.radar()&&v.armed())pose.mulPose(Axis.YP.rotationDegrees((e.tickCount+t)*(v.rotor()?31:3)));
             if(v.buk()&&!v.radar())pose.mulPose(Axis.XP.rotationDegrees(-v.lift()*.85f));
-            var part=v.rotor()?"rotor":v.radar()?"dish":"rack"+v.rounds();
+            var part=v.rotor()?"main_rotor":v.radar()?"dish":"rack"+v.rounds();
             drawPart(part,stack,pose,buffers,light);
         }
         if(e instanceof Drone d && (d.isKvn()||id.equals("mavic_3t"))){
@@ -77,7 +86,7 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
         pose.popPose();
     }
     static void models(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event){
-        for(String name:new String[]{"rotor","dish","rack0","rack1","rack2","rack3","rack4"})
+        for(String name:new String[]{"helicopter_glass","buk_radar_glass","buk_m2e_glass","buk_fire_station_glass","main_rotor","tail_rotor","helicopter_hull","buk_m2e_hull","buk_fire_station_hull","buk_radar_hull","rotor","dish","rack0","rack1","rack2","rack3","rack4"})
             event.register(part(name));
     }
     private static net.minecraft.client.resources.model.ModelResourceLocation part(String name){
@@ -87,7 +96,9 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
         var mc=Minecraft.getInstance();
         pose.pushPose();pose.translate(-.5,-.5,-.5);
         mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(part(name)),item,light,OverlayTexture.NO_OVERLAY,
-            pose,buffers.getBuffer(RenderType.solid()));
+            pose,buffers.getBuffer(name.endsWith("_glass")
+                ? RenderType.entityTranslucent(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
+                : RenderType.solid()));
         pose.popPose();
     }
     static boolean consoleHeld;

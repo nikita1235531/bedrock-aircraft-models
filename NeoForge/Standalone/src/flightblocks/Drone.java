@@ -46,13 +46,16 @@ final class Drone extends Entity implements DroneLink {
         remaining=7;
         entityData.set(STATE,(byte)1);
     }
+    boolean running(){return trainingBot()||entityData.get(PILOT)>=0;}
     boolean pilotedBy(Player p){return p!=null && entityData.get(PILOT)==p.getId();}
     private void stop(){
+        if(pilot!=null)FleetAudio.play(this,FleetAudio.profile(this)+"_stop",.46f);
         pilot=null;keys=0;armed=false;entityData.set(PILOT,-1);
     }
     boolean open(ServerPlayer p){
         if(trainingBot()||!isAlive()||p.isSpectator()||p.isPassenger()||!PilotMonitor.holds(p,this)
             ||(pilot!=null&&!pilot.equals(p.getUUID()))||distanceToSqr(p)>256*256)return false;
+        if(pilot==null)FleetAudio.play(this,FleetAudio.profile(this)+"_start",.54f);
         pilot=p.getUUID();lastInput=tickCount;
         entityData.set(PILOT,p.getId());
         PacketDistributor.sendToPlayer(p,new Fleet.Open(getId()));
@@ -131,7 +134,7 @@ final class Drone extends Entity implements DroneLink {
     }
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource src,float amount){
         if(isInvulnerableTo(src)||amount<=0||level().isClientSide||isRemoved())return false;
-        discard();return true;
+        FleetAudio.play(this,"tear",.36f);discard();return true;
     }
     @Override protected void addAdditionalSaveData(CompoundTag t){
         if(flightblocks$anchor()!=null){

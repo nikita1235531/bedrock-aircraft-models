@@ -76,7 +76,9 @@ final class Missile extends Entity {
         }
         else m.contact=target.getUUID();
         m.moveTo(pos.x,pos.y,pos.z,jet.getYRot(),jet.getXRot());
-        return level.addFreshEntity(m)?m:null;
+        if(!level.addFreshEntity(m))return null;
+        FleetAudio.impulse(m,"rocket");
+        return m;
     }
 
     private boolean decoy(Jet target){

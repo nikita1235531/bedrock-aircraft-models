@@ -64,6 +64,14 @@ tasks.register('standaloneTest') {
                 }
             }
             def base = 'assets/flightblocks/'
+            def sounds=json.parse(read(base+"sounds.json"))
+            def fleet=sounds.findAll { k, v -> k.startsWith("fleet_") }
+            assert fleet.size()==103
+            fleet.each { k,v ->
+                def track=v.sounds.first().name
+                assert track.startsWith("flightblocks:fleet/")
+                assert new String(read(base+'sounds/'+track.split(':')[1]+'.ogg'),0,4,'US-ASCII')=='OggS'
+            }
             def models = 'kvn kvn_training mavic_3t molniya_2 lancet shahed136 shahed136_black buk_fire_station buk_m2e buk_radar d30 kf51_panther iskander_m iskander_k helicopter vehicle_round'.tokenize()
             ['en_us','ru_ru'].each { locale ->
                 def labels = json.parse(read(base+"lang/${locale}.json"))
@@ -71,7 +79,7 @@ tasks.register('standaloneTest') {
                     assert labels["item.flightblocks.${name}"] && labels["entity.flightblocks.${name}"]
                 }
             }
-            (models+'rotor dish rack0 rack1 rack2 rack3 rack4'.tokenize()).each { name ->
+            (models+'iskander_m_decor iskander_k_decor iskander_m_show iskander_k_show iskander_k_net main_rotor tail_rotor helicopter_hull buk_m2e_hull buk_fire_station_hull buk_radar_hull rotor dish rack0 rack1 rack2 rack3 rack4'.tokenize()).each { name ->
                 def model = json.parse(read(base+"models/item/${name}.json"))
                 assert model.elements
                 model.elements.each { box ->

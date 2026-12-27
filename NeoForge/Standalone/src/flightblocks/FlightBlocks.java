@@ -108,6 +108,7 @@ public final class FlightBlocks {
             AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
         for(String k:List.of("ew_power","chuika_key","drone_motor","rotor_motor","track_motor"))
             AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
+        FleetAudio.register(k->AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k)))));
         audio.register(bus);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,"flightblocks");
         var registry=net.minecraft.core.registries.BuiltInRegistries.ITEM;

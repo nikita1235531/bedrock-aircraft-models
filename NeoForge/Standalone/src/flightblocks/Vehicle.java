@@ -27,6 +27,8 @@ final class Vehicle extends Entity {
     private Vec3 end;
     private float yaw,pitch;
     private int steps;
+    private boolean running,moving;
+    private int soundDelay;
     Vehicle(EntityType<?> type,Level level,String name){
         super(type,level);model=name;entityData.set(AMMO,slots());
     }
@@ -68,8 +70,8 @@ final class Vehicle extends Entity {
         int press=keys&~last;
         last=input=keys;timeout=6;
         if(buk()){
-            if((press&64)!=0){flag(1);playSound(SoundEvents.PISTON_EXTEND,.5f,.7f);}
-            if((press&128)!=0)flag(2);
+            if((press&64)!=0){flag(1);FleetAudio.play(this,deploying()?"deploy":"fold",.61f);}
+            if((press&128)!=0){flag(2);FleetAudio.play(this,(entityData.get(FLAGS)&2)!=0?"radar_on":"radar_off",.38f);}
             if((press&256)!=0)flag(4);
 
         }
@@ -78,7 +80,7 @@ final class Vehicle extends Entity {
                 if(!p.isCreative()&&!stack.is(BuiltInRegistries.ITEM.get(FlightBlocks.id("vehicle_round"))))continue;
                 if(!p.isCreative())stack.shrink(1);
                 entityData.set(AMMO,rounds()+1);
-                playSound(SoundEvents.IRON_TRAPDOOR_CLOSE,.6f,1);cooldown=10;break;
+                FleetAudio.play(this,"reload",.52f);cooldown=10;break;
             }
         }
         if((press&2048)!=0)fire();
@@ -87,6 +89,7 @@ final class Vehicle extends Entity {
         if(!buk()||!armed()||!hostile(jet,true))return;
         if(auto())flag(4);
         if(linked())flag(8);
+        FleetAudio.play(this,"contact",.38f);
         entityData.set(TARGET,jet.getId());
     }
     boolean hostile(Jet jet,boolean manual){
@@ -117,6 +120,7 @@ final class Vehicle extends Entity {
                 next=list.get(i%list.size()).getId();
             }
         }
+        if(next>=0&&target()!=next)FleetAudio.play(this,"contact",.38f);
         entityData.set(TARGET,next);
     }
     private void fire(){
@@ -134,7 +138,7 @@ final class Vehicle extends Entity {
         var shot=VehicleRound.launch(world,start,goal,this,p);
         if(!shot)return;
         cooldown=40;entityData.set(AMMO,rounds()-1);
-        playSound(FlightBlocks.AUDIO.get("store_away").get(),1,1);
+        FleetAudio.impulse(this,buk()?"buk":rotor()?"rocket":model.startsWith("iskander")?"truck":model.equals("d30")?"gun":"tank");
     }
     @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int n){
         end=new Vec3(x,y,z);this.yaw=yaw;this.pitch=pitch;steps=Math.clamp(n,1,3);
@@ -144,6 +148,13 @@ final class Vehicle extends Entity {
         if(level().isClientSide){
             if(steps>0){setPos(position().lerp(end,1d/steps));setRot(Mth.rotLerp(1f/steps,getYRot(),yaw),pitch);steps--;}
             return;
+        }
+        if(soundDelay>0)soundDelay--;
+        boolean powered=isVehicle()||armed();
+        if(powered!=running){
+            running=powered;
+            FleetAudio.play(this,FleetAudio.profile(this)+(running?"_start":"_stop"),.55f);
+            if(!rotor())FleetAudio.play(this,"cab",.29f);
         }
         if(cooldown>0)cooldown--;
         if(timeout--<=0||!isVehicle())input=last=0;
@@ -161,11 +172,23 @@ final class Vehicle extends Entity {
         double throttle=drive?((input&1)-(input>>1&1))*(rotor()?.64:.24):0;
         double vertical=rotor()&&drive?((input>>4&1)-(input>>5&1))*.34:Math.max(-1,getDeltaMovement().y-.06);
         var speed=getDeltaMovement().lerp(Vec3.directionFromRotation(0,getYRot()).scale(throttle).add(0,vertical,0),rotor()?.16:.38);
+        if(!rotor()){
+            boolean rolling=speed.horizontalDistance()>.09;
+            if(moving&&!rolling)FleetAudio.play(this,"brake",.39f);
+            if(rolling&&onGround()&&tickCount%22==0&&level().getBlockState(blockPosition().below()).is(net.minecraft.tags.BlockTags.DIRT))
+                FleetAudio.play(this,"dirt",.26f);
+            moving=rolling;
+        }
         move(MoverType.SELF,speed);
+        if(horizontalCollision&&speed.horizontalDistance()>.12&&soundDelay==0){
+            FleetAudio.play(this,"hull",.58f);soundDelay=15;
+        }
         setDeltaMovement(speed.x,verticalCollision?0:speed.y,speed.z);
     }
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource src,float amount){
         if(level().isClientSide||isRemoved()||isInvulnerableTo(src)||amount<=0)return false;
+        if(soundDelay==0){FleetAudio.play(this,amount>15?"tear":"metal",.52f);soundDelay=5;}
+        if(health()>20&&health()-amount<=20)FleetAudio.play(this,"alarm",.45f);
         entityData.set(HP,Math.max(0,health()-Mth.ceil(amount)));
         if(health()==0){
             discard();

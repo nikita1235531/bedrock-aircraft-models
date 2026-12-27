@@ -27,6 +27,7 @@ final class BlastCloud {
         var level=Minecraft.getInstance().level;
         if(level==null||!Float.isFinite(b.power())||!Double.isFinite(b.center().lengthSqr()))return;
         if(clouds.size()>=16)clouds.removeFirst();
+        FleetSound.impact(Minecraft.getInstance(),b);
         clouds.addLast(new BlastCloud(level,b));
     }
     static void tick(Minecraft mc){

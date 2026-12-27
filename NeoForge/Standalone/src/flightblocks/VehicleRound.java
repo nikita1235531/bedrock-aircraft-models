@@ -36,7 +36,7 @@ final class VehicleRound extends ThrowableItemProjectile {
                 e.hurt(damageSources().thrown(this,getOwner()),20);
         }
         AircraftBlast.show(world,hit.getLocation(),2,true);
-        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),1,1);
+
         discard();
     }
 }
