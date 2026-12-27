@@ -341,5 +341,14 @@
   "flightblocks.buk.power": "R · Power   V · Auto",
   "flightblocks.buk.deploy": "G · Deploy",
   "entity.flightblocks.machine_debris": "Airframe fragment",
-  "flightblocks.buk.contacts": "Contacts · Manual mode"
+  "flightblocks.buk.contacts": "Contacts · Manual mode",
+  "flightblocks.launch.help": "Z · Launch menu   B · Load",
+  "flightblocks.launch.grid": "Block position · up to %s blocks",
+  "flightblocks.launch.go": "Launch",
+  "flightblocks.launch.empty": "Empty · Press B to load",
+  "flightblocks.launch.broken": "Vehicle damaged",
+  "flightblocks.launch.invalid": "Check coordinates and range",
+  "flightblocks.launch.distance": "Mark %s blocks · Rise 100 blocks",
+  "flightblocks.launch.wait": "Launch unavailable · Check readiness",
+  "flightblocks.buk.none": "No contacts"
 }

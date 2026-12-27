@@ -10,6 +10,7 @@ public final class SystemsTest {
             assert FlightScale.radarScale(512,distance,0)>=distance;
         }
         assert !FlightScale.pin(FlightBlocks.RAFALE,40001,0);
+        FleetArcCheck.run();
         PlaneCollisionCheck.main(args);
         TrainingRouteCheck.run();
         BoardingCheck.run();

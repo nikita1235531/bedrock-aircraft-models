@@ -19,7 +19,7 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
         Fleet.drones.values().forEach(type->e.registerEntityRenderer(type.get(),FleetRenderer::new));
         Fleet.vehicles.values().forEach(type->e.registerEntityRenderer(type.get(),FleetRenderer::new));
         e.registerEntityRenderer(Fleet.scrap.get(),FleetRenderer::new);
-        e.registerEntityRenderer(Fleet.round.get(),ThrownItemRenderer::new);
+        e.registerEntityRenderer(Fleet.round.get(),RoundRenderer::new);
     }
     FleetRenderer(EntityRendererProvider.Context c){super(c);}
     @Override public ResourceLocation getTextureLocation(T e){return FlightBlocks.id("textures/item/field_kit.png");}
@@ -105,6 +105,7 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
     static void controls(Minecraft mc){
         if(mc.player==null||!(mc.player.getVehicle() instanceof Vehicle v))return;
         boolean z=GLFW.glfwGetKey(mc.getWindow().getWindow(),GLFW.GLFW_KEY_Z)==GLFW.GLFW_PRESS;
+        if(z&&!consoleHeld&&v.iskander()&&mc.screen==null)mc.setScreen(new LaunchScreen(v));
         if(z&&!consoleHeld&&v.buk()&&v.armed()&&mc.screen==null)mc.setScreen(new FleetConsole(v));
         consoleHeld=z;
         int keys=0;

@@ -18,6 +18,7 @@ final class BukHud {
         boolean healthy;
         int slots=0,loaded=0;
         hint=null;
+        if(e instanceof Vehicle active&&active.buk()&&active.armed())FleetScope.tick(active);else FleetScope.reset();
         if(!(e instanceof Vehicle s)||!s.buk()){vehicle=-1;status=null;return;}
         deploy=s.deploy();
         mode=s.mode();
@@ -38,6 +39,7 @@ final class BukHud {
                 default -> "align";
             };
         };
+        if(s.armed()&&s.radar())hint=MANUAL;
         if(!s.armed()&&healthy)hint=text(s.deploying()?"power":"deploy");
         if(flash>0)flash--;
         if(vehicle!=e.getId() || !next.equals(state) || mask!=loaded || slots!=count){
@@ -52,6 +54,10 @@ final class BukHud {
 
     static boolean draw(Minecraft mc,GuiGraphics g){
         if(status==null || mc.player.getVehicle()==null || mc.player.getVehicle().getId()!=vehicle)return false;
+        if(mc.player.getVehicle() instanceof Vehicle v&&v.armed()){
+            int r=Math.clamp(g.guiHeight()/6,31,54);
+            FleetScope.draw(g,v,g.guiWidth()-r-10,r+10,r,false);
+        }
         int w=Math.max(112,mc.font.width(status)+20);
         if(count>0)w=Math.max(w,mc.font.width(text(mask==0?"empty":"ammo"))+count*6+18);
         if(hint!=null)w=Math.max(w,mc.font.width(hint)+16);

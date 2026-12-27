@@ -35,6 +35,7 @@ final class Vehicle extends Entity {
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
         b.define(FLAGS,0).define(HP,100).define(AMMO,0).define(TARGET,-1).define(LIFT,0);
     }
+    boolean iskander(){return model.startsWith("iskander_");}
     boolean buk(){return model.startsWith("buk");}
     boolean rotor(){return model.equals("helicopter");}
     boolean radar(){return model.equals("buk_radar");}
@@ -123,7 +124,21 @@ final class Vehicle extends Entity {
         if(next>=0&&target()!=next)FleetAudio.play(this,"contact",.38f);
         entityData.set(TARGET,next);
     }
-    private void fire(){
+    static final int GRID_RANGE=128;
+    boolean validMark(net.minecraft.core.BlockPos pos){
+        return !level().isOutsideBuildHeight(pos)&&level().getWorldBorder().isWithinBounds(pos)
+            &&position().distanceToSqr(Vec3.atCenterOf(pos))<=GRID_RANGE*GRID_RANGE&&level().hasChunkAt(pos);
+    }
+    void requestLaunch(Player p,net.minecraft.core.BlockPos pos){
+        if(!iskander()||getFirstPassenger()!=p||!validMark(pos))return;
+        if(!healthy()||cooldown>0||rounds()==0){
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("flightblocks.launch.wait"),true);
+            return;
+        }
+        fire(Vec3.atCenterOf(pos));
+    }
+    private void fire(){fire(null);}
+    private void fire(Vec3 mark){
         if(!healthy()||cooldown>0||rounds()<=0||!(level() instanceof ServerLevel world))return;
         var p=owner==null?null:world.getPlayerByUUID(owner);
         Vec3 start=position().add(0,2,0);
@@ -133,7 +148,7 @@ final class Vehicle extends Entity {
             goal=j.getBoundingBox().getCenter();
         }else{
             if(p==null||p.getVehicle()!=this)return;
-            goal=start.add(p.getLookAngle().scale(64));
+            goal=mark!=null?mark:start.add(p.getLookAngle().scale(64));
         }
         var shot=VehicleRound.launch(world,start,goal,this,p);
         if(!shot)return;
