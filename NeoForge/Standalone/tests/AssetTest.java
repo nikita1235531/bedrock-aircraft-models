@@ -23,8 +23,25 @@ public final class AssetTest {
             assert !tag.get("replace").getAsBoolean();
             var targets=new HashSet<String>();
             tag.getAsJsonArray("values").forEach(v->targets.add(v.getAsString()));
-            assert targets.size()==FlightBlocks.IDS.length;
-            for(String id:FlightBlocks.IDS)assert targets.contains("flightblocks:"+id):id;
+            for(String id:FlightBlocks.IDS)assert targets.remove("flightblocks:"+id):id;
+            // The Buk also engages every air-to-surface missile.
+            for(var w:Weapon.values())if(w.cruise())assert targets.remove("flightblocks:"+w.id):w;
+            assert targets.isEmpty():targets;
+        }
+        try(var in=resource("textures/fx/missile_fx.png")){
+            var sheet=ImageIO.read(in);
+            assert sheet.getWidth()==256&&sheet.getHeight()==128;
+            // Transparent cell borders keep neighbours from bleeding in at a distance.
+            for(int x=0;x<256;x++)for(int y=0;y<128;y++)
+                if(x%32==0||x%32==31||y%32==0||y%32==31)assert sheet.getRGB(x,y)>>>24==0:x+" "+y;
+        }
+        try(var in=resource("sounds.json")){
+            var bank=com.google.gson.JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject();
+            for(String cue:"motor motor_far jet jet_far air ignite ignite_far pass blast blast_mid blast_far burst burst_far debris".split(" "))
+                for(var file:bank.getAsJsonObject("missile_"+cue).getAsJsonArray("sounds"))
+                    try(var ogg=resource("sounds/"+file.getAsString().substring("flightblocks:".length())+".ogg")){
+                        assert new String(ogg.readNBytes(4)).equals("OggS");
+                    }
         }
         for(String name:List.of("chuika_hand","chuika_inventory","chuika_ground","chuika_third","ew_station","fiber_spool","fpv_fiber","pilot_monitor")){
             try(var in=resource("models/item/"+name+".json")){
@@ -418,7 +435,7 @@ public final class AssetTest {
                         if(k==3||k==4)assert f>=0&&f<=1;
                     }
                 }
-                assert total>0&&in.read()==-1;
+                assert total>0&&in.read()==-1:id+" "+total;
             }
             if(weapon!=Weapon.KAB500)assert Math.abs(aft-MissileVisual.nozzle(weapon))<.001f:id;
             if(id.equals("kab500"))assert bones.containsAll(List.of("carrier_rack","case","planes","glass","fittings"));

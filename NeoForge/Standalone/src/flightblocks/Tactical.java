@@ -59,7 +59,7 @@ public final class Tactical {
     private static final ViewStream stream=new ViewStream();
     private static FlightLink.ViewSample previous,latest;
     private static boolean remote,viaCycle;
-    private static LaunchTrail remoteTrail;
+    private static MissileFx.Wake remoteTrail;
     static void watch(Jet j,int id){
         viaCycle=false;
         shot=id;
@@ -68,7 +68,7 @@ public final class Tactical {
         follow=true;
         remote=false;
         previous=latest=null;
-        remoteTrail=new LaunchTrail();
+        remoteTrail=new MissileFx.Wake();
         stream.start(id,true,j.level().getGameTime());
         PacketDistributor.sendToServer(new FlightLink.Select(id));
     }
@@ -92,7 +92,8 @@ public final class Tactical {
                 ||local.position().distanceToSqr(frame.pos())>256||mount.distanceToSqr(local)>96*96)
             remote=true;
         if(remote&&remoteTrail!=null)
-            remoteTrail.sample(Weapon.values()[frame.kind()],frame.age(),frame.pos(),frame.yaw(),frame.pitch());
+            remoteTrail.sample(Weapon.values()[frame.kind()],frame.age(),frame.lit(),frame.burn(),frame.pos(),frame.yaw(),frame.pitch(),false);
+        if(remote)MissileSound.feed(frame.id(),Weapon.values()[frame.kind()],frame.pos(),frame.lit(),frame.burn(),false);
     }
     public static boolean replaced(int id){return remote&&follow&&shot==id;}
     private static int activeMissile(Jet j){
@@ -138,7 +139,7 @@ public final class Tactical {
             stack.translate(offset.x,offset.y,offset.z);
             stack.mulPose(Jet.attitude(yaw(t),pitch(t),0));
             var buffers=mc.renderBuffers().bufferSource();
-            StoreRenderer.flight(Weapon.values()[latest.kind()],age(t),stack,buffers,
+            StoreRenderer.flight(Weapon.values()[latest.kind()],age(t),latest.lit()<0?-1:latest.lit()+t,latest.burn(),stack,buffers,
                 net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level,BlockPos.containing(position(t))));
             buffers.endBatch();
         }finally{stack.popPose();}
@@ -173,6 +174,18 @@ public final class Tactical {
         Vec3 pos=(remote?position(t):m.getPosition(t)).subtract(Vec3.directionFromRotation(pitch,yaw).scale(distance));
         return new Client.View(pos,yaw,pitch,0);
     }
+    /** TV picture of the Kh-59M: the arrow keys move the aim point while the camera follows the missile. */
+    private static void aim(Minecraft mc,Jet j){
+        if(!television(j)||mc.screen!=null||!mc.isWindowActive())return;
+        long window=mc.getWindow().getWindow();
+        int right=(held(window,262)?1:0)-(held(window,263)?1:0),up=(held(window,265)?1:0)-(held(window,264)?1:0);
+        if(right!=0||up!=0)send(STEER,right,up,shot);
+    }
+    private static boolean held(long window,int key){return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,key);}
+    static boolean television(Jet j){
+        if(!follow||j==null||j!=mount||j.getFirstPassenger()!=Minecraft.getInstance().player)return false;
+        return latest!=null?latest.kind()==Weapon.KH59M.ordinal():j.level().getEntity(shot) instanceof Missile m&&m.weapon==Weapon.KH59M;
+    }
     private static int ejectUntil=-1;
     static void tick(Minecraft mc,Jet j){
         FlightTerrain.tick(mc,j);
@@ -189,6 +202,7 @@ public final class Tactical {
             if(armed&&j.systems.lastShot>=0&&j.systems.lastShot!=shot)watch(j,j.systems.lastShot);
             if(follow&&stream.lost(false,j.level().getGameTime()))stop();
             audio(mc,j);
+            aim(mc,j);
         }
         var cannon=bindings.get(67);
         boolean shotRequested=cannon.consumeClick();
@@ -295,7 +309,6 @@ public final class Tactical {
         creak=loop(mc,creak,j,"strain_hull",gain*.39f,(j.variant<2?1.09f:j.variant<4?.87f:1f)+.12f*strain);
         if(air&&previousLock!=s.locked&&s.locked>=0)cue(mc,"seeker_lock",.36f);
         previousLock=s.locked;
-        if(s.flares<previousFlares)cue(mc,"flare_burst",.6f);
         previousFlares=s.flares;
         String signal=alerts.tick(threat,s.incomingIR>0,s.tracked>0,!j.onGround()&&Math.abs(j.load)>6);
         if((quiet||JetAudio.radio==0)&&voice!=null)stopVoice(mc);

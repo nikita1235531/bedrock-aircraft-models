@@ -97,9 +97,10 @@ final class CabinScreen extends Screen {
     public void render(GuiGraphics g,int mx,int my,float t){
         backdrop(g,width,height);
         box(g,width/2-134,top,268,212,PANEL,LINE);
-        panel(g,width/2-133,top+1,266,29,ACTIVE);
+        panel(g,width/2-133,top+1,266,2,GOLD);
+        panel(g,width/2-133,top+30,266,1,SOFT);
         int x=width/2-125;
-        g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==5?tr("audio"):page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,ACCENT);
+        g.drawCenteredString(font,FlightBlocks.NAMES[jet.variant]+"   /   "+(page==5?tr("audio"):page==2?tr("service"):page==4?tr("screens"):tr("settings")),width/2,top+12,WHITE);
         if(page==5){
 
             text(g,fit(tr(Tactical.quiet?"voice_muted":"audio_hint"),250),x,top+164,GREY);

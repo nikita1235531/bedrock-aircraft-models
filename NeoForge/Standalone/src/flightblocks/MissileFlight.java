@@ -1,0 +1,217 @@
+package flightblocks;
+
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Arcade flight model of one round, in blocks and ticks. Holds no world reference, so
+ * the same steps run in the game and in the tests.
+ */
+final class MissileFlight {
+    /** Highest solid surface at a column, or NaN where the terrain is not loaded. */
+    interface Terrain { double height(double x,double z); }
+    static final double MIN_SPEED=3.4;
+    static final double DIVE=Math.toRadians(38);
+
+    final MissileProfile profile;
+    private final double drag;
+    Vec3 pos,velocity,nose;
+    private Vec3 slip=Vec3.ZERO;
+    double speed,travelled;
+    int age,lit=-1;
+    boolean terminal;
+
+    MissileFlight(MissileProfile profile,Vec3 pos,Vec3 nose,Vec3 carrier,double range){
+        this.profile=profile;
+        this.pos=pos;
+        if(!profile.air()){
+            // Stores leave level. A dive or bank of the carrier must not aim the whole route.
+            Vec3 level=new Vec3(nose.x,0,nose.z);
+            nose=level.lengthSqr()<1e-6?new Vec3(0,0,1):level.normalize();
+        }
+        this.nose=nose.normalize();
+        speed=Math.max(.6,carrier.dot(this.nose));
+        slip=carrier.subtract(this.nose.scale(speed));
+        velocity=carrier;
+        // Coasting from top speed reaches the minimum speed at the published range.
+        drag=range>0?Math.log(Math.max(1.05,profile.top()/MIN_SPEED))/range:0;
+    }
+
+    /** Kinematics limit: a spent motor and a slow airframe can no longer follow a jet. */
+    boolean exhausted(){return lit>=0&&!profile.burning(lit)&&speed<MIN_SPEED*.82;}
+
+    /** Point where a round at the current speed meets a target that holds its velocity. */
+    static Vec3 intercept(Vec3 from,double speed,Vec3 target,Vec3 motion){
+        Vec3 delta=target.subtract(from);
+        double a=motion.lengthSqr()-speed*speed,b=2*delta.dot(motion),c=delta.lengthSqr();
+        double time;
+        if(Math.abs(a)<1e-6)time=b>=-1e-6?0:-c/b;
+        else{
+            double root=b*b-4*a*c;
+            if(root<0)return target;
+            root=Math.sqrt(root);
+            double first=(-b-root)/(2*a),second=(-b+root)/(2*a);
+            time=first>0&&second>0?Math.min(first,second):Math.max(first,second);
+        }
+        // Long predictions amplify every wiggle of the target.
+        return time>0?target.add(motion.scale(Math.min(time,90))):target;
+    }
+
+    void air(Vec3 target,Vec3 motion){
+        if(!released()){release();return;}
+        propel();
+        Vec3 aim=intercept(pos,Math.max(speed,MIN_SPEED),target,motion).subtract(pos);
+        double distance=aim.length();
+        if(profile.loft()>0&&distance>700){
+            double lift=Math.toRadians(profile.loft())*Math.min(1,(distance-700)/900);
+            aim=aim.add(0,distance*Math.tan(lift),0);
+        }
+        steer(aim,profile.turn()*Math.clamp(speed/profile.top(),.35,1)*ease((age-profile.ignition())/7.));
+        advance();
+    }
+
+    /** No guidance. The round keeps its heading, loses speed and noses over. */
+    void coast(){
+        if(!released()){release();return;}
+        propel();
+        steer(nose.add(0,-.03,0),1.2);
+        advance();
+    }
+
+    void ground(Vec3 target,Terrain terrain){
+        if(!released()){release();return;}
+        propel();
+        Vec3 delta=target.subtract(pos);
+        double flat=Math.hypot(delta.x,delta.z),range=delta.length();
+        double slope=Math.atan2(delta.y,Math.max(.01,flat));
+        double pitch;
+        switch(profile.mode()){
+            case CRUISE -> {
+                // A short climb before the target, then a steep dive onto the pin.
+                double popup=Math.max(55,speed*16);
+                if(flat<popup*.42||terminal&&slope<-DIVE)terminal=true;
+                if(terminal)pitch=slope;
+                else if(flat<popup*1.5)pitch=follow(terrain,flat,Math.max(profile.height(),target.y+popup*.40-ground(terrain)));
+                else pitch=follow(terrain,flat,profile.height());
+            }
+            case HIGH -> {
+                double top=Math.max(target.y,ground(terrain))+profile.height();
+                if(slope<-Math.toRadians(27)||flat<70)terminal=true;
+                pitch=terminal?slope:Math.clamp(Math.atan2(top-pos.y,55),-.35,.95);
+            }
+            default -> {
+                terminal=flat<speed*14||slope<-Math.toRadians(30);
+                pitch=terminal?slope:Math.max(slope,clear(terrain,flat-10,5));
+            }
+        }
+        // A ridge between the missile and the pin delays the dive.
+        if(terminal)pitch=Math.max(pitch,clear(terrain,flat-9,2.5));
+        double turn=profile.turn()*Math.max(.3,ease((age-profile.ignition())/14.));
+        // Never orbit a pin inside the turning circle.
+        if(range<150)turn=Math.min(16,Math.max(turn,Math.toDegrees(speed/Math.max(4,range*.42))));
+        course(delta.x,delta.z,pitch,turn);
+        advance();
+    }
+
+    boolean released(){return age>=profile.ignition();}
+    private void release(){
+        age++;
+        // The rack throws the store clear, then the motor starts below the wing.
+        double fall=profile.air()?-.14*Math.min(3,age):-Math.min(.62,.075*age);
+        speed*=.997;
+        if(!profile.air())slip=slip.scale(.86);
+        velocity=nose.scale(speed).add(slip).add(0,fall,0);
+        pos=pos.add(velocity);
+        travelled+=velocity.length();
+        if(released()){lit=0;slip=slip.add(0,fall,0);}
+    }
+    private void propel(){
+        age++;
+        lit++;
+        if(lit<profile.burn())speed=speed<profile.top()?Math.min(profile.top(),speed+profile.thrust()):speed;
+        else if(profile.jet())speed+=(profile.top()-speed)*.04;
+        else if(profile.sustain()>0)speed+=(profile.sustain()-speed)*.05;
+        else if(profile.air())speed-=drag*speed*speed;
+        else speed=Math.max(profile.top()*.7,speed*.997);
+    }
+    private void steer(Vec3 aim,double limit){
+        double length=aim.length();
+        if(length<1e-6)return;
+        aim=aim.scale(1/length);
+        double angle=Math.acos(Math.clamp(nose.dot(aim),-1,1));
+        double step=Math.min(angle,Math.toRadians(limit));
+        if(angle<1e-6)return;
+        nose=rotate(nose,aim,step,angle);
+        // Hard turns cost energy, so late evasive manoeuvres matter.
+        if(profile.air())speed*=1-.11*step;
+    }
+    // Yaw and pitch turn apart. The shortest arc to a pin behind the carrier leads through the ground.
+    private void course(double dx,double dz,double pitch,double limit){
+        double max=Math.toRadians(limit),flat=Math.hypot(nose.x,nose.z);
+        double yaw=Math.atan2(nose.x,nose.z),climb=Math.atan2(nose.y,flat);
+        double error=dx*dx+dz*dz<1e-6?0:Math.IEEEremainder(Math.atan2(dx,dz)-yaw,2*Math.PI);
+        if(Math.abs(error)>Math.toRadians(50)&&pitch<0)pitch=0;
+        yaw+=Math.clamp(error,-max,max);
+        climb+=Math.clamp(pitch-climb,-max,max);
+        climb=Math.clamp(climb,-1.5,1.4);
+        nose=new Vec3(Math.sin(yaw)*Math.cos(climb),Math.sin(climb),Math.cos(yaw)*Math.cos(climb));
+    }
+    static Vec3 rotate(Vec3 from,Vec3 to,double step,double angle){
+        double sin=Math.sin(angle);
+        if(sin<1e-4){
+            if(angle<1)return to;
+            Vec3 side=Math.abs(from.y)<.9?new Vec3(-from.z,0,from.x):new Vec3(1,0,0);
+            return from.scale(Math.cos(step)).add(side.normalize().scale(Math.sin(step))).normalize();
+        }
+        return from.scale(Math.sin(angle-step)/sin).add(to.scale(Math.sin(step)/sin)).normalize();
+    }
+    private void advance(){
+        slip=slip.scale(.82);
+        velocity=nose.scale(speed).add(slip);
+        pos=pos.add(velocity);
+        travelled+=velocity.length();
+    }
+
+    private double ground(Terrain terrain){
+        double h=terrain.height(pos.x,pos.z);
+        return Double.isNaN(h)?pos.y-profile.height():h;
+    }
+    /** Lowest pitch that clears everything ahead. Negative where the ground falls away. */
+    private double clear(Terrain terrain,double reach,double margin){
+        double need=-Math.PI/2,length=Math.hypot(nose.x,nose.z);
+        if(length<1e-3)return need;
+        double dx=nose.x/length,dz=nose.z/length,limit=Math.min(reach,Math.max(48,speed*22));
+        for(double s=4;s<=limit;s+=s<40?4:8){
+            double h=terrain.height(pos.x+dx*s,pos.z+dz*s);
+            if(Double.isNaN(h))continue;
+            need=Math.max(need,Math.atan2(h+margin-pos.y,s));
+        }
+        return Math.min(need,Math.toRadians(68));
+    }
+    private double follow(Terrain terrain,double flat,double height){
+        double h=terrain.height(pos.x,pos.z);
+        double known=Double.isNaN(h)?Double.NaN:h;
+        double dx=nose.x,dz=nose.z,length=Math.max(1e-3,Math.hypot(dx,dz));
+        boolean blind=false;
+        for(double s=8;s<=Math.min(flat,64);s+=8){
+            double next=terrain.height(pos.x+dx/length*s,pos.z+dz/length*s);
+            if(Double.isNaN(next))blind|=s<=40;
+            else known=Double.isNaN(known)?next:Math.max(known,next);
+        }
+        // Without terrain data ahead, hold a safe height instead of guessing.
+        double want=Double.isNaN(known)?Math.max(pos.y,170):known+height;
+        if(blind)want=Math.max(want,Math.min(170,pos.y+20));
+        double level=Math.clamp(Math.atan2(want-pos.y,38),-Math.toRadians(24),Math.toRadians(45));
+        return Math.max(level,clear(terrain,flat,height*.62));
+    }
+    /** Chance that a salvo pulls the seeker away. A crossing target helps, a tail chase at close range does not. */
+    static double seduction(double resistance,double distance,Vec3 nose,Vec3 motion){
+        double range=Math.clamp((distance-24)/160,.15,1);
+        double crossing=motion.lengthSqr()<.01?.5:1-Math.abs(nose.dot(motion.normalize()));
+        return Math.clamp((1-resistance)*(.62+.5*crossing)*range,0,.95);
+    }
+
+    private static double ease(double t){
+        t=Math.clamp(t,0.,1.);
+        return t*t*(3-2*t);
+    }
+}

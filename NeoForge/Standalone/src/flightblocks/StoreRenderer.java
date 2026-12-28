@@ -10,23 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class StoreRenderer extends EntityRenderer<Missile> {
-    private static final Map<net.minecraft.world.entity.Entity,Weapon> skins=new WeakHashMap<>();
     private static final Map<Weapon,Collection<JetRenderer.Part>> MODELS=new EnumMap<>(Weapon.class);
-    private static final Map<net.minecraft.world.entity.Entity,VisualTimeline> clocks=new WeakHashMap<>();
-    private static final Map<net.minecraft.world.entity.Entity,Integer> proxyFrames=new WeakHashMap<>();
-
-    // AMW sets the dummy's tickCount to the player's age. Preserve the actual wing pose.
-    public static void proxyFrame(net.minecraft.world.entity.Entity dummy,net.minecraft.world.entity.Entity source){
-        skins.put(dummy,Missile.store(source));
-        if(source instanceof AmwAnimation a && a.flightblocks$frame()>=0)
-            proxyFrames.put(dummy,a.flightblocks$frame());
-        else proxyFrames.remove(dummy);
-    }
     StoreRenderer(EntityRendererProvider.Context ctx){
         super(ctx);
         MODELS.clear();
-        clocks.clear();
-        proxyFrames.clear();
     }
     private static ResourceLocation texture(Weapon w){
         return FlightBlocks.id("textures/bedrock/projectile/"+w.id+".png");
@@ -36,30 +23,19 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
         if(Tactical.replaced(m.getId()))return;
         stack.pushPose();
         stack.mulPose(Jet.attitude(Mth.rotLerp(t,m.yRotO,m.getYRot()),Mth.lerp(t,m.xRotO,m.getXRot()),0));
-        flight(m.weapon,age(m,t),stack,buffers,light);
+        int lit=m.lit();
+        flight(m.weapon,age(m,t),lit<0?-1:lit+t,m.burn(),stack,buffers,light);
         stack.popPose();
     }
-    public static boolean usesSkin(net.minecraft.world.entity.Entity e){
-        // AMW may recreate the client entity before its animation metadata arrives.
-        // Match the native type on the very first frame, as 0.5.30 did.
-        return Missile.storm(e);
-    }
     static float age(net.minecraft.world.entity.Entity m,float t){
-        if(!Missile.storm(m))return m.tickCount+t;
-        int frame=proxyFrames.getOrDefault(m,m instanceof AmwAnimation a?a.flightblocks$frame():-1);
-        if(frame<0)return m.tickCount<=2?0:StormMotion.END_FRAME;
-        return clocks.computeIfAbsent(m,key->new VisualTimeline()).sample(m.level().getGameTime()+(double)t,frame+t);
-    }
-    public static void drawNative(net.minecraft.world.entity.Entity e,float t,PoseStack stack,MultiBufferSource buffers,int light){
-        stack.mulPose(Jet.attitude(Mth.rotLerp(t,e.yRotO,e.getYRot()),Mth.lerp(t,e.xRotO,e.getXRot()),0));
-        draw(skins.getOrDefault(e,Missile.store(e)),age(e,t),stack,buffers,light);
+        return (m instanceof Missile round?round.age():m.tickCount)+t;
     }
     // Only world missiles and their remote camera proxies carry a burning motor.
-    static void flight(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
+    static void flight(Weapon w,float age,float lit,int burn,PoseStack stack,MultiBufferSource buffers,int light){
         stack.pushPose();
         stack.translate(0,MissileVisual.release(w,age),0);
         draw(w,age,stack,buffers,light);
-        LaunchTrail.engine(w,age,stack,buffers);
+        MotorPlume.draw(w,lit,burn,stack,buffers);
         stack.popPose();
     }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){

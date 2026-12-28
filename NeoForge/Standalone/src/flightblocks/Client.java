@@ -32,6 +32,7 @@ public final class Client {
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event){
         ChuikaFeed.clear();
+        MissileSound.clear();
         externalView(Minecraft.getInstance(),null);
         climbing=false;
         ladder=null;
@@ -116,11 +117,10 @@ public final class Client {
         BukHud.tick(mc);
         if(mc.player==null||!(mc.player.getVehicle() instanceof Parachute))externalView(mc,j);
         sampleClimb(mc);
-        BlastCloud.tick(mc);
         CombatParticles.updateSmoke(mc);
-        LaunchTrail.tick(mc);
         FlareDisplay.tick(mc);
         Tactical.tick(mc,j);
+        MissileFx.tick(mc);
         if(j==null){
             active=-1;
             return;
@@ -284,11 +284,11 @@ public final class Client {
             if(ChuikaFeed.drawing)return;
             FiberDisplay.render(event);
             HudContacts.frame(event,mount());
-            LaunchTrail.render(event);
             Tracer.render(event);
             FlareDisplay.render(event);
             WreckTrail.render(event);
         }
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES&&!ChuikaFeed.drawing)MissileFx.render(event);
     }
     static float stickX(){return stickX;}
     static float stickY(){return stickY;}

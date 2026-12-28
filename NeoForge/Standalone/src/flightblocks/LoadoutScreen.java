@@ -95,9 +95,9 @@ final class LoadoutScreen extends Screen {
         backdrop(g,width,height);
         box(g,x,y,300,212,PANEL,SOFT);
         panel(g,x+9,y+29,281,1,SOFT);
-        g.fill(x,y,x+300,y+2,ACCENT);
+        g.fill(x+1,y+1,x+299,y+3,GOLD);
         text(g,FlightBlocks.NAMES[jet.variant],x+10,y+13,WHITE);
-        right(g,tr("stores"),x+289,y+13,ACCENT);
+        right(g,tr("stores"),x+289,y+13,GREY);
         if(preview())renderModel(g);
         for(int i=0;i<groups.size();i++){
             int top=y+35+i*31;
@@ -124,8 +124,8 @@ final class LoadoutScreen extends Screen {
             right(g,tr("orbit"),viewX+144,y+12,GREY);
         }
         box(g,viewX-1,viewY-1,146,116,FIELD,SOFT);
-        for(int i=12;i<144;i+=12)panel(g,viewX+i,viewY,1,114,0x40527384);
-        for(int i=12;i<114;i+=12)panel(g,viewX,viewY+i,144,1,0x40527384);
+        for(int i=12;i<144;i+=12)panel(g,viewX+i,viewY,1,114,0x36565c60);
+        for(int i=12;i<114;i+=12)panel(g,viewX,viewY+i,144,1,0x36565c60);
         model.aircraft(g,s,viewX,viewY,group,station);
         int left=compact?x+155:viewX,top=compact?y+47:y+152;
         Hangar.gauges(g,s,left,top);

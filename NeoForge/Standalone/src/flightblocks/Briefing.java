@@ -46,7 +46,7 @@ final class Briefing extends Screen {
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float t){}
     @Override public void render(GuiGraphics g,int mx,int my,float t){
         int x=left(),y=top();
-        g.fill(0,0,width,height,0xd00c0f12);
+        g.fill(0,0,width,height,0xe60b0c0d);
         box(g,x,y,302,214,PANEL,LINE);
         text(g,tr("sorties"),x+11,y+12,WHITE);
         right(g,tr("rank")+" "+rank(run.xp)+"   /   "+run.xp+" XP",x+291,y+12,ACCENT);
@@ -55,11 +55,11 @@ final class Briefing extends Screen {
         right(g,tr("op"+chosen)+"    "+clock(duration(chosen)),x+291,y+38,CYAN);
         box(g,x+126,y+51,166,77,FIELD,SOFT);
         var pen=new HudInk(g);
-        for(int k=0;k<8;k++)g.fill(x+137+20*k,y+52,x+138+20*k,y+127,0x42657680);
-        for(int k=0;k<4;k++)g.fill(x+127,y+59+20*k,x+291,y+60+20*k,0x42657680);
+        for(int k=0;k<8;k++)g.fill(x+137+20*k,y+52,x+138+20*k,y+127,0x40585e62);
+        for(int k=0;k<4;k++)g.fill(x+127,y+59+20*k,x+291,y+60+20*k,0x40585e62);
         int px=x+209,py=y+89;
-        pen.ring(px,py,28,0x987c98a8);
-        pen.ring(px,py,14,0x987c98a8);
+        pen.ring(px,py,28,0x908c9398);
+        pen.ring(px,py,14,0x908c9398);
         for(int sign:new int[]{-1,1})pen.line(px,py-5,px+sign*5,py+5,2,ACCENT);
         for(int i=0;i<Math.max(1,goal(chosen));i++){
             int dx=chosen==PATROL?(i-1)*27:0;

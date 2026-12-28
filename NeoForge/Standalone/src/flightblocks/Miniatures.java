@@ -106,9 +106,9 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
             pose.mulPose(Axis.XP.rotationDegrees(tilt));
             pose.mulPose(Axis.YP.rotationDegrees(yaw));
             pose.translate(0,-shape.centerY,-shape.centerZ);
-            draw(shape.hull,FlightBlocks.id("textures/bedrock/vehicle/"+id+".png"),pose,buffers,0xf000f0,0,false);
-            if(!shape.racks.isEmpty())draw(shape.racks,JetRenderer.PYLON,pose,buffers,0xf000f0,0,false);
-            draw(shape.glazing,FlightBlocks.id("textures/canopy.png"),pose,buffers,0xf000f0,0,true);
+            draw(shape.hull,FlightBlocks.id("textures/bedrock/vehicle/"+id+".png"),pose,buffers,0xf000f0,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,false);
+            if(!shape.racks.isEmpty())draw(shape.racks,JetRenderer.PYLON,pose,buffers,0xf000f0,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,false);
+            draw(shape.glazing,FlightBlocks.id("textures/canopy.png"),pose,buffers,0xf000f0,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,true);
             for(int i=0;i<s.slots.length;i++)for(int n=0;n<Weapon.capacity(v,i);n++){
                 var at=s.slots[i].storePosition(v,i,n,0);
                 if(v!=FlightBlocks.F22&&(s.racks[i]&(1<<n))!=0){
@@ -141,7 +141,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
         var shape=models.computeIfAbsent(base,Miniatures::load);
         var parts=panels.computeIfAbsent(base,k->List.copyOf(JetRenderer.load(FlightBlocks.id("aircraft/"+k+".mesh")).values()));
         int x=ui.width()-158,y=48;
-        Deck.box(g,x,y,146,104,0xe508121c,Deck.SOFT);
+        Deck.box(g,x,y,146,104,0xe5141617,Deck.SOFT);
         ink.label("HIT   "+FlightBlocks.NAMES[s.reviewType],x+73,y+5,.88f,Deck.WHITE);
         String part=switch(s.reviewPart){case 1->"L WING";case 2->"R WING";case 3->"TAIL";case 4->"ENGINE";default->"HULL";};
         ink.label(part+(s.reviewFire?"   FIRE":""),x+73,y+90,.92f,Deck.GOLD);
@@ -172,7 +172,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                     pose.mulPose(Axis.ZP.rotationDegrees(dt*8));
                 }
                 boolean glass=partMesh.material()==1;
-                draw(List.of(partMesh.vertices()),rack?JetRenderer.PYLON:glass?FlightBlocks.id("textures/canopy.png"):skin,pose,buffers,0xf000f0,0,glass);
+                draw(List.of(partMesh.vertices()),rack?JetRenderer.PYLON:glass?FlightBlocks.id("textures/canopy.png"):skin,pose,buffers,0xf000f0,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,glass);
                 pose.popPose();
             }
             buffers.endBatch();
@@ -183,7 +183,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
         for(float[] v:mesh)for(int i=0;i<v.length;i+=9)
             out.addVertex(pose.last(),v[i],v[i+1],v[i+2])
-                .setColor(glass?0xff425463:0xff000000|(int)v[i+8])
+                .setColor(glass?0xff484c4f:0xff000000|(int)v[i+8])
                 .setUv(glass?33.5f/512:v[i+3],glass?16.5f/512:v[i+4])
                 .setOverlay(overlay).setLight(light).setNormal(pose.last(),v[i+5],v[i+6],v[i+7]);
     }

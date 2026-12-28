@@ -1,0 +1,12 @@
+{
+  "mode": "cruise",
+  "ignition": 18,
+  "burn": 30,
+  "thrust": 0.12,
+  "top": 4.8,
+  "turn": 3.6,
+  "height": 14,
+  "power": 6.4,
+  "penetration": 4,
+  "clearance": 35
+}

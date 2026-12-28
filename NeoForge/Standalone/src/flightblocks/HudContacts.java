@@ -27,7 +27,7 @@ final class HudContacts {
     private int used;
     private HudLayout.Point locked;
     private Vec3 trackVelocity;
-    private static final int HOSTILE=0xffff8070, FRIEND=0xff87d2ff;
+    private static final int HOSTILE=0xffd8564a, FRIEND=0xffb7bfc4;
     private HudContacts(HudInk ink,HudLayout ui,Jet j){this.ink=ink;this.ui=ui;jet=j;}
 
     static String distance(double d){

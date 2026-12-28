@@ -31,8 +31,8 @@ final class FlightHud {
         g.drawCenteredString(font(),fit("["+perspective+"]  "+tr("view")+"     [J]  "+tr("return"),w-16),w/2,h-21,WHITE);
     }
 
-    static final int TRACK=0xff12ff46, SEEK=0xffff2323;
-    static final int GREEN=0xff9eeeb3, MINT=0xffd0e7d8;
+    static final int TRACK=0xff86cf63, SEEK=0xffe2503f;
+    static final int GREEN=0xffa4cf8a, MINT=0xffc9cfd2;
     private static final int[] PLANE={0,-10,2,-3,9,1,9,5,2,2,2,6,5,8,5,10,0,8,-5,10,-5,8,-2,6,-2,2,-9,5,-9,1,-2,-3,0,-10};
 
     private static void compass(HudInk p,HudLayout ui,float angle){
@@ -109,24 +109,24 @@ final class FlightHud {
         var mark=j.systems.target;
         int range=mark==null?Tactical.range:FlightScale.radarScale(Tactical.range,
             mark.getX()+.5-j.getX(),mark.getZ()+.5-j.getZ());
-        p.g.fill(l,t,l+side,t+side,0x520b1416);
+        p.g.fill(l,t,l+side,t+side,0x5a0d0f10);
         for(int i=1;i<3;i++){
             int v=side*i/3;
-            p.line(l+v,t,l+v,t+side,.8f,0x759ab9ac);
-            p.line(l,t+v,l+side,t+v,.8f,0x759ab9ac);
+            p.line(l+v,t,l+v,t+side,.8f,0x60a4aaae);
+            p.line(l,t+v,l+side,t+v,.8f,0x60a4aaae);
         }
         p.box(l,t,side,side,MINT);
         double heading=Tactical.north?Math.toRadians(j.getYRot()+180):0;
         double sweep=heading+.65*Math.sin(j.level().getGameTime()*.105);
         for(int i=-8;i<=8;i++){
             double a=sweep+i*.009;
-            p.line(x,y,x+(float)Math.sin(a)*side*.49f,y-(float)Math.cos(a)*side*.49f,.95f,0x2884caa2);
+            p.line(x,y,x+(float)Math.sin(a)*side*.49f,y-(float)Math.cos(a)*side*.49f,.95f,0x2ab4c8a0);
         }
         for(int sign=-1;sign<=1;sign+=2){
             double a=heading+sign*Math.PI/4;
             float dx=(float)Math.sin(a),dy=-(float)Math.cos(a);
             float max=(side*.5f-1)/Math.max(Math.abs(dx),Math.abs(dy));
-            for(int r=4;r<max-3;r+=6)p.line(x+dx*r,y+dy*r,x+dx*(r+3),y+dy*(r+3),1.2f,0xb0c3decf);
+            for(int r=4;r<max-3;r+=6)p.line(x+dx*r,y+dy*r,x+dx*(r+3),y+dy*(r+3),1.2f,0xa0c4cacd);
         }
         var s=j.systems;
         for(var e:s.contacts){
@@ -232,14 +232,14 @@ final class FlightHud {
             if(flares){
                 int age=s.jet.tickCount-s.jet.lastFlare;
                 if(age>=0&&age<FlarePath.BURN){
-                    p.g.fill(x,y,x+130,y+17,0x823c2812);
+                    p.g.fill(x,y,x+130,y+17,0x823a2c14);
                     p.line(x,y+17,x+130f*(1-age/(float)FlarePath.BURN),y+17,2,AMBER);
                     p.label(">>>",x+72,y+4,1f,AMBER);
                     if(count>0)color=AMBER;
                 }
             }
             if(!s.gunMode&&i==s.selected){
-                p.g.fill(x,y,x+130,y+17,0x62101519);
+                p.g.fill(x,y,x+130,y+17,0x6a141617);
                 p.box(x,y,130,17,WHITE);
                 for(int k=0;k<4;k++)p.line(x+6+k,y+5+k,x+6+k,y+12-k,1,WHITE);
                 if(s.cooldown>0)p.line(x,y+17,x+130*(1-s.cooldown/14f),y+17,2,AMBER);
@@ -317,7 +317,7 @@ final class FlightHud {
         if(start)warning=tr("engines");
         if(!warning.isEmpty()){
             int r=Math.min(ui.compassHalf(),Math.max(85,font().width(warning)/2+16));
-            p.g.fill(x-r,54,x+r,76,start?GLASS:0xbc5f181b);
+            p.g.fill(x-r,54,x+r,76,start?GLASS:0xc05a1c18);
             p.line(x-r,54,x+r,54,1,WHITE);
             p.line(x-r,76,x+r,76,1,WHITE);
             p.label(warning,x,60,Math.min(1.24f,(2*r-8f)/font().width(warning)),start?WHITE:GOLD);

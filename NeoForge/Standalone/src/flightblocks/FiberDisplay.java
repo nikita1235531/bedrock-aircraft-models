@@ -16,12 +16,12 @@ final class FiberDisplay {
     private static final ResourceLocation RADIO=ResourceLocation.parse("cruisemissiles:kvn");
     private static final ResourceLocation OPTICAL=FlightBlocks.id("fpv_fiber");
     private static void icon(GuiGraphics g,int x,int y,boolean optical){
-        g.fill(x,y,x+9,y+9,0xee101c23);
+        g.fill(x,y,x+9,y+9,0xee141617);
         if(optical){
-            g.fill(x+1,y+1,x+8,y+8,0xffffa641);
-            g.fill(x+3,y+3,x+6,y+6,0xff15252b);
-            g.fill(x+6,y+6,x+9,y+8,0xffffa641);
-        }else for(int i=0;i<3;i++)g.fill(x+1+i*2,y+5-i*2,x+2+i*2,y+8,0xff64e6e3);
+            g.fill(x+1,y+1,x+8,y+8,0xffd2a550);
+            g.fill(x+3,y+3,x+6,y+6,0xff1b1d1f);
+            g.fill(x+6,y+6,x+9,y+8,0xffd2a550);
+        }else for(int i=0;i<3;i++)g.fill(x+1+i*2,y+5-i*2,x+2+i*2,y+8,0xff9cc27f);
     }
     static void icons(RegisterItemDecorationsEvent e){
         for(var id:java.util.List.of(RADIO,OPTICAL))
@@ -50,15 +50,15 @@ final class FiberDisplay {
             int h=g.guiHeight();
             for(int i=0;i<36;i++){
                 int y=Math.floorMod(d.tickCount*13+i*47,h);
-                g.fill(0,y,g.guiWidth(),y+1,i%3==0?0x5586d7dc:0x49101a25);
+                g.fill(0,y,g.guiWidth(),y+1,i%3==0?0x55a4aaae:0x49141617);
             }
         }
         String key=optical?(DroneLink.of(d).flightblocks$cut()?"cut":"optical"):noise?"noise":"radio";
         var text=Component.translatable("flightblocks.link."+key);
         int x=g.guiWidth()-mc.font.width(text)-29,y=g.guiHeight()/3;
-        g.fill(x,y,x+mc.font.width(text)+22,y+15,0xc80c171f);
+        g.fill(x,y,x+mc.font.width(text)+22,y+15,0xc8121314);
         icon(g,x+3,y+3,optical);
-        g.drawString(mc.font,text,x+15,y+4,noise?0xffffca65:0xffe6f4f4,false);
+        g.drawString(mc.font,text,x+15,y+4,noise?0xffd2a550:0xffe9ebec,false);
     }
     static void render(RenderLevelStageEvent event){
         var mc=Minecraft.getInstance();
@@ -95,7 +95,7 @@ final class FiberDisplay {
             for(int i=1;i<=16;i++){
                 var b=line.point(i/16.).subtract(eye);
                 var n=b.subtract(a).normalize().toVector3f();
-                int color=i==1||i==16?0xffede1a1:0xffe08332;
+                int color=i==1||i==16?0xffede1a1:0xffc48a3c;
                 out.addVertex(pose,a.toVector3f()).setColor(color).setNormal(pose,n.x,n.y,n.z);
                 out.addVertex(pose,b.toVector3f()).setColor(color).setNormal(pose,n.x,n.y,n.z);
                 a=b;

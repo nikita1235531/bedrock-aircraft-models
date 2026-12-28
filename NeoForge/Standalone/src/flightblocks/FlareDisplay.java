@@ -29,6 +29,7 @@ final class FlareDisplay {
         }
         if(bursts.size()>=16)bursts.removeFirst();
         bursts.addLast(new FlareDisplay(jet));
+        MissileSound.flares(jet.position());
     }
     static void tick(Minecraft mc){
         var level=mc.level;
@@ -43,8 +44,9 @@ final class FlareDisplay {
             burst.emitted=age;
             for(var path:burst.paths){
                 int t=age-path.delay();
-                if(t<0||t%3!=0)continue;
-                CombatParticles.flare(mc,path,age);
+                if(t<0)continue;
+                if(t==0)MissileFx.flareBurst(level,path.at(age),path.kick());
+                else MissileFx.flareTrail(level,path.at(age-1),path.at(age),t);
             }
         }
     }
@@ -64,43 +66,52 @@ final class FlareDisplay {
     }
     private static void draw(VertexConsumer out,Matrix4f matrix,FlarePath path,double age,Vec3 eye){
         double end=Math.min(age,FlarePath.BURN);
-        double start=Math.max(path.delay(),age-FlarePath.TRAIL);
         Vec3 head=path.at(end).subtract(eye);
         double distance=head.length();
-        if(end<start||distance<.1||distance>384)return;
+        if(end<path.delay()||distance<.1||distance>640)return;
         double seed=path.delay()*2.37+path.kick().x*4+path.origin().z*.31;
         double size=Math.max(.12,distance*.0028);
         Vec3 view=head.scale(1/distance);
         Vec3 right=view.cross(Math.abs(view.y)>.98?new Vec3(1,0,0):new Vec3(0,1,0)).normalize();
         Vec3 up=right.cross(view);
-        // Keep smoke anchored to its emission time as the flare slows and falls.
-        // Overlapping soft puffs avoid sharp ribbon edges in a head-on view.
-        double stride=distance>125?2:1;
-        for(double t=Math.ceil(start/stride)*stride;t<=end;t+=stride){
-            double lag=age-t;
-            double spread=Math.sqrt(lag);
-            double alpha=Math.min(1,lag/2)*Math.pow(1-lag/FlarePath.TRAIL,1.35);
-            if(alpha<.015)continue;
-            double phase=seed+t*.83;
-            Vec3 puff=path.at(t).subtract(eye).add(
-                lag*(.027+.015*Math.sin(phase)),lag*(.033+.013*Math.cos(phase)),.014*lag*Math.sin(.53*phase));
-            double width=(.24+.19*spread)*(1+.12*Math.sin(phase));
-            glow(out,matrix,puff,right,up,width,((int)(76*alpha)<<24)|0xe3e0d9,6);
-        }
         if(age>=FlarePath.BURN)return;
         double elapsed=age-path.delay();
         double fade=Math.min(1,(FlarePath.BURN-age)/8);
-        double flash=Math.exp(-elapsed*1.1);
-        double pulse=1+.09*Math.sin(seed+elapsed*2.7)+.045*Math.sin(seed*3+elapsed*5.1);
-        double r=size*pulse*(.48+.52*fade)*(1+1.45*flash);
-        Vec3 tail=path.at(age-.85).subtract(eye);
-        Vec3 side=head.cross(tail).normalize().scale(r*.63);
-        quad(out,matrix,head.add(side),tail.add(side.scale(.12)),tail.subtract(side.scale(.12)),
-            head.subtract(side),((int)(215*fade)<<24)|0xffb450);
-        glow(out,matrix,head,right,up,6.8*r,((int)(75*fade)<<24)|0xff6617,12);
-        glow(out,matrix,head,right,up,3.2*r,((int)(193*fade)<<24)|0xffaa32,12);
-        glow(out,matrix,head,right,up,1.65*r,((int)(255*fade)<<24)|0xfff3b4,12);
-        glow(out,matrix,head,right,up,r,((int)(255*fade)<<24)|0xffffff,12);
+        // Magnesium light: a hard white core that flickers, a sharp four-point star and a wide halo.
+        double flash=Math.exp(-elapsed*.8);
+        double flicker=1+.16*Math.sin(seed+elapsed*4.7)+.10*Math.sin(seed*3+elapsed*9.3);
+        double r=size*flicker*(.55+.45*fade)*(1+2.2*flash);
+        Vec3 tail=path.at(age-.9).subtract(eye);
+        Vec3 side=head.cross(tail);
+        if(side.lengthSqr()>1e-9){
+            side=side.normalize().scale(r*.5);
+            quad(out,matrix,head.add(side),tail.add(side.scale(.1)),tail.subtract(side.scale(.1)),
+                head.subtract(side),((int)(200*fade)<<24)|0xffd27a);
+        }
+        glow(out,matrix,head,right,up,9*r,((int)(58*fade)<<24)|0xff8a3a,12);
+        glow(out,matrix,head,right,up,4.2*r,((int)(150*fade)<<24)|0xffc766,12);
+        double spin=seed+elapsed*.11;
+        for(int k=0;k<2;k++){
+            double c=Math.cos(spin+k*Math.PI/2),n=Math.sin(spin+k*Math.PI/2),l=r*(6.5+3*flash);
+            Vec3 ray=right.scale(c*l).add(up.scale(n*l)),thin=right.scale(-n*r*.32).add(up.scale(c*r*.32));
+            int bright=((int)(190*fade)<<24)|0xfff4d8;
+            quad(out,matrix,head.add(ray),head.add(thin),head.subtract(ray),head.subtract(thin),bright);
+        }
+        glow(out,matrix,head,right,up,1.9*r,((int)(255*fade)<<24)|0xfff6d0,12);
+        glow(out,matrix,head,right,up,1.15*r,((int)(255*fade)<<24)|0xffffff,12);
+    }
+    /** Burning flares for the terrain light, nearest pair of every salvo first. */
+    static void lights(double now,java.util.function.BiConsumer<Vec3,Float> out){
+        for(var burst:bursts){
+            double age=now-burst.born;
+            for(int i=0;i+1<burst.paths.length;i+=4){
+                var path=burst.paths[i];
+                double t=age-path.delay();
+                if(t<0||age>=FlarePath.BURN)continue;
+                out.accept(path.at(age).add(burst.paths[i+1].at(age)).scale(.5),
+                    (float)(Math.min(1,(FlarePath.BURN-age)/8)*(1+Math.exp(-t*.8))));
+            }
+        }
     }
     private static final double[] SIN=new double[16];
     static {for(int i=0;i<SIN.length;i++)SIN[i]=Math.sin(i*Math.PI/6);}

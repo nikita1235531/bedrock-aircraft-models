@@ -1,0 +1,11 @@
+{
+  "mode": "direct",
+  "ignition": 11,
+  "burn": 60,
+  "thrust": 0.28,
+  "top": 5.0,
+  "turn": 4.2,
+  "power": 5.6,
+  "penetration": 1,
+  "clearance": 25
+}

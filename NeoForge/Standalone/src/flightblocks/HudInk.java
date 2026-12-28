@@ -9,7 +9,7 @@ import static flightblocks.Deck.font;
 /** Thin strokes in the GUI batch. No world shader or persistent render state. */
 final class HudInk {
     final GuiGraphics g;
-    private static final int SHADE=0x9f08131b;
+    private static final int SHADE=0x8a08090a;
     HudInk(GuiGraphics g){this.g=g;}
     void line(float x,float y,float a,float b,float w,int color){
         float dx=a-x,dy=b-y;
@@ -52,17 +52,20 @@ final class HudInk {
             }
         }
     }
+    /** Whole screen pixels per font pixel keep the lettering sharp. Small windows keep the design size instead. */
+    static float snap(float scale,float pixels){
+        float size=scale*pixels;
+        return size<1.45f?scale:(float)Math.ceil(size-.45f)/pixels;
+    }
     void label(String s,float x,float y,float scale,int color){
         var pose=g.pose();
+        float pixels=pose.last().pose().m00()*(float)net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+        float size=snap(scale,pixels);
+        float left=x-font().width(s)*size*.5f,top=y+4*(scale-size);
         pose.pushPose();
-        pose.translate(x,y,0);
-        pose.scale(scale,scale,1);
-        int start=-font().width(s)/2;
-        for(int d=-1;d<=1;d+=2){
-            g.drawString(font(),s,start+d,0,0x910b1018,false);
-            g.drawString(font(),s,start,d,0x910b1018,false);
-        }
-        g.drawString(font(),s,start,0,color,false);
+        pose.translate(Math.round(left*pixels)/pixels,Math.round(top*pixels)/pixels,0);
+        pose.scale(size,size,1);
+        g.drawString(font(),s,0,0,color,true);
         pose.popPose();
     }
 }

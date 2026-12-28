@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, STATION=22, BOMB=23, CANOPY=24, BOARD=25, CHAFF=26, FIT=27, PYLON=28;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, STATION=22, BOMB=23, CANOPY=24, BOARD=25, CHAFF=26, FIT=27, PYLON=28, STEER=29;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -204,8 +204,6 @@ final class Avionics {
             if(e!=null)result.add(e);
         }
         result.addAll(ru.player.cruisemissiles.entity.MissileChunkKeeper.activeMissiles());
-        for(var e:ru.player.cruisemissiles.entity.SamMissileChunkKeeper.activeMissiles())
-            if(e instanceof Missile)result.add(e);
         result.removeIf(e->!inRange(e));
         return result;
     }
@@ -220,7 +218,7 @@ final class Avionics {
     boolean valid(Entity e){
         if(!inRange(e))return false;
         if(e instanceof ru.player.cruisemissiles.entity.MissileEntity m)
-            return !m.isSamDisabled()&&!m.getTags().contains("cruisemissiles:iff_friend")&&!Missile.own(m,jet);
+            return !m.isSamDisabled()&&!m.getTags().contains("cruisemissiles:iff_friend");
         if(e instanceof Missile m)return !Missile.own(m,jet);
         if(!(e instanceof Jet other)||other.onGround())return false;
         Entity pilot=jet.getFirstPassenger(),crew=other.getFirstPassenger();
@@ -357,6 +355,7 @@ final class Avionics {
                     jet.playSound(FlightBlocks.AUDIO.get("flare_burst").get(),.5f,1.4f);
                 }
             }
+            case STEER -> {if(p.serverLevel().getEntity(o.c) instanceof Missile m)m.steer(p,o.a,o.b);}
             case FLARE -> flare();
             case EXTINGUISH -> {
                 if(engines.extinguish()){
@@ -423,9 +422,10 @@ final class Avionics {
                 return;
             }
             var h=jet.level().getHeight(Heightmap.Types.WORLD_SURFACE,jet.getBlockX(),jet.getBlockZ());
-            if(jet.getY()-h<80){note(p,"Для сброса нужно 80 блоков над землёй");return;}
+            int room=(int)MissileProfile.of(weapon()).clearance();
+            if(jet.getY()-h<room){p.displayClientMessage(Component.translatable("flightblocks.ui.releaseHeight",room),true);return;}
         }else if(e==null){note(p,"Нет воздушной цели");return;}
-        if(!release(e))note(p,"AMW • пуск недоступен");
+        if(!release(e))note(p,"Пуск недоступен");
     }
     private UUID controller(){
         var pilot=jet.getFirstPassenger();
@@ -445,7 +445,7 @@ final class Avionics {
         launches.add(m);
         lastShot=m.getId();cooldown=14;load(selected,racks[selected]&~(1<<station));
         advanceBay();
-        if(!weapon().cruise())jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
+        jet.playSound(FlightBlocks.AUDIO.get("store_away").get(),.74f,1f);
         return true;
     }
     private Echo echo(Entity e){

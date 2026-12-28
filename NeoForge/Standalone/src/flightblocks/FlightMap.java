@@ -440,7 +440,7 @@ final class FlightMap extends Screen {
         return p.isRemoved()?null:p;
     }
 
-    private static boolean cruise(Entity e){return Missile.storm(e)||Missile.kh59(e);}
+    private static boolean cruise(Entity e){return Missile.cruise(e);}
     private static String contactType(Entity e){
         if(Missile.tracked(e))return Missile.store(e).id;
         return e instanceof ru.player.cruisemissiles.entity.MissileEntity?"amw_missile":null;
@@ -773,7 +773,7 @@ final class FlightMap extends Screen {
 
     private void openCamera(Entity entity) {
         if (entity.isRemoved() || entity.level() != plane.level()) return;
-        if(Missile.kh59(entity)&&contacts.contains(entity)&&!hasShiftDown()){
+        if(Missile.foreignKh59(entity)&&contacts.contains(entity)&&!hasShiftDown()){
             minecraft.setScreen(new ru.player.cruisemissiles.client.gui.Kh59SeekerScreen(entity.getId(),this));
             return;
         }

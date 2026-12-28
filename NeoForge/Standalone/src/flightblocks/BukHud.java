@@ -73,16 +73,16 @@ final class BukHud {
         if(count>0)w=Math.max(w,mc.font.width(text(mask==0?"empty":"ammo"))+count*6+18);
         if(hint!=null)w=Math.max(w,mc.font.width(hint)+16);
         int bottom=count==0?26:hint==null?41:54;
-        int color=state.equals("fault")||state.equals("off")||state.equals("folded")?0xffffbf72:0xff7ee8d7;
-        g.fill(7,7,7+w,bottom,0xd3101924);
+        int color=state.equals("fault")||state.equals("off")||state.equals("folded")?0xffd2a550:0xff9cc27f;
+        g.fill(7,7,7+w,bottom,0xd2141617);
         g.fill(7,7,9,bottom,color);
-        if(hint!=null)g.drawString(mc.font,hint,14,39,0xffa4d6ec);
-        g.drawString(mc.font,status,14,12,0xffeff6ff);
+        if(hint!=null)g.drawString(mc.font,hint,14,39,0xffb7bfc4);
+        g.drawString(mc.font,status,14,12,0xffe9ebec);
         if(count>0){
-            g.drawString(mc.font,text(mask==0?"empty":"ammo"),14,26,mask==0?0xffff9779:0xffcedde9);
+            g.drawString(mc.font,text(mask==0?"empty":"ammo"),14,26,mask==0?0xffd8564a:0xffb4b9bc);
             for(int i=0;i<count;i++){
                 int x=w+1-(count-i)*6;
-                g.fill(x,26,x+4,34,(mask&(1<<i))==0?0xff455261:color);
+                g.fill(x,26,x+4,34,(mask&(1<<i))==0?0xff484c4f:color);
             }
         }
         if(state.equals("deploying")||state.equals("undeploying")||state.equals("spinning")||flash>0){

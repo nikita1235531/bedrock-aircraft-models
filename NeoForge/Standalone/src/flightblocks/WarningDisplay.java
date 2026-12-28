@@ -4,7 +4,7 @@ import static flightblocks.Deck.tr;
 import net.minecraft.client.Minecraft;
 
 final class WarningDisplay {
-    private static final int LOCK=0xffffbd59, LAUNCH=0xffff594c, INK=0xffbad7d9;
+    private static final int LOCK=0xffffbd59, LAUNCH=0xffff594c, INK=0xffb7bfc4;
     static void draw(HudInk p,HudLayout ui,Jet j){
         int x=ui.width()-65,y=68,bits=j.systems.scope.mask;
         var f=j.systems.faults;
@@ -12,8 +12,8 @@ final class WarningDisplay {
             cracks(p,ui,f.loss(SystemFaults.GLASS));
         p.g.fill(x-48,y-53,x+48,y+47,0x85101e29);
         p.label(j.variant==FlightBlocks.RAFALE?"SPECTRA":tr("scope"),x,y-50,.79f,INK);
-        p.ring(x,y,33,0x99449398);
-        p.ring(x,y,21,0x8854828b);
+        p.ring(x,y,33,0x99607a50);
+        p.ring(x,y,21,0x88586058);
         for(int i=0;i<12;i++){
             double a=i*Math.PI/6;
             float dx=(float)Math.sin(a),dy=-(float)Math.cos(a);
@@ -44,11 +44,11 @@ final class WarningDisplay {
             float slope=i==2?-1:1;
             for(int k=0;k<4+severity/24;k++){
                 float u=x+side*(k%2==0?21:10),v=y+slope*(k%3==0?-5:13);
-                p.line(x,y,u,v,2,0x70344851);
-                p.line(x,y-1,u,v-1,.85f,0xbbd8e9ee);
+                p.line(x,y,u,v,2,0x70383d40);
+                p.line(x,y-1,u,v-1,.85f,0xbbd6dadc);
                 if(k%2==1){
-                    p.line(u,v,u+side*7,v-slope*16,.85f,0xb0deedf2);
-                    p.line(u+side*7,v-slope*16,u+side*19,v-slope*20,.6f,0x90d4dfe8);
+                    p.line(u,v,u+side*7,v-slope*16,.85f,0xb0dcdfe1);
+                    p.line(u+side*7,v-slope*16,u+side*19,v-slope*20,.6f,0x90d4d8da);
                 }
                 x=u;y=v;
             }
