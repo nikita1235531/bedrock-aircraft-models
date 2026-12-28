@@ -2,11 +2,9 @@ package flightblocks;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
@@ -18,14 +16,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import ru.player.cruisemissiles.entity.MissileEntity;
 
 /**
  * Every aircraft missile. Flight, guidance, fuze and presentation belong to Flight Blocks.
- * AMW entities appear here only as possible targets.
  */
 final class Missile extends Entity {
-    private static final ResourceLocation KH59M=ResourceLocation.fromNamespaceAndPath("cruisemissiles","missile_kh59m");
     private static final EntityDataAccessor<Integer> AGE=SynchedEntityData.defineId(Missile.class,EntityDataSerializers.INT);
     /** Ticks since ignition. Negative before ignition. */
     private static final EntityDataAccessor<Integer> LIT=SynchedEntityData.defineId(Missile.class,EntityDataSerializers.INT);
@@ -58,21 +53,13 @@ final class Missile extends Entity {
     boolean lost(){return entityData.get(LOST);}
 
     static boolean tracked(Entity e){return e instanceof Kab500||e instanceof Missile;}
-    /** An AMW ground-launched Kh-59M. It keeps the seeker screen of its own mod. */
-    static boolean foreignKh59(Entity e){
-        return e instanceof MissileEntity&&KH59M.equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()));
-    }
     static boolean cruise(Entity e){return e instanceof Missile m&&m.weapon.cruise();}
     static Weapon store(Entity e){return e instanceof Missile m?m.weapon:e instanceof Kab500?Weapon.KAB500:Weapon.STORM;}
     static boolean own(Entity e,Jet j){
         return j.getUUID().equals(e instanceof Missile m?m.carrier:e instanceof Kab500 b?b.source:null);
     }
     static Entity resolve(ServerLevel world,int id){
-        Entity e=world.getEntity(id);
-        if(e!=null)return e;
-        for(var m:ru.player.cruisemissiles.entity.MissileChunkKeeper.activeMissiles())
-            if(m.getId()==id&&m.level()==world&&m.isAlive())return m;
-        return null;
+        return world.getEntity(id);
     }
 
     static Entity launch(Jet jet,int slot,int index,Entity target,BlockPos mark){
@@ -288,7 +275,6 @@ final class Missile extends Entity {
         if(target instanceof Missile other)other.shootDown();
         else{
             target.hurt(world.damageSources().explosion(this,shooter(world)),100);
-            if(target instanceof MissileEntity&&target.isAlive())target.discard();
         }
         burst(world,point);
         return true;

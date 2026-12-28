@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     {
-      "item": "cruisemissiles:kvn"
+      "item": "flightblocks:kvn"
     },
     {
       "item": "flightblocks:fiber_spool"

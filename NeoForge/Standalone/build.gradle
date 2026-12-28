@@ -2,23 +2,9 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.141'
 }
-version = '0.15.16'
-def amwName = 'cruisemissiles-1.0.7.jar'
-def localAmw = file(findProperty('amwJar') ?: "libs/${amwName}")
-// The tracked standalone release also provides the exact jar for a clean checkout.
-def amw = localAmw.isFile() ? files(localAmw) :
-    zipTree('FlightBlocks-Standalone-0.6.8.jar').matching { include "META-INF/jarjar/${amwName}" }
-repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
-dependencies {
-    compileOnly amw
-    implementation 'software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.4'
-}
+version = '0.16.0'
 jar {
     manifest { attributes("Main-Class": "flightblocks.TerrainSetup") }
-    from(amw) {
-        includeEmptyDirs = false
-        eachFile { path = "META-INF/jarjar/${amwName}" }
-    }
 }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge { version = '21.1.267' }
@@ -56,3 +42,108 @@ tasks.register('gearTracks', JavaExec) {
     mainClass = 'flightblocks.GearTracks'
     args layout.buildDirectory.file('gear-tracks.txt').get().asFile.absolutePath
 }
+
+tasks.register('standaloneTest') {
+    dependsOn jar
+    inputs.file(tasks.jar.archiveFile)
+    doLast {
+        def json = new groovy.json.JsonSlurper()
+        new java.util.zip.ZipFile(tasks.jar.archiveFile.get().asFile).withCloseable { archive ->
+            def read = { path ->
+                def entry = archive.getEntry(path)
+                assert entry != null : path
+                archive.getInputStream(entry).withCloseable { it.bytes }
+            }
+            archive.entries().each { entry ->
+                String path = entry.name
+                assert !path.contains('cruisemissiles') && !path.contains('geckolib') : path
+                assert !path.endsWith('.jar') && !path.contains('jarjar/')
+                if (path ==~ /.*[.](class|json|toml|lock)/) {
+                    def contents = new String(read(path), 'ISO-8859-1').toLowerCase(Locale.ROOT)
+                    assert !['cruisemissiles','geckolib','amwmixin'].any { contents.contains(it) } : path
+                }
+            }
+            def base = 'assets/flightblocks/'
+            def sounds=json.parse(read(base+"sounds.json"))
+            def fleet=sounds.findAll { k, v -> k.startsWith("fleet_") }
+            assert fleet.size()==105
+            ['fleet_launch','fleet_radar_run'].each { cue ->
+                assert fleet[cue].sounds.first().attenuation_distance==300
+            }
+            fleet.each { k,v ->
+                def track=v.sounds.first().name
+                assert track.startsWith("flightblocks:fleet/")
+                assert new String(read(base+'sounds/'+track.split(':')[1]+'.ogg'),0,4,'US-ASCII')=='OggS'
+            }
+            def models = 'kvn kvn_training mavic_3t molniya_2 lancet shahed136 shahed136_black buk_fire_station buk_m2e buk_radar d30 kf51_panther iskander_m iskander_k helicopter vehicle_round'.tokenize()
+            ['en_us','ru_ru'].each { locale ->
+                def labels = json.parse(read(base+"lang/${locale}.json"))
+                models.each { name ->
+                    assert labels["item.flightblocks.${name}"] && labels["entity.flightblocks.${name}"]
+                }
+            }
+            (models+'iskander_m_decor iskander_k_decor iskander_m_show iskander_k_show iskander_k_net main_rotor tail_rotor helicopter_hull buk_m2e_hull buk_fire_station_hull buk_radar_hull rotor dish rack0 rack1 rack2 rack3 rack4'.tokenize()).each { name ->
+                def model = json.parse(read(base+"models/item/${name}.json"))
+                assert model.elements
+                model.elements.each { box ->
+                    assert (0..2).every { i -> box.from[i]<box.to[i] && box.from[i]>=-16 && box.to[i]<=32 }
+                    assert box.faces.size()==6
+                }
+            }
+            println 'Standalone archive, fleet models and translations OK'
+        }
+    }
+}
+check.dependsOn standaloneTest
+
+// Split the inventory model into rigid parts for world rendering only.
+// Match a tyre by centre and diameter, then consume its contiguous hub group.
+def runningGear = layout.buildDirectory.dir("generated/runningGear")
+tasks.register('splitWheels') {
+    def models=file('resources/assets/flightblocks/models/item')
+    inputs.dir(models)
+    outputs.dir(runningGear)
+    doLast {
+        def out=runningGear.get().dir('assets/flightblocks/models/item').asFile
+        out.mkdirs()
+        def layouts=[:]
+        ['buk_fire_station','buk_m2e','buk_radar','kf51_panther','d30','iskander_m','iskander_k','helicopter'].each { id ->
+            boolean split=id.startsWith('buk') || id=='helicopter'
+            def source=new groovy.json.JsonSlurper().parse(new File(models,id+(split?'_hull':'')+'.json'))
+            def fixed=source.elements.toList()
+            def wheels=[]
+            def save={ name, parts ->
+                new File(out,name+'.json').text=groovy.json.JsonOutput.toJson(
+                    [parent:source.parent,textures:source.textures,elements:parts])
+            }
+            def axle={ x,y,z,r,diam,count ->
+                def index=source.elements.findIndexOf { e ->
+                    !e.rotation && (e.to[1]-e.from[1]-diam).abs()<0.001 &&
+                    (0..2).every { i -> (e.to[i]+e.from[i]-2*[x,y,z][i]).abs()<0.001 }
+                }
+                assert index>=0 : "Missing axle: $id at $x $y $z"
+                def parts=source.elements.subList(index,index+count)
+                parts.each { part -> if(!fixed.remove(part))throw new GradleException("Overlapping wheel groups: $id") }
+                def key=id+'_wheel_'+wheels.size()
+                save(key,parts)
+                wheels.add([name:key,x:x,y:y,z:z,r:r])
+            }
+            [-1,1].each { side ->
+                if(id.startsWith('iskander')){
+                    [-2.08,2.24,12.76,17.08].each { z -> axle(8+side*3.23,2.62,z,1.924,3.61,46) }
+                } else if(id=='d30') axle(8+side*3.1,2.75,9.3,1.96,3.92,9)
+                else if(id=='helicopter'){
+                    axle(8+side*4,1.69,6.16,0.93,1.86,9)
+                    axle(8+side*0.4,1.48,15.18,0.69,1.38,7)
+                } else {
+                    7.times { i -> axle(8+side*4.2,2.16,1.44+2.18*i,1.06,2.12,7) }
+                }
+            }
+            save(id+'_fixed',fixed)
+            layouts[id]=wheels
+        }
+        new File(out.parentFile.parentFile,'axles.json').text=groovy.json.JsonOutput.toJson(layouts)
+    }
+}
+sourceSets.main.resources.srcDir(runningGear)
+tasks.named('processResources') { dependsOn 'splitWheels' }

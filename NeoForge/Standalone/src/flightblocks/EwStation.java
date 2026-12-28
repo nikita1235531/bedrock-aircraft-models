@@ -82,7 +82,7 @@ public final class EwStation extends HorizontalDirectionalBlock {
     @Override protected void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){
         if(upper(state)||!state.getValue(LIT))return;
         var area=new net.minecraft.world.phys.AABB(pos).inflate(8);
-        for(var drone:level.getEntitiesOfClass(ru.player.cruisemissiles.entity.Mavic3TEntity.class,area))
+        for(var drone:level.getEntitiesOfClass(Drone.class,area))
             DroneLink.of(drone).flightblocks$pulse();
         level.scheduleTick(pos,this,5);
     }

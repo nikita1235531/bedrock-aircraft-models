@@ -21,7 +21,7 @@ record Handling(double turn,double response,double roll,double pitch,double drag
     static double pitchBoost(int v,double speed,double power){
         return switch(v){
             case 4 -> 1+.18*Math.clamp(power,0.,1.)*Math.clamp(1-speed/5,0.,1.);
-            case 2,3 -> 1-.13*Math.clamp((speed*72-230)/190,0.,1.);
+            case 2,3 -> 1-.13*FlightProfile.fencerSweep(speed*72);
             case 7 -> 1+.08*Math.clamp(1-speed/4,0.,1.);
             default -> 1;
         };

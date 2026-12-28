@@ -443,7 +443,7 @@ final class FlightMap extends Screen {
     private static boolean cruise(Entity e){return Missile.cruise(e);}
     private static String contactType(Entity e){
         if(Missile.tracked(e))return Missile.store(e).id;
-        return e instanceof ru.player.cruisemissiles.entity.MissileEntity?"amw_missile":null;
+        return null;
     }
     private void drawContact(GuiGraphics g, Entity contact, boolean selected) {
         Vec3 position = contact.getPosition(partialFrame);
@@ -546,7 +546,7 @@ final class FlightMap extends Screen {
             g.fill(panel+3,y,panel+5,y+ROW-2,accent);
             if(selected)g.renderOutline(panel+3,y,panelWidth-8,ROW-2,GOLD);
             int tx=panel+9;
-            if(!"amw_missile".equals(id)&&!id.startsWith("su_")&&!id.startsWith("mig_")){
+            if(!"missile".equals(id)&&!id.startsWith("su_")&&!id.startsWith("mig_")){
                 icon(g,id,tx,y+4,27,7);
                 tx+=30;
             }
@@ -691,7 +691,7 @@ final class FlightMap extends Screen {
                 }
                 friendly=null;
                 String type = FlightScale.label(dot.kind());
-                previewType = dot.kind()==0||"amw_missile".equals(type) ? null : type;
+                previewType = dot.kind()==0||"missile".equals(type) ? null : type;
                 if (enemyTab && dot.selectable() && button == 0 && operator(plane,minecraft.player)) {
                     toggleContact(dot.id());
                 } else {
@@ -773,10 +773,6 @@ final class FlightMap extends Screen {
 
     private void openCamera(Entity entity) {
         if (entity.isRemoved() || entity.level() != plane.level()) return;
-        if(Missile.foreignKh59(entity)&&contacts.contains(entity)&&!hasShiftDown()){
-            minecraft.setScreen(new ru.player.cruisemissiles.client.gui.Kh59SeekerScreen(entity.getId(),this));
-            return;
-        }
         if(cruise(entity) && minecraft.player!=null)
             minecraft.player.displayClientMessage(friendlyLabel(entity),true);
         Tactical.watch(plane,entity.getId());

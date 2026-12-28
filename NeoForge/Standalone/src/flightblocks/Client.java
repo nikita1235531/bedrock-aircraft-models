@@ -33,6 +33,7 @@ public final class Client {
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event){
         ChuikaFeed.clear();
         MissileSound.clear();
+        FleetSound.clear();
         externalView(Minecraft.getInstance(),null);
         climbing=false;
         ladder=null;
@@ -41,7 +42,7 @@ public final class Client {
     }
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
     public static final class Registry {
-        @SubscribeEvent public static void receiverModels(ModelEvent.RegisterAdditional e){ChuikaRenderer.models(e);}
+        @SubscribeEvent public static void receiverModels(ModelEvent.RegisterAdditional e){ChuikaRenderer.models(e);FleetRenderer.models(e);}
         @SubscribeEvent public static void register(RegisterKeyMappingsEvent event){Tactical.register(event);}
         @SubscribeEvent public static void decorations(RegisterItemDecorationsEvent event){
             Hangar.decorate(event);
@@ -53,6 +54,7 @@ public final class Client {
         }
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event){
             Miniatures.clear();
+            FleetRenderer.register(event);
             event.registerEntityRenderer(FlightBlocks.CART.get(),CartRenderer::new);
             event.registerEntityRenderer(FlightBlocks.BOMB.get(),KabRenderer::new);
             event.registerEntityRenderer(FlightBlocks.PARACHUTE.get(),ParachuteRenderer::new);
@@ -114,10 +116,12 @@ public final class Client {
         var mc=Minecraft.getInstance();
         Jet j=mount();
         ChuikaFeed.tick(mc);
+        FleetRenderer.controls(mc);
+        FleetSound.update(mc);
         BukHud.tick(mc);
         if(mc.player==null||!(mc.player.getVehicle() instanceof Parachute))externalView(mc,j);
         sampleClimb(mc);
-        CombatParticles.updateSmoke(mc);
+        RoundTrail.tick(mc);
         FlareDisplay.tick(mc);
         Tactical.tick(mc,j);
         MissileFx.tick(mc);
@@ -189,6 +193,9 @@ public final class Client {
     }
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
         var mc=Minecraft.getInstance();
+        if(event.isUseItem()&&mc.player!=null&&mc.player.getVehicle() instanceof Vehicle){
+            event.setCanceled(true);event.setSwingHand(false);return;
+        }
         if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
                 &&mc.player!=null&&!mc.player.isPassenger()&&mc.screen==null){
             if(Fiber.target(mc.player)!=null){
@@ -215,11 +222,12 @@ public final class Client {
         }
     }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
-        if(event.getEntity().getVehicle() instanceof Jet)event.setCanceled(true);
+        if(event.getEntity().getVehicle() instanceof Jet||event.getEntity().getVehicle() instanceof Vehicle)event.setCanceled(true);
         else BoardingAnimation.face(event);
     }
     @SubscribeEvent public static void hand(RenderHandEvent event){
-        if(mount()!=null)event.setCanceled(true);
+        var player=Minecraft.getInstance().player;
+        if(mount()!=null||PilotView.isActive()||player!=null&&player.getVehicle() instanceof Vehicle)event.setCanceled(true);
     }
     @SubscribeEvent public static void layer(RenderGuiLayerEvent.Pre event){
         var layer=event.getName();
@@ -232,6 +240,17 @@ public final class Client {
     public static View view(Entity rider,boolean detached,boolean front,float t){
         var mc=Minecraft.getInstance();
         Jet j=mount();
+        if(rider==mc.player && mc.screen instanceof PilotView view)return view.camera(t);
+        if(rider==mc.player&&rider.getVehicle() instanceof Vehicle v){
+            float yaw=rider.getViewYRot(t)+(front?180:0);
+            float pitch=rider.getViewXRot(t)*(front?-1:1);
+            Vec3 center=v.getPosition(t).add(0,v.rotor()?2.45:2.05,0);
+            if(!detached)return new View(center,yaw,pitch,0);
+            pitch=Mth.clamp(pitch+12,-80,80);
+            Vec3 delta=Vec3.directionFromRotation(pitch,yaw).scale(v.rotor()?-9:-7);
+            var hit=v.level().clip(new ClipContext(center,center.add(delta),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,v));
+            return new View(hit.getType()==HitResult.Type.MISS?center.add(delta):hit.getLocation().subtract(delta.scale(.02)),yaw,pitch,0);
+        }
         if(rider==mc.player&&rider.getVehicle() instanceof Parachute chute&&!mc.options.getCameraType().isFirstPerson()){
             float yaw=rider.getViewYRot(t)+(front?180:0);
             float pitch=Mth.clamp(rider.getViewXRot(t)*(front?-1:1)+10,-80,80);
@@ -280,6 +299,9 @@ public final class Client {
         return new View(pos,yaw,pitch,frame.bank()+kick);
     }
     @SubscribeEvent public static void projection(RenderLevelStageEvent event){
+        // Distant clouds must not paint over a nearby, depth-tested transparent trail.
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER&&!ChuikaFeed.drawing)
+            RoundTrail.render(event);
         if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES){
             if(ChuikaFeed.drawing)return;
             FiberDisplay.render(event);
@@ -297,7 +319,7 @@ public final class Client {
         FiberDisplay.tooltip(event);
     }
     @SubscribeEvent public static void droneHud(ScreenEvent.Render.Post event){
-        if(event.getScreen() instanceof ru.player.cruisemissiles.client.gui.MavicScreen)
+        if(event.getScreen() instanceof PilotView)
             FiberDisplay.hud(event.getGuiGraphics());
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
@@ -309,6 +331,14 @@ public final class Client {
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.screen!=null)return;
             if(BukHud.draw(mc,g))return;
+            if(mc.player.getVehicle() instanceof Vehicle v){
+                var label=v.getName().copy().append("   "+v.health()+"%  •  "+v.rounds()+"/"+v.slots());
+                var help=net.minecraft.network.chat.Component.translatable(v.rotor()?"flightblocks.rotor":v.iskander()?"flightblocks.launch.help":"flightblocks.ground");
+                g.fill(7,7,23+Math.max(mc.font.width(label),mc.font.width(help)),37,0xd3101924);
+                g.drawString(mc.font,label,14,12,0xff7ee8d7);
+                g.drawString(mc.font,help,14,24,0xffeff6ff);
+                return;
+            }
             var hit=Pylon.target(mc.player);
             if(hit==null){
                 if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult target

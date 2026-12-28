@@ -1,37 +1,13 @@
 package flightblocks;
 
-import java.util.ArrayDeque;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
-/** Client effects only. Resolve each optional AMW particle independently. */
+/** Small sparks and gun smoke. Client only. */
 final class CombatParticles {
-    private static SimpleParticleType amw(String name,SimpleParticleType fallback){
-        return BuiltInRegistries.PARTICLE_TYPE.getOptional(ResourceLocation.fromNamespaceAndPath("cruisemissiles",name))
-            .filter(SimpleParticleType.class::isInstance).map(SimpleParticleType.class::cast).orElse(fallback);
-    }
-    private static final SimpleParticleType GLINT=amw("hot_glint",ParticleTypes.END_ROD);
-    private static final SimpleParticleType SPARK=amw("improved_spark",ParticleTypes.ELECTRIC_SPARK);
-    private static final SimpleParticleType SMOKE=amw("improved_smoke",amw("sam_launch_smoke",ParticleTypes.SMOKE));
-
-    // AMW grows the cloud again during tick(). Only bound clouds emitted by Flight Blocks.
-    private static java.lang.ref.WeakReference<Object> smokeWorld=new java.lang.ref.WeakReference<>(null);
-    private static final ArrayDeque<SingleQuadParticle> smoke=new ArrayDeque<>();
-    private static void limit(SingleQuadParticle cloud){
-        float radius=cloud.getQuadSize(1);
-        if(radius>.32f)cloud.scale(.32f/radius);
-        cloud.setColor(.76f,.78f,.81f);
-    }
-    static void updateSmoke(Minecraft mc){
-        if(smokeWorld.get()!=mc.level){smoke.clear();smokeWorld=new java.lang.ref.WeakReference<>(mc.level);}
-        smoke.removeIf(cloud->!cloud.isAlive());
-        for(var cloud:smoke)limit(cloud);
-    }
+    private static final SimpleParticleType GLINT=ParticleTypes.END_ROD,SPARK=ParticleTypes.ELECTRIC_SPARK,SMOKE=ParticleTypes.SMOKE;
 
     // Direct creation allows per-particle size and lifetime. Respect client settings and distance.
     private static void puff(Minecraft mc,SimpleParticleType type,Vec3 p,Vec3 v,float size,int life){
@@ -45,12 +21,6 @@ final class CombatParticles {
         if(particle!=null){
             particle.scale(size);
             particle.setLifetime(Math.min(life,particle.getLifetime()));
-            if(type==SMOKE&&type!=ParticleTypes.SMOKE&&particle instanceof SingleQuadParticle cloud){
-                if(smokeWorld.get()!=mc.level)updateSmoke(mc);
-                limit(cloud);
-                if(smoke.size()>=256)smoke.removeFirst().remove();
-                smoke.addLast(cloud);
-            }
         }
     }
 

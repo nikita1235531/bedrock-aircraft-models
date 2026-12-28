@@ -138,7 +138,7 @@ public final class TrainingBot {
         Vec3 desired=leader.getDeltaMovement().add(error.scale(.075));
         var v=f.velocity;
         v.lerp(new org.joml.Vector3d(desired.x,desired.y,desired.z),.22);
-        if(v.length()>Dynamics.MAX)v.normalize(Dynamics.MAX);
+        f.limitSpeed();
         float yaw=(float)Math.toDegrees(Math.atan2(-v.x,v.z));
         float pitch=(float)-Math.toDegrees(Math.atan2(v.y,Math.hypot(v.x,v.z)));
         float delta=Mth.wrapDegrees(yaw-jet.getYRot());

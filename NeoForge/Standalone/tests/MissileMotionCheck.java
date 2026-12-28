@@ -2,12 +2,10 @@ package flightblocks;
 
 final class MissileMotionCheck {
     static void run(){
-        // Flight belongs to this mod. AMW supplies the Buk and the drones only.
         assert Missile.class.getSuperclass()==net.minecraft.world.entity.Entity.class;
         int routes=0;
         for(var w:Weapon.values()){
-            if(w==Weapon.KH59M)assert w.itemId().toString().equals("cruisemissiles:missile_kh59m");
-            else assert w.itemId().getNamespace().equals("flightblocks")&&w.itemId().getPath().equals(w.id);
+            assert w.itemId().getNamespace().equals("flightblocks")&&w.itemId().getPath().equals(w.id);
             assert Weapon.fromEcho(w.echo())==w;
             if(w==Weapon.KAB500)continue;
             int ignition=MissileVisual.ignition(w);

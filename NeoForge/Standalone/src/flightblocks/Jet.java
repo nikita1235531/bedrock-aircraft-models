@@ -121,7 +121,11 @@ public final class Jet extends Entity {
             var angles=playback.rotation(1).getEulerAnglesYXZ(new Vector3f());
             setRot(Mth.wrapDegrees(180-angles.y*Mth.RAD_TO_DEG),-angles.x*Mth.RAD_TO_DEG);
             roll=-angles.z*Mth.RAD_TO_DEG;
-            if(gear>.95 && onGround())wheel+=motion.y;
+            if(gear>.95 && Chassis.supported(this)){
+                var velocity=entityData.get(VELOCITY);
+                var forward=Vec3.directionFromRotation(0,getYRot());
+                wheel+=(float)(velocity.x*forward.x+velocity.z*forward.z);
+            }
             return;
         }
         if(bot!=null){
@@ -245,13 +249,12 @@ public final class Jet extends Entity {
         if(direct!=null&&Missile.tracked(direct)&&direct.getPersistentData().hasUUID("FlightBlocksPilot"))
             attacker=level().getPlayerByUUID(direct.getPersistentData().getUUID("FlightBlocksPilot"));
         if(attacker instanceof Jet carrier)attacker=carrier.getFirstPassenger();
-        AmwRadar.damaged(this);
         impact(point,value,attacker instanceof net.minecraft.server.level.ServerPlayer player?player:null,path);
         return true;
     }
     Vec3 wingPoint(int side,double r){
         var layout=WingDamage.layout(variant);
-        double sweep=layout==WingDamage.FENCER?.49*Math.clamp((speed()-230)/190.,0.,1.):0;
+        double sweep=layout==WingDamage.FENCER?.49*FlightProfile.fencerSweep(speed()):0;
         double z=switch(layout){
             case FALCON->.4*r+.52;
             case RAPTOR->.44*r+.95;
@@ -311,7 +314,7 @@ public final class Jet extends Entity {
         float missileLoss=missileHit?value:0;
         if(hit!=null){
             var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).add(0,-AXIS,0).toVector3f());
-            float sweep=(float)Math.clamp((speed()-230)/190.,0.,1.);
+            float sweep=(float)FlightProfile.fencerSweep(speed());
             int zone=WingDamage.layout(variant).zone(-local.x,local.y+AXIS,-local.z,sweep,systems.fold);
             int tail=zone<0?AirframeDamage.section(variant,local.x,local.y+AXIS,local.z):-1;
             int fault=systems.faults.strike(zone,tail,local.x,local.y,local.z,value);

@@ -41,11 +41,11 @@ public final class FlightTest {
             far.step(0,0,.8,false,0,false);
             assert near.velocity.y>far.velocity.y;
             assert near.envelope.speedDrag==0;
-            far.velocity.set(0,0,Dynamics.MAX);
+            far.velocity.set(0,0,far.profile.limit());
             far.step(0,0,1.1,false,0,false);
             assert far.envelope.speedDrag>0;
             for(int t=0;t<80;t++){
-                far.velocity.set(0,0,Dynamics.MAX);
+                far.velocity.set(0,0,far.profile.limit());
                 far.step(0,0,1.1,false,0,false);
                 assert Math.abs(far.roll)<.00001:variant;
             }
@@ -99,11 +99,14 @@ public final class FlightTest {
             assert pull.velocity.length()<straight.velocity.length();
             assert pull.pitch<-10;
             assert d.profile.sweep(2)==0;
-            assert d.profile.sweep(6)==((variant==2||variant==3)?1:0);
+            assert d.profile.sweep(d.profile.limit())==((variant==2||variant==3)?1:0);
             double edge=Math.toRadians(d.profile.stallDegrees());
             assert d.left.sample(edge,0,0).lift()>d.left.sample(edge+.2,0,0).lift();
         }
         assert profiles.size()==8;
+        assert profiles.stream().map(FlightProfile::topKmh).distinct().count()==8;
+        assert profiles.stream().mapToInt(FlightProfile::topKmh).max().orElseThrow()==500;
+        assert profiles.stream().allMatch(p->p.topKmh()>=400);
         assert FlightProfile.of(0)==FlightProfile.of(1);
         assert FlightProfile.of(2)==FlightProfile.of(3);
     }
@@ -180,7 +183,7 @@ public final class FlightTest {
 
             for(int side:new int[]{-1,1}){
                 var turn=new Dynamics(type);
-                turn.velocity.z=Dynamics.MAX;
+                turn.velocity.z=turn.profile.limit();
                 double peak=0;
                 for(int tick=0;tick<200;tick++){
                     turn.step(turn.mouseBank(tick<55?side*.75f:0),0,1.1,false,0,false);
@@ -202,7 +205,7 @@ public final class FlightTest {
                 check(d);
             }
             System.out.printf(java.util.Locale.ROOT,"%d alt %.2f drift %.2f speed %.1f ",type,alt,alt-cruise,d.velocity.length()*72);
-            assert Math.abs(alt-cruise)<1 && d.velocity.length()*72>449;
+            assert Math.abs(alt-cruise)<1 && Math.abs(d.velocity.length()*72-d.profile.topKmh())<.5 : type+" "+d.velocity.length()*72;
             double maxBank=0;
             for(int i=0;i<100;i++){
                 d.step(1,-.12,1.1,false,0,false);
@@ -224,7 +227,7 @@ public final class FlightTest {
     static void reversal(int type){
         var flight=new Dynamics(type);
         var display=new FlightPlayback();
-        flight.velocity.z=Dynamics.MAX;
+        flight.velocity.z=flight.profile.limit();
         double maxStep=0;
         float last=0;
         for(int tick=0;tick<160;tick++){
@@ -249,34 +252,35 @@ public final class FlightTest {
     }
     static void packetGap(){
         var display=new FlightPlayback();
-        var motion=new Vector3f(0,0,6.25f);
+        double step=500./72;
+        var motion=new Vector3f(0,0,(float)step);
         var p=new Vector3d();
         for(int tick=0;tick<45;tick++){
-            if(tick!=22 && tick!=23)display.receive(0,0,(tick+1)*6.25);
+            if(tick!=22 && tick!=23)display.receive(0,0,(tick+1)*step);
             double previous=p.z;
             p=display.position(p.x,p.y,p.z,motion);
-            display.update(new Quaternionf().rotateY((float)Math.toRadians(179+tick*.2)),new Vector3f(),450);
-            if(tick>16)assert Math.abs(p.z-previous-6.25)<.03;
+            display.update(new Quaternionf().rotateY((float)Math.toRadians(179+tick*.2)),new Vector3f(),500);
+            if(tick>16)assert Math.abs(p.z-previous-step)<.03;
             assert display.rotation(0).difference(display.rotation(1)).angle()<.005;
         }
         // Two position updates arrive together, then one tick has no packet.
         for(int tick=45;tick<55;tick++){
             double previous=p.z;
-            if(tick!=46)display.receive(0,0,(tick+(tick==45?2:1))*6.25);
+            if(tick!=46)display.receive(0,0,(tick+(tick==45?2:1))*step);
             p=display.position(p.x,p.y,p.z,motion);
-            assert Math.abs(p.z-previous-6.25)<.14;
+            assert Math.abs(p.z-previous-step)<.14;
         }
         // A slow frame delivers five movement updates before the next five client ticks.
-        for(int tick=55;tick<60;tick++)display.receive(0,0,(tick+1)*6.25);
+        for(int tick=55;tick<60;tick++)display.receive(0,0,(tick+1)*step);
         for(int tick=55;tick<60;tick++){
             double previous=p.z;
             p=display.position(p.x,p.y,p.z,motion);
-            assert Math.abs(p.z-previous-6.25)<.14;
+            assert Math.abs(p.z-previous-step)<.14;
         }
         // The network may skip intermediate servo samples during a reversal.
         for(int tick=0;tick<36;tick++){
             float value=tick<12?1:tick<24?-1:0;
-            display.update(new Quaternionf(),new Vector3f(value,-value,0),450);
+            display.update(new Quaternionf(),new Vector3f(value,-value,0),500);
             assert Math.abs(display.bank(1)-display.bank(0))<=.14501;
             assert Math.abs(display.elevator(1)-display.elevator(0))<=.14501;
             assert Math.abs(display.bank(.5f)-(display.bank(0)+display.bank(1))*.5f)<1e-6;
@@ -294,7 +298,7 @@ public final class FlightTest {
     }
     static void check(Dynamics d){
         assert d.pose.isFinite() && d.rates.isFinite() && d.velocity.isFinite();
-        assert d.velocity.length()<=6.2500001;
+        assert d.velocity.length()<=d.profile.limit()+1e-7;
         assert Math.abs(d.pose.lengthSquared()-1)<1e-6;
     }
 }

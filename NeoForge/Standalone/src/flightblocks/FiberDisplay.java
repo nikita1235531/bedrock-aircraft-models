@@ -7,13 +7,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import ru.player.cruisemissiles.client.gui.MavicRemoteView;
-import ru.player.cruisemissiles.entity.Mavic3TEntity;
 import net.minecraft.client.renderer.RenderType;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 final class FiberDisplay {
-    private static final ResourceLocation RADIO=ResourceLocation.parse("cruisemissiles:kvn");
+    private static final ResourceLocation RADIO=ResourceLocation.parse("flightblocks:kvn");
     private static final ResourceLocation OPTICAL=FlightBlocks.id("fpv_fiber");
     private static void icon(GuiGraphics g,int x,int y,boolean optical){
         g.fill(x,y,x+9,y+9,0xee141617);
@@ -41,9 +39,8 @@ final class FiberDisplay {
     }
     static void hud(GuiGraphics g){
         var mc=Minecraft.getInstance();
-        if(mc.level==null||mc.options.hideGui||!MavicRemoteView.isActive()||!MavicRemoteView.isKvn())return;
-        var state=MavicRemoteView.state();
-        if(state==null||!(mc.level.getEntity(state.id()) instanceof Mavic3TEntity d))return;
+        if(!(mc.screen instanceof PilotView screen)||mc.options.hideGui)return;
+        var d=screen.drone;
         boolean optical=DroneLink.optical(d);
         boolean noise=DroneLink.interference(d);
         if(noise){
@@ -69,9 +66,9 @@ final class FiberDisplay {
         var pose=event.getPoseStack().last();
         float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for(var e:mc.level.entitiesForRendering()){
-            if(!(e instanceof ru.player.cruisemissiles.entity.Mavic3TEntity d))continue;
+            if(!(e instanceof Drone d))continue;
             if(!DroneLink.optical(d))continue;
-            if(MavicRemoteView.isViewing(d.getId())&&!MavicRemoteView.thirdPerson())continue;
+            if(PilotView.isViewing(d.getId())&&!PilotView.thirdPerson())continue;
             var frame=d.renderFrame(partial);
             if(frame.position().distanceToSqr(eye)<48*48){
                 var stack=event.getPoseStack();

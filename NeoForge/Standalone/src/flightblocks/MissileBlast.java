@@ -9,17 +9,11 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.network.PacketDistributor;
-import ru.player.cruisemissiles.config.MissileDamageConfig;
-import ru.player.cruisemissiles.explosion.CruiseExplosion;
 
 /** Warhead effects of Flight Blocks stores. Damage on the server, one packet for the picture and the sound. */
 final class MissileBlast {
     static final byte GROUND=0,AIR=1,INTERCEPT=2,WATER=3;
     static final double RANGE=1024;
-
-    private static final ExplosionDamageCalculator TERRAIN=new ExplosionDamageCalculator(){
-        @Override public boolean shouldDamageEntity(Explosion explosion,Entity entity){return entity instanceof Jet;}
-    };
 
     static void ground(ServerLevel world,Entity round,Vec3 hit,Vec3 path,float power,double penetration,ServerPlayer pilot){
         Vec3 dir=path.lengthSqr()<1e-6?new Vec3(0,-1,0):path.normalize();
@@ -37,15 +31,13 @@ final class MissileBlast {
     }
 
     private static void explode(ServerLevel world,Entity round,Vec3 at,float power,ServerPlayer pilot){
-        // One switch for the whole server: the block damage setting that the vehicles use.
-        var mode=MissileDamageConfig.breaksBlocks()?Explosion.BlockInteraction.DESTROY_WITH_DECAY:Explosion.BlockInteraction.KEEP;
-        var blast=new Explosion(world,round,world.damageSources().explosion(round,pilot),TERRAIN,at.x,at.y,at.z,power,false,mode,
+        // The same rule as for TNT decides whether broken blocks drop.
+        var mode=world.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLOSION_DROP_DECAY)?Explosion.BlockInteraction.DESTROY_WITH_DECAY:Explosion.BlockInteraction.DESTROY;
+        var blast=new Explosion(world,round,world.damageSources().explosion(round,pilot),null,at.x,at.y,at.z,power,false,mode,
             ParticleTypes.EXPLOSION,ParticleTypes.EXPLOSION_EMITTER,SoundEvents.GENERIC_EXPLODE);
         if(EventHooks.onExplosionStart(world,blast))return;
         blast.explode();
         blast.finalizeExplosion(false);
-        // AMW vehicles ignore the vanilla damage. Its blast wave reaches crews, vehicles and mobs, without a second crater.
-        CruiseExplosion.explodeBlastOnly(world,at,power,power,at,Vec3.ZERO,power,power,0);
         blast.getHitPlayers().forEach((player,push)->{
             if(player instanceof ServerPlayer p)p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(
                 p.getId(),p.getDeltaMovement().add(push)));

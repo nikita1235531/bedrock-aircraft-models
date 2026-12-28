@@ -14,7 +14,6 @@ import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import ru.player.cruisemissiles.entity.Mavic3TEntity;
 
 @EventBusSubscriber(modid="flightblocks")
 public final class Chuika extends Item {
@@ -40,7 +39,7 @@ public final class Chuika extends Item {
     }
     private static boolean bind(PlayerInteractEvent event,net.minecraft.world.entity.Entity target){
         var stack=event.getItemStack();
-        if(!(stack.getItem() instanceof Chuika || stack.getItem() instanceof PilotMonitor) || !(target instanceof Mavic3TEntity drone)
+        if(!(stack.getItem() instanceof Chuika || stack.getItem() instanceof PilotMonitor) || !(target instanceof Drone drone)
                 || !drone.isAlive() || event.getEntity().isSpectator())return false;
         if(event.getEntity() instanceof ServerPlayer player && player.canInteractWithEntity(drone,0)){
             if(stack.getItem() instanceof PilotMonitor){

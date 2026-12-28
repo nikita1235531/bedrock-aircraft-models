@@ -22,8 +22,7 @@ enum Weapon {
     KH25("kh25","Х-25",Mode.XYZ), KH69("kh69","Х-69",Mode.XYZ);
 
     net.minecraft.resources.ResourceLocation itemId(){
-        // The Kh-59M item comes from AMW. Keep its ID so that stocked inventories stay valid.
-        return this==KH59M?net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cruisemissiles","missile_kh59m"):FlightBlocks.id(id);
+        return FlightBlocks.id(id);
     }
     private final AirRole role;
     AirRole role(){return role;}
@@ -138,7 +137,7 @@ enum Weapon {
     }
     // The Fencer's swept panel translates the anchors while the rails stay parallel to the fuselage.
     static Vec3 sweepOffset(double x,double speed){
-        double a=.49*Math.clamp((speed-230)/190.,0.,1.);
+        double a=.49*FlightProfile.fencerSweep(speed);
         double dx=Math.max(0,Math.abs(x)-2.56); // the glove rail does not move
         return new Vec3(Math.signum(x)*dx*(Math.cos(a)-.46*Math.sin(a)-1),0,
             dx*(Math.sin(a)+.46*(Math.cos(a)-1)));

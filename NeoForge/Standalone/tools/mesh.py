@@ -1,6 +1,6 @@
 """Convert preserved Bedrock bones to the standalone format. Run from Standalone."""
 import numpy as np
-import json,sys,struct,gzip,zipfile,io
+import json,sys,struct,gzip,io
 from pathlib import Path
 from PIL import Image
 from math import sin,cos,tau
@@ -12,42 +12,8 @@ def save(name,data):
     p.write_bytes(data)
 ids=['mig_29','mig_29_ua','su_24m','su_24m_ua','su_30','su_33','su_34']
 names=['MiG-29','MiG-29 UA','Su-24M','Su-24M UA','Su-30SM','Su-33','Su-34']
-with zipfile.ZipFile('../FlightBlocks-0.5.30-AMW.jar') as jar:
-    save('textures/gui/storm_sequence.png',jar.read('assets/flightblocks/textures/gui/storm_sequence.png'))
-    for name in ids:
-        # Vehicle atlases are maintained separately at 1028x1028 in tools/fleet_skins.py.
-        for path in ('textures/item/'+name+'.png','models/item/'+name+'.json'):
-            data=jar.read('assets/flightblocks/'+path)
-            if path.endswith('.png'):Image.open(io.BytesIO(data)).verify()
-            save(path,data)
-    save('textures/canopy.png',jar.read('assets/flightblocks/textures/bedrock/canopy.png'))
-    for n in jar.namelist():
-        if n.startswith('assets/flightblocks/') and not n.endswith('/'):
-            rel=n[len('assets/flightblocks/'):]
-            if rel.startswith(('textures/bedrock/projectile/','textures/overlay/','sounds/')):
-                save(rel,jar.read(n))
-            if rel=='sounds.json':
-                events=json.loads(jar.read(n))
-                for k,v in events.items():
-                    if 'superbwarfare:' in str(v):
-                        events[k]=events['su_33_'+k.split('_',2)[2]]
-                save(rel,json.dumps(events,indent=2).encode())
-            if any(rel in ('textures/item/'+w+'.png','models/item/'+w+'.json') for w in ['r27','r60','r73','r77','storm_shadow']):
-                save(rel,jar.read(n))
-        if n.startswith('META-INF/su34/') and not n.endswith('/'):jar.extract(n,'resources')
-for lang in ['en_us','ru_ru']:
-    labels={kind+'.flightblocks.'+n:v for n,v in zip(ids,names) for kind in ('item','entity')}
-    for w in ['r27','r60','r73','r77','storm_shadow']:
-        label='Storm Shadow' if w=='storm_shadow' else ('Р-' if lang=='ru_ru' else 'R-')+w[1:]
-        for prefix in ('item.','entity.'):labels[prefix+'flightblocks.'+w]=label
-        if w!='storm_shadow':labels['entity.flightblocks.'+w+'_amw']=label
-    with zipfile.ZipFile('../FlightBlocks-0.5.30-AMW.jar') as jar:
-        shared=json.loads(jar.read('assets/flightblocks/lang/'+lang+'.json'))
-        labels.update({k:v for k,v in shared.items() if k.startswith(('flightblocks.map.','flightblocks.preview.','flightblocks.filter.','entity.flightblocks.amw_missile'))})
-    # Standalone controls are not present in the legacy asset archive.
-    catalog=dst/'lang'/(lang+'.json')
-    labels.update({k:v for k,v in json.loads(catalog.read_text()).items() if k.startswith('flightblocks.ui.')})
-    save('lang/'+lang+'.json',(json.dumps(labels,ensure_ascii=False,indent=2)+'\n').encode())
+# Textures, sounds and translation catalogs are maintained in resources/.
+# A mesh rebuild must never overwrite them with assets from another release.
 # A single tile per machined facet. Borders read as recessed seams under nearest sampling.
 def finish(u,v):
     if u==0:return 156

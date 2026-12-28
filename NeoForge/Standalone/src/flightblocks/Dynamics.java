@@ -5,7 +5,7 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 final class Dynamics {
-    static final double MAX=450.0/72, G=.06;
+    static final double G=.06;
     final Quaterniond pose=new Quaterniond();
     final Vector3d velocity=new Vector3d(),rates=new Vector3d();
     final AeroSurface left,right,tail,fin;
@@ -81,7 +81,7 @@ final class Dynamics {
         // Ease the nose down into a glide as the engines wind down.
         double glide=1-ease(power/.48);
         trim*=1-.15*glide;
-        double authority=agility/(1+stores*.018+.075*v.lengthSquared());
+        double authority=agility*profile.controlScale(v.length()*sqrt(density))/(1+stores*.018+.075*v.lengthSquared());
         double aileron=bank*.45*authority*handling.roll();
         double liftScale=wingScale*(1+.12*envelope.cushion)*(1-.48*abs(spin));
         left.add(v,w,aileron,trim,force,torque,liftScale);
@@ -96,7 +96,9 @@ final class Dynamics {
             +envelope.speedDrag;
         force.fma(-drag*v.length(),v).mul(density);
         torque.mul(density);
-        force.z+=engine.thrust()*pow(density,.8);
+        // Avoid a sudden jump from full acceleration to a hard cap.
+        double nearLimit=ease((v.length()/profile.limit()-.84)/.16);
+        force.z+=engine.thrust()*pow(density,.8)*(1-.095*nearLimit);
         force.div(mass);
         force.add(pose.transformInverse(new Vector3d(0,-G,0)));
         // Assist control at low dynamic pressure, damp rates as speed builds.
@@ -127,6 +129,11 @@ final class Dynamics {
         return vy<-.65||gear<.95||abs(pitch)>25||abs(roll)>30;
     }
 
+    void limitSpeed(){
+        double max=profile.limit();
+        if(velocity.lengthSquared()>max*max)velocity.normalize(max);
+    }
+
     void step(double x,double y,double throttle,boolean brake,double gear,boolean ground){
         // Use the current server state to level the wings, avoiding feedback from the delayed camera.
         double assist=ground?0:ease((.105-abs(x))/.09)*ease((85-abs(roll))/25)*ease((78-abs(pitch))/24);
@@ -142,7 +149,7 @@ final class Dynamics {
         double power=engine.output();
         Vector3d v=pose.transformInverse(velocity,new Vector3d());
         envelope.update(toDegrees(atan2(-v.y,max(.1,v.z))),profile.stallDegrees(),
-            v.x+.3*asymmetry-.45*bank+.012*storeMoment,elevator,v.length()*sqrt(density),
+            v.x+.3*asymmetry-.45*bank+.012*storeMoment,elevator,v.length()*sqrt(density),profile.limit(),
             clearance,roll,pitch,ground);
         Forces first=sample(v,rates,power,brakeTravel,gear);
         Forces next=sample(v.fma(.5,first.force,new Vector3d()),rates.fma(.5,first.torque,new Vector3d()),power,brakeTravel,gear);
@@ -188,6 +195,6 @@ final class Dynamics {
             pitch=toDegrees(angles.x);
             roll=toDegrees(angles.z);
         }
-        if(velocity.lengthSquared()>MAX*MAX)velocity.normalize(MAX);
+        limitSpeed();
     }
 }
