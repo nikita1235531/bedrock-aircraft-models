@@ -255,7 +255,7 @@ public final class Jet extends Entity {
         double z=switch(layout){
             case FALCON->.39*r+.28;
             case RAPTOR->.62*r-.25;
-            case DELTA->.83*r-1.22;
+            case DELTA->.51*r+.89;
             case MIG->.48*r+.22;
             case FLANKER->.42*r+.52;
             case FENCER->.15*r+2.54;
@@ -448,7 +448,7 @@ public final class Jet extends Entity {
             case 4->second?new Vec3(0,3.82,-3.31):new Vec3(0,3.62,-4.84);
             case FlightBlocks.F22->new Vec3(0,2.87,-5.88);
             case FlightBlocks.F16C->new Vec3(0,2.87,-2.86);
-            case 7->new Vec3(0,3.54-LandingGear.settle(variant,gear),-4.42);
+            case 7->new Vec3(0,2.94,-4.42);
             case 5->new Vec3(0,3.58,-4.97);
             default->new Vec3(second?.306:-.306,3.50,-4.68);
         };

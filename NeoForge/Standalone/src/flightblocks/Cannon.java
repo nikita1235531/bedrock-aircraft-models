@@ -24,7 +24,7 @@ final class Cannon {
             case 2,3 -> new Vec3(.525,1.46,-4.44);
             case 4,5 -> new Vec3(.86,2.6,-5.25);
             case 6 -> new Vec3(1.18,2.8,-3.20);
-            case FlightBlocks.RAFALE -> new Vec3(.89,2.32,-3.60);
+            case FlightBlocks.RAFALE -> new Vec3(.97,2.16,-3.52);
             case FlightBlocks.F16C -> new Vec3(-.84,2.05,-2.21);
             case FlightBlocks.F22 -> new Vec3(.89,2.32,-4.14);
             default -> throw new IllegalArgumentException("Aircraft "+variant);

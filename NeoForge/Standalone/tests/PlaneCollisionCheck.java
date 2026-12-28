@@ -17,7 +17,7 @@ public final class PlaneCollisionCheck {
             var model=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,0);
             double span=span(model);
             double[] expected={5.51,5.51,8.87,8.87,7.17,7.18,7.34,5.42,4.93,6.67};
-            double[] nose={9.63,9.63,12.48,12.48,10.72,10.75,11.13,7.9,7.62,9.46};
+            double[] nose={9.63,9.63,12.48,12.48,10.72,10.75,11.13,8.1,7.62,9.46};
             assert Math.abs(span-expected[variant])<.03:variant;
             assert Math.abs(model.stream().mapToDouble(p->p.center().z-p.extents().z).min().getAsDouble()+nose[variant])<.03;
             var clean=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),0,0,0,0);

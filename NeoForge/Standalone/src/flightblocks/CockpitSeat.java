@@ -8,7 +8,7 @@ record CockpitSeat(float x, float cushion, float back, float scale) {
     private static final CockpitSeat FLANKER_REAR = new CockpitSeat(0, 3.1897f, -3.122f, .55f);
     private static final CockpitSeat NAVAL = new CockpitSeat(0, 2.794f, -4.705f, .65f);
     private static final CockpitSeat FULLBACK = new CockpitSeat(-.307f, 2.6466f, -4.392f, .66f);
-    private static final CockpitSeat RAFALE = new CockpitSeat(0, 3.0688f, -4.253f, .49f);
+    private static final CockpitSeat RAFALE = new CockpitSeat(0, 2.4688f, -4.253f, .49f);
     private static final CockpitSeat VIPER = new CockpitSeat(0, 2.203f, -2.625f, .56f);
     private static final CockpitSeat RAPTOR = new CockpitSeat(0, 2.1855f, -5.683f, .58f);
 

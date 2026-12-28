@@ -159,6 +159,8 @@ public final class AssetTest {
         for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22")){
             String model=id.replace("_ua","");
             var tracks=ImportedRig.tracks(model);
+            // Baked by tools/aircraft: hinged gear covers, faceted wheels and nozzles in the skin atlas.
+            boolean rebuilt=model.equals("su_24m")||model.equals("rafale_c");
             boolean imported=!tracks.isEmpty();
             int panes=0,fixedPanes=0;
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
@@ -223,7 +225,7 @@ public final class AssetTest {
                     }
                     if(imported&&name.startsWith("move_bb_"))assert tracks.containsKey(name);
                     if(name.startsWith("move_fb_jet_")){
-                        int limit=imported?0:switch(model){case "rafale_c" -> 196; case "f16c" -> 192; case "f22" -> 552; default -> 0;};
+                        int limit=imported?0:switch(model){case "rafale_c" -> 48; case "f16c" -> 192; case "f22" -> 552; default -> 0;};
                         assert vertices/4==limit:id+" "+name;
                     }
                     if(name.startsWith("pilot_rim_"))assert vertices/4==(model.equals("su_24m")?48:160):id;
@@ -232,15 +234,10 @@ public final class AssetTest {
                         assert vertices/4==(name.endsWith("_l")?96:102);
                     }
                     if(mat==2)panels+=vertices/4;
-                    if(model.equals("su_24m")?name.startsWith("move_fb_wheel_")&&vertices>0:mat==3&&name.contains("wheel"))wheels++;
+                    if(rebuilt?name.startsWith("move_fb_wheel_")&&vertices>0:mat==3&&name.contains("wheel"))wheels++;
                     if(mat==3&&name.contains("rim"))rings++;
                     boolean rafaleGlass=id.equals("rafale_c")&&(name.equals("glass")||name.equals("fixed_glass"));
-                    boolean projected=model.equals("rafale_c")&&
-                            (name.startsWith("move_fb_door_")||name.startsWith("gear_lip_")||
-                             name.startsWith("move_fb_canard_")||name.startsWith("move_fb_brake_lower_")||
-                             name.equals("pilot_shell_body"));
                     float firstU=0,firstV=0;
-                    float x=0,z=0,u=0,uvY=0;
                     float[] center=new float[3];
                     for(int j=0;j<vertices;j++){
                         for(int k=0;k<9;k++){
@@ -252,21 +249,6 @@ public final class AssetTest {
                                 if(k==6&&j%4==3&&center[1]>2.85f&&center[2]>0&&center[2]<6.3f){
                                     assert v>0:name+" inward normal above exhaust";
                                     crowns[center[0]<0?0:1]++;
-                                }
-                            }
-                            if(projected){
-                                if(k==0)x=v;
-                                if(k==2)z=v;
-                                if(k==3)u=v;
-                                if(k==4)uvY=v;
-                                if(k==6 && (name.startsWith("move_fb_canard_")?Math.abs(v)>.9f:
-                                        v<-.90f)){
-                                    boolean foreplane=model.equals("rafale_c")&&name.startsWith("move_fb_canard_");
-                                    float texX=foreplane?952.2f+40*z:500+40*z;
-                                    float texY=foreplane?528+40*Math.abs(x):360+40*x;
-                                    assert Math.abs(u*1024-texX)<.01f:id+" "+name+" U";
-                                    assert Math.abs(uvY*1024-texY)<.01f:id+" "+name+" V";
-                                    if(foreplane)assert texX>=800&&texX<900&&texY>=560&&texY<640;
                                 }
                             }
                             if(rafaleGlass&&k==3){
@@ -370,7 +352,7 @@ public final class AssetTest {
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_bogie_"+suffix)):id+" bogie "+suffix;
                 assert ("move_fb_bogie_"+suffix).equals(parents.get("move_fb_wheel_"+suffix)):id+" wheel "+suffix;
                 assert !parents.containsKey("bay_"+suffix):id+" old fairing "+suffix;
-                for(int i=0;i<(model.equals("su_24m")?1:8);i++)for(int side:new int[]{-1,1})
+                for(int i=0;i<(rebuilt?1:8);i++)for(int side:new int[]{-1,1})
                     assert parents.containsKey("move_fb_door_"+suffix+"_"+i+"_"+side):id+" door "+suffix;
             }
             if(parents.containsKey("move_fb_lenses"))assert "move_fb_strut_0".equals(parents.get("move_fb_lenses")):id;
@@ -386,7 +368,7 @@ public final class AssetTest {
                 continue;
             }
             assert scars==12:id;
-            assert (rings==2||id.startsWith("su_24m")) && wheels==(id.equals("su_34")?5:3) && panels>=5;
+            assert (rings==2||rebuilt) && wheels==(id.equals("su_34")?5:3) && panels>=5;
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
         try(var in=resource("textures/pylon.png")){

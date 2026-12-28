@@ -19,7 +19,7 @@ final class RafaleCheck {
             float t=tick/100f;
             assert LandingGear.door(t)==1||LandingGear.fold(t)>.999f;
         }
-        double[][] mounts={{2.16,1.552,1.2},{3.5,1.864,2.051},{4.78,1.936,2.862}};
+        double[][] mounts={{2.16,1.11,1.8},{3.5,1.295,2.8},{5.49,1.65,3.55}};
         for(int slot=0;slot<3;slot++){
             var left=Weapon.mount(7,slot,0,0);
             var right=Weapon.mount(7,slot,1,0);

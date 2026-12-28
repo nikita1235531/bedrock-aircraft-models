@@ -28,7 +28,7 @@ final class Boarding {
             case 4 -> new Profile(34,54,.96,3.12,-4.89);
             case 5 -> new Profile(44,46,.93,3.17,-4.95);
             case 6 -> new Profile(-88,36,0,1.79,-2.97);
-            case 7 -> new Profile(76,38,.96,2.94,-4.46);
+            case 7 -> new Profile(76,38,.96,2.34,-4.46);
             case 8 -> new Profile(42,44,1.02,2.14,-2.98);
             case 9 -> new Profile(36,50,.93,2.21,-5.92);
             default -> throw new IllegalArgumentException("airframe "+variant);

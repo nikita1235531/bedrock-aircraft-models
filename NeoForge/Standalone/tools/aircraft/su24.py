@@ -5,7 +5,7 @@ and parachute come from the previous airframe and are fitted to the new hull. Ru
 """
 import math, sys
 from meshkit import *
-import meshkit
+from gearkit import Kit
 from su24_paint import paint
 
 OFFSET = (0, .17, -1.08)                 # metres. Puts the seats where CockpitSeat expects them.
@@ -192,34 +192,10 @@ Mesh('fin_strip',fin_,'white').slab([(113.6,[196,204,238,243],[.4,2.8,2.6,.5]),(
 box('fin_light',fin_,(-.8,112,240.5),(.8,114,243),'white')
 # ---------------------------------------------------------------- wheel wells, covers, legs
 ROOF=2.70
-def bay(leg,poly,row):
-    """Open box above the belly and two hinged covers. Closed covers carry the paint of the belly."""
-    x,wd,z0,z1=row;y=poly[0][1]/20+OFFSET[1];X=leg*x;a,b=X-wd,X+wd
-    m=Mesh('bay',Bone(f'gear_well_{leg}'),'bay');q=lambda u,h,z:P(u,h,z)
-    m.f(q(a,ROOF,z0),q(b,ROOF,z0),q(b,ROOF,z1),q(a,ROOF,z1))
-    for (u,z),(v,w) in(((a,z0),(b,z0)),((b,z0),(b,z1)),((b,z1),(a,z1)),((a,z1),(a,z0))): m.f(q(u,y,z),q(v,y,w),q(v,ROOF,w),q(u,ROOF,z))
-    for side in(-1,1):
-        hx=X+side*wd;g=Bone(f'move_fb_door_{leg}_0_{side}','',P(hx,y,(z0+z1)/2));lo,hi=sorted((X+side*.004,hx-side*.004));e=.006
-        skin_=[P(lo,y,z0+e),P(hi,y,z0+e),P(hi,y,z1-e),P(lo,y,z1-e)];m=Mesh('cover',g,'skin');m.F.append(([V(*p) for p in skin_],'skin'));m.src[0]=[V(*p) for p in poly]
-        box('cover_back',g,P(lo,y,z0+e),P(hi,y+.035,z1-e),'cover',skip='D')
+kit=Kit(root,OFFSET);bar,wheel,leg_bones,pylon=kit.bar,kit.wheel,kit.leg_bones,kit.pylon
+bay=lambda leg,poly,row:kit.bay(leg,poly,row,ROOF)
 bay(0,NOSE_BELLY,NOSE)
 for leg in(-1,1): bay(leg,MAIN_BELLY,MAIN)
-def bar(b,p,q,w,d,mat_='gear'):
-    """Square bar between two points in blocks. w across, d along the airframe."""
-    p,q=V(*p),V(*q);a=(q-p)/np.linalg.norm(q-p);v=V(0,0,1)-a*a[2];v/=np.linalg.norm(v);u=np.cross(a,v)
-    ring=lambda c:[P(*(c+u*w*i/2+v*d*j/2)) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]
-    return Mesh('bar',b,mat_).loft([ring(p),ring(q)],cap0=mat_,cap1=mat_).orient()
-def wheel(b,x0,x1,y,z,r):
-    """Eight-sided tyre with a flat tread and a recessed green hub."""
-    x0,x1=sorted((x0,x1));k=.022
-    ring=lambda x,q:[P(x,y+q*math.sin(2*math.pi*(i+.5)/8),z+q*math.cos(2*math.pi*(i+.5)/8)) for i in range(8)]
-    A=[(x0+k,.56),(x0,.62),(x0,.86),(x0+.04,1),(x1-.04,1),(x1,.86),(x1,.62),(x1-k,.56)];m=Mesh('tyre',b,'tire')
-    R=[ring(x,r*q) for x,q in A]
-    for i,(p,q) in enumerate(zip(R,R[1:])): m.loft([p,q],mats=['strut' if i in(0,6) else 'tire']*8)
-    m.f(*R[0][::-1],mat='hub');m.f(*R[-1],mat='hub');m.orient()
-    for x,t in((x0+k,-1),(x1-k,1)): box('cap',b,P(x+t*.03,y-r*.17,z-r*.17),P(x,y+r*.17,z+r*.17),'strut',skip='EW'[t>0])
-def leg_bones(leg,hinge,axle):
-    g=Bone(f'move_gear_{leg}',root,P(*hinge));return g,Bone(f'move_fb_strut_{leg}',g,g.pivot),Bone(f'move_fb_bogie_{leg}',g,P(*axle))
 # Main legs: 950x300 tyres, 3.31 m track. They swing forwards into the hull.
 for s in(1,-1):
     h,x=(s*.80,1.76,1.995),(s*1.65,.475,1.995);g,st,bo=leg_bones(s,h,x);w=Bone(f'move_fb_wheel_{s}',bo,bo.pivot)
@@ -278,15 +254,6 @@ old.take('detail_drag_chute',(0,.315,.72))
 STATIONS=[(2.21,2.14,.70),(5.60,2.283,2.98),(4.10,2.44,2.62)]
 # Height of the original store above its anchor (Weapon.rail), pylon depth, rail length
 RAILS=[(.302,.63,1.62),(.119,.43,1.20),(.085,.44,1.08)]
-def pylon(b,s,x,y,z,rail,depth,length):
-    base=y+rail;q=lambda dx,h,dz:P(s*x+dx,h,z+dz);L=length
-    def ring(h,w,a,e): return [q(-w,h,a+w*1.5),q(0,h,a),q(w,h,a+w*1.5),q(w,h,e-w),q(0,h,e),q(-w,h,e-w)]
-    m=Mesh('pylon',b,'pylon',s);A=[ring(base+.05,.062,-L*.46,L*.36),ring(base+depth*.5,.075,-L*.40,L*.35),ring(base+depth,.082,-L*.33,L*.34)]
-    for a,c in zip(A,A[1:]):
-        for i in range(6): j=(i+1)%6;m.f(a[i],c[i],c[j],a[j])
-    m.f(*A[0]);m.orient()
-    box('shoe',b,q(-.075,base+.02,-L*.48),q(.075,base+.06,L*.42),'pylon',s);box('rail',b,q(-.05,base-.018,-L*.50),q(.05,base+.022,L*.50),'metal',s)
-    for t in(-.27,.22): box('clamp',b,q(-.09,base-.018,L*t-.04),q(.09,base+.062,L*t+.04),'gear',s)
 for i,(x,y,z) in enumerate(STATIONS):
     for s,S in((1,'r'),(-1,'l')):
         arm=('inner','outer','mid')[i]

@@ -11,8 +11,6 @@ MOVING = ('move_fb_door_', 'move_gear_', 'move_fb_bogie_', 'move_fb_strut_')
 
 def read(model):
     parts = read_mesh('aircraft', model)
-    if model == 'rafale_c':
-        parts.update(read_mesh('visual', model))
     return parts
 
 

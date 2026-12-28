@@ -136,9 +136,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 parts.put(name,new Part(name,parent,x,y,z,material,data));
             }
         }catch(IOException ex){throw new UncheckedIOException(path.toString(),ex);}
-        // Cutouts in the visible skin only. BlockStrike still reads the original collision mesh.
-        if(path.equals(FlightBlocks.id("aircraft/rafale_c.mesh")))
-            parts.putAll(load(FlightBlocks.id("visual/rafale_c.mesh")));
         return parts;
     }
     public ResourceLocation getTextureLocation(Jet jet){return skin;}
@@ -240,8 +237,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(extension<.01f||j.gear<.95f)return false;
             stack.scale(1,extension,1);
         }else if(n.contains("wheel_")){
-            boolean fencer=j.variant==2||j.variant==3;
-            float radius=falcon?(side==0?.239f:.342f):fencer?(side==0?.33f:.475f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
+            boolean fencer=j.variant==2||j.variant==3,delta=j.variant==FlightBlocks.RAFALE;
+            float radius=falcon?(side==0?.239f:.342f):fencer?(side==0?.33f:.475f):delta?(side==0?.26f:.395f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
             stack.mulPose(Axis.XP.rotation(-(j.variant==FlightBlocks.RAFALE?.41f:.31f)*j.playback.elevator(time)+.09f*j.playback.brake(time)));
@@ -270,8 +267,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
             }else stack.mulPose(Axis.XP.rotation(.28f*travel));
         }
         else if(n.startsWith("move_fb_rudder_")){
-            // The Su-24 rudder hinge is swept back with the fin.
-            float lean=j.variant==2||j.variant==3?.722f:0;
+            // These rudder hinges are swept back with the fin.
+            float lean=j.variant==2||j.variant==3?.722f:j.variant==FlightBlocks.RAFALE?.555f:0;
             stack.mulPose(Axis.XP.rotation(lean));
             stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
             stack.mulPose(Axis.XP.rotation(-lean));

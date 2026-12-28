@@ -15,7 +15,7 @@ final class LandingGear {
     private static final Rig FENCER=new Rig(.5845f,.36f,.10f,1,-1,.408f,.301f);
     private static final Rig FLANKER=new Rig(.8441f,.56f,.282f,1,1,.42f,.398f);
     private static final Rig FULLBACK=new Rig(.5818f,.34f,.012f,1,1,.396f,.30f);
-    private static final Rig RAFALE=new Rig(.3824f,.32f,.24f,-1,-1,.24f,.26f);
+    private static final Rig RAFALE=new Rig(.6925f,.27f,.08f,1,-1,.28f,.235f);
     private static final Rig FALCON=new Rig(.5787f,.34f,.218f,1,-1,.265f,.216f);
     private static final Rig RAPTOR=new Rig(.1184f,.35f,.22f,-1,1,.236f,.237f);
     private static Rig rig(int id){
@@ -32,7 +32,7 @@ final class LandingGear {
     }
 
     static float settle(int variant,float extension){
-        return variant==FlightBlocks.RAFALE?.14f*extension:0;
+        return 0;
     }
     static boolean moving(String n){
         return n.startsWith("move_gear_")||n.startsWith("move_fb_door_")
@@ -79,10 +79,10 @@ final class LandingGear {
         boolean nose=leg==0;
         Rig r=rig(id);
         if(name.startsWith("move_fb_door_")){
-            if(r==FENCER){
+            if(r==FENCER||r==RAFALE){
                 // Hinged covers. The outer main one leans out along the leg.
                 int side=name.endsWith("_-1")?-1:1;
-                float open=nose?88:side==leg?122:86;
+                float open=nose?r==RAFALE?93:88:side==leg?r==RAFALE?131:122:86;
                 return new Pose(0,new Quaternionf().rotationZ((float)Math.toRadians(side*open*door(t))));
             }
             Pose panel=cover(name,nose?r.noseWidth:r.mainWidth,door(t));
@@ -96,8 +96,8 @@ final class LandingGear {
         // Shorten the sleeve only as the tyre reaches the rim. The axle is a
         // sibling, so it follows the full hinge arc even after the sleeve hides.
         if(name.startsWith("move_fb_strut_")){
-            // The Su-24 wells are long enough for the complete leg.
-            if(r==FENCER)return new Pose(0,new Quaternionf());
+            // These wells are long enough for the complete leg.
+            if(r==FENCER||r==RAFALE)return new Pose(0,new Quaternionf());
             float start=nose?.60f:.55f;
             float size=1-smooth((t-start)/.13f);
             return size<.001f?null:new Pose(0,0,size,size,new Quaternionf());
