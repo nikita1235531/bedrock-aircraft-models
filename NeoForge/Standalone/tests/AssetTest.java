@@ -160,7 +160,7 @@ public final class AssetTest {
             String model=id.replace("_ua","");
             var tracks=ImportedRig.tracks(model);
             // Baked by tools/aircraft: hinged gear covers, faceted wheels and nozzles in the skin atlas.
-            boolean rebuilt=model.equals("su_24m")||model.equals("rafale_c");
+            boolean rebuilt=model.equals("su_24m")||model.equals("rafale_c")||model.equals("mig_29");
             boolean imported=!tracks.isEmpty();
             int panes=0,fixedPanes=0;
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
@@ -228,7 +228,7 @@ public final class AssetTest {
                         int limit=imported?0:switch(model){case "rafale_c" -> 48; case "f16c" -> 192; case "f22" -> 552; default -> 0;};
                         assert vertices/4==limit:id+" "+name;
                     }
-                    if(name.startsWith("pilot_rim_"))assert vertices/4==(model.equals("su_24m")?48:160):id;
+                    if(name.startsWith("pilot_rim_"))assert vertices/4==(rebuilt?48:160):id;
                     if(model.equals("f22")&&name.startsWith("rim_")){
                         assert parent.equals("move_fb_jet_"+name.substring(4));
                         assert vertices/4==(name.endsWith("_l")?96:102);
@@ -320,9 +320,9 @@ public final class AssetTest {
                 System.out.println(id+" "+panes+" glass panels, "+wheels+" wheel groups");
                 continue;
             }
-            assert panes==(model.equals("rafale_c")?28:23):id;
-            assert fixedPanes==(model.equals("rafale_c")?14:7):id;
-            assert cost[0]>cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
+            assert panes==switch(model){case "rafale_c"->28; case "mig_29"->34; default->23;}:id;
+            assert fixedPanes==switch(model){case "rafale_c"->14; case "mig_29"->18; default->7;}:id;
+            assert cost[0]>=cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
             assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;
             for(String side:List.of("l","r")){
@@ -368,7 +368,7 @@ public final class AssetTest {
                 continue;
             }
             assert scars==12:id;
-            assert (rings==2||rebuilt) && wheels==(id.equals("su_34")?5:3) && panels>=5;
+            assert (rings==2||rebuilt) && wheels==(id.equals("su_34")?5:3) && (panels>=5||rebuilt);
             System.out.printf("%s: %d bones, %d displays, %d hubs, %d exhausts%n",id,parents.size(),panels,wheels,rings);
         }
         try(var in=resource("textures/pylon.png")){

@@ -43,15 +43,7 @@ final class AirframeMotion {
             p.popPose();
         }
         for(int side=-1;side<=1;side+=2){
-            if(j.variant<2){
-                float open=Mth.clamp(power*1.6f,0,1)*gear;
-                for(int i=0;i<5;i++){
-                    p.pushPose();p.translate(side*.94,2.255,-1.62+i*.225);
-                    p.mulPose(Axis.XP.rotation(-.82f*open));
-                    box(p,b,l,Blocks.GRAY_CONCRETE,0,0,.097,.61f,.045f,.19f);
-                    p.popPose();
-                }
-            }else if(j.variant==FlightBlocks.F16C&&brake>.01f){
+            if(j.variant==FlightBlocks.F16C&&brake>.01f){
                 for(int sign=-1;sign<=1;sign+=2){
                     p.pushPose();p.translate(side*.83,1.97,5.23);
                     p.mulPose(Axis.XP.rotationDegrees(sign*55*brake));

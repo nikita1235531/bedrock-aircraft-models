@@ -207,6 +207,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         stack.translate(p.x,p.y,p.z);
         boolean falcon=j.variant==FlightBlocks.F16C;
         boolean raptor=j.variant==FlightBlocks.F22;
+        var hinges=Hinges.of(j.variant);
         if(n.startsWith("move_bb_")){
             if(!n.contains("Hatch")){
                 if(retract>=.7f)return false;
@@ -238,22 +239,22 @@ final class JetRenderer extends EntityRenderer<Jet> {
             stack.scale(1,extension,1);
         }else if(n.contains("wheel_")){
             boolean fencer=j.variant==2||j.variant==3,delta=j.variant==FlightBlocks.RAFALE;
-            float radius=falcon?(side==0?.239f:.342f):fencer?(side==0?.33f:.475f):delta?(side==0?.26f:.395f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
+            float radius=falcon?(side==0?.239f:.342f):fencer?(side==0?.33f:.475f):delta?(side==0?.26f:.395f):j.variant<2?(side==0?.285f:.415f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
             stack.mulPose(Axis.XP.rotation(-(j.variant==FlightBlocks.RAFALE?.41f:.31f)*j.playback.elevator(time)+.09f*j.playback.brake(time)));
         }else if(n.startsWith("move_fb_tail_")){
-            float angle=j.playback.elevator(time)*(j.variant==2||j.variant==3?.24f:.125f)+.30f*j.playback.aileronAngle(side,time);
-            if(!falcon&&!raptor&&j.variant!=2&&j.variant!=3)stack.translate(0,-Math.abs(Math.sin(angle)),0);
+            float angle=j.playback.elevator(time)*(j.variant<4?.24f:.125f)+.30f*j.playback.aileronAngle(side,time);
+            if(!falcon&&!raptor&&!Hinges.rebuilt(j.variant))stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
-        else if(n.startsWith("move_fb_ail_"))stack.mulPose(Axis.XP.rotation(((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10))));
+        else if(n.startsWith("move_fb_ail_"))sweptHinge(stack,side,hinges.aileron(),hinges.drop(),((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10)));
         else if(n.startsWith("move_fb_gauge_")){
             float value=n.startsWith("move_fb_gauge_speed_")?j.playback.speed(time)/500f:Mth.lerp(time,j.oldPower,j.power);
             stack.mulPose(Axis.ZP.rotationDegrees(135-270*Mth.clamp(value,0f,1f)));
         }else if(n.startsWith("move_fb_slat_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
-            sweptHinge(stack,side,.2506f,.0787f,-.47f*travel);
+            sweptHinge(stack,side,hinges.slat(),hinges.drop(),-hinges.slatTravel()*travel);
         }else if(n.startsWith("move_fb_spoiler_")){
             float roll=Math.max(0,-j.playback.aileronAngle(side,time)/.30f);
             float lift=Airbrake.spoiler(j.playback.speed(time),j.playback.brake(time),roll);
@@ -262,13 +263,11 @@ final class JetRenderer extends EntityRenderer<Jet> {
             sweptHinge(stack,side,.1503f,.0873f,-.75f*ease(lift));
         }else if(n.startsWith("move_fb_flap_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
-            if(j.variant==2||j.variant==3){
-                sweptHinge(stack,side,.0908f,.0787f,.59f*travel);
-            }else stack.mulPose(Axis.XP.rotation(.28f*travel));
+            sweptHinge(stack,side,hinges.flap(),hinges.drop(),hinges.flapTravel()*travel);
         }
         else if(n.startsWith("move_fb_rudder_")){
             // These rudder hinges are swept back with the fin.
-            float lean=j.variant==2||j.variant==3?.722f:j.variant==FlightBlocks.RAFALE?.555f:0;
+            float lean=hinges.rudder();
             stack.mulPose(Axis.XP.rotation(lean));
             stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
             stack.mulPose(Axis.XP.rotation(-lean));

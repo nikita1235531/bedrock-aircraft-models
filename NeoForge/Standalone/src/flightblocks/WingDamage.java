@@ -5,7 +5,7 @@ enum WingDamage {
     RAPTOR(2.1,3.9,5.55,6.67,1.82),
     FALCON(1.04,2.4,3.8,4.93,1.86),
     DELTA(1.2,2.5,4.2,5.36,1.85),
-    MIG(1.7,3.2,4.72,5.51,1.98),
+    MIG(1.66,3.2,4.87,5.62,1.88),
     FLANKER(2.1,3.9,5.875,7.18,2.66),
     FENCER(2.56,4.55,6.80,8.82,2.89);
 
@@ -32,7 +32,7 @@ enum WingDamage {
         }
         if(r<root || r>span+.20 || Math.abs(y-height)>.64)return -1;
         double front=leadingEdge(r);
-        double rear=this==FALCON?3:this==FENCER?4.37+.015*r:this==DELTA?4.8:this==MIG?3.81:4.54;
+        double rear=this==FALCON?3:this==FENCER?4.37+.015*r:this==DELTA?4.8:this==MIG?4.15:4.54;
         if(chord<front-.38 || chord>rear+.28)return -1;
         return (x>0?0:3)+(r>=cut?2:r>=mid?1:0);
     }
@@ -42,7 +42,7 @@ enum WingDamage {
             case FALCON -> .79*r-2.52;
             case RAPTOR -> .96*r-4;
             case DELTA -> 1.016*r-2.13;
-            case MIG -> .95*r-3.32;
+            case MIG -> .966*r-2.22;
             case FLANKER -> r<3.6?-1.35:.86*r-3.8;
             case FENCER -> .287*r+.71;
         };

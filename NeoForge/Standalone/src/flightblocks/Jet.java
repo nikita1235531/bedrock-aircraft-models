@@ -256,7 +256,7 @@ public final class Jet extends Entity {
             case FALCON->.39*r+.28;
             case RAPTOR->.62*r-.25;
             case DELTA->.51*r+.89;
-            case MIG->.48*r+.22;
+            case MIG->.55*r+.55;
             case FLANKER->.42*r+.52;
             case FENCER->.15*r+2.54;
         };

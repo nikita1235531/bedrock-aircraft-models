@@ -11,7 +11,7 @@ final class LandingGear {
 
     // Cant is atan2(lateral axle offset, extended height) in the baked model.
     // The short upward slide seats each wheel below its own well roof.
-    private static final Rig MIG=new Rig(.3384f,.33f,.175f,1,-1,.385f,.291f);
+    private static final Rig MIG=new Rig(.1281f,.06f,.05f,1,-1,.21f,.28f);
     private static final Rig FENCER=new Rig(.5845f,.36f,.10f,1,-1,.408f,.301f);
     private static final Rig FLANKER=new Rig(.8441f,.56f,.282f,1,1,.42f,.398f);
     private static final Rig FULLBACK=new Rig(.5818f,.34f,.012f,1,1,.396f,.30f);
@@ -31,6 +31,7 @@ final class LandingGear {
         };
     }
 
+    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG;}
     static float settle(int variant,float extension){
         return 0;
     }
@@ -79,10 +80,10 @@ final class LandingGear {
         boolean nose=leg==0;
         Rig r=rig(id);
         if(name.startsWith("move_fb_door_")){
-            if(r==FENCER||r==RAFALE){
+            if(hinged(r)){
                 // Hinged covers. The outer main one leans out along the leg.
                 int side=name.endsWith("_-1")?-1:1;
-                float open=nose?r==RAFALE?93:88:side==leg?r==RAFALE?131:122:86;
+                float open=nose?r==RAFALE?93:r==MIG?90:88:side==leg?r==RAFALE?131:r==MIG?104:122:86;
                 return new Pose(0,new Quaternionf().rotationZ((float)Math.toRadians(side*open*door(t))));
             }
             Pose panel=cover(name,nose?r.noseWidth:r.mainWidth,door(t));
@@ -97,7 +98,7 @@ final class LandingGear {
         // sibling, so it follows the full hinge arc even after the sleeve hides.
         if(name.startsWith("move_fb_strut_")){
             // These wells are long enough for the complete leg.
-            if(r==FENCER||r==RAFALE)return new Pose(0,new Quaternionf());
+            if(hinged(r))return new Pose(0,new Quaternionf());
             float start=nose?.60f:.55f;
             float size=1-smooth((t-start)/.13f);
             return size<.001f?null:new Pose(0,0,size,size,new Quaternionf());

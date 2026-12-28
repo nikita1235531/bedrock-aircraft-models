@@ -23,8 +23,8 @@ final class AirframeDamage {
         }
         if(variant==FlightBlocks.RAFALE)return z>2.5&&z<7.4&&r<.4&&y>2.8&&y<5.5?3:-1;
         if(variant<2){
-            if(z>=2.55&&z<=7.6&&y>3.1&&y<6.7&&Math.abs(r-1.6)<.52)return 2+side;
-            if(z>=4.5&&z<8.5&&r>1.82&&r<4&&Math.abs(y-2.42)<.48)return side;
+            if(z>=2.7&&z<=6.6&&y>2.25&&y<5&&Math.abs(r-1.6-.105*(y-2.1))<.3)return 2+side;
+            if(z>=4.4&&z<7.9&&r>1.75&&r<4&&Math.abs(y-1.9)<.4)return side;
         }else if(variant<4){
             if(z>=4&&z<=11.7&&y>3.45&&y<7&&r<.4)return 3;
             if(z>=5.3&&z<=10.6&&r>1.5&&r<4.4&&Math.abs(y-2.9)<.45)return side;

@@ -20,8 +20,6 @@ final class BlockStrike {
     record State(int id,float gear,float fold,double speed,long wings,int lost,
                  float brake,float flaps,float hood,float bank,float elevator){}
     private record Bone(String name,String parent,Vector3d pivot,float[] xyz,Vector3d min,Vector3d max){}
-    // Unit length of the sloped Su-24 hinges: spanwise 1, anhedral, sweep.
-    private static final double HINGE_SLAT=1/Math.sqrt(1+.0787*.0787+.2506*.2506),HINGE_FLAP=1/Math.sqrt(1+.0787*.0787+.0908*.0908);
     private static final Map<String,Map<String,Bone>> CACHE=new ConcurrentHashMap<>();
 
     private static Map<String,Bone> load(String id){
@@ -62,6 +60,12 @@ final class BlockStrike {
         return name.startsWith("pilot_fin_")||name.startsWith("move_fb_rudder_")?2+side:-1;
     }
 
+    /** Turn about a hinge that runs aft and down along the span. */
+    private static void hinge(Matrix4d m,int side,double slope,double drop,double angle){
+        double length=Math.sqrt(1+slope*slope+drop*drop);
+        m.rotate(angle,1/length,-side*drop/length,side*slope/length);
+    }
+
     // Follow the same parent chain as JetRenderer, including absent parts.
     private static int pose(Map<String,Bone> model,Bone b,Matrix4d m,State s){
         int group=b.parent.isEmpty()?0:pose(model,model.get(b.parent),m,s);
@@ -74,6 +78,7 @@ final class BlockStrike {
         if(!WingDamage.visible(n,s.wings,flank))return -1;
         int side=n.endsWith("_l")?-1:1;
         var p=b.pivot;
+        var hinges=Hinges.of(s.id);
         m.translate(p);
         if(n.startsWith("move_bb_")){
             if(!n.contains("Hatch")&&1-s.gear>=.7f)return -1;
@@ -97,20 +102,18 @@ final class BlockStrike {
             m.rotateX(Math.toRadians(Airbrake.degrees(s.id,n,s.brake)));
         }else if(n.startsWith("move_fb_slat_")){
             double t=s.flaps*s.flaps*(3-2*s.flaps);
-            m.rotate(-.47*t,HINGE_SLAT,-side*.0787*HINGE_SLAT,side*.2506*HINGE_SLAT);
+            hinge(m,side,hinges.slat(),hinges.drop(),-hinges.slatTravel()*t);
         }else if(n.startsWith("move_fb_flap_")){
             double t=s.flaps*s.flaps*(3-2*s.flaps);
-            if(s.id==2||s.id==3)
-                m.rotate(.59*t,HINGE_FLAP,-side*.0787*HINGE_FLAP,side*.0908*HINGE_FLAP);
-            else m.rotateX(.28*t);
+            hinge(m,side,hinges.flap(),hinges.drop(),hinges.flapTravel()*t);
         }else if(n.startsWith("move_fb_ail_")){
             double deflection=(s.id==FlightBlocks.RAFALE?.18*s.elevator:0)-side*.30*s.bank;
-            m.rotateX(deflection*WingDamage.control(s.wings,side<0?0:1)*Math.max(0,1-s.fold*10));
+            hinge(m,side,hinges.aileron(),hinges.drop(),deflection*WingDamage.control(s.wings,side<0?0:1)*Math.max(0,1-s.fold*10));
         }else if(n.startsWith("move_fb_canard_")){
             m.rotateX(-.31*s.elevator);
         }else if(n.startsWith("move_fb_tail_")){
-            double angle=(s.id==2||s.id==3?.24:.125)*s.elevator-side*.09*s.bank;
-            if(s.id<2||s.id==6||s.id==7)m.translate(0,-Math.abs(Math.sin(angle)),0);
+            double angle=(s.id<4?.24:.125)*s.elevator-side*.09*s.bank;
+            if(s.id==6)m.translate(0,-Math.abs(Math.sin(angle)),0);
             m.rotateX(angle);
         }else if(n.startsWith("move_fb_rudder_")){
             m.rotateY(-.23*s.bank);
