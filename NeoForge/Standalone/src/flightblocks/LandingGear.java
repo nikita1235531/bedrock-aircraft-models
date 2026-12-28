@@ -17,7 +17,7 @@ final class LandingGear {
     private static final Rig FULLBACK=new Rig(-.0754f,0,.055f,1,-1,.396f,.30f);
     private static final Rig RAFALE=new Rig(.6925f,.27f,.08f,1,-1,.28f,.235f);
     private static final Rig FALCON=new Rig(.4600f,.03f,0,1,-1,.265f,.216f);
-    private static final Rig RAPTOR=new Rig(.1184f,.35f,.22f,-1,1,.236f,.237f);
+    private static final Rig RAPTOR=new Rig(.0877f,.315f,.08f,-1,1,.236f,.237f);
     private static Rig rig(int id){
         return switch(id){
             case 0,1 -> MIG;
@@ -31,9 +31,9 @@ final class LandingGear {
         };
     }
 
-    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG||r==FLANKER||r==FULLBACK||r==FALCON;}
+    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG||r==FLANKER||r==FULLBACK||r==FALCON||r==RAPTOR;}
     /** The wheel turns with the leg and ends flat under it. */
-    private static boolean twisting(Rig r){return r==FLANKER||r==FALCON;}
+    private static boolean twisting(Rig r){return r==FLANKER||r==FALCON||r==RAPTOR;}
     static float settle(int variant,float extension){
         return 0;
     }
@@ -85,7 +85,7 @@ final class LandingGear {
             if(hinged(r)){
                 // Hinged covers. The outer main one leans out along the leg.
                 int side=name.endsWith("_-1")?-1:1;
-                float open=nose?r==RAFALE?93:r==MIG?90:r==FALCON?98:88:side==leg?r==RAFALE?131:r==MIG?104:r==FLANKER?101:r==FULLBACK?90:r==FALCON?140:122:86;
+                float open=nose?r==RAFALE?93:r==MIG?90:r==FALCON?98:r==RAPTOR?97:88:side==leg?r==RAFALE?131:r==MIG?104:r==FLANKER?101:r==FULLBACK?97:r==FALCON?140:r==RAPTOR?62:122:86;
                 return new Pose(0,new Quaternionf().rotationZ((float)Math.toRadians(side*open*door(t))));
             }
             Pose panel=cover(name,nose?r.noseWidth:r.mainWidth,door(t));
@@ -102,12 +102,14 @@ final class LandingGear {
             float size=1-smooth((t-start)/.13f);
             return size<.001f?null:new Pose(0,0,size,size,new Quaternionf());
         }
-        float align=smooth((t-.18f)/.31f);
+        // The Raptor's leg keeps its lean until it is clear of the sill.
+        float align=r==RAPTOR&&!nose?smooth((t-.46f)/.34f):smooth((t-.18f)/.31f);
         float pitch=(nose?r.noseDirection:r.mainDirection)*(float)(Math.PI/2)*
             (nose?fold(t):smooth((t-.32f)/.50f));
         boolean twist=twisting(r)&&(!nose||r==FALCON);
         var q=new Quaternionf().rotationX(pitch);
-        if(twist)q.rotateY((nose?1:-leg)*(float)(Math.PI/2)*smooth((t-.22f)/.46f));
+        // The Raptor's wheel stops parallel to the slanted side of the hull.
+        if(twist)q.rotateY((nose?1:-leg)*(r==RAPTOR?-.6468f*align:(float)(Math.PI/2)*smooth((t-.22f)/.46f)));
         q.rotateZ(-leg*r.cant*align);
         // Keep the axle level.
         if(name.startsWith("move_fb_bogie_")){

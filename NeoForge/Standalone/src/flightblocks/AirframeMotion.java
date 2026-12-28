@@ -34,16 +34,5 @@ final class AirframeMotion {
             box(p,b,l,Blocks.WHITE_WOOL,0,0,5.55,1.12f,1.12f,.39f);
             p.popPose();
         }
-        for(int side=-1;side<=1;side+=2){
-            if(j.variant==FlightBlocks.F22){
-                var bay=j.systems.bay;
-                float open=Mth.lerp(t,bay.previous,bay.opening);
-                if(open<=.001f)continue;
-                p.pushPose();p.translate(RaptorBay.center(bay.display)+side*.42,1.34,-.15);
-                p.mulPose(Axis.ZP.rotationDegrees(side*86*open));
-                box(p,b,l,Blocks.GRAY_CONCRETE,-side*.21,0,0,.42f,.06f,3.45f);
-                p.popPose();
-            }
-        }
     }
 }

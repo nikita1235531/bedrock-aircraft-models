@@ -31,7 +31,7 @@ final class AircraftLights {
             case 6 -> new org.joml.Vector3f(0,3.51f,3.07f);
             case FlightBlocks.RAFALE -> new org.joml.Vector3f(0,2.99f,-1.125f);
             case FlightBlocks.F16C -> new org.joml.Vector3f(0,5.35f,6.47f);
-            default -> new org.joml.Vector3f(0,3.56f,-1.125f);
+            default -> new org.joml.Vector3f(0,2.78f,1.27f);
         };
         var pose=stack.last().pose();
         var center=pose.transformPosition(at);

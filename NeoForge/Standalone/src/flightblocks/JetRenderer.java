@@ -239,13 +239,12 @@ final class JetRenderer extends EntityRenderer<Jet> {
             stack.scale(1,extension,1);
         }else if(n.contains("wheel_")){
             boolean fencer=j.variant==2||j.variant==3,delta=j.variant==FlightBlocks.RAFALE;
-            float radius=falcon?(side==0?.259f:.305f):fencer?(side==0?.33f:.475f):delta?(side==0?.26f:.395f):j.variant<2?(side==0?.285f:.415f):j.variant<7?(side==0?.314f:.44f):(side==0?.257f:.357f);
+            float radius=falcon?(side==0?.259f:.305f):fencer?(side==0?.33f:.475f):delta?(side==0?.26f:.395f):j.variant<2?(side==0?.285f:.415f):j.variant<7?(side==0?.314f:.44f):(side==0?.319f:.407f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
             stack.mulPose(Axis.XP.rotation(-(j.variant==FlightBlocks.RAFALE?.41f:.31f)*j.playback.elevator(time)+.09f*j.playback.brake(time)));
         }else if(n.startsWith("move_fb_tail_")){
             float angle=j.playback.elevator(time)*(j.variant<4?.24f:.125f)+.30f*j.playback.aileronAngle(side,time);
-            if(!falcon&&!raptor&&!Hinges.rebuilt(j.variant))stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
         else if(n.startsWith("move_fb_ail_")){
@@ -277,9 +276,11 @@ final class JetRenderer extends EntityRenderer<Jet> {
         else if(n.startsWith("move_fb_rudder_")){
             // These rudder hinges are swept back with the fin.
             float lean=hinges.rudder();
+            stack.mulPose(Axis.ZP.rotation(side*hinges.cant()));
             stack.mulPose(Axis.XP.rotation(lean));
             stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
             stack.mulPose(Axis.XP.rotation(-lean));
+            stack.mulPose(Axis.ZP.rotation(-side*hinges.cant()));
         }
         else if(n.startsWith("move_fb_selector_"))stack.mulPose(Axis.XP.rotation(.41f-.82f*retract));
         else if(n.startsWith("move_fb_pedal"))stack.mulPose(Axis.XP.rotation(.22f*j.playback.brake(time)+side*.14f*j.playback.bank(time)));

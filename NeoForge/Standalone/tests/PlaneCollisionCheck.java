@@ -16,14 +16,16 @@ public final class PlaneCollisionCheck {
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
             var model=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,0);
             double span=span(model);
-            double[] expected={5.68,5.68,8.87,8.87,7.34,7.34,7.34,5.42,4.93,6.67};
-            double[] nose={9.34,9.34,12.48,12.48,10.55,10.55,11.10,8.1,7.95,9.46};
+            double[] expected={5.68,5.68,8.87,8.87,7.34,7.34,7.34,5.42,4.93,6.81};
+            double[] nose={9.34,9.34,12.48,12.48,10.55,10.55,11.10,8.1,7.95,9.95};
             assert Math.abs(span-expected[variant])<.03:variant;
             assert Math.abs(model.stream().mapToDouble(p->p.center().z-p.extents().z).min().getAsDouble()+nose[variant])<.03;
             var clean=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),0,0,0,0);
             assert floor(model)<.02 && floor(clean)>.4:variant+" "+floor(model)+" "+floor(clean);
             var broken=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.hit(0,2,100));
-            assert broken.size()<model.size():variant;
+            // One end panel is gone, whatever its open wing box adds.
+            double left=broken.stream().mapToDouble(p->p.extents().x-p.center().x).max().getAsDouble();
+            assert Math.min(left,span(broken))<span-.5:variant;
             for(int side=0;side<2;side++){
                 int sign=side==0?-1:1;
                 var tip=model.stream().max(java.util.Comparator.comparingDouble(p->sign*p.center().x+p.extents().x)).get();
@@ -36,7 +38,7 @@ public final class PlaneCollisionCheck {
                 assert AirRound.firstContact(model,high,low)<=1;
                 assert !Double.isFinite(AirRound.firstContact(model,high,high.add(0,0,40)));
                 var cut=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.impact(0,3*side+1,36));
-                assert cut.size()<model.size();
+                assert cut.size()<model.size():variant;
                 assert cut.stream().noneMatch(part->Double.isFinite(part.entry(start,end))):variant;
             }
             var moved=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,1,420,0);

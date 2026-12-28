@@ -16,7 +16,7 @@ def scheme(top, belly, patches=(), under=(), nose=WHITE, radome=None, low=None, 
         x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; b = np.floor((x if abs(n[1]) > .5 else x+(y-40)*1.3)/2); a = np.floor(z/2)
         for size, share, seed, col in spots: r[where & (.86*noise(a*2/size, b*2/size+9, seed)+.14*noise(a*2/9, b*2/9, seed+1) > 1-share)] = col
     def tones(c, Q, n, live):
-        x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; mt = c['mat']; r = np.empty(x.shape+(3,)); r[:] = top; down = np.full(x.shape, n[1] < (-.5 if mt == 'skin' else -.4))
+        x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; mt = c['mat']; r = np.empty(x.shape+(3,)); r[:] = top; down = np.full(x.shape, mt != 'fin' and n[1] < (-.5 if mt == 'skin' else -.4))
         if mt == 'skin' and low is not None: down |= (y < low(z)) & (n[1] < .5)
         r[down] = belly; camouflage(r, ~down, patches, Q, n); camouflage(r, down, under, Q, n)
         if mt == 'skin':

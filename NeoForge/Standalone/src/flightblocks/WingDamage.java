@@ -2,7 +2,7 @@ package flightblocks;
 
 /** Six independent bytes of accumulated damage. The first three belong to the left wing. */
 enum WingDamage {
-    RAPTOR(2.1,3.9,5.55,6.67,1.82),
+    RAPTOR(2.0,3.9,5.55,6.77,2.10),
     FALCON(1.04,2.4,3.8,4.93,1.86),
     DELTA(1.2,2.5,4.2,5.36,1.85),
     MIG(1.66,3.2,4.87,5.62,1.88),
@@ -34,7 +34,7 @@ enum WingDamage {
         }
         if(r<root || r>span+.20 || Math.abs(y-height)>.64)return -1;
         double front=leadingEdge(r);
-        double rear=this==FALCON?3:this==FENCER?4.37+.015*r:this==DELTA?4.8:this==MIG?4.15:this==FLANKER?5.12+.17*r:4.54;
+        double rear=this==FALCON?3:this==FENCER?4.37+.015*r:this==DELTA?4.8:this==MIG?4.15:this==FLANKER?5.12+.17*r:5.0;
         if(chord<front-.38 || chord>rear+.28)return -1;
         return (x>0?0:3)+(r>=cut?2:r>=mid?1:0);
     }
@@ -42,7 +42,7 @@ enum WingDamage {
     double leadingEdge(double r){
         return switch(this){
             case FALCON -> .793*r-1.95;
-            case RAPTOR -> .96*r-4;
+            case RAPTOR -> .896*r-3.17;
             case DELTA -> 1.016*r-2.13;
             case MIG -> .966*r-2.22;
             case FLANKER -> .875*r-1.49;
