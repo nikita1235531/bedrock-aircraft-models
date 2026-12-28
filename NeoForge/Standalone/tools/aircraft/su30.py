@@ -22,7 +22,8 @@ c = Mesh('cabin_wall', A.root, 'inner'); k, y0, z0, z1 = 8.2, 54.8, 66.6, 137.8 
 for s in (1, -1):
     c.f(*[(s*p[0], *p[1:]) for p in ((7.0, y0-3, z0), (k, y0, 85.8), (k, 62.4, 85.8), (7.0, 53.0, z0))][::s]); c.f(*[(s*k, *p) for p in ((y0, 85.8), (y0, 114), (70.6, 114), (62.4, 85.8))][::s]); c.f(*[(s*k, *p) for p in ((y0, 114), (y0, z1), (70.6, z1), (70.6, 114))][::s])
 c.f((-k, y0, z1), (k, y0, z1), (k, 70.8, z1), (-k, 70.8, z1)); c.f((-k, y0, z0), (k, y0, z0), (k, y0, z1), (-k, y0, z1))
-c.f(*[(x*20, y*20, 138.8) for x, y in ((-.40, 3.50), (.40, 3.50), (.38, 3.72), (.18, 3.90), (-.18, 3.90), (-.38, 3.72))])
+for s in (1, -1): c.f(*[(s*8.6, *p) for p in ((69.8, 112), (69.8, 138), (70.6, 138), (71.8, 127.4), (70.9, 114))][::s])      # under the bent rail
+hood_wall(c, OFFSET, [(.434, 3.48, -2.895), (.434, 3.535, -2.89), (.457, 3.83, -2.85), (.241, 4.043, -2.82)])
 RIDGE = [(7.0, [(.14, 3.70), (.36, 3.60), (.45, 3.50)]), (7.40, [(.17, 3.82), (.41, 3.63), (.50, 3.38)]), (7.80, [(.18, 3.84), (.41, 3.65), (.50, 3.36)]), (8.40, [(.18, 3.73), (.41, 3.54), (.50, 3.24)]), (9.35, [(.17, 3.50), (.39, 3.34), (.48, 3.06)]), (10.9, [(.16, 3.16), (.36, 3.05), (.46, 2.88)]), (12.4, [(.14, 2.89), (.28, 2.83), (.40, 2.73)]), (14.2, [(.10, 2.74), (.18, 2.72), (.28, 2.64)])]
 loft('spine', A.spine, RIDGE, cap0='inner', cap1='skin')
 top = lambda z: tuple(float(np.interp(z, [r[0] for r in RIDGE], [r[1][i][j] for r in RIDGE])) for i, j in ((0, 0), (0, 1), (1, 0), (1, 1)))
@@ -36,7 +37,9 @@ for s in (1, -1):
     box('aoa', A.extra, (s*11.6, 47, 53), (s*15.4, 47.4, 54.6), 'metal', s)
     for i in range(5): box('cell', A.extra, (s*.9, 50.4, 368+i*4), (s*2.7, 51.2, 370.6+i*4), 'dark', s)
 A.main_gear(); A.nose_gear(-2.31, 2.25, NOSE, 2.72)
-for n in ('move_fb_canopy', 'glass', 'canopy_arch', 'fixed_glass', 'seal_glass', 'seal_fixed_glass', 'move_boarding_0', 'move_boarding_1'): old.take(n)
+def lift(q):       # the middle of the rear bow sagged into the headrest
+    q = q.copy(); q[:, 1] += np.where(q[:, 2] > -3.0, .021*np.clip(1-np.abs(q[:, 0])/.244, 0, 1), 0); return q
+for n in ('move_fb_canopy', 'glass', 'canopy_arch', 'fixed_glass', 'seal_glass', 'seal_fixed_glass', 'move_boarding_0', 'move_boarding_1'): old.take(n, shape=lift if n in ('glass', 'seal_glass') else None)
 STATIONS, RAILS = [(3.30, 1.992, 3.054), (5.34, 2.048, 4.344), (4.31, 2.036, 3.693)], [(.119, .40, 1.45), (.10, .36, 1.12), (.10, .37, 1.25)]
 A.pylons(STATIONS, RAILS)
 

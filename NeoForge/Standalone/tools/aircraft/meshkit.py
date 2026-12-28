@@ -200,6 +200,31 @@ def pack():
     print(f'atlas rows {y+h}, islands {len(uniq)}'); return [tex[..., 4*k:4*k+4] for k in range(n)]
 
 
+def hood_wall(mesh, offset, rows):
+    """Wall behind the seat, cut to the rear bow of the hood. rows: (half width, y, z) in blocks, upwards."""
+    P = lambda x, y, z: (V(x, y, z)-V(*offset))*20
+    for (x0, y0, z0), (x1, y1, z1) in zip(rows, rows[1:]): mesh.f(P(-x0, y0, z0), P(x0, y0, z0), P(x1, y1, z1), P(-x1, y1, z1))
+
+
+def close_joints(quads):
+    """Frame bars are eight-sided tubes that stop at the corner point, which leaves a notch
+    on the outside of every bend. Lengthen both tubes until their outer edges meet."""
+    v = [q[0] for q in quads]; bars = [v[i:i+8] for i in range(0, len(v), 8)]; assert len(v) % 8 == 0
+    ends = [(np.mean([q[0] for q in b], 0), np.mean([q[3] for q in b], 0)) for b in bars]; moved = []
+    for i, b in enumerate(bars):
+        r = np.linalg.norm(b[0][0]-ends[i][0])
+        for e in (0, 1):
+            d = ends[i][e]-ends[i][1-e]; d = d/np.linalg.norm(d); grow = 0
+            for j in range(len(bars)):
+                for k in (0, 1):
+                    if j == i or np.linalg.norm(ends[j][k]-ends[i][e]) > r*.8: continue
+                    o = ends[j][1-k]-ends[j][k]; c = np.clip(d@o/np.linalg.norm(o), -1, 1)      # 1 when the frame runs straight on
+                    if c < .9998: grow = max(grow, r*min(.9, math.sqrt((1-c)/(1+c+1e-6))))
+            moved.append((b, e, d*grow))
+    for b, e, d in moved:
+        for q in b: q[[0, 1] if e == 0 else [2, 3]] += d
+
+
 def save(model, skins, paint, offset):
     """offset in blocks, added after the pixels are divided by 20."""
     offset = V(*offset); rows = {}; shared = {}
@@ -217,6 +242,8 @@ def save(model, skins, paint, offset):
                 n /= np.linalg.norm(n)
                 if len(q) == 3: q, uv = [*q, q[2]], np.concatenate([uv, uv[2:]])
                 out.append((np.array(q)/20+offset, I, uv, np.repeat(n[None], 4, 0), np.full(4, 0xffffff)))
+        if b.name.startswith('seal_') and 'glass' in b.name and b.raw:
+            quads = [(q[:, :3].copy(), I, uv, q[:, 5:8], q[:, 8]) for q, I, uv in b.raw]; close_joints(quads); out += quads; continue
         for q, I, uv in b.raw: out.append((q[:, :3], I, uv, q[:, 5:8], q[:, 8]))
     for s, t in zip(skins, pack()): Image.fromarray(t).save(ASSETS/f'textures/bedrock/vehicle/{s}.png', optimize=True)
     d = io.BytesIO(); w = lambda f, *a: d.write(struct.pack(f, *a)); w('>i', len(BONES)); total = 0
