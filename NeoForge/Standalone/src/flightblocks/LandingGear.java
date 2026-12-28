@@ -13,7 +13,7 @@ final class LandingGear {
     // The short upward slide seats each wheel below its own well roof.
     private static final Rig MIG=new Rig(.1281f,.06f,.05f,1,-1,.21f,.28f);
     private static final Rig FENCER=new Rig(.5845f,.36f,.10f,1,-1,.408f,.301f);
-    private static final Rig FLANKER=new Rig(.8441f,.56f,.282f,1,1,.42f,.398f);
+    private static final Rig FLANKER=new Rig(-.0793f,0,.09f,1,1,.42f,.398f);
     private static final Rig FULLBACK=new Rig(.5818f,.34f,.012f,1,1,.396f,.30f);
     private static final Rig RAFALE=new Rig(.6925f,.27f,.08f,1,-1,.28f,.235f);
     private static final Rig FALCON=new Rig(.5787f,.34f,.218f,1,-1,.265f,.216f);
@@ -31,7 +31,9 @@ final class LandingGear {
         };
     }
 
-    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG;}
+    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG||r==FLANKER;}
+    /** The wheel turns with the leg and ends flat under it. */
+    private static boolean twisting(Rig r){return r==FLANKER;}
     static float settle(int variant,float extension){
         return 0;
     }
@@ -83,13 +85,10 @@ final class LandingGear {
             if(hinged(r)){
                 // Hinged covers. The outer main one leans out along the leg.
                 int side=name.endsWith("_-1")?-1:1;
-                float open=nose?r==RAFALE?93:r==MIG?90:88:side==leg?r==RAFALE?131:r==MIG?104:122:86;
+                float open=nose?r==RAFALE?93:r==MIG?90:88:side==leg?r==RAFALE?131:r==MIG?104:r==FLANKER?101:122:86;
                 return new Pose(0,new Quaternionf().rotationZ((float)Math.toRadians(side*open*door(t))));
             }
             Pose panel=cover(name,nose?r.noseWidth:r.mainWidth,door(t));
-            // Pitch the whole guide after rolling the cover. The baked panels
-            // are centred on the sloping belly, with their length compensated.
-            if(nose&&r==FLANKER)panel.rotation().rotateLocalX(id==5?-.074f:-.055f);
             return panel;
         }
         // Keep the wheels present until the covers actually meet.
@@ -106,9 +105,12 @@ final class LandingGear {
         float align=smooth((t-.18f)/.31f);
         float pitch=(nose?r.noseDirection:r.mainDirection)*(float)(Math.PI/2)*
             (nose?fold(t):smooth((t-.32f)/.50f));
-        var q=new Quaternionf().rotationX(pitch).rotateZ(-leg*r.cant*align);
+        boolean twist=!nose&&twisting(r);
+        var q=new Quaternionf().rotationX(pitch);
+        if(twist)q.rotateY(-leg*(float)(Math.PI/2)*smooth((t-.22f)/.46f));
+        q.rotateZ(-leg*r.cant*align);
         // Keep the axle level, including both wheels of the Su-34 bogie.
-        if(name.startsWith("move_fb_bogie_"))return new Pose(0,q.conjugate());
+        if(name.startsWith("move_fb_bogie_"))return new Pose(0,twist?new Quaternionf():q.conjugate());
         float lift=nose?r.noseLift*fold(t):r.mainLift*(.84f*align+.16f*fold(t));
         return new Pose(lift,q);
     }

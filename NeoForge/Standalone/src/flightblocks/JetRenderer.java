@@ -248,7 +248,14 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(!falcon&&!raptor&&!Hinges.rebuilt(j.variant))stack.translate(0,-Math.abs(Math.sin(angle)),0);
             stack.mulPose(Axis.XP.rotation(angle));
         }
-        else if(n.startsWith("move_fb_ail_"))sweptHinge(stack,side,hinges.aileron(),hinges.drop(),((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10)));
+        else if(n.startsWith("move_fb_ail_")){
+            float order=(j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time)
+                +hinges.droop(ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps)));
+            sweptHinge(stack,side,hinges.aileron(),hinges.drop(),order*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10)));
+        }else if(n.startsWith("move_fb_nozzle_")){
+            // Only the Su-30 has swivelling nozzles.
+            stack.mulPose(Axis.XP.rotation(AirframeMotion.vector(j,time)));
+        }
         else if(n.startsWith("move_fb_gauge_")){
             float value=n.startsWith("move_fb_gauge_speed_")?j.playback.speed(time)/500f:Mth.lerp(time,j.oldPower,j.power);
             stack.mulPose(Axis.ZP.rotationDegrees(135-270*Mth.clamp(value,0f,1f)));

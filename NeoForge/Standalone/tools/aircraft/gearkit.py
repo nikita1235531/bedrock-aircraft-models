@@ -12,14 +12,14 @@ class Kit:
         """Blocks to authored pixels."""
         return tuple((V(x, y, z)-s.offset)*20)
 
-    def bay(s,leg,poly,row,roof):
-        """Open box above the belly and two hinged covers. Closed covers carry the paint of the belly."""
+    def bay(s,leg,poly,row,roof,single=0):
+        """Open box above the belly and two hinged covers, or one hinged on the given side. Closed covers carry the paint of the belly."""
         x,wd,z0,z1=row;y=poly[0][1]/20+s.offset[1];X=leg*x;a,b=X-wd,X+wd
         m=Mesh('bay',Bone(f'gear_well_{leg}'),'bay');q=lambda u,h,z:s.P(u,h,z)
         m.f(q(a,roof,z0),q(b,roof,z0),q(b,roof,z1),q(a,roof,z1))
         for (u,z),(v,w) in(((a,z0),(b,z0)),((b,z0),(b,z1)),((b,z1),(a,z1)),((a,z1),(a,z0))): m.f(q(u,y,z),q(v,y,w),q(v,roof,w),q(u,roof,z))
-        for side in(-1,1):
-            hx=X+side*wd;g=Bone(f'move_fb_door_{leg}_0_{side}','',s.P(hx,y,(z0+z1)/2));lo,hi=sorted((X+side*.004,hx-side*.004));e=.006
+        for side in((single,) if single else(-1,1)):
+            hx=X+side*wd;g=Bone(f'move_fb_door_{leg}_0_{side}','',s.P(hx,y,(z0+z1)/2));lo,hi=sorted((X+side*(.004-wd if single else .004),hx-side*.004));e=.006
             skin_=[s.P(lo,y,z0+e),s.P(hi,y,z0+e),s.P(hi,y,z1-e),s.P(lo,y,z1-e)];m=Mesh('cover',g,'skin');m.F.append(([V(*p) for p in skin_],'skin'));m.src[0]=[V(*p) for p in poly]
             box('cover_back',g,s.P(lo,y,z0+e),s.P(hi,y+.035,z1-e),'cover',skip='D')
 

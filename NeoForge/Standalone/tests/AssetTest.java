@@ -160,7 +160,7 @@ public final class AssetTest {
             String model=id.replace("_ua","");
             var tracks=ImportedRig.tracks(model);
             // Baked by tools/aircraft: hinged gear covers, faceted wheels and nozzles in the skin atlas.
-            boolean rebuilt=model.equals("su_24m")||model.equals("rafale_c")||model.equals("mig_29");
+            boolean rebuilt=model.equals("su_24m")||model.equals("rafale_c")||model.equals("mig_29")||model.equals("su_30");
             boolean imported=!tracks.isEmpty();
             int panes=0,fixedPanes=0;
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
@@ -320,8 +320,8 @@ public final class AssetTest {
                 System.out.println(id+" "+panes+" glass panels, "+wheels+" wheel groups");
                 continue;
             }
-            assert panes==switch(model){case "rafale_c"->28; case "mig_29"->34; default->23;}:id;
-            assert fixedPanes==switch(model){case "rafale_c"->14; case "mig_29"->18; default->7;}:id;
+            assert panes==switch(model){case "rafale_c"->28; case "mig_29"->34; case "su_30"->24; default->23;}:id;
+            assert fixedPanes==switch(model){case "rafale_c"->14; case "mig_29"->18; case "su_30"->6; default->7;}:id;
             assert cost[0]>=cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
             assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;
@@ -335,7 +335,7 @@ public final class AssetTest {
                     assert ("pilot_rim_"+side).equals(parents.get("rim_back_"+side));
             }
             for(String suffix:List.of("_l","_r")){
-                for(String part:id.equals("f16c")?List.of("move_fb_ail","leading_edge"):List.of("move_fb_ail","move_fb_flap")){
+                for(String part:id.equals("f16c")?List.of("move_fb_ail","leading_edge"):id.equals("su_30")?List.of("move_fb_ail","move_fb_slat_0"):List.of("move_fb_ail","move_fb_flap")){
                     String surface=part+suffix;
                     assert parents.containsKey(surface):id+" "+surface;
                     for(String b=parents.get(surface);!b.isEmpty();b=parents.get(b)){
@@ -352,7 +352,9 @@ public final class AssetTest {
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_bogie_"+suffix)):id+" bogie "+suffix;
                 assert ("move_fb_bogie_"+suffix).equals(parents.get("move_fb_wheel_"+suffix)):id+" wheel "+suffix;
                 assert !parents.containsKey("bay_"+suffix):id+" old fairing "+suffix;
-                for(int i=0;i<(rebuilt?1:8);i++)for(int side:new int[]{-1,1})
+                // The Flankers have one wide cover on each bay.
+                if(rebuilt)assert parents.keySet().stream().anyMatch(k->k.startsWith("move_fb_door_"+suffix+"_0_")):id+" door "+suffix;
+                else for(int i=0;i<8;i++)for(int side:new int[]{-1,1})
                     assert parents.containsKey("move_fb_door_"+suffix+"_"+i+"_"+side):id+" door "+suffix;
             }
             if(parents.containsKey("move_fb_lenses"))assert "move_fb_strut_0".equals(parents.get("move_fb_lenses")):id;

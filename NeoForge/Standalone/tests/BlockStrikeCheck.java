@@ -82,7 +82,7 @@ final class BlockStrikeCheck {
                     assert size>=0&&size<=previous;
                     if(tick<=50)assert size==1;
                     // The whole leg of a rebuilt airframe fits its well, so the sleeve stays.
-                    if(id<4||id==7){assert (strut==null)==(pose==null)&&(strut==null||size==1);continue;}
+                    if(id<6||id==7){assert (strut==null)==(pose==null)&&(strut==null||size==1);continue;}
                     if(tick>=76)assert strut==null;
                     if(strut!=null)assert size>0&&strut.scaleYZ()==size;
                     if(size>0&&size<1)shortened=true;
@@ -96,7 +96,7 @@ final class BlockStrikeCheck {
                     }
                     if(tick==100)assert pose==null&&bogie==null;
                 }
-                assert id<4||id==7||shortened&&hidden:id+" strut "+leg;
+                assert id<6||id==7||shortened&&hidden:id+" strut "+leg;
             }
         }
         System.out.println("10 airframes: continuous block contacts, both wing tips, detachments, runway and gear timing OK");

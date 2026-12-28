@@ -27,9 +27,12 @@ def trident(img, dx, dy, r):
     d = np.hypot(dx, dy); img[d < r*.95, :3] = C(236, 202, 62); img[d < r*.62, :3] = C(38, 98, 176)
 
 
-def lettering(img, z, y, n, t, z0, z1, top, colour, k=1):
+def lettering(img, z, y, n, t, z0, z1, top, colour, k=1, edge=None):
     """Reads correctly on both sides. z0..z1: longitudinal limits, centred. top: upper edge."""
-    w = width(t, k); a = (z0+z1-w)/2; sx = (a+w-z) if n[0] > 0 else z-a; m = text(sx, top-y, t, k); img[m, :3] = colour
+    w = width(t, k); a = (z0+z1-w)/2; sx = (a+w-z) if n[0] > 0 else z-a; m = text(sx, top-y, t, k)
+    if edge is not None:
+        for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1)): img[text(sx+i, top-y+j, t, k), :3] = edge
+    img[m, :3] = colour
 
 
 class Livery:
@@ -41,7 +44,7 @@ class Livery:
         P, n, E, mt = c['P'], c['n'], c['E'], c['mat']; x, y, z = P[..., 0], P[..., 1], P[..., 2]
         img = np.empty(x.shape+(4,)); img[..., 3] = 255; em = E.min(0) if len(E) else np.full(x.shape, 9.); iu, iv, k = np.floor(c['u']), np.floor(c['v']), np.floor(z)
         key = (round(float(c['q'][:, 0].min())), round(float(np.abs(c['q'][:, 1]).max())), c['w'], c['h'], mt); seed = zlib.crc32(repr(key).encode()); live = c['livery']
-        if mt in ('skin', 'wing', 'fin', 'tail', 'canard', 'pylon', 'le', 'spoil'):
+        if mt in ('skin', 'wing', 'fin', 'tail', 'canard', 'pylon', 'pod', 'le', 'spoil'):
             img[..., :3] = s.tones(c, P, n, live)
             if mt == 'spoil': img[em < 1, :3] *= .74; img[(iu % 5 == 2) & (iv % 3 == 0) & (em > 2), :3] *= .86
             else: panels(img, c, c['side'] == 0 and abs(n[1]) > .8 and mt != 'le', seed)

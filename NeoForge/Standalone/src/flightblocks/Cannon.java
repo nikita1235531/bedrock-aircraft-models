@@ -22,7 +22,7 @@ final class Cannon {
         return switch(variant){
             case 0,1 -> new Vec3(-.80,2.24,-3.90);
             case 2,3 -> new Vec3(.525,1.46,-4.44);
-            case 4,5 -> new Vec3(.86,2.6,-5.25);
+            case 4,5 -> new Vec3(.75,2.62,-5.25);
             case 6 -> new Vec3(1.18,2.8,-3.20);
             case FlightBlocks.RAFALE -> new Vec3(.97,2.16,-3.52);
             case FlightBlocks.F16C -> new Vec3(-.84,2.05,-2.21);

@@ -17,7 +17,7 @@ final class AirframeMotion {
         float chute=Mth.lerp(t,j.oldDragChute,j.dragChute);
         if(chute>.01f&&j.variant!=2&&j.variant!=3){
             p.pushPose();
-            p.translate(0,2.15,j.variant==6?9.6:9.1);
+            p.translate(0,j.variant==4?2.5:2.15,j.variant==6?9.6:j.variant==4?9.5:9.1);
             p.scale(chute,chute,chute);
             for(int i=0;i<8;i++){
                 p.pushPose();

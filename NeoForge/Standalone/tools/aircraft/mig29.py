@@ -105,7 +105,7 @@ for s, S in SIDES:
     b = Bone('pilot_fin_'+S); cant = lambda y: 1.60+(y-2.10)*.105; tk = lambda y: .075-(y-2.1)*.018
     fmap = lambda y, z, h: ((cant(y))*20+h, y*20, z*20)
     LE, TE, HI = line((2.02, 10.95), (2.52, 11.55), (4.42, 13.72), (4.80, 14.02)), line((2.0, 14.35), (2.6, 14.42), (4.55, 14.62), (4.80, 14.30)), line((2.5, 13.80), (3.86, 14.18))
-    def fin(ys, end, name='fin', bone=b): return mirrored(Mesh(name, bone, 'fin', 1).slab([(y, [LE(y), LE(y)+.30, LE(y)+(end(y)-LE(y))*.5, end(y)], [.012, tk(y)*.7, tk(y), tk(y)*.62 if end is HI else .012]) for y in ys], lambda y, z, h: fmap(y, z, h*20)), bone, s)
+    def fin(ys, end, name='fin', bone=b): return mirrored(Mesh(name, bone, 'fin', 1).slab([(y, [LE(y), LE(y)+min(.30, (end(y)-LE(y))*.25), LE(y)+(end(y)-LE(y))*.5, end(y)], [.012, tk(y)*.7, tk(y), tk(y)*.62 if end is HI else .012]) for y in ys], lambda y, z, h: fmap(y, z, h*20)), bone, s)
     fin((2.02, 2.52), TE); fin((2.52, 3.84), HI); fin((3.84, 4.42), TE); fin((4.42, 4.80), TE, 'fin_tip')
     r = Bone('move_fb_rudder_'+S, b, (s*cant(3.18)*20, 3.18*20, HI(3.18)*20)); mirrored(Mesh('rudder', r, 'fin', 1).slab([(y, [HI(y), (HI(y)+TE(y))/2, TE(y)], [tk(y)*.62, tk(y)*.4, .010]) for y in (2.52, 3.84)], lambda y, z, h: fmap(y, z, h*20)), r, s)
     mirrored(Mesh('rudder_lip', r, 'slot', 1).slab([(y, [HI(y)-.10, HI(y)+.01], [tk(y)*.25, tk(y)*.5]) for y in (2.57, 3.80)], lambda y, z, h: fmap(y, z, h*20)), r, s)

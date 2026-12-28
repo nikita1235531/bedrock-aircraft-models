@@ -16,12 +16,12 @@ public final class PlaneCollisionCheck {
         for(int variant=0;variant<FlightBlocks.IDS.length;variant++){
             var model=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,0);
             double span=span(model);
-            double[] expected={5.68,5.68,8.87,8.87,7.17,7.18,7.34,5.42,4.93,6.67};
-            double[] nose={9.34,9.34,12.48,12.48,10.72,10.75,11.13,8.1,7.62,9.46};
+            double[] expected={5.68,5.68,8.87,8.87,7.34,7.18,7.34,5.42,4.93,6.67};
+            double[] nose={9.34,9.34,12.48,12.48,10.55,10.75,11.13,8.1,7.62,9.46};
             assert Math.abs(span-expected[variant])<.03:variant;
             assert Math.abs(model.stream().mapToDouble(p->p.center().z-p.extents().z).min().getAsDouble()+nose[variant])<.03;
             var clean=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),0,0,0,0);
-            assert floor(model)<.02 && floor(clean)>.4:variant;
+            assert floor(model)<.02 && floor(clean)>.4:variant+" "+floor(model)+" "+floor(clean);
             var broken=PlaneCollision.parts(variant,new Vector3d(),new Quaterniond(),1,0,0,WingDamage.hit(0,2,100));
             assert broken.size()<model.size():variant;
             for(int side=0;side<2;side++){

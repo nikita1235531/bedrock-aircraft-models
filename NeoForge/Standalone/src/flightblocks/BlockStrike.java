@@ -107,7 +107,7 @@ final class BlockStrike {
             double t=s.flaps*s.flaps*(3-2*s.flaps);
             hinge(m,side,hinges.flap(),hinges.drop(),hinges.flapTravel()*t);
         }else if(n.startsWith("move_fb_ail_")){
-            double deflection=(s.id==FlightBlocks.RAFALE?.18*s.elevator:0)-side*.30*s.bank;
+            double deflection=(s.id==FlightBlocks.RAFALE?.18*s.elevator:0)-side*.30*s.bank+hinges.droop((float)(s.flaps*s.flaps*(3-2*s.flaps)));
             hinge(m,side,hinges.aileron(),hinges.drop(),deflection*WingDamage.control(s.wings,side<0?0:1)*Math.max(0,1-s.fold*10));
         }else if(n.startsWith("move_fb_canard_")){
             m.rotateX(-.31*s.elevator);
