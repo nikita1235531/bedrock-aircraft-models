@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="flightblocks"
-version="0.9.52"
+version="0.9.53"
 displayName="Flight Blocks Standalone"
 description="Independent aircraft, vehicles and flight instruments"
 [[mixins]]

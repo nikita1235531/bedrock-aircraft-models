@@ -19,6 +19,7 @@ public final class Client {
     private static final Pursuit camera=new Pursuit();
     private static CameraType previousView;
     public static CameraType perspective(CameraType next){
+        if(RoundCamera.station()!=null)return RoundCamera.perspective(next);
         return Pursuit.allowedView(Tactical.perspective(next),mount()!=null);
     }
     private static void externalView(Minecraft mc,Jet jet){
@@ -32,6 +33,7 @@ public final class Client {
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut event){
         ChuikaFeed.clear();
+        RoundCamera.clear();
         FleetSound.clear();
         externalView(Minecraft.getInstance(),null);
         climbing=false;
@@ -115,6 +117,7 @@ public final class Client {
         var mc=Minecraft.getInstance();
         Jet j=mount();
         ChuikaFeed.tick(mc);
+        RoundCamera.tick(mc);
         FleetRenderer.controls(mc);
         FleetSound.update(mc);
         BukHud.tick(mc);
@@ -194,7 +197,7 @@ public final class Client {
     }
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
         var mc=Minecraft.getInstance();
-        if(event.isUseItem()&&mc.player!=null&&mc.player.getVehicle() instanceof Vehicle){
+        if(RoundCamera.watching()||event.isUseItem()&&mc.player!=null&&mc.player.getVehicle() instanceof Vehicle){
             event.setCanceled(true);event.setSwingHand(false);return;
         }
         if(event.isUseItem()&&event.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND
@@ -232,7 +235,7 @@ public final class Client {
     }
     @SubscribeEvent public static void layer(RenderGuiLayerEvent.Pre event){
         var layer=event.getName();
-        if(mount()!=null&&(layer.equals(VanillaGuiLayers.CROSSHAIR)||layer.equals(VanillaGuiLayers.HOTBAR)
+        if((RoundCamera.watching()||mount()!=null)&&(layer.equals(VanillaGuiLayers.CROSSHAIR)||layer.equals(VanillaGuiLayers.HOTBAR)
                 ||layer.equals(VanillaGuiLayers.EXPERIENCE_BAR)||layer.equals(VanillaGuiLayers.EXPERIENCE_LEVEL)
                 ||layer.equals(VanillaGuiLayers.SELECTED_ITEM_NAME)))
             event.setCanceled(true);
@@ -243,6 +246,8 @@ public final class Client {
         Jet j=mount();
         if(rider==mc.player && mc.screen instanceof PilotView view)return view.camera(t);
         if(rider==mc.player&&rider.getVehicle() instanceof Vehicle v){
+            var chase=RoundCamera.view(v,t);
+            if(chase!=null)return chase;
             float yaw=rider.getViewYRot(t)+(front?180:0);
             float pitch=rider.getViewXRot(t)*(front?-1:1);
             Vec3 center=v.getPosition(t).add(0,v.rotor()?2.45:2.05,0);
@@ -332,6 +337,7 @@ public final class Client {
         else{
             var mc=Minecraft.getInstance();
             if(mc.player==null||mc.screen!=null)return;
+            if(RoundCamera.hud(mc,g))return;
             if(BukHud.draw(mc,g))return;
             if(mc.player.getVehicle() instanceof Vehicle v){
                 var label=v.getName().copy().append("   "+v.health()+"%  •  "+v.rounds()+"/"+v.slots());

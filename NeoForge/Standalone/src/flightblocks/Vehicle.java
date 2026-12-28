@@ -22,6 +22,10 @@ final class Vehicle extends Entity {
     private static final EntityDataAccessor<Integer> TARGET=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFT=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<CompoundTag> FRIENDS=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.COMPOUND_TAG);
+    // Session-local reference, never persisted in a vehicle item or save.
+    private static final EntityDataAccessor<Integer> LAST_ROUND=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
+    int lastRound(){return entityData.get(LAST_ROUND);}
+    void launched(int id){entityData.set(LAST_ROUND,id);}
     final String model;
     private int cooldown,input,last,timeout;
     private UUID owner;
@@ -39,6 +43,7 @@ final class Vehicle extends Entity {
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
         b.define(FRIENDS,new CompoundTag()).define(FLAGS,0).define(HP,100).define(AMMO,0).define(TARGET,-1).define(LIFT,0);
+        b.define(LAST_ROUND,-1);
     }
     boolean iskander(){return model.startsWith("iskander_");}
     boolean buk(){return model.startsWith("buk");}

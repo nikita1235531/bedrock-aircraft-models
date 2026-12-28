@@ -57,7 +57,10 @@ final class VehicleRound extends ThrowableItemProjectile {
             }
         }
         boolean added=level.addFreshEntity(round);
-        if(added&&round.luminous())FleetAudio.station(source,source.buk()?FleetAudio.BUK_LAUNCH:FleetAudio.LAUNCH);
+        if(added&&round.luminous()){
+            source.launched(round.getId());
+            FleetAudio.station(source,source.buk()?FleetAudio.BUK_LAUNCH:FleetAudio.LAUNCH);
+        }
         return added;
     }
     @Override protected Item getDefaultItem(){return BuiltInRegistries.ITEM.get(FlightBlocks.id("vehicle_round"));}

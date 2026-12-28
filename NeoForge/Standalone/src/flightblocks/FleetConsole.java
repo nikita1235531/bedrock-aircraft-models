@@ -17,7 +17,7 @@ final class FleetConsole extends Screen {
     private int panel,span,rows,page,age,drag=-1;
     private double startX,startY;
     private boolean moved;
-    private Button launch,prev,next;
+    private Button launch,prev,next,chase;
     private static Component tr(String id){return Component.translatable("flightblocks.buk."+id);}
     FleetConsole(Vehicle v){
         super(tr("scope"));station=v;map=new LaunchTerrain(v,CYAN);
@@ -46,6 +46,7 @@ final class FleetConsole extends Screen {
         page=Math.min(page,pages()-1);
         prev.visible=next.visible=pages()>1;
         if(!station.radar()){
+            chase.setMessage(RoundCamera.label());
             launch.active=!station.auto()&&!station.waiting()&&station.rounds()>0&&station.target()>=0;
             launch.setMessage(tr(station.auto()?"automatic":station.rounds()==0?"empty":station.waiting()?"wait":"launch"));
         }
@@ -53,7 +54,8 @@ final class FleetConsole extends Screen {
     private Button key(Component label,int x,int y,int w,int code,Runnable action){
         return addRenderableWidget(new Button(x,y,w,18,label,b->action.run(),s->s.get()){
             @Override protected void renderWidget(GuiGraphics g,int mx,int my,float t){
-                boolean live=code>=0&&code<=2&&station.fireMode()==code||code==4&&!map.relief||code==5&&map.relief;
+                boolean live=code>=0&&code<=2&&station.fireMode()==code||code==4&&!map.relief||code==5&&map.relief
+                    ||this==chase&&RoundCamera.waiting();
                 int fill=live?CYAN:code==3&&active?GOLD:isHoveredOrFocused()?0xff335061:0xff203847;
                 g.fill(getX(),getY(),getX()+getWidth(),getY()+18,fill);
                 if(isHoveredOrFocused()&&active)g.renderOutline(getX(),getY(),getWidth(),18,WHITE);
@@ -77,8 +79,13 @@ final class FleetConsole extends Screen {
         prev=key(Component.literal("<"),x,height-86,24,-1,()->page=Math.floorMod(page-1,pages()));
         next=key(Component.literal(">"),x+span-24,height-86,24,-1,()->page=(page+1)%pages());
         if(!station.radar())launch=key(tr("launch"),x,height-63,span,3,()->command(3));
+        if(!station.radar())chase=key(RoundCamera.label(),width-132,height-20,128,-1,RoundCamera::toggle);
         key(tr("close"),x,height-42,span,-1,this::onClose);
         tick();
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        if(!station.radar()&&Tactical.matches(92,key,scan)){RoundCamera.toggle();return true;}
+        return super.keyPressed(key,scan,mods);
     }
     private int px(Jet j){return map.sx(j.getX()-map.ox,j.getZ()-map.oz);}
     private int py(Jet j){return map.sy(j.getX()-map.ox,j.getZ()-map.oz,j.getY()-map.oy);}
@@ -184,6 +191,8 @@ final class FleetConsole extends Screen {
         }
         if(pages()>1)g.drawCenteredString(font,(page+1)+" / "+pages(),x+span/2,height-81,WHITE);
         if(station.radar())g.drawString(font,tr("sensor"),x,height-57,FAINT);
-        g.drawString(font,tr(station.auto()?(station.radar()?"scan_hint":"full_hint"):station.assisted()?"assist_hint":"manual_hint"),8,height-14,WHITE);
+        var hint=tr(station.auto()?(station.radar()?"scan_hint":"full_hint"):station.assisted()?"assist_hint":"manual_hint");
+        if(chase!=null&&font.width(hint)>chase.getX()-12)hint=tr(station.auto()?"automatic":station.assisted()?"assist":"manual_mode");
+        g.drawString(font,hint,8,height-14,WHITE);
     }
 }

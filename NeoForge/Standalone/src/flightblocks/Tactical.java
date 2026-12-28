@@ -197,7 +197,10 @@ public final class Tactical {
         for(var entry:bindings.entrySet()){
             while(entry.getValue().consumeClick()){
                 if(mc.screen!=null||mc.player==null)continue;
-                if(j==null)continue;
+                if(j==null){
+                    if(entry.getKey()==92)RoundCamera.toggle();
+                    continue;
+                }
                 int key=entry.getKey();
                 switch(key){
                     case 74,80 -> {

@@ -44,6 +44,17 @@ final class PerspectiveCheck {
     }
 
     static void run(){
+        var center=new net.minecraft.world.phys.Vec3(-4,220,16);
+        for(float angle:new float[]{-90,-20,0,45,90}){
+            for(int i=0;i<30;i++){
+                var frame=RoundCamera.frame(center,-179,angle,i);
+                var forward=net.minecraft.world.phys.Vec3.directionFromRotation(frame.pitch(),frame.yaw()).normalize();
+                assert Math.abs(frame.position().distanceTo(center)-10)<1e-4;
+                assert frame.position().add(forward.scale(10)).distanceTo(center)<1e-5;
+                assert frame.pitch()>=-54&&frame.pitch()<=68;
+                if(i==0)assert frame.position().y>center.y;
+            }
+        }
         assert Pursuit.allowedView(THIRD_PERSON_FRONT.cycle(),true)==FIRST_PERSON;
         assert Pursuit.allowedView(THIRD_PERSON_BACK.cycle(),true)==THIRD_PERSON_FRONT;
         for(var type:net.minecraft.client.CameraType.values()){

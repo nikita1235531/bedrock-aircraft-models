@@ -128,18 +128,25 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
         pose.popPose();
     }
     static boolean consoleHeld;
+    private static boolean releaseUse;
     static void controls(Minecraft mc){
-        if(mc.player==null||!(mc.player.getVehicle() instanceof Vehicle v))return;
+        if(mc.player==null||!(mc.player.getVehicle() instanceof Vehicle v)){
+            releaseUse=consoleHeld=false;return;
+        }
+        // Returning from the camera must not turn a held use button into a fresh launch.
+        if(!mc.options.keyUse.isDown())releaseUse=false;
+        else if(RoundCamera.watching())releaseUse=true;
         boolean z=GLFW.glfwGetKey(mc.getWindow().getWindow(),GLFW.GLFW_KEY_Z)==GLFW.GLFW_PRESS;
+        if(z&&!consoleHeld&&mc.screen==null&&RoundCamera.watching())RoundCamera.clear();
         if(z&&!consoleHeld&&v.iskander()&&mc.screen==null)mc.setScreen(LaunchScreen.open(v));
         if(z&&!consoleHeld&&v.buk()&&v.armed()&&mc.screen==null)mc.setScreen(new FleetConsole(v));
         consoleHeld=z;
         int keys=0;
-        if(mc.screen==null){
+        if(mc.screen==null&&!RoundCamera.watching()){
             var o=mc.options;
             keys=(o.keyUp.isDown()?1:0)|(o.keyDown.isDown()?2:0)|(o.keyLeft.isDown()?4:0)
                 |(o.keyRight.isDown()?8:0)|(o.keyJump.isDown()?16:0)|(o.keySprint.isDown()?32:0)
-                |(o.keyUse.isDown()?2048:0);
+                |(o.keyUse.isDown()&&!releaseUse?2048:0);
             int[] hotkeys={GLFW.GLFW_KEY_G,GLFW.GLFW_KEY_R,GLFW.GLFW_KEY_V,GLFW.GLFW_KEY_Z,GLFW.GLFW_KEY_B};
             for(int i=0;i<hotkeys.length;i++)
                 if(GLFW.glfwGetKey(mc.getWindow().getWindow(),hotkeys[i])==GLFW.GLFW_PRESS)keys|=64<<i;

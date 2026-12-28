@@ -21,7 +21,7 @@ abstract class LaunchScreen extends Screen {
     private int panel,pw,age,drag=-1;
     private double startX,startY;
     private boolean moved;
-    private Button launch,flat,volume;
+    private Button launch,flat,volume,chase;
     static LaunchScreen open(Vehicle v){return v.model.equals("iskander_k")?new K(v):new M(v);}
     static final class M extends LaunchScreen {
         M(Vehicle v){super(v,false,SEA);}
@@ -48,7 +48,8 @@ abstract class LaunchScreen extends Screen {
     private Button button(Component text,int x,int y,int w,Runnable action){
         return addRenderableWidget(new Button(x,y,w,18,text,b->action.run(),s->s.get()){
             @Override protected void renderWidget(GuiGraphics g,int mx,int my,float t){
-                boolean primary=this==launch,selected=(this==flat&&!map.relief)||(this==volume&&map.relief);
+                boolean primary=this==launch,selected=(this==flat&&!map.relief)||(this==volume&&map.relief)
+                    ||this==chase&&RoundCamera.waiting();
                 int fill=selected||primary&&active?accent:isHoveredOrFocused()?0xff335061:0xff203847;
                 g.fill(getX(),getY(),getX()+getWidth(),getY()+18,fill);
                 if(isHoveredOrFocused()&&active)g.renderOutline(getX(),getY(),getWidth(),18,PAPER);
@@ -88,6 +89,7 @@ abstract class LaunchScreen extends Screen {
             onClose();
         });
         button(Component.translatable("gui.cancel"),x,height-41,span,this::onClose);
+        chase=button(RoundCamera.label(),width-132,height-20,128,RoundCamera::toggle);
         tick();
     }
     private void zoom(double n){map.magnify(n,map.x+map.w*.5,map.y+map.h*.5);}
@@ -102,6 +104,11 @@ abstract class LaunchScreen extends Screen {
         if(minecraft.player==null||minecraft.player.getVehicle()!=truck||truck.isRemoved()){onClose();return;}
         map.scan(age++<7?32:4);
         launch.active=truck.healthy()&&truck.rounds()>0&&mark()!=null;
+        chase.setMessage(RoundCamera.label());
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        if(!(getFocused() instanceof EditBox)&&Tactical.matches(92,key,scan)){RoundCamera.toggle();return true;}
+        return super.keyPressed(key,scan,mods);
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
         if(!map.inside(x,y))return super.mouseScrolled(x,y,dx,dy);
@@ -240,6 +247,8 @@ abstract class LaunchScreen extends Screen {
             if(map.relief)g.drawString(font,tr("orbit"),x,229,accent);
         }
         g.drawString(font,Math.round(map.zoom*100)+"%",map.x+9,10,MUTED);
-        g.drawString(font,tr(map.relief?"help3":"help2"),10,height-14,PAPER);
+        var help=tr(map.relief?"help3":"help2");
+        if(font.width(help)<=chase.getX()-14)g.drawString(font,help,10,height-14,PAPER);
+        else g.drawString(font,tr("wheel"),10,height-14,PAPER);
     }
 }
