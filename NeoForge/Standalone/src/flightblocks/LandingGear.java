@@ -12,7 +12,7 @@ final class LandingGear {
     // Cant is atan2(lateral axle offset, extended height) in the baked model.
     // The short upward slide seats each wheel below its own well roof.
     private static final Rig MIG=new Rig(.3384f,.33f,.175f,1,-1,.385f,.291f);
-    private static final Rig FENCER=new Rig(.3849f,.32f,.18f,1,-1,.408f,.301f);
+    private static final Rig FENCER=new Rig(.5845f,.36f,.10f,1,-1,.408f,.301f);
     private static final Rig FLANKER=new Rig(.8441f,.56f,.282f,1,1,.42f,.398f);
     private static final Rig FULLBACK=new Rig(.5818f,.34f,.012f,1,1,.396f,.30f);
     private static final Rig RAFALE=new Rig(.3824f,.32f,.24f,-1,-1,.24f,.26f);
@@ -79,6 +79,12 @@ final class LandingGear {
         boolean nose=leg==0;
         Rig r=rig(id);
         if(name.startsWith("move_fb_door_")){
+            if(r==FENCER){
+                // Hinged covers. The outer main one leans out along the leg.
+                int side=name.endsWith("_-1")?-1:1;
+                float open=nose?88:side==leg?122:86;
+                return new Pose(0,new Quaternionf().rotationZ((float)Math.toRadians(side*open*door(t))));
+            }
             Pose panel=cover(name,nose?r.noseWidth:r.mainWidth,door(t));
             // Pitch the whole guide after rolling the cover. The baked panels
             // are centred on the sloping belly, with their length compensated.
@@ -90,6 +96,8 @@ final class LandingGear {
         // Shorten the sleeve only as the tyre reaches the rim. The axle is a
         // sibling, so it follows the full hinge arc even after the sleeve hides.
         if(name.startsWith("move_fb_strut_")){
+            // The Su-24 wells are long enough for the complete leg.
+            if(r==FENCER)return new Pose(0,new Quaternionf());
             float start=nose?.60f:.55f;
             float size=1-smooth((t-start)/.13f);
             return size<.001f?null:new Pose(0,0,size,size,new Quaternionf());

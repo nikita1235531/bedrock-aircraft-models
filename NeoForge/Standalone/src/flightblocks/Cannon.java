@@ -21,7 +21,7 @@ final class Cannon {
         // Position just ahead of the skin on each current mesh, in model space.
         return switch(variant){
             case 0,1 -> new Vec3(-.76,2.1,-4.70);
-            case 2,3 -> new Vec3(-.74,2.1,-4.76);
+            case 2,3 -> new Vec3(.525,1.46,-4.44);
             case 4,5 -> new Vec3(.86,2.6,-5.25);
             case 6 -> new Vec3(1.18,2.8,-3.20);
             case FlightBlocks.RAFALE -> new Vec3(.89,2.32,-3.60);

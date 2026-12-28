@@ -7,7 +7,7 @@ enum WingDamage {
     DELTA(1.15,2.5,4.2,5.45,2.41),
     MIG(1.7,3.2,4.72,5.51,1.98),
     FLANKER(2.1,3.9,5.875,7.18,2.66),
-    FENCER(2.56,4.55,6.80,8.96,2.89);
+    FENCER(2.56,4.55,6.80,8.82,2.89);
 
     final double root,mid,cut,span,height;
     WingDamage(double root,double mid,double cut,double span,double height){
@@ -32,7 +32,7 @@ enum WingDamage {
         }
         if(r<root || r>span+.20 || Math.abs(y-height)>.64)return -1;
         double front=leadingEdge(r);
-        double rear=this==FALCON?3:this==FENCER?3.56+.29*r:this==MIG?3.81:4.54;
+        double rear=this==FALCON?3:this==FENCER?4.37+.015*r:this==MIG?3.81:4.54;
         if(chord<front-.38 || chord>rear+.28)return -1;
         return (x>0?0:3)+(r>=cut?2:r>=mid?1:0);
     }
@@ -44,7 +44,7 @@ enum WingDamage {
             case DELTA -> 1.32*r-4.1;
             case MIG -> .95*r-3.32;
             case FLANKER -> r<3.6?-1.35:.86*r-3.8;
-            case FENCER -> .46*r+.15;
+            case FENCER -> .287*r+.71;
         };
     }
 
@@ -52,8 +52,6 @@ enum WingDamage {
 
     // Bedrock left is negative X after baking. Section cuts and intact tips are exclusive.
     static boolean visible(String bone,long damage,boolean flanker){
-        // Su-24 spoilers are overlay plates above an already complete wing skin.
-        if(bone.startsWith("move_fb_spoiler_"))return false;
         int side=bone.endsWith("_l")?0:1;
         if(bone.startsWith("move_fb_flex_"))return !missing(damage,side);
         boolean gone=broken(damage,side);

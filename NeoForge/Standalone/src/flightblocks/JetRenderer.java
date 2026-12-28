@@ -112,24 +112,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }
     }
 
-    // Continue the shell projection over the radome, including the shared UA mesh.
-    static void finishFencer(String name,float[] data){
-        if(name.startsWith("move_fb_spoiler_")){
-            for(int i=0;i<data.length;i+=9)if(data[i+6]>.9f)data[i+8]=0xffffff;
-        }
-        if(!name.equals("pilot_shell_body"))return;
-        for(int i=0;i<data.length;i+=36){
-            if(data[i+2]>-8.66f||Math.abs(data[i+3]-.95f)>.001f||
-                    Math.abs(data[i+4]-.342f)>.001f)continue;
-            boolean side=Math.abs(data[i+5])>Math.abs(data[i+6]);
-            for(int k=i;k<i+36;k+=9){
-                data[k+3]=(500+40*data[k+2])/1024;
-                data[k+4]=(side?1015-40*data[k+1]:360+40*data[k])/1024;
-                data[k+8]=!side&&data[i+6]<0?0xe2e4e6:0xffffff;
-            }
-        }
-    }
-
+    static boolean pylon(String name){return name.startsWith("move_fb_pylon_")||name.startsWith("move_fb_tip_rail_");}
     static Map<String,Part> load(ResourceLocation path){
         Map<String,Part> parts=new LinkedHashMap<>();
         try(var stream=new DataInputStream(new BufferedInputStream(new GZIPInputStream(
@@ -143,14 +126,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 if(size<0||size>500000||size%4!=0)throw new IOException(name);
                 float[] data=new float[size*9];
                 for(int j=0;j<data.length;j++)data[j]=stream.readFloat();
-                if(path.getPath().equals("aircraft/su_24m.mesh"))
-                    finishFencer(name,data);
                 // Cabin inserts have their own pixel atlas. Keep the exterior UVs untouched.
                 if(material==0&&path.getPath().startsWith("aircraft/cab_"))material=7;
                 if(name.startsWith("fine_trim_"))material=6;
                 else if(name.equals("fine_avionics")||name.endsWith("_raptor_controls")
                         ||name.equals("move_fb_stick_operator"))material=5;
-                if(name.startsWith("move_fb_pylon_")||name.startsWith("move_fb_tip_rail_"))material=PYLON_MATERIAL;
+                // Airframes with their own paint on the pylons bake them into the skin atlas.
+                if(material==3&&pylon(name))material=PYLON_MATERIAL;
                 parts.put(name,new Part(name,parent,x,y,z,material,data));
             }
         }catch(IOException ex){throw new UncheckedIOException(path.toString(),ex);}
@@ -194,11 +176,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
         return displayId;
     }
     private static float ease(float x){x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
-    // Local X follows the sloped hinge, before the parent applies wing sweep.
-    private static void sweptHinge(PoseStack stack,int side,float slope,float angle){
-        float yaw=side*(float)Math.atan(slope);
+    // Local X follows the sloped hinge with its anhedral, before the parent applies wing sweep.
+    private static void sweptHinge(PoseStack stack,int side,float slope,float drop,float angle){
+        float yaw=side*(float)Math.atan(slope),roll=side*(float)Math.atan(drop);
         stack.mulPose(Axis.YP.rotation(yaw));
+        stack.mulPose(Axis.ZP.rotation(roll));
         stack.mulPose(Axis.XP.rotation(angle));
+        stack.mulPose(Axis.ZP.rotation(-roll));
         stack.mulPose(Axis.YP.rotation(-yaw));
     }
     boolean apply(PoseStack stack,Part p,Jet j,float time,int depth){
@@ -256,7 +240,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
             if(extension<.01f||j.gear<.95f)return false;
             stack.scale(1,extension,1);
         }else if(n.contains("wheel_")){
-            float radius=falcon?(side==0?.239f:.342f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
+            boolean fencer=j.variant==2||j.variant==3;
+            float radius=falcon?(side==0?.239f:.342f):fencer?(side==0?.33f:.475f):flanker?(side==0?.368f:.542f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
             stack.mulPose(Axis.XP.rotation(-(j.variant==FlightBlocks.RAFALE?.41f:.31f)*j.playback.elevator(time)+.09f*j.playback.brake(time)));
@@ -272,21 +257,27 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(n.startsWith("move_fb_slat_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
             stack.translate(0,-.045f*travel,-.14f*travel);
-            sweptHinge(stack,side,.494f,-.27f*travel);
+            sweptHinge(stack,side,.2506f,.0787f,-.47f*travel);
         }else if(n.startsWith("move_fb_spoiler_")){
             float roll=Math.max(0,-j.playback.aileronAngle(side,time)/.30f);
             float lift=Airbrake.spoiler(j.playback.speed(time),j.playback.brake(time),roll);
-            // The complete wing skin is already present beneath the stowed panels.
+            // The wing skin beneath is complete, so stowed panels need no draw.
             if(lift<=.001f)return false;
-            sweptHinge(stack,side,.178f,-.80f*ease(lift));
+            sweptHinge(stack,side,.1503f,.0873f,-.75f*ease(lift));
         }else if(n.startsWith("move_fb_flap_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
             if(j.variant==2||j.variant==3){
                 stack.translate(0,-.045f*travel,.105f*travel);
-                sweptHinge(stack,side,.178f,.36f*travel);
+                sweptHinge(stack,side,.0908f,.0787f,.59f*travel);
             }else stack.mulPose(Axis.XP.rotation(.28f*travel));
         }
-        else if(n.startsWith("move_fb_rudder_"))stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
+        else if(n.startsWith("move_fb_rudder_")){
+            // The Su-24 rudder hinge is swept back with the fin.
+            float lean=j.variant==2||j.variant==3?.722f:0;
+            stack.mulPose(Axis.XP.rotation(lean));
+            stack.mulPose(Axis.YP.rotation(-j.playback.bank(time)*.23f));
+            stack.mulPose(Axis.XP.rotation(-lean));
+        }
         else if(n.startsWith("move_fb_selector_"))stack.mulPose(Axis.XP.rotation(.41f-.82f*retract));
         else if(n.startsWith("move_fb_pedal"))stack.mulPose(Axis.XP.rotation(.22f*j.playback.brake(time)+side*.14f*j.playback.bank(time)));
         else if(n.startsWith("move_fb_stick_")){

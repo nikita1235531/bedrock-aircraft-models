@@ -26,8 +26,8 @@ final class AirframeDamage {
             if(z>=2.55&&z<=7.6&&y>3.1&&y<6.7&&Math.abs(r-1.6)<.52)return 2+side;
             if(z>=4.5&&z<8.5&&r>1.82&&r<4&&Math.abs(y-2.42)<.48)return side;
         }else if(variant<4){
-            if(z>=3.65&&z<=11.7&&y>3.25&&y<7&&r<.4)return 3;
-            if(z>=6.15&&z<=10.5&&r>1.6&&r<5&&Math.abs(y-2.58)<.54)return side;
+            if(z>=4&&z<=11.7&&y>3.45&&y<7&&r<.4)return 3;
+            if(z>=5.3&&z<=10.6&&r>1.5&&r<4.4&&Math.abs(y-2.9)<.45)return side;
         }else{
             if(z>=3&&z<8.65&&y>3.12&&y<6.9&&Math.abs(r-2)<.49)return 2+side;
             if(z>=5&&z<10.1&&r>2.05&&r<5.4&&Math.abs(y-2.48)<.6)return side;
@@ -52,7 +52,7 @@ final class AirframeDamage {
     private static int coordinate(float x){return Math.clamp(Math.round(x*32)+512,0,1023);}
     static float coordinate(int packed,int axis){return (((packed>>>(axis*10))&1023)-512)/32f;}
     void mark(float x,float y,float z,float points){
-        if(!Float.isFinite(x+y+z+points)||Math.abs(x)>10||Math.abs(z)>13||y<0||y>7.5||points<=0)return;
+        if(!Float.isFinite(x+y+z+points)||Math.abs(x)>10||Math.abs(z)>13.5||y<0||y>7.5||points<=0)return;
         int mark=coordinate(x)|(coordinate(y)<<10)|(coordinate(z)<<20)|(Math.clamp((int)(points/8),0,3)<<30);
         for(int i=0;i<marks.length;i++){
             int old=marks[i];

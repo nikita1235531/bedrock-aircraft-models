@@ -46,7 +46,7 @@ final class BoardingCheck {
             assert profile.step(progress,true)==1;
             assert profile.angle(progress)==profile.degrees();
             if(variant==2||variant==3)
-                assert Boarding.degrees(variant,"move_fb_canopy_right",progress)==-profile.angle(progress);
+                assert Boarding.degrees(variant,"move_fb_canopy_right",progress)==profile.angle(progress);
             for(int i=0;i<profile.ticks();i++)progress=profile.step(progress,false);
             assert progress==0;
         }

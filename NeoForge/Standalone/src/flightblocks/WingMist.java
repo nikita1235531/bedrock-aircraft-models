@@ -46,7 +46,7 @@ final class WingMist {
                     float u=(float)i/cols;
                     double radius=wing.root+(end-wing.root)*u;
                     double edge=wing==WingDamage.FLANKER?.70*radius-1.95:wing.leadingEdge(radius);
-                    if(wing==WingDamage.FENCER)edge+=root.z+u*(tip.z-root.z)-(.38*radius+1.85);
+                    if(wing==WingDamage.FENCER)edge+=root.z+u*(tip.z-root.z)-(.15*radius+2.54);
                     float x=(float)(root.x+u*(tip.x-root.x));
                     for(int j=0;j<=rows;j++){
                         float v=(float)j/rows;

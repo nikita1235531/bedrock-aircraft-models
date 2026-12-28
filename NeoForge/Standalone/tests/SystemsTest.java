@@ -24,7 +24,7 @@ public final class SystemsTest {
         assert Airbrake.spoiler(28,1,0)==.5f;
         assert Airbrake.spoiler(60,1,0)==1;
         for(String side:new String[]{"l","r"}){
-            for(int i=0;i<2;i++)assert !WingDamage.visible("move_fb_spoiler_"+i+"_"+side,0,false);
+            for(int i=0;i<2;i++)assert WingDamage.visible("move_fb_spoiler_"+i+"_"+side,0,false);
             assert WingDamage.visible("move_fb_flap_"+side,0,false);
             assert WingDamage.visible("move_fb_slat_0_"+side,0,false);
         }

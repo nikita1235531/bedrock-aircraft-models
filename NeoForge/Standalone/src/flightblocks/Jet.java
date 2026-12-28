@@ -258,7 +258,7 @@ public final class Jet extends Entity {
             case DELTA->.83*r-1.22;
             case MIG->.48*r+.22;
             case FLANKER->.42*r+.52;
-            case FENCER->.38*r+1.85;
+            case FENCER->.15*r+2.54;
         };
         z+=(r-layout.root)*(Math.sin(sweep)+.46*(Math.cos(sweep)-1));
         r=layout.root+(r-layout.root)*(Math.cos(sweep)-.46*Math.sin(sweep));

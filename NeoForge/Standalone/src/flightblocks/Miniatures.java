@@ -162,7 +162,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                 boolean rack=partMesh.material()==JetRenderer.PYLON_MATERIAL;
                 if(name.equals("detail_drag_chute")||(partMesh.material()>1&&!rack)||name.startsWith("move_boarding_")||name.startsWith("move_fb_scar")||name.startsWith("move_fb_breakcap")||name.equals("carrier_rack"))continue;
                 int tail=Breakup.tailPart(name);
-                boolean lost=(rack&&WingDamage.missing(s.reviewWings,name.endsWith("_l")?0:1))||tail>=0&&(s.reviewTail&(1<<tail))!=0||
+                boolean lost=(JetRenderer.pylon(name)&&WingDamage.missing(s.reviewWings,name.endsWith("_l")?0:1))||tail>=0&&(s.reviewTail&(1<<tail))!=0||
                     !WingDamage.visible(name,s.reviewWings,s.reviewType>=4&&s.reviewType<=6);
                 if(lost&&s.review<38)continue;
                 pose.pushPose();

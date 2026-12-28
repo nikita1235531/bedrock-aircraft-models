@@ -24,7 +24,7 @@ final class Boarding {
     static Profile profile(int variant){
         return switch(variant){
             case 0,1 -> new Profile(47,39,.98,2.66,-4.18);
-            case 2,3 -> new Profile(81,42,1.08,3.10,-5.9);
+            case 2,3 -> new Profile(47,42,1.08,3.10,-5.9);
             case 4 -> new Profile(34,54,.96,3.12,-4.89);
             case 5 -> new Profile(44,46,.93,3.17,-4.95);
             case 6 -> new Profile(-88,36,0,1.79,-2.97);
@@ -34,10 +34,11 @@ final class Boarding {
             default -> throw new IllegalArgumentException("airframe "+variant);
         };
     }
-    static boolean lateral(int id){return id==2||id==3||id==6||id==7;}
+    static boolean lateral(int id){return id==6||id==7;}
     static boolean hatch(String bone){return bone.equals("move_fb_canopy")||bone.equals("move_fb_canopy_right");}
     static float degrees(int id,String bone,float progress){
-        return (bone.endsWith("_right")?-1:1)*profile(id).angle(progress);
+        // Side-hinged halves mirror each other. The Su-24 halves both rise about the rear arch.
+        return (lateral(id)&&bone.endsWith("_right")?-1:1)*profile(id).angle(progress);
     }
     final Jet jet;
     final Profile spec;

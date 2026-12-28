@@ -20,6 +20,8 @@ final class BlockStrike {
     record State(int id,float gear,float fold,double speed,long wings,int lost,
                  float brake,float flaps,float hood,float bank,float elevator){}
     private record Bone(String name,String parent,Vector3d pivot,float[] xyz,Vector3d min,Vector3d max){}
+    // Unit length of the sloped Su-24 hinges: spanwise 1, anhedral, sweep.
+    private static final double HINGE_SLAT=1/Math.sqrt(1+.0787*.0787+.2506*.2506),HINGE_FLAP=1/Math.sqrt(1+.0787*.0787+.0908*.0908);
     private static final Map<String,Map<String,Bone>> CACHE=new ConcurrentHashMap<>();
 
     private static Map<String,Bone> load(String id){
@@ -34,7 +36,7 @@ final class BlockStrike {
                 var pivot=new Vector3d(in.readFloat(),in.readFloat(),in.readFloat());
                 int material=in.readInt(),n=in.readInt();
                 if(n<0||n>500000||n%4!=0)throw new IOException(name);
-                boolean decoration=name.startsWith("move_boarding_")||material==2||name.startsWith("move_fb_scar")||name.startsWith("detail_")
+                boolean decoration=name.startsWith("move_boarding_")||material==2||name.startsWith("move_fb_scar")||name.startsWith("move_fb_spoiler_")||name.startsWith("detail_")
                     ||name.equals("move_fb_recess")||name.startsWith("move_fb_jet_");
                 if(decoration){in.skipNBytes(n*36L);n=0;}
                 float[] xyz=new float[3*n];
@@ -95,14 +97,11 @@ final class BlockStrike {
             m.rotateX(Math.toRadians(Airbrake.degrees(s.id,n,s.brake)));
         }else if(n.startsWith("move_fb_slat_")){
             double t=s.flaps*s.flaps*(3-2*s.flaps);
-            m.translate(0,-.045*t,-.14*t).rotate(-.27*t,1/Math.hypot(1,.494),0,side*.494/Math.hypot(1,.494));
-        }else if(n.startsWith("move_fb_spoiler_")){
-            double t=Airbrake.spoiler(s.speed,s.brake,side*s.bank);
-            m.rotate(-.8*t*t*(3-2*t),1/Math.hypot(1,.178),0,side*.178/Math.hypot(1,.178));
+            m.translate(0,-.045*t,-.14*t).rotate(-.47*t,HINGE_SLAT,-side*.0787*HINGE_SLAT,side*.2506*HINGE_SLAT);
         }else if(n.startsWith("move_fb_flap_")){
             double t=s.flaps*s.flaps*(3-2*s.flaps);
             if(s.id==2||s.id==3)
-                m.translate(0,-.045*t,.105*t).rotate(.36*t,1/Math.hypot(1,.178),0,side*.178/Math.hypot(1,.178));
+                m.translate(0,-.045*t,.105*t).rotate(.59*t,HINGE_FLAP,-side*.0787*HINGE_FLAP,side*.0908*HINGE_FLAP);
             else m.rotateX(.28*t);
         }else if(n.startsWith("move_fb_ail_")){
             double deflection=(s.id==FlightBlocks.RAFALE?.18*s.elevator:0)-side*.30*s.bank;
@@ -247,7 +246,7 @@ final class BlockStrike {
             poses[i]=from.slerp(to,(i+.5)/slices,new Quaterniond());
             var m=new Matrix4d().translation(0,Jet.AXIS,0).rotate(poses[i])
                 .translate(0,-Jet.AXIS-LandingGear.settle(s.id,s.gear),0);
-            m.transformAab(-9.2,0,-12.5,9.2,7,12.6,min,max);
+            m.transformAab(-9.2,0,-13.2,9.2,7,12.6,min,max);
             var box=new AABB(min.x,min.y,min.z,max.x,max.y,max.z).move(step.scale(i)).expandTowards(step);
             path=path==null?box:path.minmax(box);
         }
