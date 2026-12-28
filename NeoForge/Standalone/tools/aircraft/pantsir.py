@@ -4,6 +4,7 @@ KamAZ-6560 chassis: 7.14 m from the first to the last axle, 2.55 m wide, about 1
 The turret, the radar and the launcher follow the side view of the vehicle. Metres, nose along -Z.
 """
 import math, random, zlib
+from pathlib import Path
 import meshkit
 from meshkit import *
 meshkit.UNIT = K = 32; Z = K/16       # two texture pixels where a Minecraft block has one
@@ -156,7 +157,7 @@ for y in (1.96, 2.40): S(root, W+.02, W+.10, y, y+.075, -1.30, -.84, mat='frame'
 S(root, W, W+.10, 2.44, 2.80, -1.78, -1.62, mat='skin')
 prism(root, [(-1.52, 3.33), (-1.52, 3.365), (-.78, 3.385), (-.78, 3.35)], -1.12, 1.12, 'hatch')
 D0, D1 = .18, 3.86
-B(root, -W+.12, W-.12, 1.70, 2.99, D0, D1, 'inner', skip='UD'); B(root, -W, W, 3.00, 3.08, D0, D1); B(root, -W, W, 1.68, 1.94, D0, D1)
+B(root, -W+.04, W-.04, 1.70, 2.99, D0, D1, 'inner', skip='UD'); B(root, -W, W, 3.00, 3.08, D0, D1); B(root, -W, W, 1.68, 1.94, D0, D1)
 for z in (D0, 1.98, D1-.06): S(root, W-.10, W, 1.94, 3.00, z, z+.06 if z != 1.98 else z+.10, mat='edge')
 S(root, W-.08, W, 2.44, 2.50, D0+.06, D1-.06, mat='edge')
 for z0, z1 in ((D0+.06, 1.98), (2.08, D1-.06)):
@@ -223,15 +224,115 @@ B(antenna, -.17, .17, 3.94, 4.52, 3.55, 3.89, rot=(0, 45, 0))
 prism(antenna, [(3.33, 4.47), (3.70, 5.48), (4.21, 5.30), (3.84, 4.29)], -1.0, 1.0, mats=['panel', 'skin', 'skin', 'skin'])
 prism(antenna, [(3.86, 4.40), (3.98, 5.41), (4.34, 5.37), (4.26, 4.36)], -.70, .70)
 
+# ---------------------------------------------------------------- camouflage net: draped over the cab, the crew module and along the hull
+def net():
+    rnd = random.Random(17); m = Mesh('net', at('camo_net', root, 0, 0, 0), 'camo'); m.axis = np.array((0, 0, 1.))
+    zs = [-4.40+.37*i for i in range(28)]                      # one row of knots every 37 cm
+    top_ = lambda z: float(np.interp(z, (-4.40, -4.02, -2.84, -2.76, -1.70, -.72, .14, .5, 5.6), (3.47, 3.60, 3.62, 3.50, 3.44, 3.40, 3.13, 3.09, 3.11)))
+    side_ = lambda z: 1.27 if z < -2.8 else 1.49
+    sag = lambda i, k, a: a*math.sin(i*1.9+k*2.3)+rnd.uniform(-a, a)*.5
+    rows = []
+    for i, z in enumerate(zs):
+        window, y = z < -3.5, top_(z); w = side_(z); low = y-.30 if window else 2.28+.22*math.sin(i*1.3)+rnd.uniform(-.10, .10); low = max(low, 2.1); z2 = lambda k: z+rnd.uniform(-.05, .05)*(k > 0); half = []
+        for k, (x_, y_) in enumerate(((w-.62, y+.03), (w-.25, y+.045), (w+.05, y-.05), (w+.11, y-(y-low)*.45), (w+.13, low), (w+.10, low-.17))):
+            half.append((x_+(sag(i, k, .022) if k > 2 else 0), y_+(sag(i, k, .012) if z < .1 and k < 2 else 0), z2(k)))
+        rows.append((half, z))
+    def sheet_(a, b, c, d, mt):
+        for p in ((a, b, c, d), (d, c, b, a)):                 # seen from both sides
+            m.f(*[M(*q) for q in p[:3]], mat=mt); m.f(M(*p[0]), M(*p[2]), M(*p[3]), mat=mt)
+    for (a, za), (b, zb) in zip(rows, rows[1:]):
+        for k in range(5):
+            if k < 1 and za > -.1: continue                    # the turret needs the deck
+            mt = 'fringe' if k == 4 else 'camo'
+            sheet_(a[k], a[k+1], b[k+1], b[k], mt); f_ = lambda q: (-q[0], q[1], q[2]); sheet_(f_(a[k+1]), f_(a[k]), f_(b[k]), f_(b[k+1]), mt)
+        if za <= -.1:                                          # across the roof
+            (xa, ya, _), (xb, yb, _) = a[0], b[0]; mid_a, mid_b = (0, ya+.02, za), (0, yb+.02, zb); sheet_(mid_a, a[0], b[0], mid_b, 'camo'); sheet_((-xa, ya, a[0][2]), mid_a, mid_b, (-xb, yb, b[0][2]), 'camo')
+
+
+net()
+
 # ================================================================ paint, after the reference sheets: flat bands, lit edges, pressed frames
 C = lambda *c: np.array(c, float)
-RIM, LIGHT, MID, LOW = C(83, 88, 77), C(69, 76, 63), C(56, 63, 52), C(47, 53, 44); BASE = MID; DEEP = C(40, 45, 38); WARM = C(95, 98, 85)      # the whole vehicle uses these greens
-IRON = [C(68, 70, 72), C(52, 53, 55), C(41, 42, 44), C(30, 31, 32)]
+RIM, LIGHT, MID, LOW = C(68, 79, 51), C(59, 69, 45), C(50, 59, 39), C(42, 50, 34); BASE = MID; DEEP = C(33, 40, 28); WARM = C(80, 90, 60)      # forest greens
+IRON = [C(74, 78, 81), C(58, 60, 63), C(44, 46, 48), C(32, 33, 36)]
 FLAT = dict(frame=C(46, 48, 50), black=C(26, 27, 28), tank=C(52, 54, 56), strap=C(78, 80, 82), bumper=C(46, 48, 50), lamp=C(226, 232, 226), amber=C(206, 96, 34), tail=C(176, 44, 36), mirror=C(60, 66, 58), step=C(74, 79, 82), rail=C(176, 180, 182),
             under=C(38, 43, 38), inner=C(47, 52, 46), steel=C(150, 155, 158), gun=C(58, 61, 66), bore=C(14, 14, 15), cap=C(96, 103, 86), tubeend=C(66, 73, 61))
 
 
+# ---------------------------------------------------------------- camouflage sheet
+SHEET = Path(__file__).parent/'sheets/pantsir_camo.png'      # supplied by the owner of the mod, kept out of the repository
+SHEET = np.asarray(Image.open(SHEET).convert('RGBA')).astype(float) if SHEET.exists() else None
+CAMO = [(101, 19, 145, 42), (123, 69, 178, 87), (123, 88, 178, 105), (33, 61, 76, 116), (180, 57, 200, 94), (221, 96, 252, 111), (131, 143, 175, 162)]
+PLAIN = [(147, 19, 191, 38), (184, 96, 220, 112), (184, 115, 220, 131), (33, 164, 76, 182), (78, 164, 121, 182), (176, 143, 220, 161), (173, 164, 216, 181), (123, 45, 148, 66), (101, 44, 121, 58), (145, 183, 180, 203)]
+TOP = [(33, 185, 76, 199), (33, 61, 76, 116), (123, 69, 178, 87), (123, 88, 178, 105), (131, 143, 175, 162)]
+SLATS, HUB, RIBS = (231, 114, 244, 130), (98, 295, 111, 308), (71, 306, 84, 356)
+
+
+def forest(px):
+    """The sheet as dark woodland: sand turns khaki, slate nearly black, olive deep green. Patterns, rivets and shading stay."""
+    out = px.copy(); r_, g_, b_ = px[..., 0], px[..., 1], px[..., 2]; k = px[..., :3].mean(-1)
+    out[..., :3] = px[..., :3]*(.68, .80, .60)
+    sand = (r_-b_ > 26) & (k > 118); out[sand, :3] = C(116, 113, 78)*(k[sand]/196)[:, None]
+    slate = (b_ > r_+2) & (k > 34); out[slate, :3] = C(21, 27, 24)*(.55+.45*k[slate]/62)[:, None]
+    return out
+
+
+RAW = SHEET; SHEET = None if SHEET is None else forest(SHEET)
+
+
+def fit(n, m, rim=3):
+    """Which of m source pixels goes to each of n target pixels. The rim with its rivets keeps its size."""
+    rim = min(rim, n//3, m//3); mid = n-2*rim; k = np.arange(n); return np.where(k < rim, k, np.where(k >= n-rim, m-(n-k), rim+np.floor((k-rim+.5)*(m-2*rim)/max(1, mid)).astype(int)))
+
+
+def patch(rect, w, h, rim=3, sheet=None):
+    x0, y0, x1, y1 = rect; return (SHEET if sheet is None else sheet)[y0+fit(h, y1-y0, rim)][:, x0+fit(w, x1-x0, rim)]
+
+
+def panels(w, h, rng, mt, up):
+    """Cover a face with whole panels of the sheet, each close to its own size."""
+    out = np.empty((h, w, 4)); nx, ny = max(1, round(w/46)), max(1, round(h/34)); xs = [round(i*w/nx) for i in range(nx+1)]; ys = [round(i*h/ny) for i in range(ny+1)]; last = None
+    for y0, y1 in zip(ys, ys[1:]):
+        for x0, x1 in zip(xs, xs[1:]):
+            pool = TOP if up else CAMO if rng.random() < .93 else PLAIN; pw, ph = x1-x0, y1-y0
+            cost = lambda q: abs(math.log(pw/(q[2]-q[0])))+abs(math.log(ph/(q[3]-q[1])))+rng.random()*.5+(9 if q == last else 0)
+            last = min(pool, key=cost); p = patch(last, pw, ph); p = p[:, ::-1] if rng.random() < .5 else p; out[y0:y1, x0:x1] = p
+    return out
+
+
+def leaves(c):
+    """Garnished net: string grid with cut leaves in four greens, holes in between."""
+    P, n = c['P'], c['n']; x, y, z = P[..., 0], P[..., 1], P[..., 2]; top = abs(n[1]) > .6; a, b = np.floor(z/2), np.floor((x if top else y)/2);      # square cells, two texture pixels wide
+    img = np.empty(x.shape+(4,))
+    sx = 1 if float(x.mean()) >= 0 else 7; noise_ = lambda size, seed: soft_(a+a*0, b, size, seed+sx)
+    leaf = .55*noise_(2.3, 3)+.45*noise_(1.01, 5); tone = noise_(4.5, 11)*.55+noise_(1.01, 13)*.45
+    greens = np.array([C(27, 35, 25), C(44, 55, 33), C(60, 73, 41), C(92, 94, 62)]); img[..., :3] = greens[np.clip((tone*5.6-.8).astype(int), 0, 3)]
+    string = (np.mod(a+b, 6) == 0) | (np.mod(a-b, 6) == 0); full_ = leaf > .44
+    if c['mat'] == 'fringe': lo_, hi_ = b.min(), b.max(); full_ = leaf > .46+.30*(hi_-b)/max(1, hi_-lo_); string &= np.mod(a, 2) == 0
+    img[string & ~full_, :3] = C(44, 50, 34); img[..., 3] = np.where(full_ | string, 255, 0); return np.clip(img, 0, 255)
+
+
+def soft_(a, b, size, seed):
+    a, b = a/size, b/size; i, j = np.floor(a), np.floor(b); f, g = a-i, b-j; f, g = f*f*(3-2*f), g*g*(3-2*g)
+    def h_(i, j): v = np.sin(i*127.1+j*311.7+seed*74.7)*43758.5453; return v-np.floor(v)
+    return (h_(i, j)*(1-f)+h_(i+1, j)*f)*(1-g)+(h_(i, j+1)*(1-f)+h_(i+1, j+1)*f)*g
+
+
 def paint(c):
+    mt, n = c['mat'], c['n']
+    if mt in ('camo', 'fringe'): return leaves(c)
+    if SHEET is None or mt not in ('cab', 'front', 'back_', 'skin', 'panelside', 'door', 'hatch', 'cap', 'tubeskin', 'louver', 'vent') or min(c['w'], c['h']) < 6 or n[1] < -.6: return drawn(c)
+    q = c['q']; lo = q.min(0); w, h = c['w'], c['h']; i, j = np.clip(np.floor(c['u']-math.floor(lo[0]+1e-6)).astype(int), 0, w-1), np.clip(np.floor(c['v']-math.floor(lo[1]+1e-6)).astype(int), 0, h-1); P = c['P']
+    rng = random.Random(zlib.crc32(repr((w, h, round(float(np.abs(P[..., 1]).max())), round(float(P[..., 2].min())), mt)).encode())); up = n[1] > .6
+    if mt == 'cap': return patch(HUB, w, h, 1, RAW)[j, i] if abs(n[0]) > .7 else drawn(c)
+    if mt == 'tubeskin':                                       # ribs run along the tube
+        x0, y0, x1, y1 = RIBS; k = (j if w > h else i); l = (i if w > h else j); m = min(w, h); half = (x1-x0)//2; col = x0+half+np.clip(k*half//m, 0, half-1) if n[1] > 0 else x0+np.clip(k*half//m, 0, half-1); img = SHEET[y0+l % (y1-y0), col].copy(); img[..., :3] *= 1.08 if n[1] > 0 else .80; return np.clip(img, 0, 255)
+    if mt in ('louver', 'vent'):
+        img = drawn(c); m = 3; inner = (i >= m) & (j >= m) & (i < w-m) & (j < h-m); p = patch(SLATS, w-2*m, h-2*m, 1, RAW); img[inner] = p[np.clip(j-m, 0, h-2*m-1), np.clip(i-m, 0, w-2*m-1)][inner]; return img
+    img = panels(w, h, rng, mt, up)[j, i].copy(); img[..., 3] = 255; img[..., :3] *= 1.0 if up else 1.10; return np.clip(img, 0, 255)
+
+
+def drawn(c):
     P, n, E, mt = c['P'], c['n'], c['E'], c['mat']; x, y, z = P[..., 0], P[..., 1], P[..., 2]; img = np.empty(x.shape+(4,)); img[..., 3] = 255
     q = c['q']; lo, hi = q.min(0), q.max(0); em = np.full(x.shape, 99.)      # distance to the nearest edge
     for p_, r_ in zip(q, np.roll(q, -1, 0)):
@@ -374,7 +475,7 @@ def paint(c):
         if min(cw, ch) >= 4 and mt not in ('bore', 'inner'): img[em < .5, :3] *= 1.22 if mt not in ('lamp', 'amber') else .8
         if mt == 'lamp': img[(np.floor(a) % 3 == 0), :3] *= .86
         if mt == 'inner': pass
-    if mt not in ('lamp', 'foglamp', 'amber', 'marker', 'tail', 'steel', 'rail', 'optic', 'bore', 'grille'): img[..., :3] = img[..., :3]*C(1.18, 1.19, 1.13)      # matches the other vehicles in daylight
+    if mt not in ('lamp', 'foglamp', 'amber', 'marker', 'tail', 'steel', 'rail', 'optic', 'bore', 'grille'): img[..., :3] *= 1.10
     return np.clip(img, 0, 255)
 
 
