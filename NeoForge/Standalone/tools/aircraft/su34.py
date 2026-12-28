@@ -93,5 +93,4 @@ def fit(x, y, z):
     w = .62+(z+6.55)*.075-.05; x = math.copysign(min(abs(x), w), x); y0 = 3.0+(z+6.75)*.442-max(0, abs(x)-.18)*.70-.07
     return x, min(y, max(y0, 2.42)), z
 if __name__ == '__main__':
-    shift_mesh('aircraft/cab_su_34.mesh', 'a630d36', fit=fit)
     save('su_34', ('su_34',), paint, OFFSET)

@@ -162,7 +162,7 @@ for s in (1, -1): box('lamp', st, P(s*.05, .70, -3.32), P(s*.14, .79, -3.24), 'p
 bar(bo, (-.05, .26, -3.21), (.05, .26, -3.21), .10, .10, 'strut')
 for q_ in (1, -1): kit.wheel(w, q_*.03, q_*.18, .26, -3.21, .28)
 # ---------------------------------------------------------------- cabin and canopy, lowered as one piece
-for n in ('move_fb_canopy', 'windscreen_frame', 'fixed_glass', 'glass', 'pilot_seat', 'move_fb_stick_r', 'move_fb_power_l', 'console', 'move_fb_dials', 'hud_frame', 'move_fb_ready', 'seal_fixed_glass', 'seal_glass'): old.take(n, (0, CABIN_Y, 0))
+for n in ('move_fb_canopy', 'windscreen_frame', 'fixed_glass', 'glass', 'seal_fixed_glass', 'seal_glass'): old.take(n, (0, CABIN_Y, 0))
 old.take('move_boarding_0', shape=lambda q: np.stack([q[:, 0], 2.34+(q[:, 1]-2.94)*(2.34/2.94), q[:, 2]], 1))
 # ---------------------------------------------------------------- pylons. Slot 2 is the wingtip rail
 STATIONS, RAILS = [(2.16, 1.11, 1.80), (3.50, 1.295, 2.80), (5.49, 1.65, 3.55)], [(.30, .50, 1.62), (.105, .38, 1.24)]
@@ -174,4 +174,3 @@ for i, (x, y, z) in enumerate(STATIONS):
 
 if __name__ == '__main__':
     save('rafale_c', ('rafale_c',), paint, OFFSET)
-    shift_mesh('aircraft/cab_rafale_c.mesh', REV, (0, CABIN_Y, 0))

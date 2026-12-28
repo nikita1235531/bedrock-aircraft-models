@@ -234,13 +234,8 @@ for s,S in((1,'r'),(-1,'l')):          # speed brakes
     g=Bone('move_fb_brake_lower_'+S,BN['intake',s],(0,28,z0));m=Mesh('brake',g,'skin');m.F.append(([V(x0+.1,28,z0),V(x1-.1,28,z0),V(x1-.1,28,z1),V(x0+.1,28,z1)],'skin'));m.src[0]=[V(*p) for p in MAIN_BELLY]
     box('brake_back',g,(x0+.1,28.02,z0),(x1-.1,28.9,z1),'white',s,skip='D');box('brake_ram',g,(s*14,28.9,z0+12),(s*16,30.4,z0+20),'strut',s,skip='D')
 # ---------------------------------------------------------------- cabin, canopy, exhaust, parachute
-CABIN=('move_fb_dashboard','pilot_panel','pilot_seat','pilot_side_consoles','seat_left','console_left','seat_right','console_right','instrument_deck','move_fb_dials','move_fb_displays',
- 'move_fb_stick_left','move_fb_pedal_left-1','move_fb_pedal_left1','move_fb_power_left','move_fb_stick_right','move_fb_pedal_right-1','move_fb_pedal_right1','move_fb_power_right',
- 'move_fb_ready','move_fb_gear','move_fb_warn','move_fb_panel_trim','move_fb_switches','instrument_hardware','instrument_gauge_panel','move_fb_gauge_speed_l','move_fb_gauge_power_l','move_fb_gauge_speed_r','move_fb_gauge_power_r',
- 'fixed_glass','windscreen_frame','seal_fixed_glass','move_boarding_0','move_boarding_1')
-# Nothing of the cabin may reach into the nose wheel bay below its floor.
-floor=lambda q:np.stack([q[:,0],np.maximum(q[:,1],ROOF+.02),q[:,2]],1)
-for n in CABIN: old.take(n,shape=floor if n=='pilot_panel' else None)
+# The inside comes from cabins.py.
+for n in('fixed_glass','windscreen_frame','seal_fixed_glass','move_boarding_0','move_boarding_1'): old.take(n)
 HOOD=lambda s:(s*.40,3.62,-5.24)         # both halves open upwards about the rear arch
 for n,s in(('move_fb_canopy',1),('move_fb_canopy_right',-1)):
     old.take(n,pivot=HOOD(s))

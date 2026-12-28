@@ -54,5 +54,4 @@ def marks(c, img, em):
 paint = Livery(tones, marks, duct=(166, 248), fan=(21.8, 34.6), nacelle=NACELLE, petal=PETAL, burner=(EX, EY, 8.4))
 if __name__ == '__main__':
     # The coaming of the cabin used to stick out through the windscreen.
-    shift_mesh('aircraft/cab_su_33.mesh', 'a630d36', limit=lambda y, z: .355+(z+6.46)*.094 if z < -5.5 and y > 2.6 else None)
     save('su_33', ('su_33',), paint, OFFSET)

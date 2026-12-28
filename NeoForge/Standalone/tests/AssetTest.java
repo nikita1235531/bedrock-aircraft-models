@@ -267,8 +267,6 @@ public final class AssetTest {
                     for(int i=0;i<2;i++)
                         assert ("move_fb_sweep_"+side).equals(parents.get("move_fb_spoiler_"+i+"_"+side));
                     assert ("pilot_rim_"+side).equals(parents.get("detail_pilot_rim_"+side));
-                    for(String gauge:List.of("speed","power"))
-                        assert "instrument_gauge_panel".equals(parents.get("move_fb_gauge_"+gauge+"_"+side));
                 }
                 assert "move_fb_canopy_right".equals(parents.get("door_glass_right"));
                 assert "move_fb_canopy".equals(parents.get("door_glass_left"));

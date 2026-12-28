@@ -327,7 +327,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     int packed=mat==2||nav||GLOW.contains(p.name)?LightTexture.FULL_BRIGHT:light;
                     float[] v=p.vertices;
                     // Retain the painted glints, with a light neutral film beneath them.
-                    if(mat==1&&!(mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson())){
+                    // From the seat the painted glints are only a hint, they must not cover the sky.
+                    boolean seated=mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson();
+                    if(mat==1&&!seated){
                         for(int i=0;i<v.length;i+=9){
                             // Let the upper panes pick up the sky, keeping side windows clear.
                             float sky=Math.abs(v[i+6]);
@@ -341,7 +343,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                     boolean bell=AircraftEffects.nozzle(p.name);
                     boolean wash=near&&(left>.01f||rightBurn>.01f)&&(bell||AircraftEffects.exterior(p.name));
                     for(int i=0;i<v.length;i+=9){
-                        int color=mat==1?0xebffffff:0xff000000|(int)v[i+8];
+                        int color=mat==1?p.name.startsWith("pilot_hud")?0xffffffff:seated?0x38ffffff:0xebffffff:0xff000000|(int)v[i+8];
                         int vertexLight=packed;
                         float x=v[i],y=v[i+1],z=v[i+2];
                         if(vector!=0&&z>8.35f&&Math.abs(Math.abs(x)-1.2f)<.64f&&Math.abs(y-2.08f)<.64f)
