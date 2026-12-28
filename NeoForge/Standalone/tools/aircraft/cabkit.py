@@ -55,6 +55,7 @@ class Cab:
         """p: corners top left, top right, bottom right, bottom left as the pilot sees them. uv: the same in pixels."""
         p = [np.array(q, float) for q in p]; n = np.cross(p[3]-p[0], p[1]-p[0])
         if np.linalg.norm(n) < 1e-9: n = np.cross(p[2]-p[1], p[0]-p[1])*-1
+        if np.linalg.norm(p[2]-p[3]) < 1e-9: n = np.cross(p[2]-p[0], p[1]-p[0])
         n = n/(np.linalg.norm(n)+1e-12)
         if live is None and not glass:
             img = np.clip(img, 0, 255).astype(np.uint8); key = img.shape[:2]+(img.tobytes(),); s.images.setdefault(key, img)
@@ -83,6 +84,37 @@ class Cab:
             if k in skip: continue
             if turn: p = [spin(q, *turn) for q in p]
             s.quad(bone, p, art[k] if k in art else s.surface(w, h, base*shade))
+
+    def bevel(s, bone, lo, hi, base, r=.0156, art=None, skip='', put=None, tint=None):
+        """Cube with one flat bevel along its edges.
+        put: optional map of points, for boxes that stand at an angle."""
+        a, b = np.minimum(lo, hi).astype(float), np.maximum(lo, hi).astype(float); r = min(r, .48*(b-a).min()); base = np.array(base, float); art = art or {}; put = put or (lambda q: q); o = np.array(put(C(0, 0, 0)))
+        D = dict(z=(2, 1), n=(2, 0), t=(1, 1), b=(1, 0), l=(0, 0), r=(0, 1)); dirs = {k: (lambda v: v)(np.eye(3)[i]*(1 if hi_ else -1)) for k, (i, hi_) in D.items()}; turn = lambda v: np.array(put(v))-o
+        def P(k, *signs):
+            """Point of face k. signs: which side on every axis, the axis of the face itself is flush."""
+            i = D[k][0]; return C(*[(a[j] if sg < 0 else b[j])+(0 if j == i else -sg*r) for j, sg in enumerate(signs)])
+        N = {'z': 1., 'n': .85, 't': 1.06, 'b': .7, 'l': .92, 'r': .92}
+        order = dict(z=((-1, 1, 1), (1, 1, 1), (1, -1, 1), (-1, -1, 1)), n=((1, 1, -1), (-1, 1, -1), (-1, -1, -1), (1, -1, -1)), t=((-1, 1, -1), (1, 1, -1), (1, 1, 1), (-1, 1, 1)), b=((-1, -1, 1), (1, -1, 1), (1, -1, -1), (-1, -1, -1)), l=((-1, 1, -1), (-1, 1, 1), (-1, -1, 1), (-1, -1, -1)), r=((1, 1, 1), (1, 1, -1), (1, -1, -1), (1, -1, 1)))
+        for k, c4 in order.items():
+            if k in skip: continue
+            q = [put(P(k, *c)) for c in c4]; s.quad(bone, q, art[k] if k in art else s.surface(np.linalg.norm(q[1]-q[0]), np.linalg.norm(q[3]-q[0]), base*N[k]))
+        side = lambda i, sg: 'lbn'[i] if sg < 0 else 'rtz'[i]
+        flat = np.ones((1, 1, 3))
+        for i in range(3):                             # edges parallel to axis i
+            j, k = [q for q in range(3) if q != i]
+            for sj in (-1, 1):
+                for sk in (-1, 1):
+                    A, B = side(j, sj), side(k, sk)
+                    if A in skip and B in skip: continue
+                    e = lambda F, si: P(F, *[si if q == i else sj if q == j else sk for q in range(3)]); p = [e(A, -1), e(A, 1), e(B, 1), e(B, -1)]; m = [dirs[A], dirs[A], dirs[B], dirs[B]]
+                    if np.dot(np.cross(p[3]-p[0], p[1]-p[0]), dirs[A]+dirs[B]) < 0: p, m = [p[1], p[0], p[3], p[2]], [m[1], m[0], m[3], m[2]]
+                    s.quad(bone, [put(q) for q in p], flat*base*(N[A]+N[B])/2*1.05)
+        for sg in np.ndindex(2, 2, 2):
+            g = [2*v-1 for v in sg]; F = [side(i, g[i]) for i in range(3)]
+            if sum(k in skip for k in F) > 1: continue
+            p = [P(k, *g) for k in F]; m = [dirs[k] for k in F]
+            if np.dot(np.cross(p[2]-p[0], p[1]-p[0]), sum(m)) < 0: p, m = p[::-1], m[::-1]
+            s.quad(bone, [put(q) for q in (p[0], p[1], p[2], p[2])], flat*base)
 
     def beam(s, bone, a, b, t, base, wide=None):
         """Square bar between two points."""
@@ -164,29 +196,31 @@ def tub(c, front, back, deck=None):
     if deck is not None: shelf(c, back, r[-1, 0], c.dark*1.1, sink=.012)
 
 
-def shelf(c, z0, z1, colour, sink=.0, crown=None, flat=.55, line=False):
-    """Closes the space under the glass between two stations. crown(z): height of the flat middle part."""
-    b = c.bone('pilot_tub'); r = c.rail; zs = sorted({z0, z1, *[z for z in r[:, 0] if z0 < z < z1]}); rows = []
-    for z in zs:
-        w, y = c.edge(z); m = max(crown(z), y) if crown else y-sink; u = w*flat; rows.append((z, w, y-sink, u, max(y-sink, min(m, *(c.lid(x, z)-.025 for x in (0, u))))))
-    L = z1-z0; art = {}
-    for (a, w0, y0, u0, m0), (d, w1, y1, u1, m1) in zip(rows, rows[1:]):
-        mid = c.surface(2*max(u0, u1), d-a, colour); side = c.surface(np.hypot(max(w0-u0, w1-u1), max(m0-y0, m1-y1)), d-a, colour*.86)
-        if line:                                       # stripes that run along the whole shield
-            hi = np.minimum(colour*1.22+10, 255)
-            if mid.shape[1] > 4: mid[:, 1] = hi
-            if side.shape[1] > 3: side[:, 1] = hi*.86
-            if d >= z1-1e-6:
-                if mid.shape[0] > 2: mid[-2] = hi
-                if side.shape[0] > 2: side[-2] = hi*.86
-        c.quad(b, [(-u0, m0, a), (u0, m0, a), (u1, m1, d), (-u1, m1, d)], mid)
-        c.quad(b, [(-w0, y0, a), (-u0, m0, a), (-u1, m1, d), (-w1, y1, d)], side); c.quad(b, [(u0, m0, a), (w0, y0, a), (w1, y1, d), (u1, m1, d)], side[:, ::-1])
+def facets(c, z, m, sink=0.):
+    """Cross section under the glass: sill, shoulder, flat top, shoulder, sill."""
+    w, y = c.edge(z); y -= sink; m = max(m, y); out = []
+    for x, h in ((-1, 0), (-.92, .55), (-.70, 1), (.70, 1), (.92, .55), (1, 0)): out.append(C(x*w, max(y, min(y+(m-y)*h, c.lid(x*w*.99, z)-.025)), z))
+    return out
+
+
+def shelf(c, z0, z1, colour, sink=.0, crown=None, line=False):
+    """Closes the space under the glass between two stations. crown(z): height of the flat top."""
+    b = c.bone('pilot_tub'); r = c.rail; zs = sorted({z0, z1, *[z for z in r[:, 0] if z0 < z < z1], *([z0+(z1-z0)*t for t in (.3, .65)] if crown else [])}); rows = [facets(c, z, crown(z) if crown else -9, sink) for z in zs]; hi = np.minimum(colour*1.22+10, 255)
+    for k, (A, B) in enumerate(zip(rows, rows[1:])):
+        for i, sh in enumerate((.80, .92, 1., .92, .80)):
+            q = [A[i], A[i+1], B[i+1], B[i]]
+            if max(np.linalg.norm(np.cross(q[1]-q[0], q[3]-q[0])), np.linalg.norm(np.cross(q[2]-q[1], q[3]-q[2]))) < 1e-7: continue
+            art = c.surface(max(np.linalg.norm(q[1]-q[0]), np.linalg.norm(q[2]-q[3])), zs[k+1]-zs[k], colour*sh)
+            if line:
+                if i == 2 and art.shape[1] > 5: art[:, 1] = hi; art[:, -2] = hi
+                if k == len(rows)-2 and art.shape[0] > 2: art[-2] = hi*sh
+            c.quad(b, q, art)
 
 
 class Board:
     """The face under the shield. k scales the reference layout, whose screens are three pixels wide."""
-    def __init__(s, c, z, top, colour, k=1., lean=16, cx=0., high=.50, tag='', turn=14):
-        s.c, s.z, s.k, s.lean, s.cx, s.turn, s.colour = c, z, k, lean, cx, turn, np.array(colour, float); s.bone = c.bone('instrument_board'+tag); s.u = .1875*k; s.q = .031*k; s.high = high; s.y = top; s.inner = s.u/2+s.q+.018
+    def __init__(s, c, z, top, colour, k=1., lean=16, cx=0., high=.50, tag='', turn=0):
+        s.c, s.z, s.k, s.lean, s.cx, s.turn, s.colour = c, z, k, lean, cx, turn, np.array(colour, float); s.bone = c.bone('instrument_board'+tag); s.u = .1875*k; s.q = .031*k; s.high = high; s.y = top; s.inner = s.u/2+s.q+.016
     def at(s, x, y, out=0.):
         """Board to world. The outer parts turn towards the crew."""
         if abs(x) > s.inner: a = np.radians(s.turn); d = abs(x)-s.inner; sx = np.sign(x); x = sx*(s.inner+d*np.cos(a)-out*np.sin(a)); out = d*np.sin(a)+out*np.cos(a)
@@ -204,21 +238,23 @@ class Board:
             t = (i-(n-1)/2)*p; s.block(x+(t if across else 0), y+(0 if across else t), (p if across else s.q)*.84, (s.q if across else p)*.84, .022, cols.get(i, C(84, 84, 84)))
     def toggles(s, x, y, cols):
         for i, col in enumerate(cols):
-            u = x+(i-(len(cols)-1)/2)*.050*s.k; s.block(u, y, .020, .020, .018, C(120, 120, 120)); P = lambda v, o: s.at(u, v, o); s.c.beam(s.bone, P(y, .018), P(y+.028, .050), .016, col)
-    def build(s, half, low, cols, wide=.54, twin=False):
-        """half, low: half width of the face at the top and at the bottom. cols: colours of the keys."""
-        u, q, k = s.u, s.q, s.k; y1 = .012; h1 = .205*k; y2 = y1+h1+.016+q+u/2; bottom = y2+u/2+.085*k; c = s.c; f = s.colour
-        for sd in (-1, 0, 1):
-            xs = (-s.inner, s.inner) if sd == 0 else (-half, -s.inner) if sd < 0 else (s.inner, half); xl = (-s.inner, s.inner) if sd == 0 else (-low, -s.inner) if sd < 0 else (s.inner, low)
-            c.quad(s.bone, [s.at(xs[0], 0), s.at(xs[1], 0), s.at(xl[1], bottom), s.at(xl[0], bottom)], c.surface(xs[1]-xs[0], bottom, f*(.95 if sd == 0 else .84)))
-        s.wide(0, y1+h1/2, wide*k, h1); s.block(0, y2, u, u, .008, C(16, 16, 16), live=(17, 5))
+            u = x+(i-(len(cols)-1)/2)*.034; s.block(u, y, .020, .020, .018, C(120, 120, 120)); P = lambda v, o: s.at(u, v, o); s.c.beam(s.bone, P(y, .018), P(y+.028, .050), .016, col)
+    def build(s, cols, twin=False):
+        """The face fills the whole section: the outline of the shield above the sills, wall to wall below them."""
+        u, q, k, c, f = s.u, s.q, s.k, s.c, s.colour; h1 = .205*k; y1 = .014; y2 = y1+h1+.014+q+u/2; s.under = y2+u/2+.012; s.bottom = s.under+.050; tilt = np.cos(np.radians(s.lean))
+        edge = [(p[0], (s.y-p[1])/tilt) for p in facets(c, s.z, s.y)]; W, sill = edge[-1]; down = lambda y: (c.side(s.at(0, y)[1], s.at(0, y)[2], c.edge(s.at(0, y)[2])[0]-SEAL), y); right = [edge[3], edge[4], (W-.004, sill), down(sill+.004), down(max(s.under, sill+.03)), down(s.bottom)]; s.half = down(y2)[0]
+        c.quad(s.bone, [s.at(-s.inner, 0), s.at(s.inner, 0), s.at(s.inner, s.bottom), s.at(-s.inner, s.bottom)], c.surface(2*s.inner, s.bottom, f*.96))
+        for sd in (-1, 1):
+            for (x0, v0), (x1, v1) in zip(right, right[1:]):
+                p = [(sd*s.inner, v0), (sd*x0, v0), (sd*x1, v1), (sd*s.inner, v1)]; p = p if sd > 0 else [p[1], p[0], p[3], p[2]]; c.quad(s.bone, [s.at(*q_) for q_ in p], c.surface(max(x0, x1)-s.inner, max(v1-v0, .01), f*.86))
+        # The wide screen spans the flat top of the shield, never more than the row below.
+        x = s.inner+u/2+.006; row = x+u/2+q+.004+(u+2*q+.012 if twin else 0); s.row = row; s.wide(0, y1+h1/2, 2*min(row, edge[3][0]+(edge[4][0]-edge[3][0])*min(1, y1/max(.01, edge[4][1]))-.008), h1); s.block(0, y2, u, u, .008, C(16, 16, 16), live=(17, 5))
         for sd in (-1, 1): s.keys(sd*(u/2+q/2+.003), y2, 6, False, cols.get('mid', {}))
-        x = s.inner+u/2+.008
         for sd, cell in ((-1, 12), (1, 22)):
             n = 'left' if sd < 0 else 'right'; s.block(sd*x, y2, u, u, .010, C(16, 16, 16), live=(cell, 5)); s.keys(sd*x, y2-u/2-q/2-.002, 6, True, cols.get(n+'_top', {})); s.keys(sd*(x+u/2+q/2+.002), y2, 6, False, cols.get(n, {}))
-            if twin: X = x+u+q+.02; s.block(sd*X, y2, u, u, .010, C(16, 16, 16), live=(22 if sd < 0 else 12, 5)); s.keys(sd*X, y2-u/2-q/2-.002, 6, True, {}); s.keys(sd*(X+u/2+q/2+.002), y2, 6, False, cols.get(n, {}))
-            s.toggles(sd*(x+(.5*u if twin else 0)), y2+u/2+.030*k, cols.get('toggles', [C(145, 145, 145)]*2)*(2 if twin else 1))
-        s.bottom = bottom; return s
+            if twin: X = x+u+q+.012; s.block(sd*X, y2, u, u, .010, C(16, 16, 16), live=(22 if sd < 0 else 12, 5)); s.keys(sd*X, y2-u/2-q/2-.002, 6, True, {}); s.keys(sd*(X+u/2+q/2+.002), y2, 6, False, cols.get(n, {}))
+            s.toggles(sd*(s.inner+(.075 if twin else .036)), s.under+.012, cols.get('toggles', [C(145, 145, 145)]*2)*(2 if twin else 1))
+        return s
     def wide(s, x, y, w, h):
         """The wide screen stands a little proud and hides the edge of the shield."""
         P = lambda a, b, o: spin(C(s.cx+a, s.y-b, s.z+o), C(s.cx, s.y, s.z), s.lean); c = s.c; q = [(-w/2, y-h/2), (w/2, y-h/2), (w/2, y+h/2), (-w/2, y+h/2)]; f = [P(a, b, .052) for a, b in q]; o = [P(a, b, 0) for a, b in q]
@@ -227,7 +263,7 @@ class Board:
         m = .012; r = [P(a, b, .055) for a, b in ((-w/2+m, y-h/2+m), (w/2-m, y-h/2+m), (w/2-m, y+h/2-m), (-w/2+m, y+h/2-m))]; c.quad(s.bone, r, None, uv=[(.02, 448.02), (95.98, 448.02), (95.98, 487.98), (.02, 487.98)], live=True)
     def pedestal(s, long=.30, slope=34, cols={}, width=None):
         """Between the knees: a sloping box with the small screen."""
-        c = s.c; u = s.u; w = width or u+2*s.q+.05; top = s.at(0, s.bottom-.045); a = np.radians(slope); d = C(0, -np.sin(a), np.cos(a)); n = C(0, np.cos(a), np.sin(a)); o = C(s.cx, top[1], top[2]); R = C(1, 0, 0); b = s.bone; f = s.colour
+        c = s.c; u = s.u; w = 2*s.inner; top = s.at(0, s.bottom-.004); a = np.radians(slope); d = C(0, -np.sin(a), np.cos(a)); n = C(0, np.cos(a), np.sin(a)); o = C(s.cx, top[1], top[2]); R = C(1, 0, 0); b = s.bone; f = s.colour
         P = lambda x, t, h=0.: o+R*x+d*t+n*h; low = min(max(c.base(q, s.cx-w/2, s.cx, s.cx+w/2) for q in (top[2], P(0, long/2)[2], P(0, long)[2])), P(0, long)[1]-.02); F = [P(-w/2, 0), P(w/2, 0), P(w/2, long), P(-w/2, long)]; c.quad(b, F, c.surface(w, long, f))
         G = [C(p[0], low, p[2]) for p in F]
         for i, sh in ((1, .7), (2, .85), (3, .7)): j = (i+1) % 4; c.quad(b, [F[j], F[i], G[i], G[j]], c.surface(np.linalg.norm(F[i]-F[j]), F[i][1]-low, f*sh))
@@ -241,25 +277,28 @@ class Board:
             for sd in (-1, 1): cube(sd*(u/2+s.q/2+.003), m+e, s.q*.84, p*.84, .018, cols.get(('l' if sd < 0 else 'r', i), C(84, 84, 84)))
 
 
-def shield(c, z, top, _, colour, lip=.035, flat=.55):
-    zf = c.rail[0, 0]; zk = zf+.30*(z-zf); shelf(c, zf, z, colour, crown=lambda q: np.interp(q, [zf, zk, z], [c.edge(zf)[1], max(c.edge(zk)[1], c.edge(zf)[1]+.42*(top-c.edge(zf)[1])), top]), flat=flat, line=True)
-    b = c.bone('pilot_tub'); w, y = c.edge(z); u = w*flat; t = .03
-    for (x0, y0), (x1, y1), sh in (((-w, y), (-u, top), .86), ((-u, top), (u, top), 1.), ((u, top), (w, y), .86)):
-        P = [(x0, y0, z), (x1, y1, z), (x1, y1, z+lip), (x0, y0, z+lip)]; q = [C(*p)-C(0, t, 0) for p in P]; L = np.hypot(x1-x0, y1-y0)
-        c.quad(b, P, c.surface(L, lip, colour*sh)); c.quad(b, [P[3], P[2], q[2], q[3]], c.surface(L, t, colour*sh*.75)); c.quad(b, [q[3], q[2], q[1], q[0]], c.surface(L, lip, colour*.5))
-    c.quad(b, [(-u, top, z-.004), (u, top, z-.004), (w, y, z-.004), (-w, y, z-.004)], c.surface(2*w, top-y, colour*.55)); c.quad(b, [(-w, y, z-.004), (w, y, z-.004), (w, y-.3, z-.02), (-w, y-.3, z-.02)], c.surface(2*w, .3, colour*.45))
+def shield(c, z, top, lean, colour, lip=.050):
+    zf = c.rail[0, 0]; y0 = c.edge(zf)[1]; shelf(c, zf, z, colour, crown=lambda q: np.interp(q, [zf, zf+.3*(z-zf), zf+.65*(z-zf), z], [y0, y0+.50*(top-y0), y0+.82*(top-y0), top]), line=True)
+    rim(c, z, top, lean, colour, lip)
 
 
-def ledges(c, z0, z1, drop, wide, colour):
+def rim(c, z, top, lean, colour, lip=.050):
+    """The end of the shield lies in the plane of the board and frames it."""
+    b = c.bone('pilot_tub'); t = .024; w, y = c.edge(z); L0 = facets(c, z, top); A = [C(p[0], p[1], z+(top-p[1])*np.tan(np.radians(lean))) for p in L0]
+    for i, (p, v) in enumerate(zip(A, A[1:])):
+        sh = (.80, .92, 1., .92, .80)[i]; c.quad(b, [L0[i], L0[i+1], v, p], c.surface(np.linalg.norm(v-p), .06, colour*sh)); F = [p, v, v+C(0, -.012, lip*.6), p+C(0, -.012, lip*.6)]; q = [g-C(0, t, 0) for g in F]; L = np.linalg.norm(v-p)
+        c.quad(b, F, c.surface(L, lip, np.minimum(colour*1.1, 255)*sh)); c.quad(b, [F[3], F[2], q[2], q[3]], c.surface(L, t, colour*sh*.75)); c.quad(b, [q[3], q[2], q[1], q[0]], c.surface(L, lip, colour*.5))
+
+
+def ledges(c, z0, z1, level, wide, colour):
     """A plain sill on both sides with one light line along the inner edge. Returns its height at any z."""
     b = c.bone('console_boxes'); zs = sorted({z0, z1, *[z for z in c.rail[:, 0] if z0 < z < z1]}); hi = np.minimum(colour*1.25+12, 255)
     for a, d in zip(zs, zs[1:]):
-        (w0, y0), (w1, y1) = c.edge(a), c.edge(d); y0, y1 = y0-drop, y1-drop; L = d-a; W = max(3, round(wide*PLAIN)); H = max(1, round(L*PLAIN)); top = np.ones((H, W, 3))*colour; top[:, 1] = hi
+        (w0, _), (w1, _) = c.edge(a), c.edge(d); y0 = y1 = level; L = d-a; W = max(3, round(wide*PLAIN)); H = max(1, round(L*PLAIN)); top = np.ones((H, W, 3))*colour; top[:, 1] = hi
         for sd in (-1, 1):
             o0, o1 = c.side(y0, a, w0-SEAL)+.004, c.side(y1, d, w1-SEAL)+.004; i0, i1 = o0-wide, o1-wide; f0, f1 = (min(y-.08, c.base(z, sd*i)) for y, z, i in ((y0, a, i0), (y1, d, i1))); r = [(sd*o0, y0, a), (sd*i0, y0, a), (sd*i1, y1, d), (sd*o1, y1, d)]
-            c.quad(b, r if sd < 0 else [r[1], r[0], r[3], r[2]], top[:, ::-1] if sd < 0 else top); v = [(sd*i0, y0, a), (sd*i1, y1, d), (sd*i1, f1, d), (sd*i0, f0, a)]; c.quad(b, v if sd > 0 else [v[1], v[0], v[3], v[2]], c.surface(L, max(y0-f0, y1-f1), colour*.68))
-    a = z0; w, y = c.edge(a); y -= drop
-    return lambda z: c.edge(z)[1]-drop
+            e = .0312; r = [(sd*o0, y0, a), (sd*(i0+e), y0, a), (sd*(i1+e), y1, d), (sd*o1, y1, d)]; k = [(sd*(i0+e), y0, a), (sd*i0, y0-e, a), (sd*i1, y1-e, d), (sd*(i1+e), y1, d)]; v = [(sd*i0, y0-e, a), (sd*i1, y1-e, d), (sd*i1, f1, d), (sd*i0, f0, a)]; flip = lambda q: [q[1], q[0], q[3], q[2]]
+            c.quad(b, r if sd < 0 else flip(r), np.ones((H, W, 3))*colour); c.quad(b, k if sd < 0 else flip(k), c.surface(.03, L, hi)); c.quad(b, v if sd > 0 else flip(v), c.surface(L, max(y0-f0, y1-f1), colour*.68))
 
 
 def cluster(c, x, y, z, cols, n=3, m=3, p=.034):
@@ -269,10 +308,11 @@ def cluster(c, x, y, z, cols, n=3, m=3, p=.034):
         for j in range(m): u, v = x+(i-(n-1)/2)*p, z+(j-(m-1)/2)*p; c.box(b, (u-p*.42, y-.004, v-p*.42), (u+p*.42, y+.012, v+p*.42), cols.get((i, j), C(78, 78, 78)), skip='b')
 
 
-def grip(c, bone, x, y, z, colour=C(56, 56, 56), flip=1, high=.155):
-    """Hand grips of the reference: a metal stalk, a block on top and a red pad towards the crew."""
-    n = c.bone(bone, pivot=(x, y, z)); c.box(n, (x-.018, y-.02, z-.018), (x+.018, y+high-.08, z+.018), C(145, 145, 145), skip='b')
-    c.box(n, (x-.038, y+high-.085, z-.042), (x+.038, y+high+.005, z+.038), colour); c.box(n, (x-flip*.038-.004, y+high-.082, z-.034), (x-flip*.038+.004, y+high-.040, z+.030), RED*1.1)
+def grip(c, bone, x, y, z, colour=C(56, 56, 56), flip=1, high=.16):
+    """Hand grips: a base, a metal stalk, a block with a smaller one on top and a red pad towards the crew."""
+    n = c.bone(bone, pivot=(x, y, z)); B = lambda w, y0, y1, d, col, dz=0, r=0: (c.bevel if r else c.box)(n, (x-w, y+y0, z+dz-d), (x+w, y+y1, z+dz+d), col, skip='b', **(dict(r=r) if r else {}))
+    B(.031, -.01, .012, .031, colour*.8); B(.016, .012, .070, .016, C(145, 145, 145)); B(.036, .062, .138, .038, colour, r=.010); B(.024, .138, .158, .026, colour*1.15, -.006)
+    c.box(n, (x-flip*.036-.005, y+.076, z-.022), (x-flip*.036+.005, y+.122, z+.022), RED*1.1)
 
 
 def seat(c, cx, cushion, back, top, width, frame, pad, style='check'):
@@ -284,8 +324,10 @@ def seat(c, cx, cushion, back, top, width, frame, pad, style='check'):
         elif style == 'stripe': a[:, ::2] = pad*1.14
         elif style == 'cross': a[(y % 2 == 0) & (np.abs(x-(W-1)/2) > .6)] = pad*1.25
         a[0] = np.minimum(pad*1.35+6, 255); return a
-    c.box(n, (cx-w, f, z0), (cx+w, cushion-.012, back+.10), frame*.8, skip='b'); c.box(n, (cx-w+.045, cushion-.02, z0+.012), (cx+w-.045, cushion, back), pad, art=dict(t=quilt(width-.09, .45)), skip='b')
-    c.box(n, (cx-w, cushion-.02, back+.02), (cx+w, top-.20, back+.16), frame, skip='b'); c.box(n, (cx-w+.045, cushion, back), (cx+w-.045, top-.245, back+.03), pad, art=dict(z=quilt(width-.09, top-.245-cushion)), skip='bn')
-    h = min(.13, w*.62); c.box(n, (cx-h, top-.21, back+.01), (cx+h, top, back+.15), frame*1.05, skip='b')
+    c.box(n, (cx-w, f, z0), (cx+w, cushion-.018, back+.10), frame*.8, skip='b'); c.bevel(n, (cx-w+.031, cushion-.05, z0-.012), (cx+w-.031, cushion, back+.01), pad, r=.0156, art=dict(t=quilt(width-.09, .45)), skip='bn')
+    # Back: two steps of the frame, the pad, a shoulder block and the head block.
+    m = top-.25; c.bevel(n, (cx-w, cushion-.02, back+.02), (cx+w, m, back+.16), frame, skip='b'); c.box(n, (cx-w+.0625, m, back+.03), (cx+w-.0625, m+.047, back+.15), frame*.94, skip='b')
+    c.bevel(n, (cx-w+.045, cushion-.02, back-.006), (cx+w-.045, m-.045, back+.05), pad, art=dict(z=quilt(width-.12, m-.045-cushion)), skip='bn')
+    h = min(.125, w*.62); c.bevel(n, (cx-h, m+.03, back+.005), (cx+h, top, back+.145), frame*1.06, skip='b'); c.box(n, (cx-h+.031, m+.062, back-.010), (cx+h-.031, top-.031, back+.006), pad*1.05, skip='n')
 
 
