@@ -28,7 +28,23 @@ enum Weapon {
     }
     private final AirRole role;
     AirRole role(){return role;}
-    int airRange(){return ground()?0:role.range;}
+    /** Degrees per tick around the long axis. Only slim, light rounds spin. */
+    float spin(){
+        return switch(this){
+            case E57E6 -> 27;
+            case R60 -> 15;
+            case AIM9 -> 11;
+            case R73,AIM9X -> 8;
+            case MICA,MICA_EM -> 6;
+            default -> 0;
+        };
+    }
+    /** A data pack may set another range, zero keeps the built-in one. */
+    int airRange(){
+        if(ground())return 0;
+        int own=MissileProfile.of(this).range();
+        return own>0?own:role.range;
+    }
     static boolean parked(boolean ground,double speed,float power,float gear,float fold,boolean folding){
         return ground && speed<.001 && power==0 && gear>=.999f && fold==0 && !folding;
     }

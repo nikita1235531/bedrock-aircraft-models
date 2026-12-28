@@ -25,6 +25,9 @@ final class MissileFlightCheck {
             assert p.jet()==(w.foldingCruise()||w==Weapon.KH59M):w;
             assert p.ignition()<=20:w;
         }
+        // A data pack may set its own range, the built-in one stays otherwise.
+        assert MissileProfile.of(Weapon.R73).range()==0&&Weapon.R73.airRange()==Weapon.R73.role().range;
+        assert MissileProfile.parse(Weapon.R73,com.google.gson.JsonParser.parseString("{\"mode\":\"air\",\"range\":900}").getAsJsonObject()).range()==900;
         for(String bad:new String[]{"{\"mode\":\"air\",\"turn\":99}","{\"mode\":\"air\",\"trun\":9}","{\"mode\":\"cruise\"}","{\"mode\":\"air\",\"top\":\"NaN\"}"}){
             boolean refused=false;
             try{MissileProfile.parse(Weapon.R73,com.google.gson.JsonParser.parseString(bad).getAsJsonObject());}

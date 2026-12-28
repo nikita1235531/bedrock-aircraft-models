@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  */
 record MissileProfile(Mode mode,int ignition,int burn,double thrust,double top,double sustain,double turn,
                       double loft,double flareResistance,double chaffResistance,
-                      double height,float power,double penetration,double clearance,Traits traits) {
+                      double height,float power,double penetration,double clearance,int range,Traits traits) {
     enum Mode { AIR, DIRECT, HIGH, CRUISE }
     /**
      * What sets one round apart from the next.
@@ -53,7 +53,7 @@ record MissileProfile(Mode mode,int ignition,int burn,double thrust,double top,d
 
     static MissileProfile parse(Weapon w,JsonObject o){
         var known=Set.of("mode","ignition","burn","thrust","top","sustain","turn","loft","flare_resistance",
-            "chaff_resistance","height","power","penetration","clearance",
+            "chaff_resistance","height","power","penetration","clearance","range",
             "vector","grip","stage","boost","gap","reserve","hunt","weave","dive","hump");
         for(String key:o.keySet())if(!known.contains(key))throw new JsonParseException("Unknown key "+key);
         Mode mode=Mode.valueOf(o.get("mode").getAsString().toUpperCase(Locale.ROOT));
@@ -63,7 +63,7 @@ record MissileProfile(Mode mode,int ignition,int burn,double thrust,double top,d
             number(o,"thrust",.4,.01,4),number(o,"top",8,1,12),number(o,"sustain",0,0,12),number(o,"turn",8,.5,30),
             number(o,"loft",0,0,30),number(o,"flare_resistance",0,0,1),number(o,"chaff_resistance",0,0,1),
             number(o,"height",0,0,200),(float)number(o,"power",4,0,12),
-            number(o,"penetration",0,0,8),number(o,"clearance",25,0,200),
+            number(o,"penetration",0,0,8),number(o,"clearance",25,0,200),(int)number(o,"range",0,0,6000),
             new Traits(number(o,"vector",0,0,1),number(o,"grip",.9,.3,1),(int)number(o,"stage",0,0,400),number(o,"boost",1,1,3),
                 (int)number(o,"gap",0,0,20),number(o,"reserve",1,.5,1),number(o,"hunt",0,0,4),number(o,"weave",0,0,20),
                 number(o,"dive",43,10,70),number(o,"hump",0,0,20)));

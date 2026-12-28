@@ -402,6 +402,36 @@ public final class MissileFx {
             var p=new Pyre();p.at=c.add(0,-.3*s,0);p.size=s;p.life=(int)(150+110*s);p.rgb=0x3a393b;p.fire=true;pyres.addLast(p);
         }
     }
+    /** Fire and dirty smoke behind a falling hulk. The flame dies on the way down. */
+    static void hulk(ClientLevel level,Vec3 from,Vec3 to,int age){
+        if(world.get()!=level)return;
+        double length=from.distanceTo(to),distance=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(to);
+        if(distance>560)return;
+        float hot=Math.max(0,1-age/90f);
+        int count=Math.clamp((int)Math.ceil(length/(distance<160?.55:1.3)*density()),1,9);
+        for(int i=0;i<count;i++){
+            double f=(i+rng.nextDouble())/count;
+            Vec3 at=from.lerp(to,f);
+            var p=add(level,rng.nextInt(3)==0?CLOUD+rng.nextInt(4):SMOKE+rng.nextInt(8),TINT_SMOKE,at.add(jitter(.15)),jitter(.05),
+                .34f+.18f*rng.nextFloat(),1.5f+rng.nextFloat()*.9f,80+rng.nextFloat()*70,.42f+.40f*hot,mix(0x2c2b2d,0x77777a,(1-hot)*.7f),f-1);
+            p.lift=.012f;p.rise=2;p.wind=1;
+            if(hot>.1f&&i%2==0)add(level,FIRE+rng.nextInt(8),TINT_FIRE,at,jitter(.06),.40f*(.5f+hot),.26f,4+rng.nextFloat()*5,1,0xffffff,f-1);
+        }
+        if(hot>.2f&&distance<200&&rng.nextInt(3)==0)spark(to,to.subtract(from).scale(.5).add(jitter(.5)),.7f,9+rng.nextInt(10));
+    }
+    /** The hulk hits the ground: a knock, dust and a small fire, no crater. */
+    static void thud(ClientLevel level,Vec3 at){
+        if(world.get()!=level)return;
+        for(int i=0;i<16*density();i++){
+            double a=rng.nextDouble()*Math.PI*2,v=.12+rng.nextDouble()*.25;
+            var p=add(level,DUST+rng.nextInt(4),TINT_SMOKE,at.add(0,.2,0),new Vec3(Math.cos(a)*v,.05+rng.nextDouble()*.18,Math.sin(a)*v),.5f+rng.nextFloat()*.4f,1.3f+rng.nextFloat(),40+rng.nextFloat()*40,.6f,vary(0x857a68,20),0);
+            p.drag=.12f;p.wind=.5f;
+        }
+        for(int i=0;i<8;i++)spark(at.add(0,.3,0),sphere(.1).scale(.35+rng.nextDouble()*.4),.8f,10+rng.nextInt(10));
+        if(pyres.size()>=10)pyres.removeFirst();
+        var p=new Pyre();p.at=at.add(0,.1,0);p.size=.42f;p.life=120;p.rgb=0x3a393b;p.fire=true;pyres.addLast(p);
+        MissileSound.thud(at);
+    }
     /** One tick of a burning crater. The smoke gets thinner and paler until it stops. */
     private static boolean smoulder(ClientLevel level,Pyre p){
         if(++p.age>p.life)return false;

@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.*;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
@@ -29,6 +30,8 @@ final class Missile extends Entity {
     private static final EntityDataAccessor<Boolean> LOST=SynchedEntityData.defineId(Missile.class,EntityDataSerializers.BOOLEAN);
     private static final TicketType<ChunkPos> PATH=TicketType.create("flightblocks_store",Comparator.comparingLong(ChunkPos::toLong),40);
     private static final byte INTERCEPT=88;
+    /** Ticks a lost round may fall before it destroys itself. */
+    private static final int FALL=220;
     private static final int AIR_LIFE=1800,GROUND_LIFE=9600,MEMORY=30;
     private static final double STEER=1.1,STEER_LIMIT=140;
 
@@ -149,7 +152,7 @@ final class Missile extends Entity {
         MissileBlast.show(world,at,2.4f,MissileBlast.INTERCEPT,getDeltaMovement());
     }
     @Override public void handleEntityEvent(byte event){
-        if(event==INTERCEPT&&level().isClientSide)MissileShard.scatter(this);
+        if(event==INTERCEPT&&level().isClientSide)ClientFx.wreck(this);
         else super.handleEntityEvent(event);
     }
 
@@ -170,13 +173,30 @@ final class Missile extends Entity {
     }
     private static final class ClientFx {
         static Object wake(){return new MissileFx.Wake();}
+        static void wreck(Missile m){MissileShard.scatter(m);MissileHulk.drop(m);}
         static void sample(Missile m,Object wake){
             if(!Tactical.replaced(m.getId()))
                 ((MissileFx.Wake)wake).sample(m.weapon,m.age(),m.lit(),m.burn(),m.position(),m.getYRot(),m.getXRot(),m.lost());
         }
     }
+    /** Roll for the eye, in degrees. Winged rounds bank into a turn, slim ones spin. Guidance knows nothing of it. */
+    float bank,oldBank;
+    private void roll(float yaw){
+        oldBank=bank;
+        if(lit()<0)return;
+        float spin=weapon.spin();
+        if(spin>0){
+            // A dying round spins down.
+            bank+=spin*Math.min(1,lit()/18f)*(lost()?.35f:1);
+            if(bank>360){bank-=360;oldBank-=360;}
+        }else if(weapon.cruise()){
+            float turn=Mth.wrapDegrees(yaw-getYRot());
+            bank+=(Math.clamp(turn*14,-58,58)-bank)*.16f;
+        }
+    }
     private void follow(){
         if(net==null)return;
+        roll(stale==0?netYaw:getYRot());
         Vec3 before=position();
         if(stale==0){
             setPos(net);
@@ -267,7 +287,9 @@ final class Missile extends Entity {
         if(target!=null&&flight.released()&&fuze(world,target,now,motion,from,to)){seen=now;return;}
         seen=now;
         apply(world,to);
-        if(coasting>0&&++coasting>46||flight.travelled>weapon.airRange())burst(world,to);
+        // Out of range the round is spent: it falls like one that lost its target.
+        if(coasting==0&&flight.travelled>weapon.airRange()){coasting=1;entityData.set(LOST,true);}
+        if(coasting>0&&++coasting>FALL)burst(world,to);
     }
 
     /** One roll per salvo, so holding the key does not guarantee an escape. */

@@ -244,6 +244,10 @@ final class MissileSound {
         String land=Land.around(mc.level,BlockPos.containing(eye)).echo;
         cue(land,at,force*(air?.38f:.72f)*(float)Math.pow(Math.max(0,1-d/560),.9),tone,wait+(int)Math.min(9,2+d/40));
     }
+    static void thud(Vec3 at){
+        double d=at.distanceTo(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+        cue("missile_debris",at,.7f*(float)Math.pow(Math.max(0,1-d/110),1.4),.85f,delay(d));
+    }
     static float close(double d){return (float)Math.pow(Math.max(0,1-d/150),1.25);}
     static float middle(double d){return (float)(Math.clamp((d-28)/60,0,1)*Math.pow(Math.max(0,1-d/460),1.05));}
     static float remote(double d){return (float)(Math.clamp((d-110)/170,0,1)*Math.pow(Math.max(0,1-d/MissileBlast.RANGE),.85));}
