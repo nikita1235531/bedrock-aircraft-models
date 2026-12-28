@@ -43,14 +43,11 @@ STATIONS, RAILS = [(3.30, 1.993, 3.041), (5.34, 2.049, 4.330), (4.31, 2.037, 3.6
 A.pylons(STATIONS, RAILS, FOLD)
 
 # ================================================================ paint
-SKY, BLUE, DEEP, UNDER, WHITE = C(138, 182, 202), C(98, 150, 178), C(74, 116, 142), C(158, 192, 206), C(208, 210, 206)
+BLUE = C(104, 156, 188)
+coat = scheme(BLUE, belly=C(198, 213, 219), lead=LEAD, low=lambda z: np.where(z < 168, 48.3, 34.9), radome=49, fin_top=112.4, ticks=((222, 42), (246, 42)))
 def tones(c, Q, n, live):
-    x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; mt = c['mat']; r = np.empty(x.shape+(3,)); b = np.floor((x+(y-40)*.7)/3)*3; zz = np.floor(z/3)
-    a = .72*noise(zz/10, b/33+7, 5)+.28*noise(zz/4, b/14, 8); d = .72*noise(zz/9+40, b/30+3, 11)+.28*noise(zz/4, b/12, 6); r[:] = SKY; r[a > .53] = BLUE; r[(d > .60)] = DEEP
-    if n[1] < -.4: r[:] = UNDER
-    if mt == 'skin': r[z < 49] = WHITE; bare_metal(r, x, y, z)
-    if mt == 'fin': r[y > 5.62*20] = WHITE
-    if mt == 'pod': r[z < 253] = WHITE
+    r = coat(c, Q, n, live)
+    if c['mat'] == 'skin': bare_metal(r, Q[..., 0], Q[..., 1], Q[..., 2])
     return r
 def marks(c, img, em):
     k = np.floor(c['P'][..., 2])

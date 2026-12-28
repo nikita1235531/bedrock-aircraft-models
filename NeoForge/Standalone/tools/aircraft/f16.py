@@ -123,15 +123,9 @@ for i, (x, y, z) in enumerate(STATIONS):
     for s, S in SIDES: kit.pylon(Bone(('move_fb_tip_rail_' if i == 2 else 'move_fb_pylon_')+f'{i}_{S}', 'move_fb_flex_'+S, (s*x, y, z), blocks=True), s, x, y, z, *RAILS[i])
 
 # ================================================================ paint
-TOP, UPPER, LOWER, NOSE_C = C(112, 119, 129), C(124, 131, 140), C(146, 153, 160), C(98, 104, 112)
-def tones(c, Q, n, live):
-    x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; mt = c['mat']; r = np.empty(x.shape+(3,)); r[:] = TOP; b_ = np.floor((x+(y-40)*.7)/3)*3; zz = np.floor(z/3); r[.7*noise(zz/11, b_/36+7, 5)+.3*noise(zz/4, b_/14, 8) > .55] = TOP*.94
-    if mt == 'fin': r[:] = UPPER; r[(y > 5.04*20)] = NOSE_C
-    if n[1] < -.4: r[:] = LOWER
-    if mt == 'skin':
-        r[(z < px(-3.5)) & (n[1] > -.4)] = UPPER; r[z < px(-5.60)] = NOSE_C; r[(z > px(4.6)) & (np.abs(x) < 12) & (y < 54)] = C(104, 104, 106)
-    if mt == 'pod': r[:] = UPPER
-    return r
+coat = scheme(C(104, 119, 140), belly=C(200, 208, 214), nose=C(70, 78, 91), low=lambda z: np.where(z < px(-3.9), 38.7, 26.5), radome=px(-5.6), hot=px(4.6), fin_top=100.8, ticks=((px(-1.6), 33), (px(-.2), 33)),
+              lead=dict(wing=lambda X, y: 137.2+(X-28)*.793, tail=lambda X, y: 240+(X-22.8)*.867, fin=lambda X, y: np.where(y > 58, 221.6+(y-60)*1.204, -99)))
+tones = coat
 def marks(c, img, em):
     if c['mat'] == 'skin': img[np.floor(c['P'][..., 2]) == np.floor(px(-5.6)), :3] *= .72
 paint = Livery(tones, marks, duct=(80, 140), fan=(0, 32.2), nacelle=((px(4.9), C(108, 106, 106)), (px(5.8), C(86, 82, 82))), petal=((px(5.8), C(66, 64, 68)), (px(6.08), C(58, 57, 62)), (px(6.36), C(76, 72, 73)), (px(6.62), C(90, 83, 79))), burner=(0, EY, 8.0), pale=.95)

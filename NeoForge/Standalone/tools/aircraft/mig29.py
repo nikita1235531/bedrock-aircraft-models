@@ -154,16 +154,14 @@ for i, (x, y, z) in enumerate(STATIONS):
     for s, S in SIDES: kit.pylon(Bone(f'move_fb_pylon_{i}_{S}', 'move_fb_flex_'+S, (s*x, y, z), blocks=True), s, x, y, z, *RAILS[i])
 
 # ================================================================ paint
-PALE, GREEN, DARK = C(166, 174, 180), C(134, 150, 145), C(92, 97, 102)
+DARK = C(92, 97, 102); at = lambda *p: (lambda q: np.interp(q, [a*20 for a, _ in p], [b*20 for _, b in p]))
+wl, tl, fl = at((1.55, 7.49), (4.87, 10.70), (5.25, 11.15), (5.45, 11.5), (5.62, 12.0)), at((1.60, 12.60), (3.45, 14.72), (3.80, 15.35)), at((2.02, 10.95), (2.52, 11.55), (4.42, 13.72), (4.80, 14.02))
+coat = scheme(C(130, 148, 145), belly=C(208, 216, 216), lead=dict(wing=lambda X, y: wl(X), tail=lambda X, y: tl(X), fin=lambda X, y: fl(y)), low=lambda z: np.where(z < 111, np.interp(z, (36, 53, 72, 99), (38.4, 38.8, 41.9, 42.3)), 25.5), radome=36, fin_top=88.4, ticks=((150, 33), (222, 33)))
 def tones(c, Q, n, ua):
-    x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; mt = c['mat']; r = np.empty(x.shape+(3,))
-    if ua: r[:] = pixel_camo(Q, n)
-    else:
-        r[:] = PALE; b = np.floor((x+(y-40)*.7)/3)*3
-        if n[1] > -.4: r[.68*noise(np.floor(z/3)/9.5, b/33+7, 5)+.32*noise(np.floor(z/3)/4, b/14, 8) > .53] = GREEN
-        else: r[:] = PALE*1.05
-    if mt == 'skin': r[z < 36] = DARK
-    if mt == 'fin': r[(y > 4.42*20) & (z > 200)] = DARK
+    if not ua: return coat(c, Q, n, ua)
+    r = pixel_camo(Q, n)
+    if c['mat'] == 'skin': r[Q[..., 2] < 36] = DARK
+    if c['mat'] == 'fin': r[Q[..., 1] > 88.4] = DARK
     return r
 def marks(c, img, em):
     if c['mat'] == 'skin': img[np.floor(c['P'][..., 2]) == 36, :3] *= .72

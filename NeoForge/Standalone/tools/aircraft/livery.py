@@ -3,6 +3,34 @@ import math, zlib
 import numpy as np
 from su24_paint import C, FLAT, panels, noise, camo as pixel_camo, paint as su24
 
+WHITE = C(222, 227, 228)
+
+
+def scheme(top, belly=WHITE, edge=WHITE, lead={}, low=None, radome=None, nose=WHITE, fin_top=None, hot=None, ticks=(), width=6):
+    """Clean two-tone coat after the Su-24M: flat top colour, pale underside and pale leading edges.
+
+    lead: material -> function of the painted point giving the leading edge along Z, in pixels. low: function of Z, the
+    height below which the sides take the belly colour. radome: end of the nose cone. hot: start of the heated tail.
+    """
+    def tones(c, Q, n, live):
+        x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; X = np.abs(x); mt = c['mat']; r = np.empty(x.shape+(3,)); r[:] = top
+        if mt == 'skin':
+            under = np.full(x.shape, n[1] < -.5)
+            if low is not None: under |= (y < low(z)) & (n[1] < .5)
+            if hot is not None: r[z > hot] = top*.88
+            r[under] = belly
+            if radome is not None: r[z < radome] = nose
+            for a, b in ticks:
+                if abs(n[0]) > .35 and n[1] > -.5: r[(z > a) & (z < a+5) & (np.floor(y) == b)] = C(206, 170, 58)
+        elif n[1] < -.4: r[:] = belly
+        key = 'wing' if mt == 'le' else mt
+        if key in lead: r[z < lead[key](X, y)+width] = edge
+        if mt == 'fin' and fin_top is not None: r[y > fin_top] = edge
+        if mt == 'pod': r[:] = belly
+        return r
+    return tones
+
+
 class Livery:
     """tones(c, P, n, livery) returns the bare colours. marks(c, img, em) adds joints on top of the panels."""
     def __init__(s, tones, marks, duct, fan, nacelle, petal, burner, flat={}, pale=1.):
@@ -15,6 +43,8 @@ class Livery:
         if mt in ('skin', 'wing', 'fin', 'tail', 'canard', 'pylon', 'pod', 'le', 'spoil'):
             img[..., :3] = s.tones(c, P, n, live)
             if mt == 'spoil': img[em < 1, :3] *= .74; img[(iu % 5 == 2) & (iv % 3 == 0) & (em > 2), :3] *= .86
+            elif mt == 'skin' and len(c['q']) == 3:      # frames run on across the small facets of the nose
+                img[k % 22 == 0, :3] *= .80; img[k % 22 == 1, :3] *= 1.09; img[(k % 22 == 20) & (iv % 5 == 2), :3] *= .83
             else: panels(img, c, c['side'] == 0 and abs(n[1]) > .8 and mt != 'le', seed)
             if mt == 'pylon' and abs(n[0]) > .8: img[(iu == np.floor(c['q'][:, 0].mean())) & (em > 1), :3] = C(206, 170, 58)
             s.marks(c, img, em)
