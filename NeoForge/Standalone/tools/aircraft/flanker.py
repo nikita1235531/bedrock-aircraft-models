@@ -14,6 +14,8 @@ EX, EY, NS = 24.4, 39.6, 8
 rect = lambda x0, x1, y0, y1: [(x0, y1), (x0, y0), (x1, y0), (x1, y1)]
 def loft(name, bone, st, mat='skin', side=0, **k): return Mesh(name, bone, mat, side).loft([full([(x*20, y*20) for x, y in h], s*20) for s, h in st], **k)
 def tube(name, bone, st, mat='skin', side=0, **k): return Mesh(name, bone, mat, side).loft([[(x*20, y*20, s*20) for x, y in h] for s, h in st], **k)
+def hexa(w, y0, y1):
+    c, e = (y0+y1)/2, (y1-y0)*.22; return [(-w, c+e), (-w, c-e), (-w*.5, y0), (w*.5, y0), (w, c-e), (w, c+e), (w*.5, y1), (-w*.5, y1)]
 def mirrored(m, bone, s):
     if s < 0: m.g.ch.remove(m); return m.mirror(bone)
     return m
@@ -65,7 +67,6 @@ class Flanker:
                 j = (i+1) % 7; m.f(R[0][j], R[0][i], n0[i], n0[j], mat='intake'); m.f(n0[j], n0[i], n1[i], n1[j], mat='duct'); m.f(n1[j], n1[i], n2[i], n2[j], mat='duct')
             m.f(*n2[::-1], mat='fan'); mirrored(m, d, q)
             m = Mesh('ramp', d, 'intake', 1); m.f((12.2, 44.6, 168), (30.6, 44.6, 168), (31, 36.5, 196), (12.8, 36.5, 196)); m.f((12.8, 36.5, 196), (31, 36.5, 196), (31, 43, 222), (12.2, 43, 222)); mirrored(m, d, q)
-            for x in (34,): pass
             for i in range(5): z = 182+i*4; Mesh('louvre', s.extra, 'grille', q).F.append(([V(q*x, y, w) for x, y, w in ((32.12, 38.6, z), (32.12, 35, z), (32.12, 35, z+3), (32.12, 38.6, z+3))][::q], 'grille'))
             A = [octo(q*EX, EY, r, z, NS) for r, z in ((11.0, 330), (12.1, 338), (12.1, 349), (11.4, 354), (10.8, 354.4), (10.8, 350))]
             m = Mesh('nacelle', s.root, 'nacelle', q); m.loft(A[:4]); m.loft(A[3:], mats=['lip']*NS)
@@ -88,13 +89,13 @@ class Flanker:
             W.box(flex, (2.02, 2.68), q, lead=True); W.box(flex, (2.68, 3.3, f), q); W.box(outer, (f, 4.8, cut), q)
             W.surface('move_fb_slat_0_'+S, flex, 2.68, f, q, rear=False); W.surface('move_fb_slat_1_'+S, outer, f, cut, q, rear=False)
             if flaps:          # inner flap, drooping outer flap past the fold
-                W.surface('move_fb_flap_0_'+S, flex, 2.17, f, q); W.surface('move_fb_flap_1_'+S, outer, f, 5.05, q); W.surface('move_fb_ail_'+S, outer, 5.05, cut, q); W.box(tip, (cut, 6.4, 6.96), q, lead=True); W.surface('move_fb_ail_outer_'+S, tip, cut, 6.93, q)
+                W.surface('move_fb_flap_0_'+S, flex, 2.14, f, q); W.surface('move_fb_flap_1_'+S, outer, f, 5.05, q); W.surface('move_fb_ail_'+S, outer, 5.05, cut, q); W.box(tip, (cut, 6.4, 6.96), q, lead=True); W.surface('move_fb_ail_outer_'+S, tip, cut, 6.93, q)
             else:
-                W.surface('move_fb_ail_'+S, flex, 2.17, 5.10, q); x = W._slab('panel', outer, (5.10, cut), lambda x: [W.rear(x), (W.rear(x)+W.trail(x))/2, W.trail(x)], 'wing', side=q); W.box(tip, (cut, 6.4, 6.96), q, lead=True, trail=True)
+                W.surface('move_fb_ail_'+S, flex, 2.14, 5.10, q); x = W._slab('panel', outer, (5.10, cut), lambda x: [W.rear(x), (W.rear(x)+W.trail(x))/2, W.trail(x)], 'wing', side=q); W.box(tip, (cut, 6.4, 6.96), q, lead=True, trail=True)
             g = Bone('move_fb_tip_'+S, tip); lamp = 'green' if q > 0 else 'red'
             side_tube('launcher', g, [(tip_from, rect(7.08, 7.16, 2.44, 2.49)), (tip_from+.45, rect(6.97, 7.27, 2.37, 2.56)), (15.9, rect(6.97, 7.27, 2.37, 2.56)), (16.1, rect(7.0, 7.24, 2.40, 2.53))], q, 'pod', cap0='pod', cap1='pod')
             box('nav_light', g, (q*7.27*20-.01, 48.4, 262), (q*7.32*20, 50.2, 268), lamp, q); box('nav_lens', Bone('nav_lens_'+S, g), (q*7.32*20-.01, 48.7, 263), (q*7.335*20, 49.9, 267), lamp, q)
-            W.scars((flex if 3.9 < f else outer, outer, tip), ((3.2, 13.0), (4.7, 13.9), (6.3, 14.8)), S, q); W.stump(cut, outer, S, q)
+            W.scars((flex, outer, tip), ((3.2, 13.0), (4.7, 13.9), (6.3, 14.8)), S, q); W.stump(cut, outer, S, q)
         return W
 
     def canards(s):
@@ -114,12 +115,12 @@ class Flanker:
             r = Bone('move_fb_rudder_'+S, b, (q*X*20, m_*20, HI(m_)*20)); BE = lambda y: TE(y)+.07
             mirrored(Mesh('rudder', r, 'fin', 1).slab([(y, [HI(y), (HI(y)+BE(y))/2, BE(y)], [tk(y)*.62, tk(y)*.4, .012]) for y in (r0+.01, r1-.01)], lambda y, z, h: fmap(y, z, h*20)), r, q)
             mirrored(Mesh('rudder_lip', r, 'slot', 1).slab([(y, [HI(y)-.12, HI(y)+.01], [tk(y)*.25, tk(y)*.5]) for y in (r0+.03, r1-.03)], lambda y, z, h: fmap(y, z, h*20)), r, q)
-            side_tube('boom', b, [(13.45, rect(1.76, 2.06, 2.40, 2.58)), (14.5, rect(1.74, 2.14, 1.90, 2.66)), (17.2, rect(1.83, 2.14, 1.88, 2.64)), (18.6, rect(1.90, 2.12, 1.94, 2.40)), (19.15, rect(1.98, 2.07, 2.08, 2.22))], q, cap0='skin', cap1='skin')
+            side_tube('boom', b, [(13.45, rect(1.76, 2.06, 2.40, 2.58)), (13.92, rect(1.75, 2.13, 2.18, 2.64)), (14.5, rect(1.74, 2.13, 1.90, 2.66)), (17.2, rect(1.83, 2.13, 1.88, 2.64)), (18.6, rect(1.90, 2.12, 1.94, 2.40)), (19.15, rect(1.98, 2.07, 2.08, 2.22))], q, cap0='skin', cap1='skin')
             for y in (5.22, 5.42): side_tube('aerial', b, [(17.5, rect(1.93, 2.01, y-.04, y+.04)), (17.95, rect(1.95, 1.99, y-.02, y+.02))], q, 'white', cap0='white', cap1='dark')
             if ventral:
                 VL, VT = line((.95, 15.85), (1.92, 15.18)), line((.95, 17.0), (1.92, 17.06)); mirrored(Mesh('ventral', b, 'fin', 1).slab([(y, [VL(y), VL(y)+.3, (VL(y)+VT(y))/2, VT(y)], [.012, .035, .045, .014]) for y in (.95, 1.92)], lambda y, z, h: fmap(y, z, h*20)), b, q)
             g = Bone('move_fb_tail_'+S, '', (q*43.4, 39.2, 340)); T = Wing(line((2.17, 15.77), (4.70, 18.25)), None, None, line((2.17, 18.86), (4.15, 19.10), (4.70, 18.62)), line((2.17, 1.97), (4.70, 1.93)), line((2.17, .065), (4.70, .025)), 'tail')
-            zs = lambda x: [T.lead(x), T.lead(x)+(T.trail(x)-T.lead(x))*.14, T.lead(x)+(T.trail(x)-T.lead(x))*.5, T.trail(x)]; T._slab('stabilator', g, (2.155, 4.15, 4.70), zs, 'tail', side=q); T._slab('spigot', g, (2.10, 2.19), lambda x: [16.7, 17.0, 17.3], 'slot', side=q)
+            zs = lambda x: [T.lead(x), T.lead(x)+(T.trail(x)-T.lead(x))*.14, T.lead(x)+(T.trail(x)-T.lead(x))*.5, T.trail(x)]; T._slab('stabilator', g, (2.145, 4.15, 4.70), zs, 'tail', side=q); T._slab('spigot', g, (2.10, 2.19), lambda x: [16.7, 17.0, 17.3], 'slot', side=q)
 
     def sting(s, st, tip='white'): tube('sting', s.root, [(z, [(0.0+x*20/20, y) for x, y in ring]) for z, ring in st], cap0='skin', cap1=tip)
 

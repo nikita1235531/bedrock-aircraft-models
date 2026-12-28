@@ -13,7 +13,7 @@ record Hinges(float slat,float flap,float aileron,float drop,float slatTravel,fl
         return switch(variant){
             case 0,1 -> MIG;
             case 2,3 -> FENCER;
-            case 4 -> FLANKER;
+            case 4,5 -> FLANKER;
             case FlightBlocks.RAFALE -> RAFALE;
             default -> STRAIGHT;
         };

@@ -252,6 +252,8 @@ final class JetRenderer extends EntityRenderer<Jet> {
             float order=(j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time)
                 +hinges.droop(ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps)));
             sweptHinge(stack,side,hinges.aileron(),hinges.drop(),order*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10)));
+        }else if(n.equals("move_fb_hook")){
+            stack.mulPose(Axis.XP.rotation(.62f*(1-retract)));
         }else if(n.startsWith("move_fb_nozzle_")){
             // Only the Su-30 has swivelling nozzles.
             stack.mulPose(Axis.XP.rotation(AirframeMotion.vector(j,time)));
@@ -425,7 +427,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                 if(!loaded&&!rack)continue;
                 var at=j.systems.slots[slot].storePosition(j.variant,slot,i,j.playback.speed(time));
                 stack.pushPose();
-                if(j.variant==5&&Math.abs(at.x)>5.875){
+                if(j.variant==5&&Math.abs(at.x)>WingDamage.FOLD){
                     var wing=parts.get(at.x<0?"move_fb_fold_l":"move_fb_fold_r");
                     if(wing!=null)apply(stack,wing,j,time,0);
                 }

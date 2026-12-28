@@ -209,7 +209,8 @@ public final class SystemsTest {
             assert WingDamage.missing(bursts,side);
             assert !WingDamage.missing(WingDamage.impact(0,side*3+2,40),side);
             long broken=WingDamage.impact(0,side*3+2,40);
-            assert !WingDamage.visible("move_fb_fold"+suffix,broken,true);
+            // The fold carries the middle panel too, so only the end panel goes.
+            assert WingDamage.visible("move_fb_fold"+suffix,broken,true);
             assert !WingDamage.visible("move_fb_break"+suffix,broken,false);
             assert WingDamage.visible("move_fb_breakcap"+suffix,broken,false);
             assert !WingDamage.visible("move_fb_breakcap"+suffix,0,false);

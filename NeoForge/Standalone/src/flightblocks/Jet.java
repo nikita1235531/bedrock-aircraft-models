@@ -257,7 +257,7 @@ public final class Jet extends Entity {
             case RAPTOR->.62*r-.25;
             case DELTA->.51*r+.89;
             case MIG->.55*r+.55;
-            case FLANKER->.42*r+.52;
+            case FLANKER->.52*r+1.8;
             case FENCER->.15*r+2.54;
         };
         z+=(r-layout.root)*(Math.sin(sweep)+.46*(Math.cos(sweep)-1));
@@ -326,9 +326,9 @@ public final class Jet extends Entity {
                 mz-=offset*(Math.sin(a)+.46*(Math.cos(a)-1));
             }else if(zone>=0&&variant==5&&systems.fold>0){
                 double a=systems.fold*Math.PI/2;
-                double dx=Math.abs(mx)-plan.cut,dy=my-plan.height;
+                double dx=Math.abs(mx)-WingDamage.FOLD,dy=my-plan.height;
                 if(dx*Math.cos(a)+dy*Math.sin(a)>0){
-                    mx=(float)Math.copySign(plan.cut+dx*Math.cos(a)+dy*Math.sin(a),mx);
+                    mx=(float)Math.copySign(WingDamage.FOLD+dx*Math.cos(a)+dy*Math.sin(a),mx);
                     my=(float)(plan.height+dy*Math.cos(a)-dx*Math.sin(a));
                 }
             }

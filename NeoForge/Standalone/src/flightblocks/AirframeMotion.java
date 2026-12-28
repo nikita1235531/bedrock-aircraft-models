@@ -17,7 +17,7 @@ final class AirframeMotion {
         float chute=Mth.lerp(t,j.oldDragChute,j.dragChute);
         if(chute>.01f&&j.variant!=2&&j.variant!=3){
             p.pushPose();
-            p.translate(0,j.variant==4?2.5:2.15,j.variant==6?9.6:j.variant==4?9.5:9.1);
+            p.translate(0,j.variant==4||j.variant==5?2.5:2.15,j.variant==6?9.6:j.variant==4?9.5:9.1);
             p.scale(chute,chute,chute);
             for(int i=0;i<8;i++){
                 p.pushPose();
@@ -32,14 +32,6 @@ final class AirframeMotion {
                 p.popPose();
             }
             box(p,b,l,Blocks.WHITE_WOOL,0,0,5.55,1.12f,1.12f,.39f);
-            p.popPose();
-        }
-        if(j.variant==5&&gear>.05f){
-            p.pushPose();p.translate(0,1.68,7.7);
-            p.mulPose(Axis.XP.rotation(.64f*gear));
-            box(p,b,l,Blocks.GRAY_CONCRETE,0,0,1.26,.115f,.12f,2.52f);
-            box(p,b,l,Blocks.WHITE_CONCRETE,0,0,2.17,.126f,.13f,.29f);
-            box(p,b,l,Blocks.BLACK_CONCRETE,0,-.09,2.47,.2f,.26f,.16f);
             p.popPose();
         }
         for(int side=-1;side<=1;side+=2){

@@ -9,6 +9,8 @@ enum WingDamage {
     FLANKER(2.1,3.9,5.875,7.18,2.66),
     FENCER(2.56,4.55,6.80,8.82,2.89);
 
+    /** Fold line of the Su-33, from its drawing. */
+    static final double FOLD=3.55;
     final double root,mid,cut,span,height;
     WingDamage(double root,double mid,double cut,double span,double height){
         this.root=root;this.mid=mid;this.cut=cut;this.span=span;this.height=height;
@@ -24,10 +26,10 @@ enum WingDamage {
             chord-=offset*(Math.sin(angle)+.46*(Math.cos(angle)-1));
         }
         if(this==FLANKER && fold>0){
-            double a=fold*Math.PI/2,dx=r-cut,dy=y-height;
+            double a=fold*Math.PI/2,dx=r-FOLD,dy=y-height;
             double outward=dx*Math.cos(a)+dy*Math.sin(a);
             if(outward>0 && Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<.55){
-                r=cut+outward;y=height;
+                r=FOLD+outward;y=height;
             }
         }
         if(r<root || r>span+.20 || Math.abs(y-height)>.64)return -1;
@@ -61,8 +63,7 @@ enum WingDamage {
         }
         if(bone.startsWith("move_fb_breakcap_")||bone.startsWith("move_fb_ailbreakcap_"))return gone;
         if(bone.startsWith("move_fb_break_")||bone.startsWith("move_fb_ailbreak_")||
-           bone.startsWith("move_fb_tip_")||bone.startsWith("move_fb_fold_")||
-           (flanker&&bone.startsWith("move_fb_ail_")))return !gone;
+           bone.startsWith("move_fb_tip_"))return !gone;
         return true;
     }
 
