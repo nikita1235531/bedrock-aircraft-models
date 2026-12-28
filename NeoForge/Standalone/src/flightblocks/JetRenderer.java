@@ -208,13 +208,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         boolean falcon=j.variant==FlightBlocks.F16C;
         boolean raptor=j.variant==FlightBlocks.F22;
         var hinges=Hinges.of(j.variant);
-        if(n.startsWith("move_bb_")){
-            if(!n.contains("Hatch")){
-                if(retract>=.7f)return false;
-                stack.translate(0,Atmosphere.compression(j,time),0);
-            }
-            stack.mulPose(ImportedRig.pose(FlightBlocks.IDS[j.variant],n,retract));
-        }else if(n.equals("move_fb_hook")){
+        if(n.equals("move_fb_hook")){
             stack.mulPose(Axis.XP.rotation(.64f*ease(1-retract)));
         }else if(n.startsWith("move_fb_louvre_")){
             stack.mulPose(Axis.XP.rotation(-.51f*ease(1-retract)*ease(Mth.lerp(time,j.oldPower,j.power))));

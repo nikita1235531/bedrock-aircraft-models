@@ -90,15 +90,9 @@ final class PresentationCheck {
                     in.skipNBytes(36L*count);
                 }
             }
-            var rig=ImportedRig.tracks(id);
-            if(rig.isEmpty()){
-                assert doors==7&&legs==7:id;
-                assert brakes==new int[]{2,2,2,2,1,1,0,0,4,0}[variant]:id;
-                assert metal>=ports:id;
-            }else{
-                assert rig.keySet().stream().filter(n->!n.contains("Hatch")).count()==3:id;
-                assert rig.keySet().stream().filter(n->n.contains("Hatch")).count()>=3:id;
-            }
+            assert doors==7&&legs==7:id;
+            assert brakes==new int[]{2,2,2,2,1,1,0,0,4,0}[variant]:id;
+            assert metal>=ports:id;
             assert ports==(variant==FlightBlocks.F16C?1:2)&&painted>0:id;
             for(String cue:List.of("engine","start","flyby"))sound(FlightAlerts.engine(variant,cue));
             String profile=JetMix.profile(variant);

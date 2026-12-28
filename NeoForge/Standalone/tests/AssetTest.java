@@ -158,10 +158,8 @@ public final class AssetTest {
         }
         for(String id:List.of("mig_29","mig_29_ua","su_24m","su_24m_ua","su_30","su_33","su_34","rafale_c","f16c","f22")){
             String model=id.replace("_ua","");
-            var tracks=ImportedRig.tracks(model);
             // Baked by tools/aircraft: hinged gear covers, faceted wheels and nozzles in the skin atlas.
             boolean rebuilt=model.equals("su_24m")||model.equals("rafale_c")||model.equals("mig_29")||model.equals("su_30")||model.equals("su_33")||model.equals("su_34")||model.equals("f16c")||model.equals("f22");
-            boolean imported=!tracks.isEmpty();
             int panes=0,fixedPanes=0;
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
                 try(var in=resource("textures/"+file+".png")){
@@ -219,13 +217,8 @@ public final class AssetTest {
                         if(parent.isEmpty())fixedPanes+=vertices/4;
                         else assert parent.equals("move_fb_canopy")||model.equals("su_24m")&&parent.equals("move_fb_canopy_right"):id+" floating glass "+name;
                     }
-                    if(imported&&name.startsWith("move_fb_wheel_")){
-                        assert tracks.containsKey(parent)&&vertices>0;
-                        wheels++;
-                    }
-                    if(imported&&name.startsWith("move_bb_"))assert tracks.containsKey(name);
                     if(name.startsWith("move_fb_jet_")){
-                        int limit=imported?0:switch(model){case "rafale_c" -> 48; default -> 0;};
+                        int limit=switch(model){case "rafale_c" -> 48; default -> 0;};
                         assert vertices/4==limit:id+" "+name;
                     }
                     if(name.startsWith("pilot_rim_"))assert vertices/4==(rebuilt?48:160):id;
@@ -285,33 +278,6 @@ public final class AssetTest {
                 for(String b=bone;!b.isEmpty();b=parents.get(b)){
                     assert parents.containsKey(b)&&seen.add(b):bone;
                 }
-            }
-            if(imported){
-                assert cost[2]>1500&&cost[2]<=cost[1]&&cost[1]<=cost[0]:id;
-                assert wheels==(model.equals("su_34")?5:3):id;
-                assert panes==switch(model){
-                    case "f16c"->28; case "f22"->18; case "su_34"->14; case "mig_29"->34; default->24;
-                }:id;
-                assert (model.equals("su_34")?"":"move_fb_canopy").equals(parents.get("glass")):id;
-                assert fixedPanes==switch(model){
-                    case "su_34"->14; case "su_30","su_33"->6; case "mig_29"->18;
-                    case "f16c"->7; default->0;
-                }:id+" fixed panes "+fixedPanes;
-                if(model.equals("su_30")||model.equals("su_33"))
-                    assert "move_fb_canopy".equals(parents.get("canopy_arch")):id;
-                if(model.equals("f22"))assert parents.keySet().containsAll(List.of("rim_l","rim_r"));
-                assert parents.keySet().containsAll(tracks.keySet());
-                for(var entry:tracks.entrySet()){
-                    var name=entry.getKey();
-                    var keys=entry.getValue();
-                    assert keys.length>=2&&keys[0][0]==0;
-                    for(int i=1;i<keys.length;i++)assert keys[i][0]>keys[i-1][0];
-                    for(int i=0;i<=100;i++)assert Math.abs(ImportedRig.pose(id,name,i*.01f).lengthSquared()-1)<1e-5;
-                    if(!name.contains("Hatch"))assert Math.abs(ImportedRig.pose(id,name,0).w-1)<1e-5;
-                    if(!name.contains("Hatch"))assert Math.abs(ImportedRig.pose(id,name,1).w)<.95;
-                }
-                System.out.println(id+" "+panes+" glass panels, "+wheels+" wheel groups");
-                continue;
             }
             assert panes==switch(model){case "rafale_c"->28; case "mig_29"->34; case "su_30","su_33"->24; case "su_34"->14; case "f16c"->28; case "f22"->18; default->23;}:id;
             assert fixedPanes==switch(model){case "rafale_c"->14; case "mig_29"->18; case "su_30","su_33"->6; case "su_34"->14; case "f22"->0; default->7;}:id;
