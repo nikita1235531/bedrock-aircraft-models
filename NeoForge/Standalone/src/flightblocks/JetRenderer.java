@@ -256,7 +256,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
             stack.mulPose(Axis.ZP.rotationDegrees(135-270*Mth.clamp(value,0f,1f)));
         }else if(n.startsWith("move_fb_slat_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
-            stack.translate(0,-.045f*travel,-.14f*travel);
             sweptHinge(stack,side,.2506f,.0787f,-.47f*travel);
         }else if(n.startsWith("move_fb_spoiler_")){
             float roll=Math.max(0,-j.playback.aileronAngle(side,time)/.30f);
@@ -267,7 +266,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(n.startsWith("move_fb_flap_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
             if(j.variant==2||j.variant==3){
-                stack.translate(0,-.045f*travel,.105f*travel);
                 sweptHinge(stack,side,.0908f,.0787f,.59f*travel);
             }else stack.mulPose(Axis.XP.rotation(.28f*travel));
         }

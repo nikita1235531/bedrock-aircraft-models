@@ -97,11 +97,11 @@ final class BlockStrike {
             m.rotateX(Math.toRadians(Airbrake.degrees(s.id,n,s.brake)));
         }else if(n.startsWith("move_fb_slat_")){
             double t=s.flaps*s.flaps*(3-2*s.flaps);
-            m.translate(0,-.045*t,-.14*t).rotate(-.47*t,HINGE_SLAT,-side*.0787*HINGE_SLAT,side*.2506*HINGE_SLAT);
+            m.rotate(-.47*t,HINGE_SLAT,-side*.0787*HINGE_SLAT,side*.2506*HINGE_SLAT);
         }else if(n.startsWith("move_fb_flap_")){
             double t=s.flaps*s.flaps*(3-2*s.flaps);
             if(s.id==2||s.id==3)
-                m.translate(0,-.045*t,.105*t).rotate(.59*t,HINGE_FLAP,-side*.0787*HINGE_FLAP,side*.0908*HINGE_FLAP);
+                m.rotate(.59*t,HINGE_FLAP,-side*.0787*HINGE_FLAP,side*.0908*HINGE_FLAP);
             else m.rotateX(.28*t);
         }else if(n.startsWith("move_fb_ail_")){
             double deflection=(s.id==FlightBlocks.RAFALE?.18*s.elevator:0)-side*.30*s.bank;

@@ -100,6 +100,8 @@ def paint(c):
         for a,col in((206,C(126,128,132)),(210,C(112,108,106)),(214,C(92,87,86)),(218,C(70,67,69))): img[k>=a,:3]=col
         for a in(193,206,214): img[k==a,:3]*=.74;img[k==a+1,:3]*=1.08
         img[(k==203)&(iv%4==1),:3]*=.84;img[(k==211)&(iv%3==0),:3]*=1.14
+    elif mt=='slot':                 # sealed gaps around moving surfaces, a shade below the skin
+        img[...,:3]=(camo(P,n) if ua else GREY)*.80;img[iu%12==0,:3]*=.90
     elif mt=='petal':                # heat-tinted plates split along the airflow
         k=np.floor(z);img[...,:3]=C(74,70,74)
         for a,col in((219,C(92,84,78)),(223,C(66,64,72)),(229,C(78,72,74)),(234,C(98,88,80))): img[k>=a,:3]=col

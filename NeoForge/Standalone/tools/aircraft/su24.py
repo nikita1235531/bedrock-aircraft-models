@@ -83,7 +83,7 @@ T=[(26,63.4,-6),(34,63.2,16),(51.5,62.6,62),(52,62.4,98),(26,63.4,113)];B=[(x,57
 L=[(26,60.2,-22),(53,59.6,51.5)]
 G.f(T[0],T[4],T[1]);G.f(T[1],T[4],T[3],T[2]);G.f(B[0],B[1],B[4]);G.f(B[1],B[2],B[3],B[4])
 G.f(L[0],T[0],T[1],mat='le');G.f(L[0],T[1],T[2],L[1],mat='le');G.f(L[0],B[1],B[0],mat='le');G.f(L[0],L[1],B[2],B[1],mat='le')
-G.f(L[1],T[2],T[3],B[3],mat='dark');G.f(L[1],B[3],B[2],mat='dark');G.f(T[3],T[4],B[4],B[3],mat='wing')
+G.f(L[1],T[2],T[3],B[3],mat='slot');G.f(L[1],B[3],B[2],mat='slot');G.f(T[3],T[4],B[4],B[3],mat='wing')
 both(G,'glove')
 # ---------------------------------------------------------------- moving wings (rest = 16 deg)
 zL=lambda x:51+(x-53)*.2867
@@ -114,12 +114,16 @@ for s,S in((1,'r'),(-1,'l')):
     def add(name,g,xs,cs,mt='wing'):
         m=Mesh(name,g,mt,1);wp(m,xs,cs);return flip(m)
     at=lambda p:(s*p[0],p[1],p[2])
+    def tongue(g,p,q,c0,c1):
+        # Buried lip that keeps the slot closed while the surface is deflected.
+        a,b=sorted((c0,c1));m=Mesh('lip',g,'slot',1)
+        m.slab([(x,[zL(x)+(zT(x)-zL(x))*c for c in(a,b)],[TH(x)*prof(c)*(.80 if c==c0 else .45) for c in(a,b)]) for x in(p+.4,q-.4)],lambda x,z,h:(x,yc(x)+h,z));flip(m)
     add('wing_root',w,(38,42,55),(0,.13,.4,.72,1));add('wing_panel',w,(55,CUT),(.13,.4,.72))
     add('wing_panel',tip,(CUT,159),(.13,.4,.72));add('wing_tip',tip,(159,173),(.13,.4,.72,1));add('wing_tip_edge',tip,(173,176.4),(.2,.45,.72,.97),'le')
     for k,(p,q) in enumerate(((54.6,94),(94,CUT),(CUT,173))):
-        g=hang(f'move_fb_slat_{k}_{S}',tip if k==2 else w,at(H(p,.13)),at(H(q,.13)));add('slat',g,(p,q),(0,.13),'le')
+        g=hang(f'move_fb_slat_{k}_{S}',tip if k==2 else w,at(H(p,.13)),at(H(q,.13)));add('slat',g,(p,q),(0,.13),'le');tongue(g,p,q,.125,.185)
     for n,p,q in(('move_fb_flap_',55,105),('move_fb_flap_1_',105,CUT),('move_fb_flap_2_',CUT,159)):
-        g=hang(n+S,tip if p>=CUT else w,at(H(p,.72)),at(H(q,.72)));add('flap',g,(p,q),(.72,.86,1))
+        g=hang(n+S,tip if p>=CUT else w,at(H(p,.72)),at(H(q,.72)));add('flap',g,(p,q),(.72,.86,1));tongue(g,p,q,.725,.66)
     for k,(p,q) in enumerate(((60,92),(93,125))):
         g=hang(f'move_fb_spoiler_{k}_{S}',w,at(H(p,.5,TH(p)*.92)),at(H(q,.5,TH(q)*.92)))
         m=Mesh('spoiler',g,'spoil',1);m.slab([(x,[zL(x)+(zT(x)-zL(x))*c for c in(.5,.7)],[.3,.3]) for x in(p,q)],lambda x,z,h:(x,yc(x)+h+.25+TH(x)*float(np.interp((z-zL(x))/(zT(x)-zL(x)),[.4,.72],[1,.72])),z));flip(m)
