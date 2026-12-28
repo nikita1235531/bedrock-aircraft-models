@@ -34,6 +34,7 @@ public final class SystemsTest {
         FlareCourseCheck.run();
         AirRoundTest.main(args);
         BlockStrikeCheck.run();
+        TailStrikeCheck.run();
         assert Dynamics.groundCrash(false,true,-.66,1,0,0);
         assert Dynamics.groundCrash(false,true,-.1,0,0,0);
         assert Dynamics.groundCrash(false,true,-.1,1,40,0);

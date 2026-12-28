@@ -4,7 +4,8 @@
   "package": "flightblocks.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "PlaneCollisionMixin"
+    "PlaneCollisionMixin",
+    "PilotTrackingMixin"
   ],
   "client": [
     "BoardingPoseMixin",

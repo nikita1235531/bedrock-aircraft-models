@@ -169,6 +169,17 @@ for s in (1, -1):                                              # two leaning lad
 B(root, -1.12, 1.12, 1.44, 1.50, 5.40, 6.06, 'frame'); S(root, 1.0, 1.12, 1.20, 1.46, 5.6, 6.0, mat='frame')
 B(root, -.92, .92, 1.02, 1.34, 6.02, 6.18, 'bumper'); S(root, .88, 1.24, 1.02, 1.34, 5.98, 6.14, mat='bumper', rot=(0, 24, 0), org=(.92, 1.2, 6.1)); S(root, .70, .86, 1.12, 1.24, 6.17, 6.20, mat='tail'); B(root, -.14, .14, .86, 1.10, 5.95, 6.24, 'frame'); B(root, -.24, .24, 1.12, 1.28, 6.17, 6.22, 'frame')
 
+# ---------------------------------------------------------------- relief: lamp guards, bolted plates, grab rails, small stowage
+for sx in (1, -1):
+    for x0, x1, y0, y1 in ((.74, .77, 1.50, 1.90), (1.09, 1.12, 1.50, 1.90), (.74, 1.12, 1.87, 1.90)): a, b = sorted((sx*x0, sx*x1)); B(root, a, b, y0, y1, -5.17, -5.13, 'black')
+    for x0 in (.74, 1.09): a, b = sorted((sx*x0, sx*(x0+.03))); B(root, a, b, 1.87, 1.90, -5.17, -5.02, 'black')
+for x0, x1, z0, z1 in ((-1.18, -.52, -4.70, -4.02), (.52, 1.18, -4.70, -4.02), (-1.18, -.52, -3.86, -2.90), (.52, 1.18, -3.86, -2.90)): B(root, x0, x1, 3.54, 3.565, z0, z1, 'skin')
+S(root, W-.02, W+.012, 2.60, 3.10, 4.06, 4.54, mat='skin'); S(root, W-.02, W+.012, 1.80, 2.52, 4.06, 4.54, mat='skin'); S(root, W-.02, W+.012, 1.76, 2.96, -.44, .06, mat='skin')
+for y in (2.30, 2.78): S(root, W+.03, W+.06, y, y+.03, -.38, .0, mat='black')
+S(root, 1.30, 1.36, 2.62, 3.12, -3.50, -3.46, mat='black'); S(root, 1.30, 1.37, 2.58, 2.62, -3.50, -3.46, mat='black'); S(root, 1.30, 1.37, 3.10, 3.14, -3.50, -3.46, mat='black')
+S(root, W, W+.05, 3.00, 3.05, .30, 3.70, mat='edge')
+B(root, -1.0, -.55, 3.08, 3.20, .32, .62, 'skin'); B(root, .50, 1.06, 3.08, 3.16, .30, .66, 'skin'); B(root, -.30, .30, 3.08, 3.13, .30, .52, 'louver')
+
 # ---------------------------------------------------------------- jacks
 for i, z in enumerate((-.47, 5.46)):
     for s, n in ((1, 'r'), (-1, 'l')):
@@ -190,6 +201,8 @@ S(turret, .49, .58, 4.08, 4.34, 2.50, 2.59, mat='edge'); S(turret, .515, .555, 4
 S(turret, .40, .54, 3.42, 4.08, 3.55, 4.28); B(turret, -.44, .44, 3.78, 3.96, 3.55, 4.18, 'edge'); B(turret, -.40, .40, 3.10, 3.50, 3.55, 3.66, 'louver')
 S(turret, .41, .53, 3.74, 3.86, 4.20, 4.84, mat='edge', rot=(46, 0, 0), org=(0, 3.80, 4.24)); B(turret, -.41, .41, 3.34, 3.44, 4.58, 4.70, 'edge')
 S(turret, 1.20, 1.76, 3.42, 3.50, 3.16, 4.02, mat='edge', rot=(20, 0, 0), org=(0, 3.4, 3.2))
+for z0 in (1.34, 1.72, 2.10, 2.48): S(guns, 1.785, 1.81, 3.02, 3.66, z0, z0+.06, mat='edge')      # ribs on the launcher boxes
+S(turret, .70, .73, 3.10, 3.95, 2.50, 3.30, mat='skin'); B(turret, -.40, .40, 4.08, 4.13, 3.10, 3.42, 'hatch'); S(turret, .50, .66, 4.08, 4.18, 1.28, 1.50, mat='frame'); S(turret, .52, .64, 4.10, 4.16, 1.265, 1.28, mat='optic')
 # tracking radar: nested square plates turned on their corner, leaning back
 lean, half = math.radians(17), math.radians(45)
 for q, z0, z1, mt in ((.42, -.02, .13, 'plate'), (.33, -.05, -.02, 'emitter')):
@@ -247,40 +260,34 @@ def net():
             (xa, ya, _), (xb, yb, _) = a[0], b[0]; mid_a, mid_b = (0, ya+.02, za), (0, yb+.02, zb); sheet_(mid_a, a[0], b[0], mid_b, 'camo'); sheet_((-xa, ya, a[0][2]), mid_a, mid_b, (-xb, yb, b[0][2]), 'camo')
 
 
-net()
+NET = False                                                    # drape the camouflage net
+if NET: net()
 
 # ================================================================ paint, after the reference sheets: flat bands, lit edges, pressed frames
 C = lambda *c: np.array(c, float)
-RIM, LIGHT, MID, LOW = C(68, 79, 51), C(59, 69, 45), C(50, 59, 39), C(42, 50, 34); BASE = MID; DEEP = C(33, 40, 28); WARM = C(80, 90, 60)      # forest greens
-IRON = [C(74, 78, 81), C(58, 60, 63), C(44, 46, 48), C(32, 33, 36)]
+RIM, LIGHT, MID, LOW = C(106, 107, 87), C(94, 95, 77), C(83, 84, 68), C(68, 69, 55); BASE = MID; DEEP = C(54, 54, 44); WARM = C(114, 114, 94)      # plain army olive
+IRON = [C(78, 78, 88), C(60, 60, 68), C(47, 47, 54), C(35, 35, 41)]
 FLAT = dict(frame=C(46, 48, 50), black=C(26, 27, 28), tank=C(52, 54, 56), strap=C(78, 80, 82), bumper=C(46, 48, 50), lamp=C(226, 232, 226), amber=C(206, 96, 34), tail=C(176, 44, 36), mirror=C(60, 66, 58), step=C(74, 79, 82), rail=C(176, 180, 182),
             under=C(38, 43, 38), inner=C(47, 52, 46), steel=C(150, 155, 158), gun=C(58, 61, 66), bore=C(14, 14, 15), cap=C(96, 103, 86), tubeend=C(66, 73, 61))
 
 
-# ---------------------------------------------------------------- camouflage: woodland blotches that run on over every edge
-def solid(x, y, z, seed):
-    """Value noise in space, 0 to 1."""
-    i, j, k = np.floor(x), np.floor(y), np.floor(z); f, g, h = x-i, y-j, z-k; f, g, h = (v*v*(3-2*v) for v in (f, g, h))
-    def at_(a, b, c): v = np.sin((i+a)*127.1+(j+b)*311.7+(k+c)*74.7+seed*53.3)*43758.5453; return v-np.floor(v)
-    plane = lambda c: (at_(0, 0, c)*(1-f)+at_(1, 0, c)*f)*(1-g)+(at_(0, 1, c)*(1-f)+at_(1, 1, c)*f)*g
-    return plane(0)*(1-h)+plane(1)*h
+# ---------------------------------------------------------------- armour plate: one colour, seams with a lit and a shaded side, studs, dirt towards the ground
+PLATE, DIRT = C(88, 89, 71), C(50, 46, 38)
 
 
-FOREST, NIGHT, KHAKI, OLIVE_ = C(56, 67, 43), C(23, 29, 25), C(108, 104, 72), C(43, 52, 35)
-
-
-def woodland(c):
-    """Hull panel: four flat colours in square pixels, five shading steps, seams and rivets."""
-    P, n, q = c['P'], c['n'], c['q']; up = n[1] > .6; wall = abs(n[1]) <= .6
-    x, y, z = (np.floor(P[..., i]/2)*2+1-n[i]*.5 for i in range(3)); rough = lambda s_: .74*solid(x/s_, y/(s_*.62), z/(s_*1.25), 3+s_)+.26*solid(x/5, y/5, z/5, 9)
-    sand, dark, mid = rough(17), rough(14), rough(11); img = np.empty(x.shape+(4,)); img[..., 3] = 255; img[..., :3] = FOREST
-    img[mid > .57, :3] = OLIVE_; img[dark > .625, :3] = NIGHT; img[(sand > .585) & (dark <= .625), :3] = KHAKI
-    lo = q.min(0); hi = q.max(0); a, b = c['u']-lo[0], c['v']-lo[1]; w, h = hi-lo; t = np.clip(b/max(h, 1), 0, .999)
-    img[..., :3] *= (np.array((1.16, 1.06, .98, .90, .80))[(t*5).astype(int)][..., None] if wall and h > 7 else 1.10 if up else 1.)
-    nx, ny = max(1, round(w/50)), max(1, round(h/44)); pw, ph = w/nx, h/ny; da, db = np.mod(a, pw), np.mod(b, ph); ea, eb = np.minimum(da, pw-da), np.minimum(db, ph-db)
-    if min(pw, ph) > 9:                                        # lit upper and left edge, dark lower and right one, four rivets
-        img[(da < 1) | (db < 1), :3] *= 1.22; img[(pw-da < 1) | (ph-db < 1), :3] *= .68
-        if min(pw, ph) > 16: img[(np.floor(ea) == 3) & (np.floor(eb) == 3), :3] = C(98, 104, 88)
+def armour(c):
+    P, n, q = c['P'], c['n'], c['q']; x, y, z = P[..., 0], P[..., 1], P[..., 2]; up = n[1] > .6; img = np.empty(x.shape+(4,)); img[..., 3] = 255; img[..., :3] = PLATE
+    lo, hi = q.min(0), q.max(0); a, b = np.floor(c['u']-math.floor(lo[0]+1e-6)), np.floor(c['v']-math.floor(lo[1]+1e-6)); w, h = c['w'], c['h']
+    if not up:                                                 # flat steps down the side, then dust and mud
+        img[..., :3] *= np.array((1.05, 1.0, .97, .93, .88))[np.clip((b/max(1, h)*5).astype(int), 0, 4)][..., None]
+        mud = np.floor(np.clip((2.05*K-y)/(1.25*K), 0, 1)*6+.35*np.sin(np.floor(z+x)*1.7)+.2*np.sin(np.floor(z+x)*.63))/6*.80; mud = np.clip(mud, 0, .8)[..., None]; img[..., :3] = img[..., :3]*(1-mud)+DIRT*mud
+    nx, ny = max(1, round(w/52)), max(1, round(h/46)); px, py = w/nx, h/ny; da, db = np.floor(np.mod(a+.01, px)), np.floor(np.mod(b+.01, py)); ra, rb = np.floor(px-.01)-da, np.floor(py-.01)-db
+    if min(px, py) > 7:
+        img[(db == 0) | (da == 0), :3] *= 1.17; img[(rb == 0) | (ra == 0), :3] *= .70
+        if min(px, py) > 20: img[((db == 1) & (rb > 1)) | ((da == 1) & (ra > 1)), :3] *= 1.05; img[(rb == 1) | (ra == 1), :3] *= .88
+        if min(px, py) > 18:                                   # studs in rows, two pixels wide, with a shadow under them
+            sx = max(9, px/max(1, round(px/15))); near = (np.minimum(db, rb) >= 4) & (np.minimum(db, rb) <= 5); at_ = np.mod(da-4, sx); stud = (at_ < 2) & (ra > 2)
+            img[near & stud, :3] *= .80; img[near & stud & (np.where(db < rb, db, rb) == (4 if up else 4)) & (db < rb), :3] *= 1.34
     return np.clip(img, 0, 255)
 
 
@@ -306,10 +313,10 @@ def paint(c):
     mt, n = c['mat'], c['n']
     if mt in ('camo', 'fringe'): return leaves(c)
     if mt in ('cab', 'front', 'back_', 'skin', 'panelside', 'door', 'hatch') and min(c['w'], c['h']) >= 5 and n[1] >= -.6:
-        img = woodland(c)
+        img = armour(c)
         if mt in ('panelside', 'door', 'hatch') and min(c['w'], c['h']) > 14:      # pressed frame of doors and lids
             lo, hi = c['q'].min(0), c['q'].max(0); a, b = c['u']-lo[0], c['v']-lo[1]; k = np.floor(np.minimum(np.minimum(a, hi[0]-lo[0]-a), np.minimum(b, hi[1]-lo[1]-b)))
-            img[k == 5, :3] *= .66; img[k == 6, :3] *= 1.20
+            img[k == 6, :3] *= .74; img[k == 7, :3] *= 1.18
         return np.clip(img, 0, 255)
     return drawn(c)
 
@@ -400,11 +407,11 @@ def drawn(c):
         else:
             for p, q_, col in ((2, 3, C(104, 160, 172)), (3, 2, C(167, 176, 182))): img[(fa == p) & (fb.max()-fb == q_) & (w > 6), :3] = col
         img[em < .5, :3] = IRON[1] if mt == 'glass' else IRON[2]
-        if mt == 'optic': img[..., :3] = C(56, 122, 136); img[(a < w/2) & (b < h/2), :3] = C(104, 184, 194); img[(a >= w/2) & (b >= h/2), :3] = C(40, 92, 104)
+        if mt == 'optic': img[..., :3] = C(126, 156, 166); img[(a < w/2) & (b < h/2), :3] = C(184, 206, 212); img[(a >= w/2) & (b >= h/2), :3] = C(88, 114, 126)
     elif mt in ('plate', 'emitter'):
         k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); front = min(w, h) > 8; img[..., :3] = MID
         if front:
-            rings = (RIM, LIGHT, MID, LOW) if mt == 'plate' else (C(104, 117, 86), C(92, 104, 77), C(78, 89, 66), C(92, 104, 77), C(70, 80, 60), C(104, 117, 86))
+            rings = (RIM, LIGHT, MID, LOW) if mt == 'plate' else (C(106, 108, 86), C(94, 96, 76), C(80, 82, 65), C(94, 96, 76), C(72, 74, 58), C(106, 108, 86))
             for q0, col in enumerate(rings): img[k >= q0, :3] = col
     elif mt == 'window':                                       # clear, with a glint in the lower corners
         img[..., :3] = C(60, 80, 86); img[..., 3] = 0
@@ -418,7 +425,7 @@ def drawn(c):
         img[..., :3] = C(22, 22, 22); p, q_ = fa % 4, fb % 4; img[(p == 0) | (q_ == 0), :3] = C(38, 39, 40); img[(p == 0) & (q_ == 0), :3] = C(52, 53, 55); k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); img[k < 1.5, :3] = MID; img[(k >= 1) & (k < 1.5), :3] = LOW; img[k < .5, :3] = RIM
     elif mt == 'grid':
         img[..., :3] = C(22, 22, 22); img[(fa % 4 == 0) | (fb % 4 == 0), :3] = C(46, 48, 49); img[em < .5, :3] = RIM
-    elif mt == 'beacon': img[..., :3] = C(96, 116, 78); img[t < .4, :3] = C(116, 137, 95); img[b > h-.5, :3] = C(74, 90, 62)
+    elif mt == 'beacon': img[..., :3] = C(98, 100, 80); img[t < .4, :3] = C(118, 120, 98); img[b > h-.5, :3] = C(74, 90, 62)
     elif mt == 'panel':
         img[..., :3] = MID; img[t > .52, :3] = LOW; img[np.abs(x) < .26*K, :3] = LIGHT; img[(np.abs(x) < .26*K) & (t > .52), :3] = MID; k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b))
         img[(k >= 1) & (k < 3), :3] = np.where((t > .52)[(k >= 1) & (k < 3), None], MID, LIGHT); img[(k >= 3) & (k < 4), :3] = RIM; img[k < 1, :3] = RIM
@@ -457,7 +464,7 @@ def drawn(c):
         if min(cw, ch) >= 4 and mt not in ('bore', 'inner'): img[em < .5, :3] *= 1.22 if mt not in ('lamp', 'amber') else .8
         if mt == 'lamp': img[(np.floor(a) % 3 == 0), :3] *= .86
         if mt == 'inner': pass
-    if mt not in ('lamp', 'foglamp', 'amber', 'marker', 'tail', 'steel', 'rail', 'optic', 'bore', 'grille'): img[..., :3] *= 1.10
+    if mt not in ('lamp', 'foglamp', 'amber', 'marker', 'tail', 'steel', 'rail', 'optic', 'bore', 'grille'): img[..., :3] *= 1.02
     return np.clip(img, 0, 255)
 
 

@@ -61,7 +61,7 @@ public final class Jet extends Entity {
     private int keys,timeout;
     boolean starting(){return (keys&1)!=0;}
     TrainingBot bot;
-    private boolean manualRoll, landingRoll;
+    private boolean landingRoll;
     private double runwayHeight;
     private int runwayTick=-100;
 
@@ -90,7 +90,6 @@ public final class Jet extends Entity {
         x=Mth.clamp(input.x()/127f,-1,1);
         y=Mth.clamp(input.y()/127f,-1,1);
         keys=input.buttons() & 31;
-        manualRoll=(input.buttons()&32)!=0;
         timeout=8;
     }
     private final ImpactHistory history=new ImpactHistory();
@@ -218,11 +217,12 @@ public final class Jet extends Entity {
         if(onGround())down=true;
         gear=Mth.approach(gear,down?1:0,.022f*systems.faults.pressure());
         boarding.tick();
-        float steering=manualRoll||onGround()?x:flight.mouseBank(x);
-        float bank=AirframeHealth.authority(systems.modules,steering);
+        float bank=AirframeHealth.authority(systems.modules,x);
         bank*=systems.faults.pressure()*WingDamage.control(systems.wings,bank<0?0:1);
         flight.payload(systems.slots,systems.racks);
         flight.clearance=wingClearance();
+        var wing=WingDamage.layout(variant);
+        flight.height=flight.clearance*wing.span-wing.height+LandingGear.settle(variant,gear);
         flight.altitude(getY());
         double limit=systems.fuel<=0?0:systems.engines.powerLimit();
         if(flight.engine.output()>limit)flight.engine.restore(limit);
@@ -230,6 +230,8 @@ public final class Jet extends Entity {
         flight.fuel=systems.fuel*.01;
         flight.step(Mth.clamp(bank+WingDamage.pull(systems.wings),-1f,1f),y*systems.faults.elevator()*(.5f+.005f*systems.health(2))*systems.damage.pitchScale(),power,braking,gear,onGround());
     }
+    /** A manned aircraft counts like its pilot: both sides keep it over chunks that are not ready, otherwise the pilot falls out of the seat. */
+    @Override public boolean isAlwaysTicking(){return getFirstPassenger() instanceof net.minecraft.world.entity.player.Player;}
     @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}
     void syncSystems(){
         var tag=systems.save();

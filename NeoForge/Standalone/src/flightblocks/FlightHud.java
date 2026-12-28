@@ -306,7 +306,7 @@ final class FlightHud {
         if(!running&&j.power>.01f)started=j.tickCount;
         running=j.power>.01f;
         String warning=s.incoming>0?tr("incoming")+(s.incomingIR>0?" IR":s.activeThreat?" ARH":" SARH"):s.hot()?tr("hot"):s.fuel<10?tr("fuel"):
-            j.speed()<95&&!j.onGround()&&j.tickCount>15?tr("stall"):Math.abs(j.load)>6?tr("load"):"";
+            j.speed()<FlightProfile.of(j.variant).warning(j.gear)&&!j.onGround()&&j.tickCount>15?tr("stall"):j.load>.93f*FlightProfile.of(j.variant).maxLoad()||j.load<-2?tr("load"):"";
         if(s.engines.fire()){
             String side=s.engines.burning(0)?(s.engines.burning(1)?"L+R":"L"):"R";
             String fire=tr("engine_fire")+(s.engines.single?"":" "+side)+(s.engines.charges>0?" ["+Tactical.keyLabel(66)+"]":"");

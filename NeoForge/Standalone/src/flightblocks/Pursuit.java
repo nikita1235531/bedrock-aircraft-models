@@ -53,7 +53,7 @@ final class Pursuit {
         zoom+=(Math.clamp((speed-110)/300f,0f,1f)-zoom)*.12f;
     }
     static float input(float previous,float delta,boolean horizontal){
-        float friction=horizontal?.90f:.87f;
+        float friction=enabled?horizontal?.86f:.95f:horizontal?.90f:.87f;
         if(!enabled)return Math.clamp(previous*friction+delta/(horizontal?19:18),-1f,1f);
         // Finer corrections near centre, quick reversals during a turn.
         float gain=.036f+.034f*Math.min(Math.abs(delta)/9,1);

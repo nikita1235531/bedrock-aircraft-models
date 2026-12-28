@@ -159,7 +159,7 @@ public final class Client {
         int keys=0;
         float rollCommand=0;
         if(mc.screen==null&&mc.isWindowActive()&&!Tactical.follow){
-            // Mouse steers towards a bank angle. A/D bypass that limit for full rolls.
+            // The mouse is a stick: sideways sets the roll rate, back and forth the load. The bank stays when it centres.
             stickX=Pursuit.input(stickX,look?0:dx,true);
             stickY=Pursuit.input(stickY,look?0:dy,false);
             boolean keyboard=o.keyRight.isDown()!=o.keyLeft.isDown();
