@@ -25,7 +25,7 @@ class Kit:
 
     def bar(s,b,p,q,w,d,mat_='gear'):
         """Square bar between two points in blocks. w across, d along the airframe."""
-        p,q=V(*p),V(*q);a=(q-p)/np.linalg.norm(q-p);v=V(0,0,1)-a*a[2];v/=np.linalg.norm(v);u=np.cross(a,v)
+        p,q=V(*p),V(*q);a=(q-p)/np.linalg.norm(q-p);r=V(0,1,0) if abs(a[2])>.98 else V(0,0,1);v=r-a*(a@r);v/=np.linalg.norm(v);u=np.cross(a,v)
         ring=lambda c:[s.P(*(c+u*w*i/2+v*d*j/2)) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]
         return Mesh('bar',b,mat_).loft([ring(p),ring(q)],cap0=mat_,cap1=mat_).orient()
     def wheel(s,b,x0,x1,y,z,r):

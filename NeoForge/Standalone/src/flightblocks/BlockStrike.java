@@ -113,7 +113,6 @@ final class BlockStrike {
             m.rotateX(-.31*s.elevator);
         }else if(n.startsWith("move_fb_tail_")){
             double angle=(s.id<4?.24:.125)*s.elevator-side*.09*s.bank;
-            if(s.id==6)m.translate(0,-Math.abs(Math.sin(angle)),0);
             m.rotateX(angle);
         }else if(n.startsWith("move_fb_rudder_")){
             m.rotateY(-.23*s.bank);

@@ -14,7 +14,7 @@ final class LandingGear {
     private static final Rig MIG=new Rig(.1281f,.06f,.05f,1,-1,.21f,.28f);
     private static final Rig FENCER=new Rig(.5845f,.36f,.10f,1,-1,.408f,.301f);
     private static final Rig FLANKER=new Rig(-.0793f,0,.09f,1,1,.42f,.398f);
-    private static final Rig FULLBACK=new Rig(.5818f,.34f,.012f,1,1,.396f,.30f);
+    private static final Rig FULLBACK=new Rig(-.0754f,0,.055f,1,-1,.396f,.30f);
     private static final Rig RAFALE=new Rig(.6925f,.27f,.08f,1,-1,.28f,.235f);
     private static final Rig FALCON=new Rig(.5787f,.34f,.218f,1,-1,.265f,.216f);
     private static final Rig RAPTOR=new Rig(.1184f,.35f,.22f,-1,1,.236f,.237f);
@@ -31,7 +31,7 @@ final class LandingGear {
         };
     }
 
-    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG||r==FLANKER;}
+    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG||r==FLANKER||r==FULLBACK;}
     /** The wheel turns with the leg and ends flat under it. */
     private static boolean twisting(Rig r){return r==FLANKER;}
     static float settle(int variant,float extension){
@@ -85,7 +85,7 @@ final class LandingGear {
             if(hinged(r)){
                 // Hinged covers. The outer main one leans out along the leg.
                 int side=name.endsWith("_-1")?-1:1;
-                float open=nose?r==RAFALE?93:r==MIG?90:88:side==leg?r==RAFALE?131:r==MIG?104:r==FLANKER?101:122:86;
+                float open=nose?r==RAFALE?93:r==MIG?90:88:side==leg?r==RAFALE?131:r==MIG?104:r==FLANKER?101:r==FULLBACK?90:122:86;
                 return new Pose(0,new Quaternionf().rotationZ((float)Math.toRadians(side*open*door(t))));
             }
             Pose panel=cover(name,nose?r.noseWidth:r.mainWidth,door(t));
@@ -109,8 +109,14 @@ final class LandingGear {
         var q=new Quaternionf().rotationX(pitch);
         if(twist)q.rotateY(-leg*(float)(Math.PI/2)*smooth((t-.22f)/.46f));
         q.rotateZ(-leg*r.cant*align);
-        // Keep the axle level, including both wheels of the Su-34 bogie.
-        if(name.startsWith("move_fb_bogie_"))return new Pose(0,twist?new Quaternionf():q.conjugate());
+        // Keep the axle level.
+        if(name.startsWith("move_fb_bogie_")){
+            if(twist)return new Pose(0,new Quaternionf());
+            q.conjugate();
+            // The tandem truck stays level and rolls flat under its leg.
+            if(r==FULLBACK&&!nose)q.rotateZ(-leg*(float)(Math.PI/2)*smooth((t-.22f)/.46f));
+            return new Pose(0,q);
+        }
         float lift=nose?r.noseLift*fold(t):r.mainLift*(.84f*align+.16f*fold(t));
         return new Pose(lift,q);
     }

@@ -231,8 +231,8 @@ def save(model, skins, paint, offset):
     (ASSETS/f'aircraft/{model}.mesh').write_bytes(gzip.compress(d.getvalue(), mtime=0)); print(model, 'bones', len(BONES), 'quads', total)
 
 
-def shift_mesh(path, rev, move=(0, 0, 0), limit=None):
-    """Move a complete inset, always counted from the committed original. limit(y, z): greatest half width, or None."""
+def shift_mesh(path, rev, move=(0, 0, 0), limit=None, fit=None):
+    """Move a complete inset, always counted from the committed original. limit(y, z): greatest half width, or None. fit(x, y, z): new place."""
     d = gzip.decompress(revision('resources/assets/flightblocks/'+path, rev)); out = bytearray(d); o = 4
     def add(at):
         v = struct.unpack_from('>3f', d, at); struct.pack_into('>3f', out, at, *(a+b for a, b in zip(v, move)))
@@ -241,6 +241,7 @@ def shift_mesh(path, rev, move=(0, 0, 0), limit=None):
         add(o); n = struct.unpack_from('>i', d, o+16)[0]; o += 20
         for k in range(n):
             add(o+36*k)
+            if fit: struct.pack_into('>3f', out, o+36*k, *fit(*struct.unpack_from('>3f', out, o+36*k)))
             if limit:
                 x, y, z = struct.unpack_from('>3f', out, o+36*k); w = limit(y, z)
                 if w is not None and abs(x) > w: struct.pack_into('>f', out, o+36*k, math.copysign(w, x))

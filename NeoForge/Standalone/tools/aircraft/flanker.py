@@ -39,13 +39,13 @@ class Flanker:
         s.offset, s.kit, s.old = offset, Kit('', offset), donor; s.P, s.bar = s.kit.P, s.kit.bar
         s.root, s.spine, s.extra, s.mast = Bone('airframe'), Bone('pilot_spine'), Bone('detail_access'), Bone('pitot_mast')
 
-    def hull(s, front, cabin, belly):
+    def hull(s, front, cabin, belly, rear=REAR, bay=(10.6, 13.4), nose=0):
         """cabin: stations of the opening on top. belly: (s0, s1, half, y) of the flat strip around the nose bay."""
-        H = front+REAR; F = [full([(x*20, y*20) for x, y in h], q*20) for q, h in H]; m = Mesh('hull', s.root); N = len(F[0])
+        H = front+rear; F = [full([(x*20, y*20) for x, y in h], q*20) for q, h in H]; m = Mesh('hull', s.root); N = len(F[0])
         for k, (a, b) in enumerate(zip(F, F[1:])):
             q = H[k][0]
             for i in range(N):
-                if i == N-1 and cabin[0]-.01 < q < cabin[1]-.01 or i == 6 and belly[0]-.01 < q < belly[1]-.01 or i in (4, 8) and 10.6 < q < 13.4: continue
+                if i == N-1 and cabin[0]-.01 < q < cabin[1]-.01 or i == 6 and belly[0]-.01 < q < belly[1]-.01 or i in (4, 8) and bay[0] < q < bay[1]: continue
                 j = (i+1) % N; m.f(a[i], a[j], b[j], b[i])
         m.f(*F[0][::-1], mat='white'); h, y = belly[2]*20, belly[3]*20; s.nose_belly = [(-h, y, belly[0]*20), (h, y, belly[0]*20), (h, y, belly[1]*20), (-h, y, belly[1]*20)]
 
@@ -136,12 +136,12 @@ class Flanker:
         box('ram', g, (-1.2, top(z0)[1]*20-16, z0*20+20), (1.2, top(z0)[1]*20-4, z0*20+23), 'strut')
 
     # ------------------------------------------------------------ gear
-    def fairing(s, single_wheel=True):
+    def fairing(s, st=(9.95, 10.55, 13.45, 13.95)):
         """Bay blisters between the intakes and the wing."""
         for q, S in SIDES:
-            f = Bone('pilot_fairing_'+S); m = tube('blister', f, [(9.95, rect(1.52, 2.10, 2.30, 2.52)), (10.55, rect(1.58, 2.62, 1.74, 2.50)), (13.45, rect(1.58, 2.62, 1.74, 2.50)), (13.95, rect(1.58, 2.16, 2.12, 2.50))], side=1, cap0='skin', cap1='skin')
-            m.F = [k for k in m.F if not (all(abs(p[1]-34.8) < .01 for p in k[0]) or all(abs(p[1]-50) < .01 and 210 < p[2] < 270 for p in k[0]))]; mirrored(m, f, q)
-            lo, hi = sorted((q*31.6, q*52.4)); y = 34.8; s.main_belly = getattr(s, 'main_belly', {}); s.main_belly[q] = [(lo, y, 211), (hi, y, 211), (hi, y, 269), (lo, y, 269)]
+            f = Bone('pilot_fairing_'+S); m = tube('blister', f, [(st[0], rect(1.52, 1.72 if st[0] < 9.9 else 2.10, 2.30, 2.50)), (st[1], rect(1.58, 2.62, 1.74, 2.50)), (st[2], rect(1.58, 2.62, 1.74, 2.50)), (st[3], rect(1.58, 2.10, 2.12, 2.46))], side=1, cap0='skin', cap1='skin')
+            m.F = [k for k in m.F if not (all(abs(p[1]-34.8) < .01 for p in k[0]) or all(abs(p[1]-50) < .01 and st[1]*20-.1 < p[2] < st[2]*20+.1 and st[1] > 10.4 for p in k[0]))]; mirrored(m, f, q)
+            lo, hi = sorted((q*31.6, q*52.4)); y = 34.8; s.main_belly = getattr(s, 'main_belly', {}); s.main_belly[q] = [(lo, y, st[1]*20), (hi, y, st[1]*20), (hi, y, st[2]*20), (lo, y, st[2]*20)]
             Mesh('belly', s.root, 'skin', q).cut(s.main_belly[q], [s.well(q*s.MAIN[0], *s.MAIN[1:])])
 
     def main_gear(s, roof=2.42):
@@ -154,10 +154,10 @@ class Flanker:
             bar(st, t(.60, 0, .07), t(.74, 0, .15), .05, .035, 'metal'); bar(st, t(.74, 0, .15), t(.90, 0, .06), .05, .035, 'metal'); bar(st, t(.02, 0, -.07), t(.44, 0, -.09), .05, .05, 'strut')
             bar(bo, tuple(V(*e)-V(q*.05, 0, 0)), tuple(V(*a)-V(q*.10, 0, 0)), .09, .09, 'strut'); kit.wheel(w, a[0]-.165, a[0]+.165, a[1], a[2], .475)
 
-    def nose_gear(s, z, y, bay, roof, guard=True, r=.34, half=.13, single=-1):
-        """Leg that swings forward, twin wheels, landing lights."""
+    def nose_gear(s, z, y, bay, roof, guard=True, r=.34, half=.13, single=-1, aft=False):
+        """Leg with twin wheels, scissors and landing lights. aft: folds backwards, so the drag link leans forward."""
         kit, bar = s.kit, s.bar; kit.bay(0, s.nose_belly, bay, roof, single=single); R, r = r, r*.924; h, x = (0, y, z), (0, r, z); g, st, bo = kit.leg_bones(0, h, x); w = Bone('move_fb_wheel_0', bo, bo.pivot); L = Bone('move_fb_lenses', st)
-        bar(st, (0, y+.02, z), (0, 1.02, z), .14, .15); bar(st, (0, 1.02, z), (0, r, z), .09, .10, 'strut'); bar(st, (0, 1.10, z), (0, .96, z), .18, .19, 'metal'); bar(st, (0, y-.12, z+.17), (0, 1.16, z+.075), .06, .05, 'strut')
+        bar(st, (0, y+.02, z), (0, 1.02, z), .14, .15); bar(st, (0, 1.02, z), (0, r, z), .09, .10, 'strut'); bar(st, (0, 1.10, z), (0, .96, z), .18, .19, 'metal'); d = -1 if aft else 1; bar(st, (0, y-.12, z+d*(.10 if aft else .17)), (0, 1.16, z+d*.075), .06, .05, 'strut')
         bar(st, (0, .90, z+.06), (0, .74, z+.17), .06, .035, 'metal'); bar(st, (0, .74, z+.17), (0, .54, z+.06), .06, .035, 'metal')
         for q in (1, -1): box('lamp', st, s.P(q*.075, 1.16, z-.15), s.P(q*.20, 1.28, z-.05), 'metal', q, skip='N'); box('lens', L, s.P(q*.085, 1.17, z-.154), s.P(q*.19, 1.27, z-.148), 'lamp', q, skip='SEWUD')
         bar(bo, (-.05, r, z), (.05, r, z), .12, .12, 'strut')
@@ -170,7 +170,7 @@ class Flanker:
         for i, ((x, y, z), r) in enumerate(zip(stations, rails)):
             for q, S in SIDES: s.kit.pylon(Bone(f'move_fb_pylon_{i}_{S}', ('move_fb_fold_' if fold and x > fold else 'move_fb_flex_')+S, (q*x, y, z), blocks=True), q, x, y, z, *r)
 
-    def pitot(s, y, r=1.0): Mesh('pitot', s.mast, 'metal').loft([octo(0, y*20, k, z, 4) for k, z in ((.3, -15), (.55, -7), (r, 1))], cap0='dark')
+    def pitot(s, y, r=1.0, z=0): Mesh('pitot', s.mast, 'metal').loft([octo(0, y*20, k, z*20+q, 4) for k, q in ((.3, -15), (.55, -7), (r, 1))], cap0='dark')
 
 
 METAL = (C(118, 114, 112), C(100, 95, 93))
