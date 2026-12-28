@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 final class Avionics {
-    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, STATION=22, BOMB=23, CANOPY=24, BOARD=25, CHAFF=26, FIT=27, PYLON=28, STEER=29;
+    static final int CYCLE=1, LOCK=2, MARK=3, CLEAR=4, FIRE=5, FLARE=6, FOLD=7, SERVICE=8, WAYPOINT=9, SLOT=10, AUTO=11, CLEAR_MARK=13, QUICK=14, EXTINGUISH=15, GEAR=16, FLAPS=17, GUN=18, EJECT=19, SORTIE=20, BOMB=23, CANOPY=24, BOARD=25, CHAFF=26, FIT=27, PYLON=28, STEER=29;
     public record Surface(int plane,int serial,int x,int z) implements CustomPacketPayload {
         static final Type<Surface> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("flightblocks","surface"));
         public Type<Surface> type(){return TYPE;}
@@ -65,6 +65,7 @@ final class Avionics {
         public Type<Sweep> type(){return TYPE;}
     }
     static void network(RegisterPayloadHandlersEvent event){
+        Climb.network(event);
         var r=event.registrar(FlightBlocks.PROTOCOL);
         r.playToServer(Surface.TYPE,StreamCodec.composite(ByteBufCodecs.VAR_INT,Surface::plane,
             ByteBufCodecs.VAR_INT,Surface::serial,ByteBufCodecs.VAR_INT,Surface::x,ByteBufCodecs.VAR_INT,Surface::z,
@@ -122,8 +123,9 @@ final class Avionics {
     float mountLift(int slot,int station,float partial){
         int start=raisedAt[slot][station];
         if(start==0)return 0;
-        float u=Math.clamp((jet.tickCount+partial-start+1)/10f,0f,1f);
-        return .85f*(1-u*u*(3-2*u));
+        // Lifted to the rail, then a last short push into the lugs.
+        float u=Math.clamp((jet.tickCount+partial-start+1)/12f,0f,1f),lock=Math.clamp((jet.tickCount+partial-start-11)/3f,0f,1f);
+        return .90f*(1-u*u*(3-2*u))+.045f*(1-lock);
     }
     private void advanceBay(){
         if(gunMode||ammo[selected]>0)return;
@@ -249,25 +251,6 @@ final class Avionics {
             }
         }
         switch(o.action){
-            case STATION -> {
-                if(!parked()){
-                    note(p,"Нужна стоянка • тяга 0% • шасси и крылья выпущены");return;
-                }
-                int slot=o.a,station=o.b;
-                if(!Weapon.validStation(jet.variant,slot,station,wings)||fold>.01f||folding||o.c<0||o.c>1)return;
-                int bit=1<<station;
-                boolean install=o.c==1;
-                if(install==((racks[slot]&bit)!=0))return;
-                var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(slots[slot].itemId());
-                if(!p.isCreative()){
-                    if(install&&!take(p,item)){note(p,"Нет в инвентаре: "+slots[slot].label);return;}
-                    if(!install&&!p.addItem(new net.minecraft.world.item.ItemStack(item,1))){
-                        note(p,"Нет места в инвентаре");return;
-                    }
-                }
-                load(slot,install?racks[slot]|bit:racks[slot]&~bit);
-                advanceBay();
-            }
             case SORTIE -> mission.request(p,o.a);
             case CYCLE -> {
                 int next=o.a<0?-1:WeaponSelector.next(slots,ammo,gunMode?-1:selected);
@@ -335,14 +318,7 @@ final class Avionics {
             }
             case FIRE -> {if(!gunMode)fire(p);else if(o.a==0)Cannon.fire(jet,p);}
             case FIT -> {
-                if(!parked()||bay.busy()){note(p,"Смена подвесок только на стоянке");return;}
-                Weapon base=Weapon.layout(jet.variant)[selected],alt=Weapon.alternate(jet.variant,selected);
-                if(base==alt){note(p,"Для этой группы нет замены");return;}
-                if(!p.isCreative()&&ammo[selected]>0){note(p,"Сначала снимите ракеты этой группы через ]");return;}
-                slots[selected]=weapon()==base?alt:base;
-                lock(null);
-                if(p.isCreative())load(selected,-1);
-                note(p,weapon().label+" ×"+ammo[selected]);
+                note(p,"Другой тип подвешивается руками: снимите ракеты группы и подойдите с новыми");
             }
             case CHAFF -> {
                 if(chaff>0&&chaffTicks==0){
@@ -370,7 +346,6 @@ final class Avionics {
                     rounds=Cannon.capacity(jet.variant);
                     faults.repair(100);damage.repair(100);engines.service(100);
                     hull=fuel=100;modules=0;wings=0;flares=chaff=8;
-                    refill();
                 }else {
                     if(fuel<100&&take(p,net.minecraft.world.item.Items.COAL))fuel=Math.min(100,fuel+25);
                     if((hull<100||modules!=0||wings!=0||engines.needsService()||faults.state!=0||damage.needsService())&&take(p,net.minecraft.world.item.Items.IRON_INGOT)){
@@ -382,13 +357,6 @@ final class Avionics {
                     if(rounds<Cannon.capacity(jet.variant)&&take(p,net.minecraft.world.item.Items.GUNPOWDER))rounds=Math.min(Cannon.capacity(jet.variant),rounds+50);
                     if(chaff<8&&take(p,net.minecraft.world.item.Items.IRON_NUGGET))chaff=Math.min(8,chaff+2);
                     if(flares<8&&take(p,net.minecraft.world.item.Items.FIREWORK_ROCKET))flares=Math.min(8,flares+2);
-                    for(int i=0;i<slots.length;i++){
-                        int empty=Weapon.available(jet.variant,i,wings)&~racks[i];
-                        while(empty!=0&&take(p,net.minecraft.core.registries.BuiltInRegistries.ITEM.get(slots[i].itemId()))){
-                            load(i,racks[i]|Integer.lowestOneBit(empty));
-                            empty&=empty-1;
-                        }
-                    }
                 }
                 note(p,"Обслуживание • топливо "+Math.round(fuel)+"% • корпус "+Math.round(hull)+"%");
             }

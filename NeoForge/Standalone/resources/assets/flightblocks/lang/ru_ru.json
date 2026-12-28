@@ -281,7 +281,7 @@
   "entity.flightblocks.store_cart": "Тележка для ракет",
   "item.flightblocks.store_cart": "Тележка (декор)",
   "block.flightblocks.store_cart": "Тележка (декор)",
-  "flightblocks.heavy_missile": "С ракетой нельзя идти. Установите её или освободите инвентарь от ракет.",
+  "flightblocks.heavy_missile": "Ракета тяжёлая: вы идёте медленно",
   "flightblocks.ui.hangar": "Ангар",
   "flightblocks.ui.ordnance": "Боеприпасы",
   "flightblocks.ui.spec": "Мест — %s   •   Узлов — %s",
@@ -409,5 +409,6 @@
   "flightblocks.sam.kind.rotor": "Вертолёт",
   "flightblocks.sam.kind.rocket": "Баллистическая",
   "item.flightblocks.pantsir_s1": "Панцирь-С1",
-  "entity.flightblocks.pantsir_s1": "Панцирь-С1"
+  "entity.flightblocks.pantsir_s1": "Панцирь-С1",
+  "flightblocks.ui.byHand": "РУКАМИ НА ПИЛОН"
 }

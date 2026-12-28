@@ -64,12 +64,32 @@ record Pylon(Jet jet,int slot,int station,Weapon store,boolean removing){
         if(removing)return (s.racks[slot]&(1<<station))==0?"Пусто":null;
         return check(jet.variant,slot,station,s.wings,s.racks[slot],s.slots[slot],store);
     }
+    /** What to do next for someone who walks up with a missile and points at no station. */
+    static String hint(Player p){
+        var w=held(p);
+        if(w==null||p.isPassenger()||p.isSpectator()||p.isShiftKeyDown())return null;
+        Jet near=null;double best=64;
+        for(var j:p.level().getEntitiesOfClass(Jet.class,p.getBoundingBox().inflate(9),v->v.bot==null&&v.isAlive()))
+            if(j.distanceToSqr(p)<best){best=j.distanceToSqr(p);near=j;}
+        if(near==null)return null;
+        String problem=null;boolean free=false;
+        for(int i=0;i<near.systems.slots.length;i++)for(int n=0;n<Weapon.capacity(near.variant,i);n++){
+            String why=new Pylon(near,i,n,w,false).problem();
+            if(why==null)free=true;else if(problem==null||problem.equals("Несовместимо"))problem=why;
+        }
+        return free?w.label+": наведитесь на зелёную рамку":problem==null?null:w.label+": "+problem.toLowerCase(java.util.Locale.ROOT);
+    }
     String name(){return (jet.variant==FlightBlocks.F22?"Отсек ":"Стойка ")+(slot+1)+" • "+(station%2==0?"L":"R")+(station/2+1);}
     static void install(ServerPlayer p,Avionics.Order order){
         var hit=target(p);
         if(hit==null||hit.jet.getId()!=order.a()||hit.slot!=order.b()||hit.station!=order.c())return;
         String error=hit.problem();
         if(error!=null){Avionics.note(p,error);return;}
+        // One pair of hands: the next missile only after this one has clicked into its lugs.
+        if(p.level().getGameTime()-hit.jet.handled<14)return;
+        hit.jet.handled=p.level().getGameTime();
+        hit.jet.level().playSound(null,hit.jet.getX(),hit.jet.getY()+2,hit.jet.getZ(),FlightBlocks.AUDIO.get(hit.removing?"store_unlock":"store_lock").get(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,.96f+p.getRandom().nextFloat()*.08f);
+        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
         var s=hit.jet.systems;
         if(hit.removing){
             if(!p.isCreative()&&!p.addItem(new net.minecraft.world.item.ItemStack(

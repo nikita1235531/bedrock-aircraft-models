@@ -70,10 +70,6 @@ public final class FlightBlocks {
                         if(jet==null)return InteractionResult.FAIL;
                         jet.moveTo(p.getX()+.5,p.getY()+.01,p.getZ()+.5,c.getRotation(),0);
                         jet.flight.orient(c.getRotation(),0,0);
-                        if(variant==F16C&&c.getPlayer()!=null&&c.getPlayer().isCreative()){
-                            jet.systems.refill();
-                            jet.syncSystems();
-                        }
                         if(!level.noCollision(jet)||!level.addFreshEntity(jet))return InteractionResult.FAIL;
                         if(c.getPlayer()==null||!c.getPlayer().isCreative())c.getItemInHand().shrink(1);
                     }
@@ -90,7 +86,7 @@ public final class FlightBlocks {
         for(String k:"su_30_start su_30_engine su_30_flyby su_34_start su_34_engine su_34_flyby f16c_start f16c_engine f16c_flyby f22_start f22_engine f22_flyby gear_servo gear_latch brake_servo us_attack us_decoy us_engine us_fuel us_g_limit us_hot us_pull_up us_sink_rate us_threat us_too_low_gear rafale_attack rafale_decoy rafale_engine rafale_fuel rafale_g_limit rafale_hot rafale_pull_up rafale_sink_rate rafale_threat rafale_too_low_gear strain_air strain_hull rafale_c_start rafale_c_engine rafale_c_flyby mig_29_engine mig_29_start su_33_engine su_33_start su_24m_engine su_24m_start mig_29_too_low_terrain mig_29_too_low_gear mig_29_terrain mig_29_terrain_ahead mig_29_sink_rate mig_29_pull_up su_33_too_low_terrain su_33_too_low_gear su_33_terrain su_33_terrain_ahead su_33_sink_rate su_33_pull_up su_24m_too_low_terrain su_24m_too_low_gear su_24m_terrain su_24m_terrain_ahead su_24m_sink_rate su_24m_pull_up mig_29_chime su_33_chime su_24m_chime su_33_incoming su_33_lock mig_29_flyby su_33_flyby su_24m_flyby sonic_boom airflow aircraft_crash flare_burst jet_roar radio_decoy radio_g_limit radio_attack radio_threat seeker_lock seeker_scan store_away threat_beep".split(" "))
             AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
         for(String k:List.of(
-                "intake","burner","engine_fault","burner_on","burner_off","throttle_down",
+                "store_lock","store_unlock","intake","burner","engine_fault","burner_on","burner_off","throttle_down",
                 "spool_stop","vulcan_up","vulcan_down","blast_far","gsh","vulcan",
                 "giat","gsh_far","vulcan_far","giat_far","ru_attack","ru_threat",
                 "ru_decoy","ru_g_limit","ru_engine","ru_hot","ru_fuel","ru_pull_up",

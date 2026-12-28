@@ -11,7 +11,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class MissileItem extends Item {
     MissileItem(){super(new Properties());}
 
-    static boolean restricted(Player p){
+    /** A missile is heavy: its bearer walks slowly and cannot sprint, but he gets it to the pylon. */
+    static boolean carrying(Player p){
         if(p.isCreative()||p.isSpectator()||p.isPassenger())return false;
         var inventory=p.getInventory();
         Item kh59=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Weapon.KH59M.itemId());
@@ -23,14 +24,14 @@ public final class MissileItem extends Item {
     }
 
     private static final AttributeModifier WEIGHT=new AttributeModifier(FlightBlocks.id("missile_weight"),
-        -1,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        -.45,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     @SubscribeEvent public static void tick(PlayerTickEvent.Pre event){
         var player=event.getEntity();
         if(player.level().isClientSide)return;
         var speed=player.getAttribute(Attributes.MOVEMENT_SPEED);
         if(speed==null)return;
-        boolean blocked=restricted(player);
+        boolean blocked=carrying(player);
         if(blocked&&!speed.hasModifier(WEIGHT.id()))speed.addTransientModifier(WEIGHT);
         else if(!blocked&&speed.hasModifier(WEIGHT.id()))speed.removeModifier(WEIGHT.id());
     }

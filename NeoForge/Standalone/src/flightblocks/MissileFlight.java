@@ -3,13 +3,16 @@ package flightblocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Arcade flight model of one round, in blocks and ticks. Holds no world reference, so
- * the same steps run in the game and in the tests.
+ * Point-mass flight of one round, in blocks and ticks: a motor that burns out, drag that grows with the square
+ * of the speed and falls with the density of the air, weight along the path, and turns that are paid for with
+ * speed. Holds no world reference, so the same steps run in the game and in the tests.
  */
 final class MissileFlight {
     /** Highest solid surface at a column, or NaN where the terrain is not loaded. */
     interface Terrain { double height(double x,double z); }
     static final double MIN_SPEED=3.4;
+    /** Weight along the path. Speeds are about a fifth of the real ones, so gravity is a little stronger to match. */
+    static final double GRAVITY=.040;
     static final double DIVE=Math.toRadians(38);
 
     final MissileProfile profile;
@@ -34,6 +37,17 @@ final class MissileFlight {
         velocity=carrier;
         // Coasting from top speed reaches the minimum speed at the published range.
         drag=range>0?Math.log(Math.max(1.05,profile.top()/MIN_SPEED))/range:0;
+    }
+
+    /** Air density against sea level. */
+    static double density(double y){return Math.clamp(Math.exp((63-y)/900),.40,1.05);}
+    /**
+     * Turn rate in degrees per tick. A slow round lacks lift and a fast one meets the load limit of its airframe,
+     * so it turns best a little below top speed. Thin air takes lift away.
+     */
+    double agility(){
+        double x=speed/profile.top(),lift=Math.pow(density(pos.y),.6)*x/.8;
+        return profile.turn()*Math.clamp(1.2*Math.min(lift,.8/Math.max(x,.1)),.22,1.2);
     }
 
     /** Kinematics limit: a spent motor and a slow airframe can no longer follow a jet. */
@@ -65,7 +79,7 @@ final class MissileFlight {
             double lift=Math.toRadians(profile.loft())*Math.min(1,(distance-700)/900);
             aim=aim.add(0,distance*Math.tan(lift),0);
         }
-        steer(aim,profile.turn()*Math.clamp(speed/profile.top(),.35,1)*ease((age-profile.ignition())/7.));
+        steer(aim,agility()*ease((age-profile.ignition())/7.));
         advance();
     }
 
@@ -73,7 +87,8 @@ final class MissileFlight {
     void coast(){
         if(!released()){release();return;}
         propel();
-        steer(nose.add(0,-.03,0),1.2);
+        // Nothing holds the nose up any more: it follows the falling path.
+        steer(nose.add(0,-.03,0),Math.clamp(Math.toDegrees(GRAVITY/Math.max(1,speed))*2.2,.4,2.4));
         advance();
     }
 
@@ -127,11 +142,21 @@ final class MissileFlight {
     private void propel(){
         age++;
         lit++;
-        if(lit<profile.burn())speed=speed<profile.top()?Math.min(profile.top(),speed+profile.thrust()):speed;
-        else if(profile.jet())speed+=(profile.top()-speed)*.04;
-        else if(profile.sustain()>0)speed+=(profile.sustain()-speed)*.05;
-        else if(profile.air())speed-=drag*speed*speed;
-        else speed=Math.max(profile.top()*.7,speed*.997);
+        double top=profile.top(),air=density(pos.y),weight=GRAVITY*nose.y;
+        if(profile.jet()){
+            // The turbojet has thrust in hand to hold its speed, it only sags in a climb.
+            speed+=lit<profile.burn()?Math.clamp(top-speed,-.03*speed,profile.thrust()):(top-speed)*.04;
+            speed-=weight*.6;
+            return;
+        }
+        double resist=profile.air()?drag*air*speed*speed:.0030*air*speed*speed/top;
+        if(lit<profile.burn()){
+            // Propellant burns off and the round gets lighter. Less drag up high allows a higher speed at burnout.
+            double push=profile.thrust()*(.88+.30*lit/profile.burn()),best=top*Math.min(1.12,Math.pow(air,-.25));
+            speed+=Math.clamp(best-speed+resist,-resist,push+resist)-resist;
+        }else if(profile.sustain()>0)speed+=(profile.sustain()-speed)*.05;   // ramjet, holds until the round is spent
+        else speed-=resist;
+        speed=Math.max(profile.air()?.6:top*.62,speed-weight);
     }
     private void steer(Vec3 aim,double limit){
         double length=aim.length();
@@ -141,8 +166,8 @@ final class MissileFlight {
         double step=Math.min(angle,Math.toRadians(limit));
         if(angle<1e-6)return;
         nose=rotate(nose,aim,step,angle);
-        // Hard turns cost energy, so late evasive manoeuvres matter.
-        if(profile.air())speed*=1-.11*step;
+        // Induced drag grows with the square of the load: corrections are cheap, a hard turn costs a lot, more so up high.
+        if(profile.air())speed*=1-Math.min(.06,1.05*step*step/density(pos.y));
     }
     // Yaw and pitch turn apart. The shortest arc to a pin behind the carrier leads through the ground.
     private void course(double dx,double dz,double pitch,double limit){

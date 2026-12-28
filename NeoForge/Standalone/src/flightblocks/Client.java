@@ -35,9 +35,7 @@ public final class Client {
         MissileSound.clear();
         FleetSound.clear();
         externalView(Minecraft.getInstance(),null);
-        climbing=false;
-        ladder=null;
-        previousStep=currentStep=null;
+        BoardingAnimation.reset();
         active=-1;
     }
     @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
@@ -65,35 +63,6 @@ public final class Client {
             }
         }
     }
-    private static Jet ladder;
-    private static Vec3 previousStep,currentStep;
-    private static boolean climbing;
-    static void trackClimb(Jet jet,int playerId){
-        var player=Minecraft.getInstance().player;
-        if(player!=null&&player.getId()==playerId){
-            if(ladder!=jet)currentStep=null;
-            ladder=jet;
-            climbing=true;
-        }
-    }
-    private static void sampleClimb(Minecraft mc){
-        if(mc.isPaused())return;
-        if(!climbing||mc.player==null||mc.player.isPassenger()||ladder.isRemoved()||ladder.level()!=mc.level){
-            ladder=null;
-            previousStep=currentStep=null;
-        }else{
-            Vec3 feet=mc.player.position();
-            previousStep=currentStep==null||currentStep.distanceToSqr(feet)>1?feet:currentStep;
-            currentStep=previousStep.lerp(feet,.72);
-        }
-        climbing=false;
-    }
-    // Server corrections reset vanilla interpolation. Smooth only the local climber's camera.
-    public static Vec3 climbOffset(Entity rider,float t){
-        if(currentStep==null||rider!=Minecraft.getInstance().player||rider.isPassenger())return Vec3.ZERO;
-        Vec3 delta=previousStep.lerp(currentStep,t).subtract(rider.getPosition(t));
-        return delta.lengthSqr()<1?delta:Vec3.ZERO;
-    }
     private static int active=-1;
     private static float lastYaw,stickX,stickY,camYaw,camPitch,prevYaw,prevPitch;
     private static Jet mount(){
@@ -120,7 +89,7 @@ public final class Client {
         FleetSound.update(mc);
         StationHud.tick(mc);
         if(mc.player==null||!(mc.player.getVehicle() instanceof Parachute))externalView(mc,j);
-        sampleClimb(mc);
+        BoardingAnimation.tick(mc);
         RoundTrail.tick(mc);
         FlareDisplay.tick(mc);
         Tactical.tick(mc,j);
@@ -178,18 +147,11 @@ public final class Client {
         PacketDistributor.sendToServer(new FlightBlocks.Input((byte)Math.round(rollCommand*127),(byte)Math.round(stickY*127),(byte)keys));
     }
     @SubscribeEvent public static void exit(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event){
-        if(MissileItem.restricted(event.getEntity())){
+        if(BoardingAnimation.walking(event.getEntity())){
             var input=event.getInput();
-            if(input.forwardImpulse!=0||input.leftImpulse!=0)
-                Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("flightblocks.heavy_missile"),false);
-            input.forwardImpulse=input.leftImpulse=0;
-            input.up=input.down=input.left=input.right=false;
+            input.forwardImpulse=input.leftImpulse=0;input.up=input.down=input.left=input.right=input.jumping=false;
         }
-        if(event.getEntity().getVehicle() instanceof Jet jet&&jet.hood<1&&event.getInput().shiftKeyDown){
-            event.getInput().shiftKeyDown=false;
-            Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.literal(
-                "Сначала откройте кабину на стоянке ["+Tactical.keyLabel(260)+"]"),false);
-        }
+        if(MissileItem.carrying(event.getEntity()))event.getEntity().setSprinting(false);
     }
     @SubscribeEvent public static void attack(InputEvent.InteractionKeyMappingTriggered event){
         var mc=Minecraft.getInstance();
@@ -249,7 +211,7 @@ public final class Client {
             float yaw=rider.getViewYRot(t)+(front?180:0);
             float pitch=rider.getViewXRot(t)*(front?-1:1);
             Vec3 center=v.getPosition(t).add(0,v.rotor()?2.45:2.05,0);
-            if(!detached)return new View(center,yaw,pitch,0);
+            if(!detached)return new View(v.pantsir()?v.getPosition(t).add(v.cabin(Vehicle.EYE,v.getViewYRot(t))):center,yaw,pitch,0);
             pitch=Mth.clamp(pitch+12,-80,80);
             Vec3 delta=Vec3.directionFromRotation(pitch,yaw).scale(v.rotor()?-9:v.pantsir()?-11:v.iskander()?-10:-8);
             var hit=v.level().clip(new ClipContext(center,center.add(delta),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,v));
@@ -262,15 +224,6 @@ public final class Client {
             Vec3 delta=Vec3.directionFromRotation(pitch,yaw).scale(-8);
             var hit=chute.level().clip(new ClipContext(center,center.add(delta),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,chute));
             return new View(hit.getType()==HitResult.Type.MISS?center.add(delta):hit.getLocation().subtract(delta.scale(.02)),yaw,pitch,0);
-        }
-        // Face the aisle as the climber clears the hatch under the Su-34.
-        if(!detached&&rider==mc.player&&!rider.isPassenger()&&ladder!=null&&ladder.variant==6&&currentStep!=null){
-            float height=(float)(previousStep.lerp(currentStep,t).y-ladder.getY());
-            float blend=Mth.clamp(height/.85f,0,1);
-            float pitch=-24+24*Mth.clamp((height-1.15f)/.6f,0,1);
-            return new View(rider.getEyePosition(t).add(climbOffset(rider,t)),
-                Mth.rotLerp(blend,rider.getViewYRot(t),ladder.getYRot()),
-                Mth.lerp(blend,rider.getViewXRot(t),pitch),0);
         }
         if(j==null||rider!=mc.player)return null;
         float kick=j.systems.cooldown>8&&j.systems.lastShot>=0?
@@ -345,6 +298,8 @@ public final class Client {
             }
             var hit=Pylon.target(mc.player);
             if(hit==null){
+                String hint=Pylon.hint(mc.player);
+                if(hint!=null){g.drawCenteredString(mc.font,hint,g.guiWidth()/2,g.guiHeight()/2+18,0xffd2a550);return;}
                 if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult target
                         &&target.getEntity() instanceof Jet parked&&parked.systems.parked()&&!mc.player.isSpectator())
                     Hangar.inspect(g,parked);

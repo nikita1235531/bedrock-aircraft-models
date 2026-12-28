@@ -24,9 +24,6 @@ abstract class CameraAccess {
         if(view!=null){
             setPosition(view.position());
             setRotation(view.yaw(),view.pitch(),view.roll());
-        }else{
-            Vec3 offset=Client.climbOffset(rider,tick);
-            if(offset!=Vec3.ZERO)setPosition(getPosition().add(offset));
         }
     }
 }

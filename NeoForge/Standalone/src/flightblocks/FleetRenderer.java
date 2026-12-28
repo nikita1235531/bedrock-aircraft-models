@@ -22,7 +22,7 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
         e.registerEntityRenderer(Fleet.scrap.get(),FleetRenderer::new);
         e.registerEntityRenderer(Fleet.round.get(),RoundRenderer::new);
     }
-    FleetRenderer(EntityRendererProvider.Context c){super(c);}
+    FleetRenderer(EntityRendererProvider.Context c){super(c);Crew.load(c);}
     @Override public ResourceLocation getTextureLocation(T e){return FlightBlocks.id("textures/item/field_kit.png");}
     @Override public void render(T e,float yaw,float t,PoseStack pose,MultiBufferSource buffers,int light){
         if(e instanceof Drone d && (PilotView.isViewing(e.getId())&&!PilotView.thirdPerson()

@@ -1,3 +1,15 @@
+Flight Blocks 0.19.0 | Rocket motors and mechanical sounds
+
+Missile motors, ignition, close pass and ground launches are made with tools/rocket_audio.py
+from two recordings of live launches. Both are works of the US armed forces in the public domain:
+- An M270 launcher fires an ATACMS missile, 5th Mobile Public Affairs Detachment
+  https://archive.org/details/DOD104565407
+- USS Monterey fires a Tomahawk, US Navy
+  https://archive.org/details/DOD105511524
+The appearance of US Department of Defense material does not imply endorsement.
+Mechanical, weapon and warning sounds are the procedural ones below, reworked with tools/strict_audio.py.
+Pylon latches and the cab door are made with tools/hand_audio.py.
+
 Flight Blocks 0.15.15 | Mechanical and cockpit sounds
 
 Gear, canopy, brakes, touchdown, damage, cannon, release, wind, sonic boom,

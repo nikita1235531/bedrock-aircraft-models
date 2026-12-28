@@ -43,48 +43,23 @@ final class Boarding {
     final Jet jet;
     final Profile spec;
     boolean requested,emergency;
-    private ServerPlayer climber;
-    private int ladder,step,approachTicks,seatTicks;
+    private ServerPlayer waiting,leaver;
     private boolean second;
-    int climberId(){return climber==null?-1:climber.getId();}
 
-    // A short acceleration ramp at each end with a constant climbing pace in between.
-    static double travel(double t){
-        if(t<=0)return 0;
-        if(t>=1)return 1;
-        if(t>.5)return 1-travel(1-t);
-        return (t<.2?2.5*t*t:t-.1)/.8;
-    }
-    static int duration(double distance){
-        return Math.max(8,(int)Math.ceil(distance*10));
-    }
-    static Vec3 path(Vec3 start,Vec3 foot,Vec3 top,Vec3 seat,int tick,int approach,int climb,int settle){
-        if(tick<=approach)return start.lerp(foot,travel((double)tick/approach));
-        tick-=approach;
-        if(tick<=climb)return foot.lerp(top,travel((double)tick/climb));
-        double t=travel((double)(tick-climb)/settle);
-        // Cross the sill before lowering the viewpoint into the seat.
-        return top.lerp(seat,t).add(0,.14*4*t*(1-t),0);
-    }
-    static int climbTime(Profile profile){return (int)Math.ceil(profile.top*19);}
-    static Vec3 hatchPath(Vec3 top,Vec3 seat,Vec3 aisle,double time){
-        // Keep the eye below the roof. Cross the seat backs through the middle.
-        double t=travel(time);
-        double shift=travel((time-.78)/.22);
-        return top.lerp(aisle,t).add(seat.subtract(aisle).scale(shift));
-    }
-    void writeClimb(net.minecraft.nbt.CompoundTag tag){
-        if(climber==null)return;
-        tag.putInt("climber",climber.getId());
-        tag.putInt("step",step-approachTicks);
-        tag.putInt("approach",approachTicks);
-        tag.putInt("settle",seatTicks);
-        tag.putInt("side",jet.variant==6?0:ladder==1&&jet.variant!=4?-1:1);
-    }
-    private Vec3 seated(ServerPlayer p){
+    static int climbTime(Profile profile){return Climb.pace(profile.top,.062);}
+    private Vec3 seated(ServerPlayer p,boolean second){
         return world(jet.eye(second)).subtract(0,p.getEyeHeight(),0);
     }
-    private Vec3 start,last;
+    /** From the ground beside the nose to the seat. */
+    private Climb.Route route(ServerPlayer p,Vec3 start,boolean second){
+        int ladder=count()==2&&start.distanceToSqr(rung(1,0))<start.distanceToSqr(rung(0,0))?1:0;
+        Vec3 foot=rung(ladder,0),top=rung(ladder,1),seat=seated(p,second);
+        // Cross the sill before lowering into the seat. The Su-34 crew comes up through the floor and passes between the seats.
+        Vec3 over=jet.variant==6?world(new Vec3(0,3.51,-4.68)).subtract(0,p.getEyeHeight(),0):top.lerp(seat,.5).add(0,.17,0);
+        int side=jet.variant==6?0:ladder==1&&jet.variant!=4?-1:1,approach=Climb.pace(start.distanceTo(foot),.115),climb=climbTime(spec);
+        return new Climb.Route(new Vec3[]{start,foot,top,over,seat},new int[]{approach,climb,Math.max(15,Climb.pace(top.distanceTo(over),.045)),Math.max(15,Climb.pace(over.distanceTo(seat),.045))},
+            jet.getYRot(),side,jet.variant==6?approach:approach+climb-4,false,false);
+    }
     Boarding(Jet j){jet=j;spec=profile(j.variant);}
     boolean ready(){return jet.hood==1&&requested;}
     boolean parked(){return jet.onGround()&&jet.gear>.95f&&jet.flight.velocity.length()<.1;}
@@ -122,61 +97,59 @@ final class Boarding {
     }
     void toggle(ServerPlayer p){
         if(!parked()){Avionics.note(p,"Открытие доступно на стоянке");return;}
-        if(climber==null)requested=!requested;
+        waiting=leaver=null;
+        requested=!requested;
     }
+    /** One click: the canopy opens and the player climbs as soon as it is out of the way. */
     void use(ServerPlayer p){
-        if(!parked()||p.isPassenger()||p.isSpectator()||p.isShiftKeyDown()||climber!=null||jet.bot!=null)return;
-        if(!requested){requested=true;Avionics.note(p,"Открытие кабины");return;}
-        if(!ready()||!jet.canAddPassenger(p))return;
-        ladder=count()==2&&p.distanceToSqr(rung(1,0))<p.distanceToSqr(rung(0,0))?1:0;
-        if(p.distanceToSqr(rung(ladder,0))>2.25){
-            Avionics.note(p,jet.variant==6?"Подойдите к лестнице за носовым колесом":"Подойдите к лестнице и нажмите ПКМ");
-            return;
-        }
-        start=last=p.position();climber=p;step=0;
-        second=jet.isVehicle();
-        approachTicks=duration(start.distanceTo(rung(ladder,0)));
-        seatTicks=jet.variant==6?42:duration(rung(ladder,1).distanceTo(seated(p))+.28)+8;
-        jet.syncSystems();
+        if(!parked()||p.isPassenger()||p.isSpectator()||p.isShiftKeyDown()||Climb.busy(p)||jet.bot!=null||!jet.canAddPassenger(p))return;
+        double reach=Math.min(p.distanceToSqr(rung(0,0)),p.distanceToSqr(rung(1,0)));
+        if(reach>12){Avionics.note(p,jet.variant==6?"Подойдите к лестнице за носовым колесом":"Подойдите к носу самолёта");return;}
+        requested=true;
+        waiting=p;
+        if(!ready())Avionics.note(p,"Открываю кабину");
     }
+    /** Shift in the seat of a parked aircraft: open up and climb down. */
+    void leave(ServerPlayer p){
+        if(!parked()||jet.power>.02f){if(leaver!=p)Avionics.note(p,"Выход на стоянке, тяга 0%");return;}
+        if(leaver==p)return;
+        leaver=p;requested=true;
+        if(!ready())Avionics.note(p,"Открываю кабину");
+    }
+    private boolean free(){return ready()&&jet.isAlive();}
     void tick(){
-        if(!parked())requested=false;
+        if(!parked()){requested=false;waiting=leaver=null;}
         jet.hood=spec.step(jet.hood,requested);
-        ServerPlayer p=climber;
-        if(p==null)return;
-        if(!ready()||second!=jet.isVehicle()||!p.isAlive()||p.isRemoved()||p.level()!=jet.level()||p.isPassenger()||p.isShiftKeyDown()
-                ||p.position().distanceToSqr(last)>1||!jet.canAddPassenger(p)){
-            climber=null;return;
+        if(!ready())return;
+        if(waiting!=null){
+            var p=waiting;waiting=null;
+            if(!p.isAlive()||p.isRemoved()||p.level()!=jet.level()||p.isPassenger()||!jet.canAddPassenger(p)
+                ||Math.min(p.distanceToSqr(rung(0,0)),p.distanceToSqr(rung(1,0)))>16)return;
+            second=jet.isVehicle();
+            Climb.start(p,jet,route(p,p.position(),second),()->free()&&second==jet.isVehicle()&&jet.canAddPassenger(p),()->{
+                if(p.startRiding(jet))requested=false;
+            });
         }
-        int climb=climbTime(spec);
-        Vec3 next=path(start,rung(ladder,0),rung(ladder,1),seated(p),++step,approachTicks,climb,seatTicks);
-        int progress=step-approachTicks;
-        if(jet.variant==6&&progress>climb){
-            Vec3 aisle=world(new Vec3(0,3.51,-4.68)).subtract(0,p.getEyeHeight(),0);
-            next=hatchPath(rung(0,1),seated(p),aisle,(progress-climb)/(double)seatTicks);
-        }
-        Vec3 delta=next.subtract(p.position());
-        if(!jet.level().noCollision(p,p.getBoundingBox().expandTowards(delta).deflate(.005))){
-            climber=null;Avionics.note(p,"Лестница перекрыта");return;
-        }
-        p.teleportTo(next.x,next.y,next.z);
-        p.resetFallDistance();last=next;
-        if(step>=approachTicks+climb+seatTicks){
-            climber=null;
-            if(p.startRiding(jet)){
-                requested=false;
-                if(p.isCreative()&&jet.getFirstPassenger()==p){
-                    jet.systems.refill();
-                    jet.syncSystems();
-                    Avionics.note(p,"Вооружение загружено");
-                }
-            }
+        if(leaver!=null){
+            var p=leaver;leaver=null;
+            if(p.getVehicle()!=jet)return;
+            boolean rear=p!=jet.getFirstPassenger();
+            emergency=true;p.stopRiding();emergency=false;
+            Vec3 seat=seated(p,rear);
+            p.teleportTo(seat.x,seat.y,seat.z);
+            Climb.start(p,jet,route(p,rung(0,0).add(rung(0,0).subtract(rung(0,1)).multiply(1,0,1).normalize().scale(.9)),rear).back(p.getYRot()),this::free,()->{
+                if(!jet.isVehicle())requested=false;
+            });
         }
     }
     @SubscribeEvent public static void lock(EntityMountEvent event){
-        if(event.isDismounting()&&event.getEntityBeingMounted() instanceof Jet j
-                &&event.getEntityMounting() instanceof Player p&&p.isAlive()&&j.isAlive()
-                &&!j.boarding.emergency&&p.isShiftKeyDown()&&j.hood<1)
+        if(!event.isDismounting()||!(event.getEntityMounting() instanceof Player p)||!p.isAlive()||!p.isShiftKeyDown())return;
+        if(event.getEntityBeingMounted() instanceof Jet j&&j.isAlive()&&!j.boarding.emergency){
             event.setCanceled(true);
+            if(p instanceof ServerPlayer pilot)j.boarding.leave(pilot);
+        }else if(event.getEntityBeingMounted() instanceof Vehicle v&&v.isAlive()&&v.pantsir()&&!v.leaving){
+            event.setCanceled(true);
+            if(p instanceof ServerPlayer driver)v.leave(driver);
+        }
     }
 }

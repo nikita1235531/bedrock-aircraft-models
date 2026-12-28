@@ -33,6 +33,22 @@ final class MissileSound {
     }
     static int delay(double distance){return (int)Math.round(distance/SPEED);}
 
+    static String motor(Weapon w){return w==Weapon.M9317?"missile_motor_heavy":w==Weapon.E57E6?"missile_motor_dart":"missile_motor";}
+    static String start(Weapon w){
+        return w==Weapon.M9317?"missile_ignite_heavy":w==Weapon.E57E6?"missile_ignite_dart":MotorStyle.of(w).turbojet()?"missile_spool":"missile_ignite";
+    }
+    /** Small motors burn higher, large ones lower. */
+    static float tone(Weapon w){
+        return switch(w){
+            case R60 -> 1.20f; case AIM9 -> 1.12f; case AIM9X -> 1.10f; case R73 -> 1.06f;
+            case MICA,MICA_EM -> 1.03f; case AIM120C -> 1f; case AIM120D -> .98f; case RAVEN -> 1.02f;
+            case R77 -> .97f; case R771 -> .95f; case METEOR -> .90f; case R27,R27ET -> .92f; case R27ER -> .85f;
+            case AGM65 -> 1.04f; case KH25 -> .94f; case KH29 -> .86f; case KH31 -> .80f;
+            case STORM -> .95f; case SCALP -> .97f; case KH59M -> .86f; case KH69 -> 1.05f;
+            default -> 1f;
+        };
+    }
+
     static void clear(){
         voices.values().forEach(Voice::close);
         voices.clear();
@@ -77,18 +93,20 @@ final class MissileSound {
             float pitch=external?1:doppler(closing,listening);
             obstruct(mc,at,d);
             float gain=transmission*(muffled(mc)?.42f:1);
+            boolean soft=MotorStyle.of(weapon).turbojet();
             if(phase>=0&&!lit){
                 lit=true;
                 if(phase<4){
-                    boolean soft=MotorStyle.of(weapon).turbojet();
-                    float k=soft?.45f:1;
-                    cue("missile_ignite",at,near(d*.7)*k*gain,Math.clamp(pitch,.8f,1.25f),0);
+                    float k=soft?.75f:1;
+                    cue(start(weapon),at,near(d*.7)*k*gain,Math.clamp(pitch*(weapon.station()?1:tone(weapon)),.8f,1.25f),0);
                     if(!soft)cue("missile_ignite_far",at,far(d)*1.2f*gain,1,0);
                 }
             }
             // Motor phase codes: before ignition -1, burning 0, coasting 1, steady jet 2.
-            float burn=phase==0?1:0,jet=phase==2?1:0;
-            layer(mc,"missile_motor",at,burn*near(d)*gain,pitch);
+            // A turbojet never sounds like a rocket: while the smoke of its starter lasts it is already running up.
+            float burn=phase==0&&!soft?1:0,jet=soft&&phase>=0||phase==2?1:0;
+            pitch*=tone(weapon);
+            layer(mc,motor(weapon),at,burn*near(d)*gain,pitch);
             layer(mc,"missile_motor_far",at,burn*far(d)*gain,pitch*.98f);
             layer(mc,"missile_jet",at,jet*near(d*.9)*.85f*gain,pitch);
             layer(mc,"missile_jet_far",at,jet*far(d)*.62f*gain,pitch);

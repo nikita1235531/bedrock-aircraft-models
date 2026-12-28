@@ -1,8 +1,8 @@
 {
   "mode": "direct",
   "ignition": 9,
-  "burn": 46,
-  "thrust": 0.32,
+  "burn": 44,
+  "thrust": 0.34,
   "top": 5.2,
   "turn": 6.0,
   "power": 4.4,

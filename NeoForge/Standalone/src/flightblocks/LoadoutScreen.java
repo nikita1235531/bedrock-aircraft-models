@@ -70,7 +70,6 @@ final class LoadoutScreen extends Screen {
             for(int j=0;j<count;j++){
                 int n=j,bit=1<<n;
                 var key=addRenderableWidget(new Key(x+148+j*step,top,step-3,23,"",()->{
-                    if(s.parked()&&pilot())Tactical.send(Avionics.STATION,slot,n,(s.racks[slot]&bit)==0?1:0);
                 },()->(s.racks[slot]&bit)!=0));
                 stations.add(new Rack(key,i,j));
             }
@@ -87,8 +86,8 @@ final class LoadoutScreen extends Screen {
         }
         for(var rack:stations){
             int i=rack.slot,n=rack.index;
-            rack.key.active=pilot()&&s.parked()&&Weapon.validStation(jet.variant,i,n,s.wings);
-            rack.key.setMessage(Component.literal((n%2==0?"L":"R")+(1+n/2)+((s.racks[i]&(1<<n))!=0?"−":"+")));
+            rack.key.active=false;
+            rack.key.setMessage(Component.literal((n%2==0?"L":"R")+(1+n/2)+((s.racks[i]&(1<<n))!=0?" ●":" ○")));
         }
     }
     public void render(GuiGraphics g,int mx,int my,float t){
@@ -107,7 +106,7 @@ final class LoadoutScreen extends Screen {
         if(rows==0)text(g,tr("gunOnly"),x+10,y+48,GREY);
         boolean ready=pilot()&&s.parked();
         text(g,fit(tr(!pilot()?"crew":ready?"parked":"lockedBay"),280),x+10,y+164,ready?ACCENT:GOLD);
-        if(ready)right(g,Tactical.keyLabel(61)+"  ALT",x+289,y+164,GOLD);
+        if(ready)right(g,tr("byHand"),x+289,y+164,GOLD);
         super.render(g,mx,my,t);
     }
     private void renderModel(GuiGraphics g){

@@ -75,10 +75,33 @@ final class MissileFlightCheck {
             if(i==1)assert straight.lit<0;
             if(i==p.ignition())assert straight.lit>=0;
         }
-        assert Math.abs(peak-p.top())<.01;
+        assert Math.abs(peak-p.top())<.2:peak;
         assert straight.speed<peak&&turning.speed<straight.speed*.8:turning.speed+" "+straight.speed;
+        // Every round has its own top speed, except the twins that share an airframe.
+        var seen=new java.util.HashMap<Double,Weapon>();
+        for(Weapon w:Weapon.values())if(MissileProfile.of(w)!=null){
+            var other=seen.put(MissileProfile.of(w).top(),w);
+            assert other==null:w+" "+other;
+        }
+        assert MissileProfile.of(Weapon.STORM).top()*2<MissileProfile.of(Weapon.METEOR).top();
+        assert MissileFlight.density(63)==1&&MissileFlight.density(500)<.7;
+        // Same shot high up, climbing and diving: thin air carries further, a climb costs speed, a dive keeps it.
+        double low=spent(100,0),high=spent(500,0),climb=spent(100,.45),dive=spent(500,-.45),level=spent(500,0);
+        assert high>low*1.05:high+" "+low;
+        assert climb<low&&dive>climb:climb+" "+low+" "+dive+" "+level;
+        // Lift limits a slow round, the airframe limits a fast one.
+        var slow=new MissileFlight(p,new Vec3(0,100,0),new Vec3(0,0,1),new Vec3(0,0,3),Weapon.AIM120C.airRange());
+        double[] rate=new double[3];
+        for(int i=0;i<3;i++){slow.speed=p.top()*new double[]{.3,.8,1}[i];rate[i]=slow.agility();}
+        assert rate[0]<rate[1]*.6&&rate[2]<rate[1]&&rate[2]>rate[1]*.7;
         Vec3 meet=MissileFlight.intercept(Vec3.ZERO,8,new Vec3(0,0,80),new Vec3(3,0,0));
         assert Math.abs(meet.length()/8-meet.x/3)<1e-6&&meet.x>0;
+    }
+    /** Speed left 140 ticks after a straight shot at the given height and climb. */
+    private static double spent(double y,double slope){
+        var f=new MissileFlight(MissileProfile.of(Weapon.AIM120C),new Vec3(0,y,0),new Vec3(0,slope,1),new Vec3(0,slope*3,3),Weapon.AIM120C.airRange());
+        for(int i=0;i<140;i++)f.air(f.pos.add(f.nose.scale(400)),Vec3.ZERO);
+        return f.speed;
     }
     private static void surface(){
         for(Weapon w:Weapon.values()){

@@ -1,7 +1,7 @@
 {
   "mode": "cruise",
   "ignition": 18,
-  "burn": 30,
+  "burn": 31,
   "thrust": 0.12,
   "top": 4.8,
   "turn": 3.6,

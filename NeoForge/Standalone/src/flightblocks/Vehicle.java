@@ -40,7 +40,7 @@ final class Vehicle extends Entity {
         return Chassis.angle(w,Mth.lerp(t,previousTravel,travel),Mth.lerp(t,previousTurn,turn),Chassis.scale(model));
     }
     // Client pose of the moving parts.
-    float seenTurret,oldTurret,seenTilt,oldTilt,seenSteer,oldSteer,raise,oldRaise,scan,oldScan,park,oldPark;
+    float door,oldDoor,seenTurret,oldTurret,seenTilt,oldTilt,seenSteer,oldSteer,raise,oldRaise,scan,oldScan,park,oldPark;
     int recoil;
     @Override public void handleEntityEvent(byte event){
         if(event==GUN&&level().isClientSide){
@@ -139,9 +139,48 @@ final class Vehicle extends Entity {
                 net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,item,t->t.put("VehicleState",tag));
                 if(!p.getInventory().add(item))p.drop(item,false);
                 discard();
-            }else if(!isVehicle()&&p.startRiding(this)){owner=p.getUUID();input=last=0;}
+            }else if(pantsir())board((net.minecraft.server.level.ServerPlayer)p);
+            else if(!isVehicle()&&p.startRiding(this)){owner=p.getUUID();input=last=0;}
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+    /** Eye of the driver and the way to him: right, up and back from the middle of the hull. */
+    static final Vec3 EYE=new Vec3(-.58,3.14,-3.70);
+    private static final Vec3 GROUND=new Vec3(-2.30,0,-3.86),SILL=new Vec3(-1.66,1.36,-3.86),INSIDE=new Vec3(-1.05,1.42,-3.80);
+    boolean leaving;
+    Vec3 cabin(Vec3 p,float yaw){
+        Vec3 f=Vec3.directionFromRotation(0,yaw),side=Vec3.directionFromRotation(0,yaw+90);
+        return side.scale(p.x).add(0,p.y,0).add(f.scale(-p.z));
+    }
+    boolean door(){return (entityData.get(FLAGS)&128)!=0;}
+    private void door(boolean open){if(door()!=open){flag(128);FleetAudio.play(this,open?"door_open":"door_close",.7f);}}
+    private Climb.Route route(ServerPlayer p,Vec3 start){
+        Vec3 foot=position().add(cabin(GROUND,getYRot())),sill=position().add(cabin(SILL,getYRot())),in=position().add(cabin(INSIDE,getYRot()));
+        Vec3 seat=position().add(cabin(EYE,getYRot())).subtract(0,p.getEyeHeight(),0);
+        int approach=Math.max(14,Climb.pace(start.distanceTo(foot),.115)),up=Climb.pace(foot.distanceTo(sill),.062);
+        return new Climb.Route(new Vec3[]{start,foot,sill,in,seat},new int[]{approach,up,Math.max(14,Climb.pace(sill.distanceTo(in),.05)),Math.max(16,Climb.pace(in.distanceTo(seat),.045))},getYRot(),-1,approach+up-10,false,true);
+    }
+    private void board(ServerPlayer p){
+        if(isVehicle()||Climb.busy(p)||p.isShiftKeyDown())return;
+        if(getDeltaMovement().horizontalDistanceSqr()>1e-3){Avionics.note(p,"Подождите остановки");return;}
+        door(true);
+        Climb.start(p,this,route(p,p.position()),()->!isVehicle(),()->{
+            if(p.startRiding(this)){owner=p.getUUID();input=last=0;}
+            door(false);
+        });
+    }
+    void leave(ServerPlayer p){
+        if(getDeltaMovement().horizontalDistanceSqr()>1e-3){Avionics.note(p,"Остановите машину");return;}
+        leaving=true;p.stopRiding();leaving=false;
+        Vec3 seat=position().add(cabin(EYE,getYRot())).subtract(0,p.getEyeHeight(),0);
+        p.teleportTo(seat.x,seat.y,seat.z);
+        door(true);
+        Climb.start(p,this,route(p,position().add(cabin(GROUND.add(-.5,0,0),getYRot()))).back(p.getYRot()),()->true,()->door(false));
+    }
+    @Override protected void positionRider(Entity rider,MoveFunction move){
+        if(!pantsir()){super.positionRider(rider,move);return;}
+        Vec3 p=position().add(cabin(EYE,getYRot()));
+        move.accept(rider,p.x,p.y-rider.getEyeHeight(),p.z);
     }
     /** Loading by hand: one missile per click into the next free tube, one belt box into the guns. */
     private boolean load(Player p,ItemStack stack){
@@ -213,6 +252,7 @@ final class Vehicle extends Entity {
         super.tick();
         if(level().isClientSide){
             previousTravel=travel;previousTurn=turn;
+            oldDoor=door;door=Mth.approach(door,door()?1:0,.09f);
             oldTurret=seenTurret;oldTilt=seenTilt;oldSteer=seenSteer;oldRaise=raise;oldScan=scan;oldPark=park;
             double x=getX(),y=getY(),z=getZ(),heading=getYRot();
             if(steps>0){setPos(position().lerp(end,1d/steps));setRot(Mth.rotLerp(1f/steps,getYRot(),yaw),pitch);steps--;}

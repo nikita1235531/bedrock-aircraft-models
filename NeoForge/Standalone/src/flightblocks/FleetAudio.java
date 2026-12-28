@@ -24,7 +24,7 @@ final class FleetAudio {
 
     static final String[] PROFILES="buk panther truck field heli kvn mavic lancet wing shahed".split(" ");
     static final String[] STATES="idle drive far start stop".split(" ");
-    static final String[] CUES=("launch radar_run track wheel air rocket cruise shell deploy fold reload brake radar_on radar_off "+
+    static final String[] CUES=("launch radar_run track wheel air rocket cruise shell deploy fold reload door_open door_close brake radar_on radar_off "+
         "contact alarm metal tear hull cab dirt flyby whistle approach forest open inside urban").split(" ");
     static final String[] IMPULSES="buk tank truck gun rocket burst heavy debris intercept".split(" ");
     static String state(String profile,String mode){

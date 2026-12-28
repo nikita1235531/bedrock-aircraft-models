@@ -281,7 +281,7 @@
   "entity.flightblocks.store_cart": "Missile trolley",
   "item.flightblocks.store_cart": "Decorative trolley",
   "block.flightblocks.store_cart": "Decorative trolley",
-  "flightblocks.heavy_missile": "Missiles prevent walking. Mount or remove all missiles.",
+  "flightblocks.heavy_missile": "Heavy missile: you walk slowly",
   "flightblocks.ui.hangar": "Hangar",
   "flightblocks.ui.ordnance": "Ordnance",
   "flightblocks.ui.spec": "Seats %s   •   Stations %s",
@@ -409,5 +409,6 @@
   "flightblocks.sam.kind.rotor": "Helicopter",
   "flightblocks.sam.kind.rocket": "Ballistic",
   "item.flightblocks.pantsir_s1": "Pantsir-S1",
-  "entity.flightblocks.pantsir_s1": "Pantsir-S1"
+  "entity.flightblocks.pantsir_s1": "Pantsir-S1",
+  "flightblocks.ui.byHand": "LOAD BY HAND"
 }

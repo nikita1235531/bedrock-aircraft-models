@@ -62,6 +62,7 @@ public final class Jet extends Entity {
     boolean starting(){return (keys&1)!=0;}
     TrainingBot bot;
     private boolean landingRoll;
+    long handled;
     private double runwayHeight;
     private int runwayTick=-100;
 
@@ -103,10 +104,6 @@ public final class Jet extends Entity {
         if(level().isClientSide){
             var synced=entityData.get(SYSTEMS);
             systems.read(synced,false);
-            if(synced.contains("climber")){
-                Client.trackClimb(this,synced.getInt("climber"));
-                BoardingAnimation.track(this,synced);
-            }
             var pos=playback.position(getX(),getY(),getZ(),entityData.get(VELOCITY));
             setPos(pos.x,pos.y,pos.z);
             var state=entityData.get(STATE);
@@ -235,7 +232,6 @@ public final class Jet extends Entity {
     @Override public boolean shouldBeSaved(){return bot==null&&super.shouldBeSaved();}
     void syncSystems(){
         var tag=systems.save();
-        boarding.writeClimb(tag);
         entityData.set(SYSTEMS,tag);
     }
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource damage,float value){

@@ -33,6 +33,7 @@ final class StationRenderer {
             }
             pose.popPose();
         }
+        for(var rider:v.getPassengers())Crew.draw(rider,-.58f,3.10f,-3.62f,.55f,v.getViewYRot(t),0,.18f*v.seenSteer/33,pose,buffers,light);
         pose.popPose();
     }
     /** Applies the joints from the hull outwards. False for a part that is not there. */
@@ -46,7 +47,7 @@ final class StationRenderer {
             pose.translate(0,-.46f*Mth.lerp(t,v.oldPark,v.park),0);
             return true;
         }
-        if(!n.startsWith("wheel_")&&!n.equals("turret")&&!n.equals("guns")&&!n.equals("tracker")&&!n.equals("antenna"))return true;
+        if(!n.startsWith("wheel_")&&!n.equals("turret")&&!n.equals("guns")&&!n.equals("tracker")&&!n.equals("antenna")&&!n.equals("door"))return true;
         pose.translate(part.x(),part.y(),part.z());
         if(n.startsWith("wheel_")){
             int axle=n.charAt(6)-'0';
@@ -54,6 +55,7 @@ final class StationRenderer {
             if(axle<2)pose.mulPose(Axis.YP.rotationDegrees(-Mth.lerp(t,v.oldSteer,v.seenSteer)*(axle==0?1:.68f)));
             pose.mulPose(Axis.XP.rotation(-(float)(Mth.lerp(t,v.previousTravel,v.travel)/WHEEL)));
         }else switch(n){
+            case "door" -> {float o=Mth.lerp(t,v.oldDoor,v.door);pose.mulPose(Axis.YP.rotationDegrees(-84*o*o*(3-2*o)));}
             case "turret" -> pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(t,v.oldTurret,v.seenTurret)));
             case "guns" -> pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(t,v.oldTilt,v.seenTilt)));
             case "tracker" -> pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(t,v.oldTilt,v.seenTilt)*.55f));

@@ -1,4 +1,13 @@
 {
+  "missile_motor_heavy": {"sounds":["flightblocks:missile/motor_heavy"]},
+  "missile_motor_dart": {"sounds":["flightblocks:missile/motor_dart"]},
+  "missile_ignite_heavy": {"sounds":["flightblocks:missile/ignite_heavy"]},
+  "missile_ignite_dart": {"sounds":["flightblocks:missile/ignite_dart"]},
+  "missile_spool": {"sounds":["flightblocks:missile/spool"]},
+  "store_lock": {"sounds":["flightblocks:store_lock"]},
+  "store_unlock": {"sounds":["flightblocks:store_unlock"]},
+  "fleet_door_open": {"sounds":[{"name":"flightblocks:fleet/door_open","attenuation_distance":32}]},
+  "fleet_door_close": {"sounds":[{"name":"flightblocks:fleet/door_close","attenuation_distance":32}]},
   "missile_motor": {
     "sounds": [
       "flightblocks:missile/motor"

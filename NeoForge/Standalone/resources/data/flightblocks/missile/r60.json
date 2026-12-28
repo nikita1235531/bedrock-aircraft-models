@@ -1,9 +1,9 @@
 {
   "mode": "air",
   "ignition": 2,
-  "burn": 42,
-  "thrust": 0.62,
-  "top": 8.3,
+  "burn": 38,
+  "thrust": 0.7,
+  "top": 8.1,
   "turn": 11.0,
   "flare_resistance": 0.25,
   "chaff_resistance": 1,

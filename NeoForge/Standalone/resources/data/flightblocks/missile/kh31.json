@@ -1,9 +1,9 @@
 {
   "mode": "high",
   "ignition": 9,
-  "burn": 60,
-  "thrust": 0.34,
-  "top": 8.0,
+  "burn": 62,
+  "thrust": 0.38,
+  "top": 8.4,
   "turn": 4.5,
   "height": 95,
   "power": 4.8,

@@ -38,6 +38,19 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
         MotorPlume.draw(w,lit,burn,stack,buffers);
         stack.popPose();
     }
+    /** A see-through missile where the one in hand would hang. */
+    static void ghost(Weapon w,float alpha,PoseStack stack,MultiBufferSource buffers){
+        var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());
+        var out=buffers.getBuffer(RenderType.entityTranslucent(texture(w)));
+        int color=(int)(alpha*255)<<24|0xb8ffc8;
+        for(var part:model){
+            if(part.name().equals("carrier_rack"))continue;
+            float[] v=part.vertices();
+            for(int i=0;i<v.length;i+=9)
+                out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(color).setUv(v[i+3],v[i+4])
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
+        }
+    }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
         draw(w,age,stack,buffers,light,false);
     }

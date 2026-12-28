@@ -3,28 +3,26 @@ package flightblocks;
 import net.minecraft.world.phys.Vec3;
 
 final class BoardingCheck {
+    /** In and out along the same route without a jerk, and never faster than a walk. */
     private static void checkPath(Boarding.Profile profile,boolean bottom){
         Vec3 foot=new Vec3(bottom?0:profile.x()+.43,0,profile.z()+(bottom?.38:0));
         Vec3 top=new Vec3(profile.x(),profile.top(),profile.z());
-        for(double distance:new double[]{0,.35,1.5}){
-            Vec3 start=foot.add(distance,0,0);
-            Vec3 seat=top.add(-profile.x()-.34,-1.2,bottom?-1.71:.35);
-            int approach=Boarding.duration(distance),climb=Boarding.duration(profile.top());
-            int finish=Boarding.duration(top.distanceTo(seat)+.28);
-            int end=approach+climb+finish;
-            Vec3 prev=start,velocity=Vec3.ZERO;
-            for(int tick=0;tick<=end;tick++){
-                Vec3 point=Boarding.path(start,foot,top,seat,tick,approach,climb,finish);
-                Vec3 delta=point.subtract(prev);
-                assert delta.length()<.14:delta;
-                assert delta.distanceTo(velocity)<.081:"abrupt change at "+tick;
-                if(tick==approach)assert point.distanceTo(foot)<1e-8;
-                if(tick>approach&&tick<=approach+climb)assert point.y>prev.y;
-                if(tick==approach+climb)assert point.distanceTo(top)<1e-8;
-                if(tick==end)assert point.distanceTo(seat)<1e-8&&delta.length()<.03;
-                velocity=delta;
-                prev=point;
+        for(double distance:new double[]{0,.35,1.5,3.4}){
+            Vec3 start=foot.add(distance,0,0),seat=top.add(-profile.x()-.34,-1.2,bottom?-1.71:.35),over=top.lerp(seat,.5).add(0,.17,0);
+            var in=new Climb.Route(new Vec3[]{start,foot,top,over,seat},new int[]{Climb.pace(distance,.115),Boarding.climbTime(profile),
+                Climb.pace(top.distanceTo(over),.05),Climb.pace(over.distanceTo(seat),.05)},0,1,0,false,false);
+            for(var route:new Climb.Route[]{in,in.back(90)}){
+                Vec3 prev=route.at(0),velocity=Vec3.ZERO;
+                assert prev.distanceTo(route.leaving()?seat:start)<1e-8;
+                for(int tick=1;tick<=route.total();tick++){
+                    Vec3 point=route.at(tick),delta=point.subtract(prev);
+                    assert delta.length()<.125:delta;
+                    assert delta.distanceTo(velocity)<.022:"abrupt change at "+tick+" "+delta.distanceTo(velocity);
+                    velocity=delta;prev=point;
+                }
+                assert prev.distanceTo(route.leaving()?start:seat)<1e-8&&velocity.length()<.01;
             }
+            assert in.back(0).total()==in.total();
         }
     }
     static void run(){

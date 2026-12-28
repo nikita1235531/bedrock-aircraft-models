@@ -139,12 +139,22 @@ S(root, .52, .64, .92, 1.02, -5.19, -5.10, mat='black')
 lozenge(root, .93, 1.70, -5.085, -5.02, .135, 'lamp'); lozenge(root, .84, 1.22, -5.215, -5.14, .094, 'amber'); S(root, .74, .94, .90, .98, -5.19, -5.10, mat='foglamp')
 for x0, x1 in ((-1.45, -1.285), (1.285, 1.45)):
     for p in ([(-4.86, .90), (-4.36, .86), (-4.12, 1.34), (-4.86, 1.38)], [(-4.86, 1.38), (-4.12, 1.34), (-3.80, 1.76), (-4.08, 1.94)], [(-4.08, 1.94), (-3.80, 1.76), (-2.98, 1.78), (-2.98, 1.92)]): prism(root, p, x0, x1, 'cab')
-S(root, W, W+.03, 2.02, 2.09, -4.80, -4.73, mat='marker'); S(root, W, W+.035, 2.04, 2.16, -3.48, -3.36, mat='marker'); S(root, W, W+.03, 2.16, 2.22, -3.92, -3.70, mat='black'); S(root, W, W+.05, 2.24, 2.36, -4.52, -4.34, mat='frame')
+S(root, W, W+.03, 2.02, 2.09, -4.80, -4.73, mat='marker'); S(root, W, W+.035, 2.04, 2.16, -3.48, -3.36, mat='marker'); B(root, W, W+.03, 2.16, 2.22, -3.92, -3.70, 'black'); B(root, W, W+.05, 2.24, 2.36, -4.52, -4.34, 'frame')
 B(root, -.40, .40, 3.44, 3.52, -4.34, -4.24, 'edge')
 for x in (-.20, 0, .20): B(root, x-.035, x+.035, 3.44, 3.515, -4.39, -4.33, 'marker')
 rhomb(root, -1.22, 3.34, -4.50, -4.34, .115, 'black', 'lamp', 'black')
 S(root, W-.08, W+.16, 3.10, 3.15, -4.62, -4.56, mat='black'); S(root, W-.02, W+.16, 2.38, 2.43, -4.82, -4.76, mat='black'); S(root, W+.10, W+.15, 2.42, 3.14, -4.76, -4.70, mat='black'); S(root, W+.08, W+.30, 2.70, 3.12, -4.86, -4.76, mat='frame'); S(root, W+.08, W+.32, 2.42, 2.62, -4.90, -4.76, mat='frame')
 B(root, -.44, .44, 3.52, 3.57, -3.92, -3.20, 'hatch'); B(root, -1.0, 1.0, 1.70, 3.50, -2.80, -2.70, 'frame'); S(root, .62, .74, 1.72, 2.60, -2.86, -2.62, mat='frame')
+
+# ---------------------------------------------------------------- driver's door, hinged at its front edge over a dark opening
+door = at('door', root, -W-.02, 2.5, -4.60)
+quad(root, 'black', (-W-.004, 2.50, -4.55), (-W-.004, 2.00, -4.55), (-W-.004, 2.00, -3.56), (-W-.004, 2.50, -3.56))
+B(door, -W-.045, -W-.008, 1.98, 2.53, -4.59, -3.53, 'cab'); B(door, -W-.075, -W-.045, 2.18, 2.23, -3.84, -3.62, 'black'); B(door, -W-.09, -W-.045, 2.24, 2.36, -4.52, -4.34, 'frame')
+def post(pts):                                                 # window frame of the door, leaning with the side of the cab
+    m = Mesh('post', door, 'cab'); o_, i_ = [[M(-(top(y)+d), y, z) for z, y in pts] for d in (.042, .010)]; c0 = sum(np.array(q) for q in o_+i_)/8
+    for p in (o_, i_, *[[o_[k], o_[(k+1) % 4], i_[(k+1) % 4], i_[k]] for k in range(4)]):
+        p = [np.array(q) for q in p]; nn = np.cross(p[1]-p[0], p[2]-p[0]); m.f(*(p if nn@(sum(p)/4-c0) > 0 else p[::-1]))
+post([(-3.60, 2.53), (-3.60, 3.23), (-3.53, 3.23), (-3.53, 2.53)]); post([(-4.52, 3.17), (-4.52, 3.23), (-3.60, 3.23), (-3.60, 3.17)]); post([(-4.59, 2.53), (-4.50, 3.17), (-4.43, 3.17), (-4.52, 2.53)])
 
 # ---------------------------------------------------------------- cooler block behind the cab, crew module, deck with screens, power module
 W = 1.42
@@ -266,30 +276,10 @@ if NET: net()
 
 # ================================================================ paint, after the reference sheets: flat bands, lit edges, pressed frames
 C = lambda *c: np.array(c, float)
-RIM, LIGHT, MID, LOW = C(106, 107, 87), C(94, 95, 77), C(83, 84, 68), C(68, 69, 55); BASE = MID; DEEP = C(54, 54, 44); WARM = C(114, 114, 94)      # plain army olive
-IRON = [C(78, 78, 88), C(60, 60, 68), C(47, 47, 54), C(35, 35, 41)]
+RIM, LIGHT, MID, LOW = C(83, 88, 77), C(69, 76, 63), C(56, 63, 52), C(47, 53, 44); BASE = MID; DEEP = C(40, 45, 38); WARM = C(95, 98, 85)      # the whole vehicle uses these greens
+IRON = [C(68, 70, 72), C(52, 53, 55), C(41, 42, 44), C(30, 31, 32)]
 FLAT = dict(frame=C(46, 48, 50), black=C(26, 27, 28), tank=C(52, 54, 56), strap=C(78, 80, 82), bumper=C(46, 48, 50), lamp=C(226, 232, 226), amber=C(206, 96, 34), tail=C(176, 44, 36), mirror=C(60, 66, 58), step=C(74, 79, 82), rail=C(176, 180, 182),
             under=C(38, 43, 38), inner=C(47, 52, 46), steel=C(150, 155, 158), gun=C(58, 61, 66), bore=C(14, 14, 15), cap=C(96, 103, 86), tubeend=C(66, 73, 61))
-
-
-# ---------------------------------------------------------------- armour plate: one colour, seams with a lit and a shaded side, studs, dirt towards the ground
-PLATE, DIRT = C(88, 89, 71), C(50, 46, 38)
-
-
-def armour(c):
-    P, n, q = c['P'], c['n'], c['q']; x, y, z = P[..., 0], P[..., 1], P[..., 2]; up = n[1] > .6; img = np.empty(x.shape+(4,)); img[..., 3] = 255; img[..., :3] = PLATE
-    lo, hi = q.min(0), q.max(0); a, b = np.floor(c['u']-math.floor(lo[0]+1e-6)), np.floor(c['v']-math.floor(lo[1]+1e-6)); w, h = c['w'], c['h']
-    if not up:                                                 # flat steps down the side, then dust and mud
-        img[..., :3] *= np.array((1.05, 1.0, .97, .93, .88))[np.clip((b/max(1, h)*5).astype(int), 0, 4)][..., None]
-        mud = np.floor(np.clip((2.05*K-y)/(1.25*K), 0, 1)*6+.35*np.sin(np.floor(z+x)*1.7)+.2*np.sin(np.floor(z+x)*.63))/6*.80; mud = np.clip(mud, 0, .8)[..., None]; img[..., :3] = img[..., :3]*(1-mud)+DIRT*mud
-    nx, ny = max(1, round(w/52)), max(1, round(h/46)); px, py = w/nx, h/ny; da, db = np.floor(np.mod(a+.01, px)), np.floor(np.mod(b+.01, py)); ra, rb = np.floor(px-.01)-da, np.floor(py-.01)-db
-    if min(px, py) > 7:
-        img[(db == 0) | (da == 0), :3] *= 1.17; img[(rb == 0) | (ra == 0), :3] *= .70
-        if min(px, py) > 20: img[((db == 1) & (rb > 1)) | ((da == 1) & (ra > 1)), :3] *= 1.05; img[(rb == 1) | (ra == 1), :3] *= .88
-        if min(px, py) > 18:                                   # studs in rows, two pixels wide, with a shadow under them
-            sx = max(9, px/max(1, round(px/15))); near = (np.minimum(db, rb) >= 4) & (np.minimum(db, rb) <= 5); at_ = np.mod(da-4, sx); stud = (at_ < 2) & (ra > 2)
-            img[near & stud, :3] *= .80; img[near & stud & (np.where(db < rb, db, rb) == (4 if up else 4)) & (db < rb), :3] *= 1.34
-    return np.clip(img, 0, 255)
 
 
 def leaves(c):
@@ -313,12 +303,6 @@ def soft_(a, b, size, seed):
 def paint(c):
     mt, n = c['mat'], c['n']
     if mt in ('camo', 'fringe'): return leaves(c)
-    if mt in ('cab', 'front', 'back_', 'skin', 'panelside', 'door', 'hatch') and min(c['w'], c['h']) >= 5 and n[1] >= -.6:
-        img = armour(c)
-        if mt in ('panelside', 'door', 'hatch') and min(c['w'], c['h']) > 14:      # pressed frame of doors and lids
-            lo, hi = c['q'].min(0), c['q'].max(0); a, b = c['u']-lo[0], c['v']-lo[1]; k = np.floor(np.minimum(np.minimum(a, hi[0]-lo[0]-a), np.minimum(b, hi[1]-lo[1]-b)))
-            img[k == 6, :3] *= .74; img[k == 7, :3] *= 1.18
-        return np.clip(img, 0, 255)
     return drawn(c)
 
 
@@ -408,11 +392,11 @@ def drawn(c):
         else:
             for p, q_, col in ((2, 3, C(104, 160, 172)), (3, 2, C(167, 176, 182))): img[(fa == p) & (fb.max()-fb == q_) & (w > 6), :3] = col
         img[em < .5, :3] = IRON[1] if mt == 'glass' else IRON[2]
-        if mt == 'optic': img[..., :3] = C(126, 156, 166); img[(a < w/2) & (b < h/2), :3] = C(184, 206, 212); img[(a >= w/2) & (b >= h/2), :3] = C(88, 114, 126)
+        if mt == 'optic': img[..., :3] = C(56, 122, 136); img[(a < w/2) & (b < h/2), :3] = C(104, 184, 194); img[(a >= w/2) & (b >= h/2), :3] = C(40, 92, 104)
     elif mt in ('plate', 'emitter'):
         k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); front = min(w, h) > 8; img[..., :3] = MID
         if front:
-            rings = (RIM, LIGHT, MID, LOW) if mt == 'plate' else (C(106, 108, 86), C(94, 96, 76), C(80, 82, 65), C(94, 96, 76), C(72, 74, 58), C(106, 108, 86))
+            rings = (RIM, LIGHT, MID, LOW) if mt == 'plate' else (C(104, 117, 86), C(92, 104, 77), C(78, 89, 66), C(92, 104, 77), C(70, 80, 60), C(104, 117, 86))
             for q0, col in enumerate(rings): img[k >= q0, :3] = col
     elif mt == 'window':                                       # clear, with a glint in the lower corners
         img[..., :3] = C(60, 80, 86); img[..., 3] = 0
@@ -465,7 +449,7 @@ def drawn(c):
         if min(cw, ch) >= 4 and mt not in ('bore', 'inner'): img[em < .5, :3] *= 1.22 if mt not in ('lamp', 'amber') else .8
         if mt == 'lamp': img[(np.floor(a) % 3 == 0), :3] *= .86
         if mt == 'inner': pass
-    if mt not in ('lamp', 'foglamp', 'amber', 'marker', 'tail', 'steel', 'rail', 'optic', 'bore', 'grille'): img[..., :3] *= 1.02
+    if mt not in ('lamp', 'foglamp', 'amber', 'marker', 'tail', 'steel', 'rail', 'optic', 'bore', 'grille'): img[..., :3] = img[..., :3]*C(1.18, 1.19, 1.13)
     return np.clip(img, 0, 255)
 
 

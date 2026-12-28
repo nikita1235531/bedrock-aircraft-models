@@ -29,15 +29,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private final Scorch scorch=new Scorch();
     final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
-    private final PlayerModel<AbstractClientPlayer> pilot, slimPilot;
     private DynamicTexture display;
     private ResourceLocation displayId;
     private int frame=-1,plane=-1;
     private final ResourceLocation skin,cabinSkin;
     JetRenderer(EntityRendererProvider.Context context,int variant){
         super(context);
-        pilot=seatedModel(context,false);
-        slimPilot=seatedModel(context,true);
+        Crew.load(context);
         String model=FlightBlocks.IDS[variant];
         cabinSkin=FlightBlocks.id("textures/cockpit/"+model+".png");
         skin=FlightBlocks.id("textures/bedrock/vehicle/"+model+".png");
@@ -46,69 +44,42 @@ final class JetRenderer extends EntityRenderer<Jet> {
         parts.putAll(load(FlightBlocks.id("aircraft/cab_"+model+".mesh")));
         shadowRadius=2.4f;
     }
-    private static PlayerModel<AbstractClientPlayer> seatedModel(EntityRendererProvider.Context context,boolean slim){
-        var model=new PlayerModel<AbstractClientPlayer>(context.bakeLayer(slim?ModelLayers.PLAYER_SLIM:ModelLayers.PLAYER),slim);
-        model.riding=true;
-        model.head.z=CockpitSeat.HEAD_Z_PIXELS;
-        model.leftArm.xRot=model.rightArm.xRot=-1.1f;
-        model.leftLeg.xRot=model.rightLeg.xRot=-Mth.HALF_PI;
-        model.leftLeg.yRot=-.10f;
-        model.rightLeg.yRot=.10f;
-        model.hat.copyFrom(model.head);
-        model.jacket.copyFrom(model.body);
-        model.leftSleeve.copyFrom(model.leftArm);
-        model.rightSleeve.copyFrom(model.rightArm);
-        model.leftPants.copyFrom(model.leftLeg);
-        model.rightPants.copyFrom(model.rightLeg);
-        return model;
-    }
-
-    private static void highlightStations(Jet jet,PoseStack pose,MultiBufferSource buffers){
+    /** Free stations for the missile in hand. The one under the crosshair shows the missile itself. */
+    private static void highlightStations(Jet jet,float time,PoseStack pose,MultiBufferSource buffers){
         var player=Minecraft.getInstance().player;
-        if(player==null||player.isPassenger()||player.isSpectator()||player.isShiftKeyDown())return;
-        var weapon=Pylon.held(player);
-        if(weapon==null)return;
+        if(player==null||player.isPassenger()||player.isSpectator())return;
         var target=Pylon.target(player);
+        if(target!=null&&target.removing()&&target.jet()==jet){
+            var at=target.store().storePosition(jet.variant,target.slot(),target.station(),jet.speed());
+            outline(pose,buffers,at,.25,1f,.62f,.2f,1f);
+            return;
+        }
+        var weapon=Pylon.held(player);
+        if(weapon==null||player.isShiftKeyDown())return;
+        float pulse=.5f+.5f*Mth.sin((player.tickCount+time)*.28f);
         for(int slot=0;slot<jet.systems.slots.length;slot++){
             for(int i=0;i<Weapon.capacity(jet.variant,slot);i++){
                 var station=new Pylon(jet,slot,i,weapon,false);
                 if(station.problem()!=null)continue;
                 var at=weapon.storePosition(jet.variant,slot,i,jet.speed());
                 boolean selected=station.equals(target);
-                double r=selected?.23:.15;
-                LevelRenderer.renderLineBox(pose,buffers.getBuffer(RenderType.lines()),
-                    at.x-r,at.y-r,at.z-.52,at.x+r,at.y+r,at.z+.52,
-                    selected?1f:.22f,1f,selected?.35f:.66f,selected?1f:.72f);
+                outline(pose,buffers,at,selected?.23:.15,selected?1f:.22f,1f,selected?.35f:.66f,selected?1f:.45f+.4f*pulse);
+                if(!selected)continue;
+                pose.pushPose();
+                pose.translate(at.x,at.y-.10-.05*pulse,at.z);
+                StoreRenderer.ghost(weapon,.42f+.16f*pulse,pose,buffers);
+                pose.popPose();
             }
         }
     }
+    private static void outline(PoseStack pose,MultiBufferSource buffers,net.minecraft.world.phys.Vec3 at,double r,float red,float green,float blue,float alpha){
+        LevelRenderer.renderLineBox(pose,buffers.getBuffer(RenderType.lines()),at.x-r,at.y-r,at.z-.52,at.x+r,at.y+r,at.z+.52,red,green,blue,alpha);
+    }
     private void renderCrew(Jet jet,PoseStack stack,MultiBufferSource buffers,int light){
-        var mc=Minecraft.getInstance();
         for(var rider:jet.getPassengers()){
-            if(!(rider instanceof AbstractClientPlayer person)||person.isInvisible())continue;
-            if(person==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow)continue;
-            var seat=CockpitSeat.of(jet.variant,rider!=jet.getFirstPassenger());
-            var skin=person.getSkin();
-            var model=skin.model()==PlayerSkin.Model.SLIM?slimPilot:pilot;
-            model.head.yRot=Mth.clamp(Mth.wrapDegrees(person.getYHeadRot()-jet.getYRot()),-58,58)*Mth.DEG_TO_RAD;
-            model.head.xRot=Mth.clamp(person.getXRot()-jet.getXRot(),-30,35)*Mth.DEG_TO_RAD;
-            model.hat.copyFrom(model.head);
             boolean pilotSeat=rider==jet.getFirstPassenger();
-            model.rightArm.xRot=-1.1f+(pilotSeat?jet.playback.elevator(1)*.18f:0);
-            model.rightArm.zRot=pilotSeat?jet.playback.bank(1)*.17f:0;
-            model.leftArm.xRot=-1.04f-(pilotSeat?jet.power*.23f:0);
-            model.leftSleeve.copyFrom(model.leftArm);model.rightSleeve.copyFrom(model.rightArm);
-            model.hat.visible=person.isModelPartShown(PlayerModelPart.HAT);
-            model.jacket.visible=person.isModelPartShown(PlayerModelPart.JACKET);
-            model.leftSleeve.visible=person.isModelPartShown(PlayerModelPart.LEFT_SLEEVE);
-            model.rightSleeve.visible=person.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE);
-            model.leftPants.visible=person.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG);
-            model.rightPants.visible=person.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG);
-            stack.pushPose();
-            stack.translate(seat.x(),seat.neckY(),seat.torsoZ());
-            stack.scale(seat.scale(),-seat.scale(),seat.scale());
-            model.renderToBuffer(stack,buffers.getBuffer(RenderType.entityCutoutNoCull(skin.texture())),light,OverlayTexture.NO_OVERLAY);
-            stack.popPose();
+            var seat=CockpitSeat.of(jet.variant,!pilotSeat);
+            Crew.draw(rider,seat.x(),seat.neckY(),seat.torsoZ(),seat.scale(),jet.getYRot(),jet.getXRot(),pilotSeat?jet.playback.bank(1)*.17f:0,stack,buffers,light);
         }
     }
 
@@ -411,7 +382,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             }
         }
         if(entityRenderDispatcher.distanceToSqr(j)<96*96)scorch.render(j,this,time,stack,buffers,light);
-        if(entityRenderDispatcher.distanceToSqr(j)<16*16)highlightStations(j,stack,buffers);
+        if(entityRenderDispatcher.distanceToSqr(j)<16*16)highlightStations(j,time,stack,buffers);
         boolean internal=j.variant==FlightBlocks.F22;
         float opening=Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening);
         for(int slot=0;(!internal||opening>0)&&slot<j.systems.slots.length;slot++){
