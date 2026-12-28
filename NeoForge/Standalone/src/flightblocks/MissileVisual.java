@@ -23,6 +23,8 @@ final class MissileVisual {
             case STORM,SCALP -> 2.64f;
             case KH69 -> 2.10f;
             case KH25,KH29,KH31,KH59M,AGM65 -> 2.121f;
+            case M9317 -> 2.775f;
+            case E57E6 -> 1.58f;
             case KAB500 -> 0;
         };
     }
@@ -32,7 +34,7 @@ final class MissileVisual {
         return x*x*(3-2*x);
     }
     static float release(Weapon w,float age){
-        if(age<=0||w==Weapon.KAB500)return 0;
+        if(age<=0||w==Weapon.KAB500||w.station())return 0;
         // The flight path already falls away from the rack. Only ease the first frames.
         return -.16f*smooth(age/3)*(1-smooth((age-3)/7));
     }

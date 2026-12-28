@@ -12,7 +12,9 @@ model, out = sys.argv[1:3]
 SHEETS = {0: f'bedrock/vehicle/{model}', 1: 'canopy', 2: 'avionics', 3: 'metal', 7: f'cockpit/{model}', 8: 'pylon'}
 uid = lambda k: str(uuid.uuid5(uuid.NAMESPACE_URL, f'flightblocks/{model}/{k}'))
 parts = read_mesh((ASSETS/f'aircraft/{model}.mesh').read_bytes())
-for k, v in read_mesh((ASSETS/f'aircraft/cab_{model}.mesh').read_bytes()).items(): v[2] = v[2] or 7; parts[k] = v
+cab = ASSETS/f'aircraft/cab_{model}.mesh'                       # ground vehicles have no cockpit insert
+for k, v in (read_mesh(cab.read_bytes()) if cab.exists() else {}).items(): v[2] = v[2] or 7; parts[k] = v
+if not cab.exists(): SHEETS = {0: SHEETS[0]}
 order, textures = sorted(SHEETS), []
 for m in order:
     data = (ASSETS/f'textures/{SHEETS[m]}.png').read_bytes(); w, h = (int.from_bytes(data[i:i+4], 'big') for i in (16, 20))
@@ -21,7 +23,7 @@ elements, groups, kids = [], [], {n: [] for n in ['', *parts]}
 r = lambda a: [round(float(x), 4) for x in a]
 for n, (parent, pivot, mat, v) in parts.items():
     if n.startswith(('move_fb_pylon_', 'move_fb_tip_rail_')) and mat == 3: mat = 8
-    t = order.index(mat if mat in SHEETS else 3); W, H = textures[t]['width'], textures[t]['height']; o = pivot*16
+    t = order.index(mat if mat in SHEETS else order[-1] if len(order) == 1 else 3); W, H = textures[t]['width'], textures[t]['height']; o = pivot*16
     groups.append(dict(uuid=uid('g'+n), name=n, origin=r(o), rotation=[0, 0, 0], export=True, visibility=not any(k in n for k in ('scar', 'breakcap', 'drag_chute', 'boarding')), children=[], isOpen=False, color=0))
     if len(v):
         keys, vs, fs = {}, {}, {}

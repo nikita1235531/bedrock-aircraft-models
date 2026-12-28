@@ -5,6 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.*;
@@ -14,14 +15,20 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Block-scale arcade vehicles. Deployment, crew, ammunition and damage are server-owned. */
+/** Ground vehicles and the helicopter. Deployment, crew, ammunition and damage are server-owned. */
 final class Vehicle extends Entity {
     private static final EntityDataAccessor<Integer> FLAGS=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HP=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> AMMO=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> TARGET=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFT=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
-    private static final EntityDataAccessor<CompoundTag> FRIENDS=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Float> TURRET=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> TILT=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> SHELLS=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> WHEEL=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.FLOAT);
+    static final byte GUN=91,ROCKET=92;
+    final AirDefense air;
+    final GroundDrive drive;
     final String model;
     private int cooldown,input,last,timeout;
     private UUID owner;
@@ -32,52 +39,100 @@ final class Vehicle extends Entity {
     float wheelAngle(Chassis.Wheel w,float t){
         return Chassis.angle(w,Mth.lerp(t,previousTravel,travel),Mth.lerp(t,previousTurn,turn),Chassis.scale(model));
     }
+    // Client pose of the moving parts.
+    float seenTurret,oldTurret,seenTilt,oldTilt,seenSteer,oldSteer,raise,oldRaise,scan,oldScan,park,oldPark;
+    int recoil;
+    @Override public void handleEntityEvent(byte event){
+        if(event==GUN&&level().isClientSide){
+            recoil=3;GunVoice.shot(this);
+            for(int side=-1;side<=1;side+=2)MissileFx.muzzle(level(),local(new Vec3(side*.875,.135,2.45)),aimDirection());
+        }
+        else if(event==ROCKET&&level().isClientSide)MissileFx.tube(level(),mount().add(aimDirection().scale(pantsir()?-1.3:-2.1)),aimDirection());
+        else super.handleEntityEvent(event);
+    }
     private boolean running,moving,radarAudible;
     private int soundDelay;
     Vehicle(EntityType<?> type,Level level,String name){
-        super(type,level);model=name;entityData.set(AMMO,slots());
+        super(type,level);model=name;
+        var spec=AirDefense.spec(name);
+        air=spec==null?null:new AirDefense(this,spec);
+        drive=rotor()?null:new GroundDrive(GroundDrive.of(name));
+        entityData.set(AMMO,slots());
+        if(spec!=null){entityData.set(SHELLS,spec.shells());entityData.set(TILT,spec.rest());}
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
-        b.define(FRIENDS,new CompoundTag()).define(FLAGS,0).define(HP,100).define(AMMO,0).define(TARGET,-1).define(LIFT,0);
+        b.define(TURRET,0f).define(TILT,0f).define(SHELLS,0).define(WHEEL,0f).define(FLAGS,0).define(HP,100).define(AMMO,0).define(TARGET,-1).define(LIFT,0);
     }
     boolean iskander(){return model.startsWith("iskander_");}
     boolean buk(){return model.startsWith("buk");}
+    boolean pantsir(){return model.equals("pantsir_s1");}
+    boolean sam(){return air!=null;}
     boolean rotor(){return model.equals("helicopter");}
     boolean radar(){return model.equals("buk_radar");}
-    int slots(){return radar()?0:buk()?4:rotor()?6:model.startsWith("iskander")?2:8;}
+    int slots(){return sam()?air.spec.tubes():rotor()?6:model.startsWith("iskander")?2:8;}
     int rounds(){return entityData.get(AMMO);}
     int health(){return entityData.get(HP);}
     int lift(){return entityData.get(LIFT);}
     int target(){return entityData.get(TARGET);}
+    void target(int id){entityData.set(TARGET,id);}
+    int shells(){return entityData.get(SHELLS);}
+    void shells(int n){entityData.set(SHELLS,Math.max(0,n));}
+    float turretYaw(){return entityData.get(TURRET);}
+    float turretPitch(){return entityData.get(TILT);}
+    void turret(float yaw,float pitch){entityData.set(TURRET,yaw);entityData.set(TILT,pitch);}
+    float wheel(){return entityData.get(WHEEL);}
+    UUID owner(){return owner;}
+    boolean friendly(Vehicle other){return owner!=null&&owner.equals(other.owner)||isAlliedTo(other);}
+    void launched(){entityData.set(AMMO,rounds()-1);level().broadcastEntityEvent(this,ROCKET);}
+    // Turret pivot in blocks: height and distance behind the middle of the hull.
+    private double pivotY(){return pantsir()?3.82:2.5;}
+    private double pivotZ(){return pantsir()?-2.43:.2;}
+    Vec3 mount(){return position().add(Vec3.directionFromRotation(0,getYRot()).scale(pivotZ())).add(0,pivotY(),0);}
+    Vec3 aimDirection(){return Vec3.directionFromRotation(-turretPitch(),getYRot()+turretYaw());}
+    /** Point given right, up and forward of the turret pivot, turned with the launcher. */
+    Vec3 local(Vec3 offset){
+        Vec3 f=aimDirection(),side=Vec3.directionFromRotation(0,getYRot()+turretYaw()+90);
+        return mount().add(side.scale(offset.x)).add(f.scale(offset.z)).add(side.cross(f).scale(offset.y));
+    }
     boolean healthy(){return health()>20;}
     boolean auto(){return radar()?(entityData.get(FLAGS)&64)==0:(entityData.get(FLAGS)&4)!=0;}
     boolean assisted(){return (entityData.get(FLAGS)&16)!=0;}
     int fireMode(){return auto()?2:assisted()?1:0;}
     boolean waiting(){return (entityData.get(FLAGS)&32)!=0;}
-    private void setFireMode(int mode){
+    void setFireMode(int mode){
         int bits=entityData.get(FLAGS)&~(4|16|64);
         if(radar()&&mode==0)bits|=64;
         entityData.set(FLAGS,bits|(mode==2?4:mode==1?16:0));
-        if(linked())flag(8);
-        if(mode!=0)select(false);
     }
-    void consoleAction(int action,int expected){
-        if(!buk()||!armed())return;
-        if(action>=0&&action<=2){
-            if(!radar()||action!=1)setFireMode(action);
-        }else if(action==3&&!radar()&&!auto()&&expected>=0&&target()==expected)fire();
+    /** 0 to 2 fire mode, 3 missile at the expected track, 4 deploy or fold, 5 radar. */
+    void consoleAction(int action,int expected,ServerPlayer gunner){
+        if(!sam()||!healthy())return;
+        switch(action){
+            case 0,1,2 -> {if(armed()&&!(radar()&&action==1))setFireMode(action);}
+            case 3 -> {if(target()==expected)order(gunner);}
+            case 4 -> deployKey();
+            case 5 -> radarKey();
+            default -> {}
+        }
     }
+    private void order(ServerPlayer gunner){
+        String problem=air.launch(level().getEntity(target()),gunner);
+        if(problem!=null&&gunner!=null)gunner.displayClientMessage(net.minecraft.network.chat.Component.translatable("flightblocks.sam."+problem),true);
+    }
+    private void deployKey(){flag(1);FleetAudio.play(this,deploying()?"deploy":"fold",.61f);}
+    private void radarKey(){flag(2);FleetAudio.play(this,(entityData.get(FLAGS)&2)!=0?"radar_on":"radar_off",.38f);}
+    boolean powered(){return (entityData.get(FLAGS)&2)!=0;}
     boolean deploying(){return (entityData.get(FLAGS)&1)!=0;}
     boolean armed(){return healthy()&&lift()==40&&(entityData.get(FLAGS)&2)!=0;}
     String deploy(){return lift()==40?"DEPLOYED":lift()==0?"FOLDED":deploying()?"DEPLOYING":"UNDEPLOYING";}
-    String mode(){return !armed()?"OFF":target()>=0?"LOCKED":linked()?"REMOTE":"SPINNING";}
-    boolean linked(){return (entityData.get(FLAGS)&8)!=0;}
+    String mode(){return !armed()?"OFF":target()>=0?"LOCKED":"SPINNING";}
     void flag(int bits){entityData.set(FLAGS,entityData.get(FLAGS)^bits);}
     @Override public boolean isPickable(){return true;}
     @Override public boolean canBeCollidedWith(){return true;}
     @Override public InteractionResult interact(Player p,InteractionHand hand){
         if(p.isSpectator())return InteractionResult.PASS;
         if(!level().isClientSide){
+            if(load(p,p.getItemInHand(hand)))return InteractionResult.CONSUME;
             if(p.isShiftKeyDown()&&!isVehicle()&&p.getItemInHand(hand).isEmpty()){
                 var item=new ItemStack(BuiltInRegistries.ITEM.get(FlightBlocks.id(model)));
                 var tag=new CompoundTag();addAdditionalSaveData(tag);
@@ -88,14 +143,33 @@ final class Vehicle extends Entity {
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
+    /** Loading by hand: one missile per click into the next free tube, one belt box into the guns. */
+    private boolean load(Player p,ItemStack stack){
+        if(!sam()||stack.isEmpty())return false;
+        boolean round=air.spec.round()!=null&&stack.is(BuiltInRegistries.ITEM.get(air.spec.round().itemId()));
+        boolean belt=air.spec.shells()>0&&stack.is(BuiltInRegistries.ITEM.get(FlightBlocks.id("vehicle_round")));
+        if(!round&&!belt)return false;
+        String note=null;
+        if(getDeltaMovement().horizontalDistanceSqr()>1e-3||cooldown>0)note="wait";
+        else if(round&&rounds()>=slots()||belt&&shells()>=air.spec.shells())note="full";
+        if(note==null){
+            if(round)entityData.set(AMMO,rounds()+1);else shells(Math.min(air.spec.shells(),shells()+350));
+            stack.consume(1,p);
+            FleetAudio.play(this,"reload",.6f);cooldown=8;
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("flightblocks.sam.loaded",round?rounds():shells(),round?slots():air.spec.shells()),true);
+        }else p.displayClientMessage(net.minecraft.network.chat.Component.translatable("flightblocks.sam."+note),true);
+        return true;
+    }
     void input(int keys){
         int press=keys&~last;
         last=input=keys;timeout=6;
-        if(buk()){
-            if((press&64)!=0){flag(1);FleetAudio.play(this,deploying()?"deploy":"fold",.61f);}
-            if((press&128)!=0){flag(2);FleetAudio.play(this,(entityData.get(FLAGS)&2)!=0?"radar_on":"radar_off",.38f);}
+        if(sam()){
+            if((press&64)!=0)deployKey();
+            if((press&128)!=0)radarKey();
             if((press&256)!=0)setFireMode(auto()?0:2);
-
+            if((press&2048)!=0)order(getFirstPassenger() instanceof ServerPlayer p?p:null);
+            air.trigger|=(keys&4096)!=0;
+            return;
         }
         if((press&1024)!=0 && getFirstPassenger() instanceof Player p && rounds()<slots() && cooldown==0){
             for(var stack:p.getInventory().items){
@@ -106,54 +180,6 @@ final class Vehicle extends Entity {
             }
         }
         if((press&2048)!=0)fire();
-    }
-    void pick(Jet jet){
-        if(!buk()||!armed()||!hostile(jet,true))return;
-        if(auto()||assisted()&&!hostile(jet,false))setFireMode(0);
-        if(linked())flag(8);
-        FleetAudio.play(this,"contact",.38f);
-        entityData.set(TARGET,jet.getId());
-    }
-    private void updateFriends(){
-        var contacts=new CompoundTag();
-        if(isVehicle()&&armed()){
-            for(var j:level().getEntitiesOfClass(Jet.class,getBoundingBox().inflate(128)))
-                if(j.isAlive()&&!j.onGround()&&distanceToSqr(j)<=128*128&&!hostile(j,true))
-                    contacts.putBoolean(Integer.toString(j.getId()),true);
-        }
-        if(!contacts.equals(entityData.get(FRIENDS)))entityData.set(FRIENDS,contacts);
-    }
-    boolean hostile(Jet jet,boolean manual){
-        if(level().isClientSide&&entityData.get(FRIENDS).contains(Integer.toString(jet.getId())))return false;
-        if(!jet.isAlive()||jet.onGround()||distanceToSqr(jet)>128*128)return false;
-        Entity crew=jet.getFirstPassenger();
-        var p=owner==null?null:level().getPlayerByUUID(owner);
-        if(crew!=null && (crew==p||crew.isAlliedTo(this)||p!=null&&crew.isAlliedTo(p)))return false;
-        if(jet.getTags().contains("flightblocks:iff_friend")||jet.isAlliedTo(this)||p!=null&&jet.isAlliedTo(p))return false;
-        return manual||jet.bot!=null||jet.getTags().contains("flightblocks:iff_enemy")
-            ||(getTeam()!=null||p!=null&&p.getTeam()!=null)&&(jet.getTeam()!=null||crew!=null&&crew.getTeam()!=null);
-    }
-    private void select(boolean manual){
-        if(!armed()){entityData.set(TARGET,-1);return;}
-        int next=-1;
-        boolean remote=false;
-        if(!radar())for(var other:level().getEntitiesOfClass(Vehicle.class,getBoundingBox().inflate(32))){
-            if(other.radar()&&other.armed()&&other.target()>=0&&owner!=null&&owner.equals(other.owner)
-                &&level().getEntity(other.target()) instanceof Jet j&&hostile(j,manual)){
-                next=j.getId();remote=true;break;
-            }
-        }
-        if(remote!=linked())flag(8);
-        if(next<0){
-            var list=level().getEntitiesOfClass(Jet.class,getBoundingBox().inflate(128),j->hostile(j,manual));
-            list.sort(java.util.Comparator.comparingDouble(j->distanceToSqr(j)));
-            if(!list.isEmpty()){
-                int i=manual?list.indexOf(level().getEntity(target()))+1:0;
-                next=list.get(i%list.size()).getId();
-            }
-        }
-        if(next>=0&&target()!=next)FleetAudio.play(this,"contact",.38f);
-        entityData.set(TARGET,next);
     }
     static final int GRID_RANGE=128;
     boolean validMark(net.minecraft.core.BlockPos pos){
@@ -173,18 +199,12 @@ final class Vehicle extends Entity {
         if(!healthy()||cooldown>0||rounds()<=0||!(level() instanceof ServerLevel world))return;
         var p=owner==null?null:world.getPlayerByUUID(owner);
         Vec3 start=position().add(0,2,0);
-        Vec3 goal;
-        if(buk()){
-            if(radar()||!armed()||!(world.getEntity(target()) instanceof Jet j)||!hostile(j,fireMode()==0))return;
-            goal=j.getBoundingBox().getCenter();
-        }else{
-            if(p==null||p.getVehicle()!=this)return;
-            goal=mark!=null?mark:start.add(p.getLookAngle().scale(64));
-        }
+        if(p==null||p.getVehicle()!=this)return;
+        Vec3 goal=mark!=null?mark:start.add(p.getLookAngle().scale(64));
         var shot=VehicleRound.launch(world,start,goal,this,p);
         if(!shot)return;
         cooldown=40;entityData.set(AMMO,rounds()-1);
-        if(!buk()&&!iskander())FleetAudio.impulse(this,rotor()?"rocket":model.equals("d30")?"gun":"tank");
+        if(!iskander())FleetAudio.impulse(this,rotor()?"rocket":model.equals("d30")?"gun":"tank");
     }
     @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int n){
         end=new Vec3(x,y,z);this.yaw=yaw;this.pitch=pitch;steps=Math.clamp(n,1,3);
@@ -193,14 +213,33 @@ final class Vehicle extends Entity {
         super.tick();
         if(level().isClientSide){
             previousTravel=travel;previousTurn=turn;
-            double x=getX(),z=getZ(),heading=getYRot();
+            oldTurret=seenTurret;oldTilt=seenTilt;oldSteer=seenSteer;oldRaise=raise;oldScan=scan;oldPark=park;
+            double x=getX(),y=getY(),z=getZ(),heading=getYRot();
             if(steps>0){setPos(position().lerp(end,1d/steps));setRot(Mth.rotLerp(1f/steps,getYRot(),yaw),pitch);steps--;}
             double dx=getX()-x,dz=getZ()-z;
-            if(dx*dx+dz*dz<4&&(!rotor()||Chassis.supported(this))){
+            boolean grounded=Chassis.supported(this);
+            if(dx*dx+dz*dz<4&&(!rotor()||grounded)){
                 double delta=Math.toRadians(Mth.wrapDegrees(getYRot()-heading));
                 travel+=Chassis.distance(dx,dz,Math.toRadians(heading)+delta*.5);
                 if(buk()||model.equals("kf51_panther"))turn+=delta;
             }
+            if(drive!=null){drive.settle(level(),position(),getYRot(),grounded||Math.abs(getY()-y)<.6);drive.suspend(getY()-y);}
+            // Ease the synced angles, the server sends them once per tick at most.
+            seenTurret+=Mth.wrapDegrees(turretYaw()-seenTurret)*.5f;
+            seenTilt+=(turretPitch()-seenTilt)*.5f;
+            seenSteer+=(wheel()-seenSteer)*.4f;
+            raise+=(lift()/40f-raise)*.35f;
+            // The search antenna turns fourteen times a minute and stops facing forward.
+            if(armed())scan+=4.2f;
+            else if(scan!=0){
+                float rest=(float)Math.ceil(scan/360)*360;
+                scan=rest-scan<4.3f?0:scan+4.2f;
+                if(scan==0)oldScan=0;
+            }
+            if(scan>=720){scan-=720;oldScan-=720;}
+            boolean still=lift()==40&&Math.abs(travel-previousTravel)<.002;
+            park+=((still?1:0)-park)*(still?.07f:.3f);
+            if(recoil>0)recoil--;
             return;
         }
         if(soundDelay>0)soundDelay--;
@@ -211,39 +250,70 @@ final class Vehicle extends Entity {
             if(!rotor())FleetAudio.play(this,"cab",.29f);
         }
         if(cooldown>0)cooldown--;
-        if(buk()&&waiting()!=(cooldown>0))flag(32);
+        if(sam()&&waiting()!=air.waiting())flag(32);
         if(timeout--<=0||!isVehicle())input=last=0;
-        if(buk()){
-            if(tickCount%10==0)updateFriends();
+        if(sam()){
             entityData.set(LIFT,Math.clamp(lift()+(deploying()?1:-1),0,40));
             boolean audible=armed()&&!isSilent();
             if(audible!=radarAudible||audible&&tickCount%10==0)
                 FleetAudio.station(this,audible?FleetAudio.RUN:FleetAudio.STOP);
             radarAudible=audible;
-            if(!armed())entityData.set(TARGET,-1);
-            else if(tickCount%10==0){
-                if(auto()||assisted()&&(!(level().getEntity(target()) instanceof Jet current)||!hostile(current,false)))select(false);
-                else if(target()>=0&&(!(level().getEntity(target()) instanceof Jet j)||!hostile(j,true)))entityData.set(TARGET,-1);
-                if(auto()&&!radar())fire();
-            }
+            air.tick((ServerLevel)level());
         }
-        boolean drive=lift()==0&&isVehicle()&&healthy();
+        if(this.drive!=null){roll();return;}
+        boolean drive=isVehicle()&&healthy();
         if(drive)setYRot(getYRot()+((input>>3&1)-(input>>2&1))*3);
-        double throttle=drive?((input&1)-(input>>1&1))*(rotor()?.64:.24):0;
-        double vertical=rotor()&&drive?((input>>4&1)-(input>>5&1))*.34:Math.max(-1,getDeltaMovement().y-.06);
-        var speed=getDeltaMovement().lerp(Vec3.directionFromRotation(0,getYRot()).scale(throttle).add(0,vertical,0),rotor()?.16:.38);
-        if(!rotor()){
-            boolean rolling=speed.horizontalDistance()>.09;
-            if(moving&&!rolling)FleetAudio.play(this,"brake",.39f);
-            if(rolling&&onGround()&&tickCount%22==0&&level().getBlockState(blockPosition().below()).is(net.minecraft.tags.BlockTags.DIRT))
-                FleetAudio.play(this,"dirt",.26f);
-            moving=rolling;
-        }
+        double throttle=drive?((input&1)-(input>>1&1))*.64:0;
+        double vertical=drive?((input>>4&1)-(input>>5&1))*.34:Math.max(-1,getDeltaMovement().y-.06);
+        var speed=getDeltaMovement().lerp(Vec3.directionFromRotation(0,getYRot()).scale(throttle).add(0,vertical,0),.16);
         move(MoverType.SELF,speed);
         if(horizontalCollision&&speed.horizontalDistance()>.12&&soundDelay==0){
             FleetAudio.play(this,"hull",.58f);soundDelay=15;
         }
         setDeltaMovement(speed.x,verticalCollision?0:speed.y,speed.z);
+    }
+    @Override public float maxUpStep(){return drive==null?0:Math.abs(drive.speed)<.62?1.05f:.55f;}
+    /** Ground drive: engine, steering, grip and the climb over single blocks. */
+    private void roll(){
+        // The Buk stands still while its launcher is up. The Pantsir may creep and fire on the move.
+        boolean crewed=isVehicle()&&healthy();
+        double limit=lift()==0?9:pantsir()?.26:0;
+        double gas=crewed&&limit>0?(input&1)-(input>>1&1):0,wheel=crewed&&limit>0?(input>>3&1)-(input>>2&1):0;
+        var below=level().getBlockState(getBlockPosBelowThatAffectsMyMovement());
+        double firm=onGround()||isInWater()?GroundDrive.firmness(below,isInWater(),drive.profile.tracked()):.35;
+        drive.settle(level(),position(),getYRot(),onGround());
+        double change=drive.step(onGround()||isInWater()?gas:0,wheel,!crewed||(input&16)!=0||limit==0,firm,drive.slope()*Math.signum(drive.speed==0?1:drive.speed),limit);
+        if(onGround()||isInWater())setYRot(Mth.wrapDegrees(getYRot()+(float)Math.toDegrees(change)));
+        entityData.set(WHEEL,(float)Math.round(Math.toDegrees(drive.steer)*4)/4);
+        Vec3 ahead=Vec3.directionFromRotation(0,getYRot()).scale(drive.speed);
+        // Tyres slide a little before they follow the nose.
+        Vec3 old=getDeltaMovement();
+        double follow=onGround()?.62:.03;
+        Vec3 want=new Vec3(old.x+(ahead.x-old.x)*follow,Math.max(-1.6,old.y-(isInWater()?.02:.08)),old.z+(ahead.z-old.z)*follow);
+        boolean rolling=Math.abs(drive.speed)>.05;
+        if(moving&&!rolling)FleetAudio.play(this,"brake",.39f);
+        if(rolling&&onGround()&&tickCount%22==0&&below.is(net.minecraft.tags.BlockTags.DIRT))FleetAudio.play(this,"dirt",.26f);
+        moving=rolling;
+        double y=getY();
+        move(MoverType.SELF,want);
+        double climbed=getY()-y;
+        if(climbed>.4)drive.speed*=.86; // A kerb costs momentum.
+        if(horizontalCollision&&Math.abs(drive.speed)>.05&&climbed<.2){
+            if(soundDelay==0&&Math.abs(drive.speed)>.12){FleetAudio.play(this,"hull",.58f);soundDelay=15;}
+            drive.crash();
+        }
+        setDeltaMovement(horizontalCollision?0:want.x,verticalCollision?0:want.y,horizontalCollision?0:want.z);
+        ram();
+    }
+    /** A rolling vehicle shoves and hurts whatever stands in front of it. */
+    private void ram(){
+        if(Math.abs(drive.speed)<.16)return;
+        Vec3 heading=Vec3.directionFromRotation(0,getYRot()).scale(Math.signum(drive.speed));
+        for(var e:level().getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(.7).move(heading.scale(1.6)),e->e.getRootVehicle()!=this&&!e.isAlliedTo(this))){
+            if(e.hurtTime>0)continue;
+            e.hurt(damageSources().cramming(),(float)(Math.abs(drive.speed)*16));
+            e.push(heading.x*.7,.25,heading.z*.7);
+        }
     }
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource src,float amount){
         if(level().isClientSide||isRemoved()||isInvulnerableTo(src)||amount<=0)return false;
@@ -258,12 +328,13 @@ final class Vehicle extends Entity {
     }
     @Override protected void addAdditionalSaveData(CompoundTag t){
         t.putInt("HealthFB",health());t.putInt("AmmoFB",rounds());t.putInt("ModeFB",entityData.get(FLAGS)&87);
-        t.putInt("LiftFB",lift());if(owner!=null)t.putUUID("CrewFB",owner);
+        t.putInt("LiftFB",lift());t.putInt("ShellsFB",shells());if(owner!=null)t.putUUID("CrewFB",owner);
     }
     @Override protected void readAdditionalSaveData(CompoundTag t){
         if(t.contains("HealthFB"))entityData.set(HP,Math.clamp(t.getInt("HealthFB"),1,100));
         if(t.contains("AmmoFB"))entityData.set(AMMO,Math.clamp(t.getInt("AmmoFB"),0,slots()));
         entityData.set(FLAGS,t.getInt("ModeFB")&87);entityData.set(LIFT,Math.clamp(t.getInt("LiftFB"),0,40));
+        if(sam()&&t.contains("ShellsFB"))shells(Math.min(air.spec.shells(),t.getInt("ShellsFB")));
         if(t.hasUUID("CrewFB"))owner=t.getUUID("CrewFB");
     }
 }

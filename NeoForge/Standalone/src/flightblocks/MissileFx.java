@@ -246,6 +246,25 @@ public final class MissileFx {
     }
 
     /** Ejection of one flare: a short flash and a ring of sparks. */
+    static void muzzle(net.minecraft.world.level.Level world,Vec3 at,Vec3 forward){
+        if(!(world instanceof ClientLevel level))return;
+        add(level,STAR,TINT_LIGHT,at.add(forward.scale(.2)),forward.scale(.1),.55f,.95f,1.6f,.95f,0xffe2a0,0);
+        add(level,GLOW,TINT_LIGHT,at,Vec3.ZERO,1.2f,1.5f,2,.55f,0xffa850,0);
+        if(rng.nextInt(3)==0){
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at,forward.scale(.35),.16f,.75f,16,.30f,grey(170,30),0);
+            p.drag=.2f;p.lift=.01f;
+        }
+    }
+    /** Back blast behind a launch tube. */
+    static void tube(net.minecraft.world.level.Level world,Vec3 at,Vec3 forward){
+        if(!(world instanceof ClientLevel level))return;
+        for(int i=0;i<14*density();i++){
+            Vec3 v=forward.scale(-.35-rng.nextDouble()*.5).add(sphere(-1).scale(.12));
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at,v,.5f+rng.nextFloat()*.4f,1.6f+rng.nextFloat()*1.4f,34+rng.nextInt(40),.62f,grey(150,40),0);
+            p.drag=.12f;p.lift=.012f;p.rise=3;
+        }
+        add(level,GLOW,TINT_LIGHT,at,Vec3.ZERO,2.6f,3.6f,5,.9f,0xffc070,0);
+    }
     static void flareBurst(ClientLevel level,Vec3 at,Vec3 kick){
         if(world.get()!=level)return;
         add(level,STAR,TINT_LIGHT,at,Vec3.ZERO,.9f,1.5f,3.2f,1,0xfff4da,0);

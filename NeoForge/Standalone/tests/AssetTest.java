@@ -86,8 +86,8 @@ public final class AssetTest {
             for(String key:List.of("item.flightblocks.chuika","item.flightblocks.fiber_spool","block.flightblocks.ew_station",
                     "flightblocks.chuika.empty","flightblocks.chuika.cut","flightblocks.link.optical","flightblocks.link.radio","flightblocks.link.noise","item.flightblocks.fpv_fiber","item.flightblocks.pilot_monitor","flightblocks.monitor.help"))
                 assert labels.contains(key):locale+" "+key;
-            for(String key:"folded deploying undeploying off spinning align fault ammo empty locked remote auto manual select stale fire".split(" "))
-                assert labels.contains("\"flightblocks.buk."+key+"\""):locale+" "+key;
+            for(String key:"deploying silent broken empty locked auto manual fire none friend foe loaded".split(" "))
+                assert labels.contains("\"flightblocks.sam."+key+"\""):locale+" "+key;
             for(String key:List.of("hangar","ordnance","spec","standard","airGround","air","fits","orbit","wingStatus","listView"))
                 assert labels.contains("\"flightblocks.ui."+key+"\""):locale+" "+key;
             for(var weapon:Weapon.values())

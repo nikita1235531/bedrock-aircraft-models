@@ -22,6 +22,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
     static void clear(){models.clear();panels.clear();}
     static void register(RegisterClientExtensionsEvent event){
         var ids=new ArrayList<>(List.of(FlightBlocks.IDS));
+        ids.add("pantsir_s1");
         for(var w:Weapon.values()){
             stores.put(w.id,w);
             ids.add(w.id);
@@ -44,7 +45,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                 racks.add(part.vertices());
                 continue;
             }
-            if(part.name().equals("detail_drag_chute")||part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1
+            if(part.name().equals("detail_drag_chute")||part.name().equals("antenna")||part.name().startsWith("jack_")||part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1
                     ||part.name().startsWith("move_fb_scar")||part.name().startsWith("move_fb_breakcap"))continue;
             float[] v=part.vertices();
             (part.material()==1?glazing:hull).add(v);

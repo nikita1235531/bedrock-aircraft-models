@@ -21,15 +21,11 @@ final class RoundRenderer extends ThrownItemRenderer<VehicleRound> {
         pose.pushPose();
         pose.mulPose(com.mojang.math.Axis.YP.rotation((float)Math.atan2(motion.x,motion.z)));
         pose.mulPose(com.mojang.math.Axis.XP.rotation((float)-Math.atan2(motion.y,motion.horizontalDistance())));
-        boolean buk=round.body()==VehicleRound.BUK;
-        float scale=buk?4:4.6f;
+        float scale=4.6f;
         pose.scale(scale,scale,scale);
-        if(buk)pose.translate((8-4.82)/16,(8-9.48)/16,(8-1.17)/16);
-        else{
-            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
-            pose.translate(0,.45,0);
-        }
-        String id=buk?"buk_flight":round.body()==VehicleRound.K?"iskander_k_decor":"iskander_m_decor";
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
+        pose.translate(0,.45,0);
+        String id=round.body()==VehicleRound.K?"iskander_k_decor":"iskander_m_decor";
         FleetRenderer.drawPart(id,round.getItem(),pose,buffers,light);
         pose.popPose();
         float r=(float)Math.clamp(distance*.014,.21,3.2);

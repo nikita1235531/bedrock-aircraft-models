@@ -41,8 +41,8 @@ final class FleetSound extends AbstractTickableSoundInstance {
 
         Voice(Entity source){
             e=source;
-            projectile=e instanceof Missile||e instanceof VehicleRound||e instanceof Kab500;
-            profile=projectile?e instanceof VehicleRound?"shell":e instanceof Missile m&&m.weapon.cruise()?"cruise":"rocket":FleetAudio.profile(e);
+            projectile=e instanceof VehicleRound||e instanceof Kab500;
+            profile=projectile?e instanceof VehicleRound?"shell":"rocket":FleetAudio.profile(e);
         }
         void close(){layers.values().forEach(FleetSound::stop);}
         void layer(Minecraft mc,String key,float volume,float pitch){
@@ -61,7 +61,7 @@ final class FleetSound extends AbstractTickableSoundInstance {
             if(projectile){
                 if(!passed&&previous<d&&previous<17){
                     passed=true;
-                    one(mc,e.position(),e instanceof Kab500?"whistle":profile.equals("cruise")?"approach":"flyby",.5f);
+                    one(mc,e.position(),e instanceof Kab500?"whistle":"flyby",.5f);
                 }
                 layer(mc,profile,.27f,d<previous?1.06f:.88f);
                 previous=d;
@@ -101,7 +101,7 @@ final class FleetSound extends AbstractTickableSoundInstance {
     }
     private static boolean active(Entity e){
         return e instanceof Drone d?d.running():e instanceof Vehicle v?v.isVehicle()||v.armed():
-            e instanceof VehicleRound||e instanceof Missile||e instanceof Kab500;
+            e instanceof VehicleRound||e instanceof Kab500;
     }
     @Override public void tick(){
         if(source.isRemoved()){stop();return;}

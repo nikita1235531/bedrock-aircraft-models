@@ -11,6 +11,7 @@ from PIL import Image
 MOD = Path(__file__).resolve().parents[2]
 ASSETS = MOD / 'resources/assets/flightblocks'
 SIZE = 1024
+UNIT = 20           # pixels per metre
 V = lambda *a: np.array(a, float)
 BONES = []          # in file order
 ISL = []
@@ -27,11 +28,11 @@ class Bone:
 LIVERIES = 2
 class Island:
     __slots__=('w','h','img','x','y','frame')
-def frame(pts,side):
+def frame(pts,side,axis=None):
     n=np.zeros(3)
     for i in range(len(pts)): n+=np.cross(pts[i]-pts[0],pts[(i+1)%len(pts)]-pts[0])
     n/=np.linalg.norm(n)+1e-9
-    a=V(0,0,1) if abs(n[2])<.9 else V(1,0,0)
+    a=axis if axis is not None and abs(axis@n)<.9 else V(0,0,1) if abs(n[2])<.9 else V(1,0,0)
     u=a-n*(a@n);u/=np.linalg.norm(u);v=np.cross(n,u)
     # canonical v direction: downwards, or outwards for flat faces
     if abs(n[2])<.9:
@@ -62,7 +63,7 @@ def make_island(pts,fn,mat_,side,uvframe=None,pad=1):
     ISL.append(I);I.frame=(u,v,u0-pad,v0-pad);return I,np.stack([U-u0+pad,W-v0+pad],1)
 class Mesh:
     def __init__(s,name,group,mat_='skin',side=0):
-        s.name=name;s.g=group;s.mat=mat_;s.side=side;s.F=[];s.src={};group.ch.append(s)
+        s.name=name;s.g=group;s.mat=mat_;s.side=side;s.axis=None;s.F=[];s.src={};group.ch.append(s)
     def cut(s,poly,holes,mat=None):
         """Flat polygon in XZ (constant Y) with rectangular holes. All pieces share the paint of the whole."""
         poly=[V(*p) for p in poly];y=poly[0][1];x0,x1=min(p[0] for p in poly),max(p[0] for p in poly);z0,z1=min(p[2] for p in poly),max(p[2] for p in poly)
@@ -234,14 +235,14 @@ def save(model, skins, paint, offset):
             for i, (q, mt) in enumerate(m.F):
                 if i in m.src:
                     k = np.array(m.src[i]).tobytes()+mt.encode()
-                    if k not in shared: shared[k] = make_island(m.src[i], paint, mt, m.side)[0]
+                    if k not in shared: shared[k] = make_island(m.src[i], paint, mt, m.side, None if m.axis is None else frame(m.src[i], m.side, m.axis))[0]
                     I = shared[k]; u, w, u0, v0 = I.frame; uv = np.stack([np.array(q)@u-u0, np.array(q)@w-v0], 1)
-                else: I, uv = make_island(q, paint, mt, m.side)
+                else: I, uv = make_island(q, paint, mt, m.side, None if m.axis is None else frame(q, m.side, m.axis))
                 n = np.zeros(3)
                 for j in range(1, len(q)-1): n += np.cross(q[j]-q[0], q[j+1]-q[0])
                 n /= np.linalg.norm(n)
                 if len(q) == 3: q, uv = [*q, q[2]], np.concatenate([uv, uv[2:]])
-                out.append((np.array(q)/20+offset, I, uv, np.repeat(n[None], 4, 0), np.full(4, 0xffffff)))
+                out.append((np.array(q)/UNIT+offset, I, uv, np.repeat(n[None], 4, 0), np.full(4, 0xffffff)))
         if b.name.startswith('seal_') and 'glass' in b.name and b.raw:
             quads = [(q[:, :3].copy(), I, uv, q[:, 5:8], q[:, 8]) for q, I, uv in b.raw]; close_joints(quads); out += quads; continue
         for q, I, uv in b.raw: out.append((q[:, :3], I, uv, q[:, 5:8], q[:, 8]))
@@ -250,7 +251,7 @@ def save(model, skins, paint, offset):
     assert len({b.name for b in BONES}) == len(BONES)
     for b in BONES:
         for t in (b.name, b.parent): w('>H', len(t)); d.write(t.encode())
-        pv = b.pivot if b.blocks else b.pivot/20+offset
+        pv = b.pivot if b.blocks else b.pivot/UNIT+offset
         w('>3fii', *pv, b.material, 4*len(rows[b])); total += len(rows[b])
         for p, I, uv, n, c in rows[b]:
             if I is not None: uv = (np.asarray(uv)+[I.x, I.y])/SIZE

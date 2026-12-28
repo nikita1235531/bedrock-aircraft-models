@@ -1,0 +1,10 @@
+{
+  "mode": "air",
+  "ignition": 0,
+  "burn": 36,
+  "thrust": 1.1,
+  "top": 11.4,
+  "turn": 15.0,
+  "chaff_resistance": 0.7,
+  "power": 2.6
+}

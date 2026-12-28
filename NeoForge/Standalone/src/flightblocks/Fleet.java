@@ -31,9 +31,9 @@ final class Fleet {
             item(registry,id);
         }
         item(registry,"fpv_fiber");
-        for(String id:List.of("buk_fire_station","buk_m2e","buk_radar","kf51_panther","d30","iskander_m","iskander_k","helicopter")){
+        for(String id:List.of("buk_fire_station","buk_m2e","buk_radar","kf51_panther","d30","iskander_m","iskander_k","helicopter","pantsir_s1")){
             vehicles.put(id,entities.register(id,()->EntityType.Builder.<Vehicle>of((type,l)->new Vehicle(type,l,id),MobCategory.MISC)
-                .sized(2.4f,1.8f).clientTrackingRange(32).updateInterval(1).build(FlightBlocks.id(id).toString())));
+                .sized(id.equals("pantsir_s1")?2.6f:2.4f,id.equals("pantsir_s1")?2.9f:1.8f).clientTrackingRange(32).updateInterval(1).build(FlightBlocks.id(id).toString())));
             item(registry,id);
         }
         bus.addListener(Fleet::network);
@@ -76,6 +76,28 @@ final class Fleet {
             b->new Console(b.readVarInt(),b.readVarInt(),b.readVarInt()));
         public Type<Console> type(){return TYPE;}
     }
+    /** Air picture for the crew of one station. */
+    record Air(int station,List<AirDefense.Track> tracks) implements CustomPacketPayload{
+        static final Type<Air> TYPE=new Type<>(FlightBlocks.id("air_picture"));
+        private static final int LIMIT=64;
+        static final StreamCodec<RegistryFriendlyByteBuf,Air> CODEC=StreamCodec.of((b,v)->{
+            b.writeVarInt(v.station);
+            b.writeVarInt(Math.min(LIMIT,v.tracks.size()));
+            for(int i=0;i<Math.min(LIMIT,v.tracks.size());i++){
+                var t=v.tracks.get(i);
+                b.writeVarInt(t.id()).writeByte(t.kind()).writeByte(t.flags());
+                b.writeVec3(t.pos());
+                b.writeFloat((float)t.motion().x).writeFloat((float)t.motion().y).writeFloat((float)t.motion().z);
+            }
+        },b->{
+            int station=b.readVarInt(),n=Math.clamp(b.readVarInt(),0,LIMIT);
+            var list=new ArrayList<AirDefense.Track>(n);
+            for(int i=0;i<n;i++)list.add(new AirDefense.Track(b.readVarInt(),b.readByte(),b.readByte(),b.readVec3(),
+                new net.minecraft.world.phys.Vec3(b.readFloat(),b.readFloat(),b.readFloat())));
+            return new Air(station,list);
+        });
+        public Type<Air> type(){return TYPE;}
+    }
     record Pick(int station,int contact) implements CustomPacketPayload{
         static final Type<Pick> TYPE=new Type<>(FlightBlocks.id("station_pick"));
         static final StreamCodec<RegistryFriendlyByteBuf,Pick> CODEC=StreamCodec.of(
@@ -110,13 +132,14 @@ final class Fleet {
         r.playToServer(Console.TYPE,Console.CODEC,(v,c)->{
             var p=c.player();
             if(p.getVehicle() instanceof Vehicle station&&station.getFirstPassenger()==p&&station.getId()==v.station)
-                station.consoleAction(v.action,v.expected);
+                station.consoleAction(v.action,v.expected,(ServerPlayer)p);
         });
         r.playToServer(Pick.TYPE,Pick.CODEC,(v,c)->{
             var p=c.player();
-            if(p.getVehicle() instanceof Vehicle station&&station.getFirstPassenger()==p&&station.getId()==v.station
-                &&p.level().getEntity(v.contact) instanceof Jet jet)station.pick(jet);
+            if(p.getVehicle() instanceof Vehicle station&&station.getFirstPassenger()==p&&station.getId()==v.station&&station.sam())
+                station.air.pick(v.contact);
         });
+        r.playToClient(Air.TYPE,Air.CODEC,(v,c)->FleetScope.receive(v));
         r.playToClient(Signal.TYPE,Signal.CODEC,(v,c)->StationSound.receive(v));
         r.playToClient(Open.TYPE,ByteBufCodecs.VAR_INT.map(Open::new,Open::id),(v,c)->PilotView.open(v.id));
         r.playToServer(Control.TYPE,Control.CODEC,(v,c)->{

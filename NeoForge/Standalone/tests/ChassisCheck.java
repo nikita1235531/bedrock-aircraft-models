@@ -6,12 +6,13 @@ import net.minecraft.world.phys.Vec3;
 final class ChassisCheck {
     static void run(){
         assert Chassis.wheels.size()==8;
+        assert Chassis.boxes("pantsir_s1",Vec3.ZERO,30,40,12,20,15).size()==24;
         for(var entry:Chassis.wheels.entrySet()){
             var id=entry.getKey();
             var wheels=entry.getValue();
             assert wheels.size()==(id.startsWith("iskander")?8:id.equals("d30")?2:id.equals("helicopter")?4:14);
-            var boxes=Chassis.boxes(id,Vec3.ZERO,0,0,4,0);
-            var rotated=Chassis.boxes(id,Vec3.ZERO,90,0,4,0);
+            var boxes=Chassis.boxes(id,Vec3.ZERO,0,0,4,0,0);
+            var rotated=Chassis.boxes(id,Vec3.ZERO,90,0,4,0,0);
             assert boxes.size()==rotated.size();
             for(int i=0;i<boxes.size();i++){
                 var a=boxes.get(i);var b=rotated.get(i);

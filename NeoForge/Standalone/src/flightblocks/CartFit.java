@@ -28,6 +28,8 @@ record CartFit(float length,float scale,float height){
             case KAB500 -> new CartFit(2.13f,.67f,.83f);
             case KH69, STORM -> new CartFit(2.72f,.50f,.85f);
             case SCALP -> new CartFit(2.68f,.49f,.85f);
+            case M9317 -> new CartFit(2.72f,.46f,.85f);
+            case E57E6 -> new CartFit(2.10f,.60f,.74f);
         };
     }
 }

@@ -97,7 +97,15 @@ enum MotorStyle {
     // Turbojet cruise missile without a booster. A thin grey start cloud and a hot shimmer.
     KH69(flash(F.SOFT,.18f,5),
         plume(J.HAZE,.092f,1.55f,0xffdcb0,0xb99a7c,0x5a5048).pulse(.05f,2.8f),
-        wake(W.RAGGED,0xc6c4c0,.50f).size(.36f,2.7f,85).shape(.08f,.36f).lift(.011f));
+        wake(W.RAGGED,0xc6c4c0,.50f).size(.36f,2.7f,85).shape(.08f,.36f).lift(.011f)),
+    // Large dual-mode motor of the Buk round: a wide bright bell, then a long sustainer and a dense column.
+    M9317(flash(F.STAR,.74f,8),
+        plume(J.BELL,.165f,2.75f,0xfff6d8,0xffad48,0xff6420).pulse(.08f,2.6f).phases(.34f,.62f),
+        wake(W.ROLL,0xdad6cd,.92f).size(.74f,3.6f,250).shape(.24f,.10f).lift(.009f)),
+    // The booster of the Pantsir round burns for under two seconds. The slim second stage coasts.
+    E57E6(flash(F.DOUBLE,.44f,4),
+        plume(J.CONE,.082f,2.30f,0xfffbe6,0xffc65c,0xff7a2c).pulse(.12f,5.0f),
+        wake(W.HELIX,0xe6e4dd,.70f).size(.34f,2.9f,130).shape(.16f,.30f).lift(.006f));
 
     enum F { PIN, DISC, STAR, BLOOM, DOUBLE, SOFT }
     /** RAM and BOOSTED start as solid boosters and change to their cruise colours afterwards. */

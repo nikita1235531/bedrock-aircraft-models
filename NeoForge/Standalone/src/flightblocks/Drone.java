@@ -46,6 +46,7 @@ final class Drone extends Entity implements DroneLink {
         remaining=7;
         entityData.set(STATE,(byte)1);
     }
+    UUID pilot(){return pilot;}
     boolean running(){return trainingBot()||entityData.get(PILOT)>=0;}
     boolean pilotedBy(Player p){return p!=null && entityData.get(PILOT)==p.getId();}
     private void stop(){

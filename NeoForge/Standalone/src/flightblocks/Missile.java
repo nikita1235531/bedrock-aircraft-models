@@ -98,6 +98,32 @@ final class Missile extends Entity {
         return m;
     }
 
+    /** Leaves a launch tube of a ground station. The station has to guide it until the hit. */
+    static Missile launch(Vehicle station,Weapon w,Vec3 pos,Vec3 direction,Entity target,ServerPlayer gunner){
+        var level=(ServerLevel)station.level();
+        var m=FlightBlocks.MISSILES.get(w).get().create(level);
+        if(m==null)return null;
+        var profile=MissileProfile.of(w);
+        m.carrier=station.getUUID();
+        if(gunner!=null){
+            m.pilot=gunner.getUUID();
+            m.getPersistentData().putUUID("FlightBlocksPilot",m.pilot);
+        }
+        m.contact=target.getUUID();
+        m.flight=new MissileFlight(profile,pos,direction,station.getDeltaMovement(),w.airRange());
+        m.moveTo(pos.x,pos.y,pos.z,(float)Math.toDegrees(Math.atan2(-direction.x,direction.z)),
+            (float)-Math.toDegrees(Math.atan2(direction.y,direction.horizontalDistance())));
+        m.entityData.set(BURN,profile.burn());
+        m.setDeltaMovement(m.flight.velocity);
+        if(!level.addFreshEntity(m))return null;
+        Keeper.add(level,m);
+        return m;
+    }
+    UUID pilot(){return pilot;}
+    UUID carrier(){return carrier;}
+    boolean practice(){return practice;}
+    BlockPos mark(){return mark;}
+
     // Visible in every chunk state, like a flying projectile above unloaded land. Rounds
     // in the air are not written to disk, so no half-flown missile appears after a restart.
     @Override public boolean isAlwaysTicking(){return true;}
@@ -203,7 +229,8 @@ final class Missile extends Entity {
 
         if(guided&&target instanceof Jet jet)countermeasures(world,jet,now,motion);
         if(guided&&weapon.mode==Weapon.Mode.SARH&&!weapon.role().independent(age)&&decoy==null){
-            boolean held=source!=null&&source.systems.tracking(contact,target.getId());
+            boolean held=weapon.station()?carrier!=null&&world.getEntity(carrier) instanceof Vehicle v&&v.air!=null&&v.air.guides(target)
+                :source!=null&&source.systems.tracking(contact,target.getId());
             unseen=held?0:unseen+1;
             // Inertial memory bridges a short break of the carrier's lock.
             if(unseen>MEMORY)guided=false;
@@ -214,8 +241,9 @@ final class Missile extends Entity {
         if(!guided&&coasting==0){
             coasting=1;
             entityData.set(LOST,true);
-            if(source!=null&&source.getFirstPassenger() instanceof ServerPlayer p)
-                p.displayClientMessage(Component.translatable("flightblocks.ui.trackLost",weapon.label),true);
+            var crew=weapon.station()?shooter(world):source!=null&&source.getFirstPassenger() instanceof ServerPlayer p?p:null;
+            if(crew!=null)
+                crew.displayClientMessage(Component.translatable("flightblocks.ui.trackLost",weapon.label),true);
         }
         Vec3 from=flight.pos;
         if(coasting>0)flight.coast();
@@ -269,10 +297,12 @@ final class Missile extends Entity {
             strike(world,jet,point,direct,nearby,start.subtract(to));
             return true;
         }
-        var box=target.getBoundingBox().inflate(1.1);
+        // A radio fuze and a rod warhead reach further than the small seeker rounds.
+        var box=target.getBoundingBox().inflate(weapon.station()?2.6:1.1);
         Vec3 point=box.contains(start)?start:box.clip(start,to).orElse(null);
         if(point==null)return false;
         if(target instanceof Missile other)other.shootDown();
+        else if(target instanceof Kab500||target instanceof VehicleRound)target.discard();
         else{
             target.hurt(world.damageSources().explosion(this,shooter(world)),100);
         }

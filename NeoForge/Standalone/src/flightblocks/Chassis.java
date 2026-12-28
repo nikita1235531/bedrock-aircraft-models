@@ -43,13 +43,13 @@ final class Chassis {
     static Vec3 clipBlocks(Vehicle v,Vec3 motion){
         if(motion.horizontalDistanceSqr()<1.e-12||v.noPhysics)return motion;
         var pos=v.position().add(0,motion.y,0);
-        double reach=v.iskander()||v.rotor()?4.6:4.0;
+        double reach=v.iskander()||v.rotor()?4.6:v.pantsir()?6.2:4.0;
         var area=new AABB(pos.x-reach,pos.y+.05,pos.z-reach,pos.x+reach,pos.y+5,pos.z+reach)
             .expandTowards(motion.x,0,motion.z);
         var blocks=new ArrayList<AABB>();
         for(var shape:v.level().getBlockCollisions(v,area))blocks.addAll(shape.toAabbs());
         if(blocks.isEmpty())return motion;
-        var parts=boxes(v.model,pos,v.getYRot(),v.lift(),v.rounds(),v.armed()?v.tickCount:0);
+        var parts=boxes(v.model,pos,v.getYRot(),v.lift(),v.rounds(),v.radar()&&v.armed()?v.tickCount*3f:v.turretYaw(),v.turretPitch());
         double dx=motion.x,dz=motion.z;
         boolean xFirst=Math.abs(dx)>=Math.abs(dz);
         for(int pass=0;pass<2;pass++){
@@ -58,7 +58,8 @@ final class Chassis {
             if(delta==0)continue;
             double offsetX=x?0:dx,offsetZ=x?dz:0;
             for(var block:blocks){
-                if(block.maxY<=pos.y+.05)continue;
+                // The running gear climbs what the step height allows.
+                if(block.maxY<=pos.y+Math.max(.05,v.maxUpStep()))continue;
                 var box=block.move(-offsetX,0,-offsetZ);
                 var path=box.expandTowards(x?-delta:0,0,x?0:-delta);
                 for(var part:parts){
@@ -104,10 +105,32 @@ final class Chassis {
             parts.add(new PlaneCollision.OBB(center,new Vector3d(p.half).mul(unit),new Quaterniond(rot).mul(p.rotation)));
         }
     }
-    static List<PlaneCollision.OBB> boxes(Vehicle v){
-        return boxes(v.model,v.position(),v.getYRot(),v.lift(),v.rounds(),v.armed()?v.tickCount:0);
+    // half width, bottom, top, rear, front of the hull blocks
+    private static final double[][] HULL={{1.34,1,3.5,2.85,5.15},{1.42,1.5,3.32,-.18,2.75},{1.42,1.5,2.96,-3.8,-.18},{1.42,1.5,3.0,-5.72,-3.8},{1,.5,1.5,-5.9,4.8}};
+    private static final double[] AXLES={3.62,1.74,-2.12,-3.62};
+    private static List<PlaneCollision.OBB> pantsir(Vec3 at,float yaw,float turret,float tilt){
+        var parts=new ArrayList<PlaneCollision.OBB>();
+        var origin=new Vector3d(at.x,at.y,at.z);
+        var rot=new Quaterniond().rotateY(-Math.toRadians(yaw));
+        for(double[] b:HULL)add(parts,origin,rot,0,(b[1]+b[2])/2,(b[3]+b[4])/2,b[0],(b[2]-b[1])/2,(b[4]-b[3])/2);
+        for(double z:AXLES)for(int side:new int[]{-1,1})for(int i=0;i<2;i++)
+            add(parts,origin,new Quaterniond(rot),side*1.12,.69,z,.28,i==0?.69:.3,i==0?.3:.69);
+        var pivot=rot.transform(new Vector3d(0,0,-2.43)).add(origin);
+        var top=new Quaterniond(rot).rotateY(-Math.toRadians(turret));
+        add(parts,pivot,top,0,3.72,.0,.70,.58,1.75);
+        var guns=top.transform(new Vector3d(0,3.82,0)).add(pivot);
+        var up=new Quaterniond(top).rotateX(-Math.toRadians(tilt));
+        for(int side:new int[]{-1,1})add(parts,guns,up,side*1.24,-.1,.68,.52,.56,1.73);
+        return parts;
     }
-    static List<PlaneCollision.OBB> boxes(String id,Vec3 at,float yaw,int lift,int rounds,int scan){
+    private static void add(List<PlaneCollision.OBB> parts,Vector3d origin,Quaterniond rot,double x,double y,double z,double hx,double hy,double hz){
+        parts.add(new PlaneCollision.OBB(rot.transform(new Vector3d(x,y,z)).add(origin),new Vector3d(hx,hy,hz),rot));
+    }
+    static List<PlaneCollision.OBB> boxes(Vehicle v){
+        return boxes(v.model,v.position(),v.getYRot(),v.lift(),v.rounds(),v.radar()&&v.armed()?v.tickCount*3f:v.turretYaw(),v.turretPitch());
+    }
+    static List<PlaneCollision.OBB> boxes(String id,Vec3 at,float yaw,int lift,int rounds,float turret,float tilt){
+        if(id.equals("pantsir_s1"))return pantsir(at,yaw,turret,tilt);
         double size=scale(id),unit=size/16;
         var origin=new Vector3d(at.x,at.y+.45*size,at.z);
         var rot=new Quaterniond().rotateY(-Math.toRadians(yaw));
@@ -126,8 +149,9 @@ final class Chassis {
         if(id.startsWith("buk")){
             boolean radar=id.equals("buk_radar");
             var mount=rot.transform(new Vector3d(0,.02+lift*.003,-.0625).mul(size)).add(origin);
-            if(radar)rot.rotateY(Math.toRadians(scan*3.0));
-            else rot.rotateX(Math.toRadians(-lift*.85));
+            double up=lift/40.;
+            if(radar)rot.rotateY(Math.toRadians(turret));
+            else rot.rotateY(-Math.toRadians(turret)*up).rotateX(-Math.toRadians(tilt)*up);
             append(parts,radar?"dish":"rack"+rounds,mount,rot,unit);
         }
         return parts;

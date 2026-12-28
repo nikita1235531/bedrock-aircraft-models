@@ -10,7 +10,7 @@ final class MissileMotionCheck {
             if(w==Weapon.KAB500)continue;
             int ignition=MissileVisual.ignition(w);
             assert MissileVisual.release(w,0)==0&&MissileVisual.release(w,12)==0;
-            if(!w.ground())assert MissileVisual.release(w,3)<0;
+            if(!w.ground())assert w.station()?MissileVisual.release(w,3)==0:MissileVisual.release(w,3)<0;
             if(w.foldingCruise()){
                 assert MissileVisual.swing(w,0)==0;
                 for(int age=1;age<=ignition;age++)
@@ -23,7 +23,7 @@ final class MissileMotionCheck {
             }else{
                 var role=w.role();
                 assert role.range==w.airRange();
-                assert role.independent(1050)==(w.mode==Weapon.Mode.SARH&&w!=Weapon.R27&&w!=Weapon.R27ER);
+                assert role.independent(1050)==(w.mode==Weapon.Mode.SARH&&w!=Weapon.R27&&w!=Weapon.R27ER&&!w.station());
                 if(role.handoff>0)assert !role.independent(role.handoff-1)&&role.independent(role.handoff);
             }
         }
@@ -39,7 +39,7 @@ final class MissileMotionCheck {
             all.add(alt);all.add(Weapon.layout(v)[i]);
             assert FlightScale.label(alt.mapCode()).equals(alt.id);
         }
-        assert all.size()==Weapon.values().length-2&&!all.contains(Weapon.KAB500)&&!all.contains(Weapon.RAVEN);
+        assert all.size()==Weapon.values().length-4&&!all.contains(Weapon.KAB500)&&!all.contains(Weapon.RAVEN);
         System.out.println("Native item IDs, "+routes+" ground routes, air contacts and range limits OK");
     }
 }
