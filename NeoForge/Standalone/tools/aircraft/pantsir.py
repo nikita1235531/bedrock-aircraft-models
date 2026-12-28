@@ -6,7 +6,7 @@ The turret, the radar and the launcher follow the side view of the vehicle. Metr
 import math, random, zlib
 import meshkit
 from meshkit import *
-meshkit.UNIT = K = 16                # the pixel grid of Minecraft blocks
+meshkit.UNIT = K = 32                # texture pixels to the metre
 
 LIVERY = 'pantsir_s1'; OFFSET = (0, 0, 0)
 SHIFT = [0, 0]                      # height and length offset of the part being built
@@ -133,7 +133,7 @@ for y in (1.96, 2.40): S(root, W+.02, W+.10, y, y+.075, -1.30, -.84, mat='frame'
 S(root, W, W+.10, 2.44, 2.80, -1.78, -1.62, mat='skin')
 prism(root, [(-1.52, 3.33), (-1.52, 3.365), (-.78, 3.385), (-.78, 3.35)], -1.12, 1.12, 'hatch')
 D0, D1 = .18, 3.86
-B(root, -W+.16, W-.16, 1.70, 2.94, D0, D1, 'inner', skip='UD'); B(root, -W, W, 3.00, 3.08, D0, D1); B(root, -W, W, 1.68, 1.94, D0, D1)
+B(root, -W+.05, W-.05, 1.70, 2.99, D0, D1, 'inner', skip='UD'); B(root, -W, W, 3.00, 3.08, D0, D1); B(root, -W, W, 1.68, 1.94, D0, D1)
 for z in (D0, 1.98, D1-.06): S(root, W-.10, W, 1.94, 3.00, z, z+.06 if z != 1.98 else z+.10, mat='edge')
 S(root, W-.08, W, 2.44, 2.50, D0+.06, D1-.06, mat='edge')
 for z0, z1 in ((D0+.06, 1.98), (2.08, D1-.06)):
@@ -198,132 +198,141 @@ B(antenna, -.17, .17, 3.94, 4.52, 3.55, 3.89, rot=(0, 45, 0))
 prism(antenna, [(3.33, 4.47), (3.70, 5.48), (4.21, 5.30), (3.84, 4.29)], -1.0, 1.0, mats=['panel', 'skin', 'skin', 'skin'])
 prism(antenna, [(3.86, 4.40), (3.98, 5.41), (4.34, 5.37), (4.26, 4.36)], -.70, .70)
 
-# ================================================================ paint, after the reference sheets: flat bands, lit edges, pressed frames
+# ================================================================ paint: 32 pixels to the metre, smooth shading, fine seams, rivets and wear
 C = lambda *c: np.array(c, float)
-RIM, LIGHT, MID, LOW = C(86, 92, 79), C(71, 78, 65), C(57, 64, 53), C(47, 53, 44); BASE = MID; DEEP = C(38, 43, 36); WARM = C(84, 83, 72)      # the whole vehicle uses these greens
-IRON = [C(68, 70, 72), C(52, 53, 55), C(41, 42, 44), C(30, 31, 32)]
-FLAT = dict(frame=C(46, 48, 50), black=C(26, 27, 28), tank=C(52, 54, 56), strap=C(78, 80, 82), bumper=C(46, 48, 50), lamp=C(226, 232, 226), amber=C(206, 96, 34), tail=C(176, 44, 36), mirror=C(60, 66, 58), step=C(74, 79, 82), rail=C(176, 180, 182),
-            under=C(38, 43, 38), inner=C(44, 48, 45), steel=C(150, 155, 158), gun=C(58, 61, 66), bore=C(14, 14, 15), cap=C(96, 103, 86), tubeend=C(66, 73, 61))
+OLIVE, IRON, DUST = C(70, 76, 64), C(47, 49, 51), C(104, 98, 82)
+BLACK, RUBBER = C(17, 18, 19), C(32, 32, 32)
+
+
+def soft(a, b, size, seed):
+    """Smooth value noise, 0 to 1, without visible squares."""
+    a, b = a/size, b/size; i, j = np.floor(a), np.floor(b); f, g = a-i, b-j; f, g = f*f*(3-2*f), g*g*(3-2*g)
+    def at_(i, j): h = np.sin(i*127.1+j*311.7+seed*74.7)*43758.5453; return h-np.floor(h)
+    return (at_(i, j)*(1-f)+at_(i+1, j)*f)*(1-g)+(at_(i, j+1)*(1-f)+at_(i+1, j+1)*f)*g
 
 
 def paint(c):
     P, n, E, mt = c['P'], c['n'], c['E'], c['mat']; x, y, z = P[..., 0], P[..., 1], P[..., 2]; img = np.empty(x.shape+(4,)); img[..., 3] = 255
-    em = E.min(0) if len(E) else np.full(x.shape, 9.); iu, iv = np.floor(c['u']), np.floor(c['v']); q = c['q']; lo, hi = q.min(0), q.max(0)
-    a, b = c['u']-lo[0], c['v']-lo[1]; w, h = hi-lo; up = n[1] > .6; down = n[1] < -.6     # along the face, and down it or outwards
-    rng = random.Random(zlib.crc32(repr((round(float(w)), round(float(h)), round(float(np.abs(P[..., 1]).max())), round(float(z.min())), mt)).encode()))
-    fa, fb = np.round(a-a.min()).astype(int), np.round(b-b.min()).astype(int)      # whole pixels, whatever the island offset
-    t = b/max(1e-6, h) if not (up or down) else np.abs(x)/max(1e-6, np.abs(x).max())
-    whole = len(q) == 4 and abs(sum(q[i][0]*q[(i+1) % 4][1]-q[(i+1) % 4][0]*q[i][1] for i in range(4)))/2 > .93*w*h
-    def bands(k=1.):
-        r = np.empty(x.shape+(3,)); r[:] = LOW
-        if up: r[:] = LIGHT
-        elif not down:                                         # light, shade, light, shade, dark: a soft bulge in five steps
-            for lim, col in ((.72, MID), (.56, LIGHT), (.38, MID), (.20, LIGHT)): r[t < lim] = col
-        return r*k
-    def frame(d, inside=None):
-        """Pressed panel: dark groove, lit lip, flat field, with the corner pixels left out."""
-        p, q_ = np.minimum(a, w-a)-d, np.minimum(b, h-b)-d; k = np.minimum(p, q_); corner = (p < 1) & (q_ < 1)
-        img[(k >= 0) & (k < 1) & ~corner, :3] = LOW if up else MID*.9; img[(k >= 1) & (k < 2), :3] = RIM
-        if inside is not None: img[k >= 2, :3] = inside
-    def plaid(stripes):
-        """Body panels: the five-step bulge crossed by one-step columns."""
-        ramp = np.array([WARM, RIM, LIGHT, MID, LOW, DEEP]); L = np.full(x.shape, 2)
-        if not (up or down):
-            L[:] = 4
-            for lim, v in ((.80, 3), (.62, 4), (.50, 3), (.40, 2), (.30, 3), (.20, 2)): L[t < lim] = v
-        for lo_, hi_, d in stripes: L[(fa >= lo_) & (fa < hi_)] += d
-        L[fb == fb.min()] = 1; L[em < 1] = np.minimum(L[em < 1], 2)
-        return ramp[np.clip(L, 0, 5)]
-    if mt in ('cab', 'front', 'panelside', 'back_'):
-        n_ = int(fa.max())+1; c0 = n_/2; mirror = abs(n[2]) > .5 or up
-        if mirror: st_ = [(c0+sg*4.5-.5, c0+sg*4.5+.5, -1) for sg in (1, -1)]+[(c0+sg*(c0-2.5)-.5, c0+sg*(c0-2.5)+.5, -1) for sg in (1, -1)]+[(c0-3.6, c0+3.6, 1 if up else 0)]
-        else:
-            st_ = []; p = 2+rng.randrange(3)
-            while p < n_-2 and n_ > 8: d = rng.choice((-1, 1, 1)); wd = 1 if d < 0 else rng.choice((1, 2)); st_.append((p, p+wd, d)); p += wd+rng.randrange(4, 9)
-        img[..., :3] = plaid(st_)
-        if mt == 'panelside' and min(w, h) > 8:
-            k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); cn = (np.minimum(a, w-a) < 3) & (np.minimum(b, h-b) < 3); img[(k >= 2) & (k < 3) & ~cn, :3] = LOW; img[(k >= 3) & (k < 4) & ~cn, :3] = LIGHT; img[k < 1, :3] = LIGHT
-    elif mt in ('skin', 'door', 'hatch', 'tubeskin', 'tubering', 'edge', 'cover'):
-        img[..., :3] = bands() if mt != 'edge' else LIGHT if up else MID if not down else LOW
-        if mt in ('tubeskin', 'tubering'):                     # lit edge along the ridge, one shade per side
-            hi_, lo_ = (LIGHT, MID) if n[1] > 0 else (LOW, DEEP); r_ = np.abs(x-x.mean()); img[..., :3] = hi_; img[r_ > r_.max()*.45, :3] = lo_
-            if mt == 'tubering': img[..., :3] = RIM if n[1] > 0 else MID
-        elif mt == 'cover': k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); img[..., :3] = MID; img[k >= 1, :3] = LOW; img[(fa+fb) % 2 == 0, :3] *= 1.12; img[k < .6, :3] = LIGHT
-        elif mt != 'edge':
-            if whole and not down and min(w, h) > 11 and (mt in ('door', 'hatch') or rng.random() < .5): frame(2 if min(w, h) < 18 else 3, MID if up else None)
-            if whole and mt in ('skin', 'door') and not (up or down) and min(w, h) > 9: img[(np.minimum(a, w-a) >= 1) & (np.minimum(a, w-a) < 2) & (np.minimum(b, h-b) >= 1) & (np.minimum(b, h-b) < 2), :3] = LOW*.8      # bolts in the corners
-            if mt == 'door' and w > 12: img[(a > w-6) & (a < w-3) & (np.abs(b-h*.45) < 1), :3] = FLAT['black']; img[(a < 1.5) & (a > .8) & ((np.abs(b-h*.2) < 1.6) | (np.abs(b-h*.8) < 1.6)), :3] = LOW*.8
-        if min(c['w'], c['h']) >= 3 and mt not in ('cover', 'tubeskin', 'tubering'):
-            img[em < 1, :3] = RIM if up else MID if down else LIGHT
-            if not (up or down): img[(em < 1) & (b < 1), :3] = RIM; img[(em < 1) & (b > h-1), :3] = MID
-    elif mt in ('louver', 'grille'):
-        img[..., :3] = C(26, 28, 29) if mt == 'grille' else LOW*.62; s = fb if mt == 'grille' else fa
-        if mt == 'grille': img[..., :3] = C(14, 15, 14); img[s % 2 == 1, :3] = MID
-        else: img[..., :3] = C(30, 33, 34); img[s % 2 == 0, :3] = MID; img[t < .12, :3] = LIGHT
-        if mt == 'louver': k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); img[k < 2, :3] = MID; img[k < 1, :3] = LIGHT
-        if mt == 'louver' and h > 12: img[np.abs(b-h*.52) < .6, :3] = RIM
-    elif mt == 'net':
-        img[..., :3] = C(70, 72, 73); img[t < .45, :3] = C(81, 85, 85); img[(fa+fb) % 2 == 0, 3] = 0; k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); img[k < 1, 3] = 255; img[k < 1, :3] = BASE
-    elif mt in ('glass', 'glassside', 'optic'):
-        steps = (C(24, 36, 40), C(30, 44, 49), C(24, 36, 40), C(30, 44, 49), C(24, 36, 40)); img[..., :3] = steps[0]
-        for i, lim in enumerate((.42, .54, .64, .76)): img[t > lim, :3] = steps[i+1]
-        img[(np.minimum(fa, fa.max()-fa) < 4), :3] += 8
-        if mt == 'glass':                                      # wheel, seats and dashboard show as a grey strip
-            rr_ = random.Random(5); tone = [rr_.choice((30, 30, 41, 52, 52, 68)) for _ in range(128)]; m_ = np.minimum(fa, fa.max()-fa); img[t > .80, :3] = np.array(tone)[m_//2][t > .80][:, None]*np.array((1, 1.01, 1.03))
-            for p, q_, col in ((3, 3, C(104, 160, 172)), (4, 2, C(167, 176, 182))): img[(m_ == p) & (fb.max()-fb == q_), :3] = col
-        else:
-            for p, q_, col in ((2, 3, C(104, 160, 172)), (3, 2, C(167, 176, 182))): img[(fa == p) & (fb.max()-fb == q_) & (w > 6), :3] = col
-        img[em < 1, :3] = IRON[1] if mt == 'glass' else IRON[2]
-        if mt == 'optic': img[..., :3] = C(56, 122, 136); img[(a < w/2) & (b < h/2), :3] = C(104, 184, 194); img[(a >= w/2) & (b >= h/2), :3] = C(40, 92, 104)
+    q = c['q']; em = np.full(x.shape, 99.)                                     # distance to the nearest edge, right for hollow outlines too
+    for p_, r_ in zip(q, np.roll(q, -1, 0)):
+        l_ = r_-p_; k = np.clip(((c['u']-p_[0])*l_[0]+(c['v']-p_[1])*l_[1])/max(1e-9, l_@l_), 0, 1); em = np.minimum(em, np.hypot(c['u']-p_[0]-k*l_[0], c['v']-p_[1]-k*l_[1]))
+    lo, hi = q.min(0), q.max(0); a, b = c['u']-lo[0], c['v']-lo[1]; w, h = hi-lo
+    up, down = n[1] > .6, n[1] < -.6; wall = not (up or down); fa, fb = np.round(a-a.min()).astype(int), np.round(b-b.min()).astype(int)
+    seed = zlib.crc32(repr((round(float(w)), round(float(h)), round(float(np.abs(P[..., 1]).max())), round(float(z.min())), mt)).encode()); rng = random.Random(seed)
+    t = np.clip(b/max(1e-6, h), 0, 1); s = np.clip(a/max(1e-6, w), 0, 1); big = min(w, h) > 14
+    box_ = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b))                  # distance to the frame of the sheet
+    p0, p1 = (z, y) if abs(n[0]) > .6 else (x, y) if wall else (z, x); grain = soft(p0, p1, 11, 3)*.6+soft(p0, p1, 4, 5)*.4-.5
+    def mul(m, k): img[m, :3] *= k
+    def line(d):
+        """Seam: dark groove with a lit lip. d: distance in pixels from the groove, lip on the positive side."""
+        mul((d >= 0) & (d < 1), .74); mul((d >= 1) & (d < 2), 1.09)
+    def body(col, contrast=1.):
+        img[..., :3] = col; k = 1.13 if up else .74 if down else 1.08-.24*t**1.2
+        img[..., :3] *= np.asarray(1+(k-1)*contrast)[..., None] if np.ndim(k) else 1+(k-1)*contrast; img[..., :3] *= (1+.10*grain)[..., None]
+    def dust():
+        k = np.clip((1.75*K-y)/(1.2*K), 0, 1)*.42+(.05 if up else 0); k = k*(.75+.7*(grain+.5)*.6); img[..., :3] = img[..., :3]*(1-k[..., None])+DUST*.72*k[..., None]
+    def rounded(d, r):
+        """Distance inside a rounded frame set d pixels in from the sheet edge."""
+        dx, dy = np.minimum(a, w-a)-d, np.minimum(b, h-b)-d; k = np.minimum(dx, dy); cn = (dx < r) & (dy < r); k[cn] = (r-np.hypot(r-dx, r-dy))[cn]; return k
+    def pressed(d, r=4, depth=.93):
+        k = rounded(d, r); mul((k >= 0) & (k < 1), .72); mul((k >= 1) & (k < 2), 1.13); mul(k >= 2, depth); return k
+    def rivets(m, step=5): mul(m & (np.floor(p0).astype(int) % step == 2) if wall or up else m & False, .78)
+
+    if mt in ('skin', 'cab', 'front', 'back_', 'edge', 'panelside', 'door', 'hatch'):
+        body(OLIVE)
+        if big and mt != 'edge' and not down:
+            if mt in ('panelside', 'door', 'hatch'):
+                k = pressed(4 if min(w, h) < 34 else 6, 4); m = min(w, h)
+                if m > 34 and mt == 'hatch': pressed(12, 4, 1.05)
+                if mt == 'panelside' and m > 24:                # hinges and a latch
+                    for f_ in (.24, .76): mul((np.abs(b-h*f_) < 2.2) & (a > 1) & (a < 4.5), .62)
+                    mul((np.abs(b-h*.5) < 1.2) & (w-a > 7) & (w-a < 12), .35)
+            else:                                              # seams follow a grid in world space, so they run across the joints
+                u_, v_ = p0/K, p1/K; key = ('z' if abs(n[0]) > .6 or up else 'x')
+                for at0 in ((-4.62, -3.52, -1.22, -.30, 4.36, 5.42) if key == 'z' else (-.62, .62)):
+                    d = (u_-at0)*K
+                    line(np.where((d > -1) & (d < 3), d, -9)); mul((np.floor(d) == -3) & (np.floor(p1).astype(int) % 6 == 2) & (em > 2), .80)
+                if wall and h > 26:
+                    for at0 in (2.62, 2.02):
+                        d = (at0-v_)*K; line(np.where((d > -1) & (d < 3), d, -9)); mul((np.floor(d) == -3) & (np.floor(p0).astype(int) % 6 == 2) & (em > 2), .80)
+                if whole_ok(q, w, h) and min(w, h) > 30 and mt != 'front':      # one or two service flaps
+                    for _ in range(1+(w > 60)):
+                        cx, cy, hw, hh = rng.uniform(.2, .8)*w, rng.uniform(.3, .7)*h, rng.choice((5, 7, 9)), rng.choice((4, 5)); k = np.minimum(hw-np.abs(a-cx), hh-np.abs(b-cy)); mul((k >= 0) & (k < 1), .76); mul((k >= 1) & (k < 2) & (b < cy), 1.10); mul((np.abs(a-cx-hw+3) < 1) & (np.abs(b-cy) < 1), .6)
+        if wall and h > 12:                                    # rain streaks below the upper edge
+            st = soft(p0, p0*0, 2.2, 11+seed % 7); ln = soft(p0, p0*0, 5, 17)*.7+.15; mul((st > .72) & (t < ln), .945)
+        dust()
+        if min(w, h) >= 4:                                     # edges: worn on top, shaded below
+            wear = soft(p0+p1, p0-p1, 3, 23); mul(em < 1, 1.14 if up else 1.05); mul((em < 1) & (wear > .62) & (not down), 1.16)
+            if wall: mul((em < 1) & (b > h-1), .74); mul((em < 1) & (b < 1), 1.12)
+    elif mt in ('tubeskin', 'tubering', 'cover', 'tubeend'):
+        if mt in ('tubeskin', 'tubering'):
+            r = np.abs(x-x.mean())/max(1e-6, np.abs(x-x.mean()).max()); base = OLIVE*(1.10 if n[1] > 0 else .76); img[..., :3] = base; img[..., :3] *= (1.06-.18*r+.07*grain)[..., None]; mul(em < 1, 1.10)
+            if mt == 'tubering': img[..., :3] *= 1.10; mul(np.minimum(z-z.min(), z.max()-z) < 1.2, .78)
+        else: img[..., :3] = OLIVE*.92; k = box_; mul(k < 1, 1.20); mul((k >= 1) & (k < 2), .70); img[..., :3] *= (1+.12*(1-t))[..., None]; mul((k > w/2-1.6), .7)
+    elif mt == 'louver':
+        body(OLIVE*.98); k = rounded(4, 2); inside = k >= 0; pos = fa % 5; slat = np.array((.30, .30, 1.10, .92, .62))[pos]; img[inside, :3] = (OLIVE*.92)*slat[inside][:, None]; mul(inside & (t < .5), 1.06); mul((k < 0) & (k > -1), .74); mid = np.abs(b-h*.5) < 2; img[mid & inside, :3] = OLIVE*1.05; mul((np.floor(b-h*.5) == 2) & inside, .6); mul(em < 1, 1.12); dust()
+    elif mt == 'grille':
+        img[..., :3] = np.array([BLACK*.8, BLACK, OLIVE*1.06, OLIVE*.66])[fb % 4]
+    elif mt == 'net':                                          # expanded metal over the coolers
+        wire = ((fa+fb) % 4 == 0) | ((fa-fb) % 4 == 0); img[..., :3] = C(86, 90, 86)*(1.08-.22*t)[..., None]; img[(fa+fb) % 4 == 0, :3] *= .84; img[~wire, 3] = 0; f_ = em < 1.6; img[f_, 3] = 255; img[f_, :3] = OLIVE*.86
+    elif mt in ('vent', 'grid'):
+        k = rounded(0, 2); img[..., :3] = C(20, 21, 22); bar = (fa % 4 == 0) | (fb % 4 == 0); img[bar, :3] = C(58, 61, 62); img[(fa % 4 == 0) & (fb % 4 != 0), :3] = C(46, 48, 49); img[..., :3] *= (1.1-.3*t)[..., None]; m = k < 3; img[m, :3] = OLIVE; mul(m & (k < 1), 1.14); mul((k >= 2) & (k < 3), .62)
+    elif mt in ('glass', 'glassside'):
+        img[..., :3] = C(20, 30, 34)+(C(52, 70, 77)-C(20, 30, 34))*(np.clip(1-t*1.25, 0, 1)**1.4)[..., None]
+        d = (a+b*.8)/max(h, 1); glow = np.exp(-((d-w/h*.34)/.16)**2)*.30+np.exp(-((d-w/h*.34-.42)/.06)**2)*.20; img[..., :3] += (C(120, 146, 154)-img[..., :3])*(glow*(1-t*.55))[..., None]
+        if mt == 'glass':                                      # dashboard and seats behind the glass
+            top_ = .80-.10*np.exp(-((np.abs(a-w/2)-w*.24)/(w*.07))**2)-.03*np.exp(-((a-w*.5)/(w*.2))**2); m = t > top_; img[m, :3] = C(24, 26, 27); mul((t > top_) & (t < top_+.05), 1.7)
+        k = rounded(0, 3); img[k < 2, :3] = BLACK*1.3; mul((k < 1), 1.5)
+    elif mt == 'optic':
+        img[..., :3] = C(18, 24, 27); k = rounded(1, 2); img[k > 0, :3] = C(34, 92, 106); g = np.clip(1-np.hypot(a-w*.36, b-h*.34)/(.62*max(w, h)), 0, 1); img[..., :3] += (C(150, 214, 222)-img[..., :3])*(np.where(k > 0, g**1.6*.85, 0))[..., None]
     elif mt in ('plate', 'emitter'):
-        k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); front = min(w, h) > 8; img[..., :3] = MID
-        if front:
-            rings = (RIM, LIGHT, MID, LOW) if mt == 'plate' else (C(104, 117, 86), C(92, 104, 77), C(78, 89, 66), C(92, 104, 77), C(70, 80, 60), C(104, 117, 86))
-            for q0, col in enumerate(rings): img[k >= q0, :3] = col
-    elif mt == 'vent':
-        img[..., :3] = C(22, 22, 22); p, q_ = fa % 2, fb % 2; img[(p == 0) | (q_ == 0), :3] = C(38, 39, 40); img[(p == 0) & (q_ == 0), :3] = C(52, 53, 55); k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b)); img[k < 2, :3] = MID; img[k < 1, :3] = RIM
-    elif mt == 'grid':
-        img[..., :3] = C(22, 22, 22); img[(fa % 2 == 0) & (fb % 2 == 0), :3] = C(52, 53, 55); img[(fa+fb) % 2 == 1, :3] = C(38, 39, 40); img[em < 1, :3] = RIM
-    elif mt == 'beacon': img[..., :3] = C(96, 116, 78); img[(fa+fb) % 2 == 0, :3] = C(128, 150, 104); img[b > h-1, :3] = C(74, 90, 62)
-    elif mt == 'panel':
-        img[..., :3] = MID; img[t > .52, :3] = LOW; img[np.abs(x) < .26*K, :3] = LIGHT; img[(np.abs(x) < .26*K) & (t > .52), :3] = MID; k = np.minimum(np.minimum(a, w-a), np.minimum(b, h-b))
-        img[(k >= 1) & (k < 3), :3] = np.where((t > .52)[(k >= 1) & (k < 3), None], MID, LIGHT); img[(k >= 3) & (k < 4), :3] = RIM; img[k < 1, :3] = RIM
+        img[..., :3] = OLIVE*(.98 if mt == 'plate' else 1.0); img[..., :3] *= (1.06-.16*t+.06*grain)[..., None]
+        if min(w, h) > 12:
+            if mt == 'plate': mul(box_ < 1, 1.16); mul((box_ >= 3) & (box_ < 4), .72)
+            else:
+                img[..., :3] = C(98, 110, 82)*(1.05-.14*t+.05*grain)[..., None]
+                for d0, k in ((0, 1.18), (2, .80), (3, 1.08), (6, .84), (7, 1.08)): mul((box_ >= d0) & (box_ < d0+1), k)
+                cn = np.maximum(np.abs(a-w/2), np.abs(b-h/2)); mul(cn < 2.4, 1.18); mul((cn >= 2.4) & (cn < 3.4), .72)
+    elif mt == 'beacon': img[..., :3] = C(112, 132, 92)*(1.14-.36*t)[..., None]; mul(em < 1, .72)
+    elif mt == 'panel':                                        # antenna face: flat cover with ribs
+        body(OLIVE*.98, .7); k = pressed(5, 5, .95); m = k > 6; ribs = np.minimum(np.abs(np.abs(a-w/2)-w*.16), 99); line(np.where(m & (np.abs(a-w/2-w*.16) < 3), a-w/2-w*.16, -9)); line(np.where(m & (np.abs(a-w/2+w*.16) < 3), a-w/2+w*.16, -9)); mul((np.floor(box_) == 2) & ((fa % 6 == 2) | (fb % 6 == 2)), .76); mul(em < 1, 1.16)
     elif mt in ('barrel', 'receiver'):
-        img[..., :3] = C(34, 35, 38); img[np.floor(z/(3 if mt == 'barrel' else 4)) % 2 == 0, :3] = C(56, 58, 63); img[..., :3] *= 1.18 if n[1] > .5 else .82 if n[1] < -.5 else 1
-    elif mt == 'whip': img[..., :3] = C(22, 23, 24); img[np.floor(y/2) % 2 == 0, :3] = C(52, 54, 57)
-    elif mt in ('tread', 'tire', 'back', 'rim', 'hub', 'hubplate'):
-        zc = min(AXLES, key=lambda q: abs(q*K-float(z.mean())))*K; r = np.hypot(y-H*K, z-zc)/(R*K); g = np.arctan2(y-H*K, z-zc)/(2*math.pi)
-        dark, black, grey = C(30, 29, 29), C(19, 19, 19), C(48, 46, 45)
-        if mt == 'tread':                                      # staggered blocks two pixels wide
-            k = np.floor(g*32+.5).astype(int); j = np.floor(np.abs(x)-.84*K).astype(int); img[..., :3] = dark; img[(k+j//2) % 2 == 0, :3] = black; img[((k+j//2) % 4 == 1) & (j % 4 < 2), :3] = grey; img[np.abs(j-4) < 1, :3] = black
-        elif mt == 'tire': k = np.floor(g*32+.5).astype(int); img[..., :3] = dark; img[(r > .80) & (k % 2 == 0), :3] = black; img[(r > .86) & (k % 4 == 1), :3] = grey; img[(r < .80) & (r > .72), :3] = black
-        elif mt == 'back': img[..., :3] = black; img[r < .62, :3] = LOW; img[r < .50, :3] = MID; img[r < .2, :3] = IRON[2]
-        elif mt == 'rim': img[..., :3] = LIGHT if n[1] > .1 else MID
-        else:                                                  # flat disc: soft blocks, eight outer and four inner bolt holes
-            p, q_ = np.abs(np.round(z-zc)).astype(int), np.abs(np.round(y-H*K)).astype(int); up_ = y > H*K; img[..., :3] = MID; img[(p <= 1) | (q_ <= 1), :3] = LIGHT; img[(p >= 5) | (q_ >= 5), :3] = LIGHT; img[((p >= 5) | (q_ >= 5)) & ~up_, :3] = LOW; img[(np.maximum(p, q_) == 3) & up_, :3] = LIGHT; img[(p+q_ == 7), :3] = MID
-            img[((p == 2) & (q_ == 4)) | ((p == 4) & (q_ == 2)) | ((p == 0) & (q_ == 3)) | ((p == 3) & (q_ == 0)), :3] = C(14, 14, 14)
-    elif mt == 'cap': img[..., :3] = LIGHT if abs(n[0]) > .7 else MID; img[(fa == 1) & (fb == 1) & (abs(n[0]) > .7), :3] = WARM
-    elif mt in ('lamp', 'amber', 'marker', 'foglamp', 'tail'):  # little pyramids of light
-        ramp = {'lamp': (C(222, 232, 232), C(168, 192, 195), C(110, 148, 155)), 'foglamp': (C(168, 192, 195), C(120, 156, 163), C(96, 130, 138))}.get(mt, (C(226, 82, 44), C(178, 54, 32), C(120, 36, 24)))
-        L = np.where(fb*2 < fb.max()+1, 1, 2); L[(np.abs(fa*2-fa.max()) <= 1) & (np.abs(fb*2-fb.max()) <= 1) & (fa.max() > 1)] = 0; L[(fa == 0) & (fb == 0)] = 0 if mt != 'lamp' else 1; img[..., :3] = np.array(ramp)[L]
-    elif mt in ('frame', 'tank', 'black', 'bumper', 'flap', 'strap'):
-        ramp = np.array(IRON); L = np.full(x.shape, 2)
-        if up: L[:] = 1
-        elif down: L[:] = 3
-        else: L[t < .30] = 1; L[t > .66] = 3
-        if mt == 'flap': L[:] = 2; L[fa % 4 < 2] = 3; L[fa % 8 == 0] = 1
-        if mt == 'tank' and not (up or down): L[(fa % 5 == 0)] -= 1
-        if mt == 'strap': L -= 1
-        if mt == 'black': L[:] = 3 if not up else 2
-        if min(c['w'], c['h']) >= 3 and mt != 'flap': L[(fb == 0) & (not down)] = np.maximum(L[(fb == 0) & (not down)]-1, 0)
-        img[..., :3] = ramp[np.clip(L, 0, 3)]
-    else:
-        img[..., :3] = FLAT[mt]; k = 1 if not (up or down) else (1.16 if up else .72); img[..., :3] *= k
-        if not (up or down) and h > 5 and mt not in ('lamp', 'amber', 'tail', 'optic', 'inner'): img[t > .6, :3] *= .86; img[t < .2, :3] *= 1.12
-        if min(c['w'], c['h']) >= 4 and mt not in ('bore', 'inner'): img[em < 1, :3] *= 1.22 if mt not in ('lamp', 'amber') else .8
-        if mt == 'lamp': img[(np.floor(a) % 3 == 0), :3] *= .86
-        if mt == 'inner': img[np.floor(z) % 9 < 2, :3] = C(42, 46, 44); img[np.abs(b-h*.5) < 1.5, :3] = C(50, 54, 50); img[(np.floor(z) % 27 > 14) & (b > h*.6), :3] = C(56, 61, 57)
+        img[..., :3] = C(54, 56, 59) if mt == 'barrel' else C(60, 63, 65); img[..., :3] *= 1.22 if n[1] > .3 else .72 if n[1] < -.3 else 1; img[..., :3] *= (1+.08*grain)[..., None]; zz = z-z.min(); L_ = z.max()-z.min()
+        if mt == 'barrel': mul(zz < 5, .55); mul((zz > 5) & (zz < 6), 1.3); mul(np.floor(zz) == np.floor(L_*.55), .6)
+        else: zi = np.floor(zz).astype(int); mul(zi % 9 == 0, .62); mul(zi % 9 == 1, 1.15)
+    elif mt == 'whip': img[..., :3] = C(34, 36, 37); mul(np.floor(y) % 24 < 1, 1.5)
+    elif mt in ('tread', 'tire', 'back', 'rim', 'hub'):
+        zc = min(AXLES, key=lambda v: abs(v*K-float(z.mean())))*K; oy, oz = y-H*K, z-zc; r = np.hypot(oy, oz)/(R*K); g = np.arctan2(oy, oz)/math.tau; img[..., :3] = RUBBER; img[..., :3] *= (1+.14*grain)[..., None]
+        if mt == 'tread':                                      # directional lugs with deep grooves
+            e = (np.abs(x)-.84*K)/(.56*K); lug = (g*28+np.abs(e-.5)*1.1) % 1; img[..., :3] *= 1.18; m = lug < .34; mul(m, .52); mul((lug >= .34) & (lug < .46), 1.22); mul(np.abs(e-.5) < .045, .5); img[..., :3] = img[..., :3]*.86+DUST*.30*.14
+        elif mt == 'tire':
+            octo = np.maximum.reduce([np.abs(oy), np.abs(oz), (np.abs(oy)+np.abs(oz))/math.sqrt(2)])/(H*K); mul(octo > .86, 1.12); m = (octo > .86) & ((g*28+.1) % 1 < .36); mul(m, .58); mul((octo > .835) & (octo < .865), .6); mul((octo > .76) & (octo < .79), 1.30); mul((octo > .70) & (octo < .72), .7); k = (.18*np.clip(1-octo*.4, 0, 1)); img[..., :3] = img[..., :3]*(1-k[..., None])+DUST*.55*k[..., None]
+        elif mt == 'back': img[r < .60, :3] = OLIVE*.62; mul((r > .30) & (r < .34), .7); img[r < .20, :3] = IRON*.9
+        elif mt == 'rim': img[..., :3] = OLIVE*(1.18 if n[1] > .1 else .82)
+        else:
+            img[..., :3] = OLIVE*(1.02+.10*np.clip(oy/(.45*K), -1, 1)+.08*grain)[..., None]; d = r*R*K
+            mul((d > 12.4) & (d < 13.4), .70); mul((d > 11.4) & (d <= 12.4), 1.12); mul((d > 5.4) & (d < 6.4), .74); mul((d > 4.4) & (d <= 5.4), 1.14)
+            ph = (np.floor(g*8)+.5)/8; gx, gy = np.floor(oz), np.floor(oy); bx, by = gx-np.round(9*np.cos(ph*math.tau))+.5, gy-np.round(9*np.sin(ph*math.tau))+.5; hole = np.maximum(np.abs(bx), np.abs(by)); img[hole < 1, :3] = BLACK; mul((np.abs(bx) < 1) & (by == -1.5), 1.16)
+            k = .16; img[..., :3] = img[..., :3]*(1-k)+DUST*.7*k
+    elif mt == 'cap': img[..., :3] = OLIVE*1.06 if abs(n[0]) > .7 else OLIVE*.8; mul(em < 1, 1.12); mul(box_ > 2, .84)
+    elif mt in ('lamp', 'foglamp', 'amber', 'marker', 'tail'):
+        dark, mid, hot = {'lamp': (C(88, 104, 110), C(176, 194, 198), C(244, 249, 250)), 'foglamp': (C(84, 104, 110), C(150, 174, 180), C(222, 234, 236))}.get(mt, (C(112, 36, 20), C(204, 78, 36), C(248, 150, 92))) if mt != 'tail' else (C(88, 20, 18), C(172, 38, 32), C(232, 92, 78))
+        d = np.hypot((a-w*.45)/max(w, 1), (b-h*.40)/max(h, 1))*1.7; k = np.clip(d, 0, 1); img[..., :3] = np.where((k < .5)[..., None], hot+(mid-hot)*(k*2)[..., None], mid+(dark-mid)*((k-.5)*2)[..., None])
+        if min(w, h) > 5: img[em < 1, :3] = C(48, 51, 52)
+    elif mt in ('steel', 'rail'):
+        img[..., :3] = C(150, 154, 156); img[..., :3] *= (1.16-.42*np.abs(s-.38))[..., None]
+    elif mt == 'flap': body(IRON*.84, .6); mul(fa % 6 == 0, 1.22); mul(fa % 6 == 1, .74); dust(); mul(em < 1, 1.12)
+    elif mt == 'inner':
+        img[..., :3] = C(38, 42, 40)*(1.10-.4*t)[..., None]; zz = np.floor(p0).astype(int); mul(zz % 22 < 2, 1.5); mul(np.abs(b-h*.5) < 2, 1.35)
+    elif mt in ('under', 'bore', 'black'): img[..., :3] = {'under': C(40, 44, 39), 'bore': C(12, 12, 13), 'black': C(29, 30, 31)}[mt]; img[..., :3] *= (1+.12*grain)[..., None]
+    else:                                                      # dark iron: frame, tanks, bumper, steps, straps
+        body({'tank': IRON*1.14, 'strap': IRON*1.55, 'step': IRON*1.3, 'mirror': IRON}.get(mt, IRON), .9)
+        if mt == 'tank' and big: mul(box_ < 1, 1.16); mul((box_ >= 2) & (box_ < 3), .84)
+        dust(); mul((em < 1) & (not down), 1.14)
     return np.clip(img, 0, 255)
+
+
+def whole_ok(q, w, h): return len(q) == 4 and abs(sum(q[i][0]*q[(i+1) % 4][1]-q[(i+1) % 4][0]*q[i][1] for i in range(4)))/2 > .93*w*h
 
 
 if __name__ == '__main__': save('pantsir_s1', ('pantsir_s1',), paint, OFFSET)
