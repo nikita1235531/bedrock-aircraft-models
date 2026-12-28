@@ -162,17 +162,8 @@ def paint(c):
             m=z+10;img[(iu%22==4),:3]*=.78;img[(iu%22==5),:3]*=1.07;img[(iu%22==2)&(iv%4==1),:3]*=.86
             img[(m>=31)&(m<33),:3]=C(214,178,52);img[(m>=80)&(m<82),:3]=C(122,84,54)
     # decals -------------------------------------------------------
-    def st(dx,dy,r):
-        if ua:
-            d=np.hypot(dx,dy);img[d<r*.92,:3]=C(236,202,62);img[d<r*.6,:3]=C(38,98,176);return
-        s=star(dx,dy,r);img[s>-2.0,:3]=C(38,84,178);img[s>-1.1,:3]=C(240,242,242);img[s>-.05,:3]=C(214,40,40)
-    if mt=='fin' and abs(n[0])>.8 and y.max()>60:
-        st(z-187,y-97,8);s=np.sign(n[0]);sx=(-(z-199) if s>0 else z-157)
-        if ua:
-            f=(np.abs(z-190)<9)&(np.abs(y-85)<5);img[f&(y>=85),:3]=C(38,98,176);img[f&(y<85),:3]=C(236,202,62)
-        else: img[text(sx,84-y,'ВВС РОССИИ'),:3]=C(36,40,50)
-        img[num((-(z-215) if s>0 else z-206),113-y,'11' if ua else '42',1),:3]=INK[ua]
-    if mt=='wing' and abs(n[1])>.8: st(X-(119 if n[1]>0 else 97),-(z-85),7.0)
+    # Tactical numbers only: the Sukhois carry no national insignia.
+    if mt=='fin' and abs(n[0])>.8 and y.max()>60: img[num((-(z-215) if n[0]>0 else z-206),113-y,'11' if ua else '42',1),:3]=INK[ua]
     if mt=='skin' and abs(n[0])>.95:
         s=np.sign(n[0]);sx=(-(z+12.5) if s>0 else (z+30.5));sy=54.5-y
         img[num(sx,sy,'11' if ua else '42',2),:3]=INK[ua]

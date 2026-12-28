@@ -57,8 +57,7 @@ def marks(c, img, em):
     if mt == 'skin':
         img[(k == 50) | (k == 22), :3] *= .72
         if abs(n[0]) > .5 and 60 < k.min() and k.max() < 116: lettering(img, z, y, n, '27', 86, 104, 60, C(206, 48, 44), 2, WHITE)
-    if mt == 'wing' and abs(n[1]) > .8: red_star(img, X-(100 if n[1] > 0 else 96), -(z-(280 if n[1] > 0 else 274)), 6.6)
     if mt == 'fin' and abs(n[0]) > .8 and y.max() > 60:
-        red_star(img, z-324, y-86, 6.6); lettering(img, z, y, n, '27', 330, 346, 110.5, C(206, 48, 44), 2, WHITE)
+        lettering(img, z, y, n, '27', 330, 346, 110.5, C(206, 48, 44), 2, WHITE)
 paint = Livery(tones, marks, duct=(166, 248), fan=(21.8, 34.6), nacelle=NACELLE, petal=PETAL, burner=(EX, EY, 8.4))
 if __name__ == '__main__': save('su_30', ('su_30',), paint, OFFSET)

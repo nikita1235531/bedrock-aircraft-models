@@ -93,8 +93,7 @@ def marks(c, img, em):
     if mt == 'skin':
         img[(k == -1) | (k == 25), :3] *= .74
         if abs(n[0]) > .5 and n[1] > -.1 and y.max() > 64 and 90 < k.min() and k.max() < 152: lettering(img, z, y, n, '22', 111, 129, 67, red, 2, WHITE)
-    if mt == 'wing' and abs(n[1]) > .8: red_star(img, X-(100 if n[1] > 0 else 96), -(z-(280 if n[1] > 0 else 274)), 6.6)
-    if mt == 'fin' and abs(n[0]) > .8 and y.max() > 60: red_star(img, z-324, y-86, 6.6); lettering(img, z, y, n, '22', 330, 346, 110.5, red, 2, WHITE)
+    if mt == 'fin' and abs(n[0]) > .8 and y.max() > 60: lettering(img, z, y, n, '22', 330, 346, 110.5, red, 2, WHITE)
 paint = Livery(tones, marks, duct=(166, 248), fan=(21.8, 34.6), nacelle=NACELLE, petal=PETAL, burner=(EX, EY, 8.4))
 def fit(x, y, z):
     """The coaming used to stick out through the windscreen: pull its front edge below the glass."""

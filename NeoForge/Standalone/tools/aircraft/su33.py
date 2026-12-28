@@ -57,10 +57,8 @@ def marks(c, img, em):
     if mt == 'skin':
         img[(k == 49) | (k == 24), :3] *= .74
         if abs(n[0]) > .5 and 60 < k.min() and k.max() < 112: lettering(img, z, y, n, '78', 85, 103, 60, red, 2, ink)
-    if mt == 'wing' and abs(n[1]) > .8: red_star(img, X-(96 if n[1] > 0 else 96), -(z-(272 if n[1] > 0 else 270)), 6.6)
     if mt == 'fin' and abs(n[0]) > .8 and y.max() > 60:
-        red_star(img, z-324, y-84, 6.6); lettering(img, z, y, n, '78', 330, 346, 110.5, red, 2, ink); u, v = np.floor(z-302), np.floor(73-y); m = (u >= 0) & (u < 15) & (v >= 0) & (v < 9)     # naval ensign
-        img[m, :3] = ink; d = np.minimum(np.abs(u*8/14-v), np.abs((14-u)*8/14-v)); img[m & (d < .8), :3] = C(40, 84, 160)
+        lettering(img, z, y, n, '78', 330, 346, 110.5, red, 2, ink)
 paint = Livery(tones, marks, duct=(166, 248), fan=(21.8, 34.6), nacelle=NACELLE, petal=PETAL, burner=(EX, EY, 8.4))
 if __name__ == '__main__':
     # The coaming of the cabin used to stick out through the windscreen.
