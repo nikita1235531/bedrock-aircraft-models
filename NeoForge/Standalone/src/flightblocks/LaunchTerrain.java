@@ -12,7 +12,6 @@ import java.util.Arrays;
 final class LaunchTerrain {
     static final int R=Vehicle.GRID_RANGE, W=2*R+1, EMPTY=Integer.MIN_VALUE;
     private final int[] heights=new int[W*W];
-    private final int accent;
     final int ox,oy,oz;
     private int row;
     private DynamicTexture image;
@@ -22,8 +21,7 @@ final class LaunchTerrain {
     int x,y,w,h;
     boolean relief,dirty=true;
     double zoom=1,cx,cz,yaw=.65,pitch=.68;
-    LaunchTerrain(Vehicle truck,int accent){
-        this.accent=accent;
+    LaunchTerrain(Vehicle truck){
         ox=truck.getBlockX();oy=truck.getBlockY();oz=truck.getBlockZ();
         Arrays.fill(heights,EMPTY);
         scan(40);
@@ -93,9 +91,7 @@ final class LaunchTerrain {
     // Height and slope alone determine colour, including exposed cliff faces.
     private int shade(double intensity){
         double k=Math.clamp(intensity,0,1);
-        int r=(int)(11+((accent>>16&255)-11)*k);
-        int g=(int)(25+((accent>>8&255)-25)*k);
-        int b=(int)(38+((accent&255)-38)*k);
+        int r=(int)(20+172*k),g=(int)(22+164*k),b=(int)(23+146*k);
         return 0xff000000|b<<16|g<<8|r;
     }
     private int surface(int i,int alt){
@@ -108,7 +104,7 @@ final class LaunchTerrain {
     private void rebuild(){
         var pixels=image.getPixels();
         Arrays.fill(hit,-1);
-        pixels.fillRect(0,0,tw,th,0xff21150b);
+        pixels.fillRect(0,0,tw,th,0xff171614);
         double a=angle(),cos=Math.cos(a),sin=Math.sin(a),k=scale(),t=tilt();
         double ys=k*th/h,step=1/(ys*t),lift=rise()*ys;
         int margin=relief?(int)Math.ceil(R*1.42/step):th/2+1;

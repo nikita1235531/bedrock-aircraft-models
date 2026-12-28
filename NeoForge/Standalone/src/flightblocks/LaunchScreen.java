@@ -12,33 +12,32 @@ import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 abstract class LaunchScreen extends Screen {
-    private static final int PAPER=0xffedf6fd,MUTED=0xffa3bbc9,SEA=0xff85e5d6,GOLD=0xffffbf72;
+    private static final int PAPER=0xffe9ebec,MUTED=0xffa4aaae,OCHRE=0xffd2a550,RED=0xffd8564a;
     final Vehicle truck;
     final LaunchTerrain map;
     private final EditBox[] fields=new EditBox[3];
     private final boolean left;
-    private final int accent;
     private int panel,pw,age,drag=-1;
     private double startX,startY;
     private boolean moved;
     private Button launch,flat,volume;
     static LaunchScreen open(Vehicle v){return v.model.equals("iskander_k")?new K(v):new M(v);}
     static final class M extends LaunchScreen {
-        M(Vehicle v){super(v,false,SEA);}
+        M(Vehicle v){super(v,false);}
         @Override void insignia(GuiGraphics g,int x,int y){
-            for(int i=0;i<3;i++)g.fill(x+i*5,y+6-i*3,x+i*5+3,y+13,SEA);
+            for(int i=0;i<3;i++)g.fill(x+i*5,y+6-i*3,x+i*5+3,y+13,OCHRE);
         }
     }
     static final class K extends LaunchScreen {
-        K(Vehicle v){super(v,true,GOLD);}
+        K(Vehicle v){super(v,true);}
         @Override void insignia(GuiGraphics g,int x,int y){
-            g.renderOutline(x,y,13,13,GOLD);g.fill(x+4,y+4,x+9,y+9,GOLD);
+            g.renderOutline(x,y,13,13,OCHRE);g.fill(x+4,y+4,x+9,y+9,OCHRE);
         }
     }
     abstract void insignia(GuiGraphics g,int x,int y);
-    private LaunchScreen(Vehicle truck,boolean left,int color){
-        super(truck.getName());this.truck=truck;this.left=left;accent=color;
-        map=new LaunchTerrain(truck,accent);map.relief=left;
+    private LaunchScreen(Vehicle truck,boolean left){
+        super(truck.getName());this.truck=truck;this.left=left;
+        map=new LaunchTerrain(truck);map.relief=left;
     }
     private static Component tr(String key,Object... values){
         return Component.translatable("flightblocks.launch."+key,values);
@@ -49,10 +48,11 @@ abstract class LaunchScreen extends Screen {
         return addRenderableWidget(new Button(x,y,w,18,text,b->action.run(),s->s.get()){
             @Override protected void renderWidget(GuiGraphics g,int mx,int my,float t){
                 boolean primary=this==launch,selected=(this==flat&&!map.relief)||(this==volume&&map.relief);
-                int fill=selected||primary&&active?accent:isHoveredOrFocused()?0xff335061:0xff203847;
+                int fill=selected||primary&&active?OCHRE:isHoveredOrFocused()?0xff3a3e42:0xff2a2d30;
                 g.fill(getX(),getY(),getX()+getWidth(),getY()+18,fill);
                 if(isHoveredOrFocused()&&active)g.renderOutline(getX(),getY(),getWidth(),18,PAPER);
-                g.drawCenteredString(font,getMessage(),getX()+getWidth()/2,getY()+5,fill==accent?0xff0a1a24:active?PAPER:MUTED);
+                int ink=fill==OCHRE?0xff141617:active?PAPER:MUTED;
+                g.drawString(font,getMessage(),getX()+(getWidth()-font.width(getMessage()))/2,getY()+5,ink,fill!=OCHRE);
             }
         });
     }
@@ -173,7 +173,7 @@ abstract class LaunchScreen extends Screen {
                     double next=Math.min(len,s+(phase<6?6:10)-phase);
                     if(next<=s)break;
                     if(phase<6)stroke(g,(int)Math.round(px+(a-px)*s/len),(int)Math.round(py+(b-py)*s/len),
-                        (int)Math.round(px+(a-px)*next/len),(int)Math.round(py+(b-py)*next/len),accent);
+                        (int)Math.round(px+(a-px)*next/len),(int)Math.round(py+(b-py)*next/len),OCHRE);
                     phase+=next-s;
                     if(phase>9.9999)phase=0;
                     else if(Math.abs(phase-6)<.0001)phase=6;
@@ -181,20 +181,20 @@ abstract class LaunchScreen extends Screen {
                 }
                 px=a;py=b;
             }
-            g.renderOutline(end-5,bottom-5,11,11,accent);
+            g.renderOutline(end-5,bottom-5,11,11,OCHRE);
             g.fill(end-2,bottom-2,end+3,bottom+3,PAPER);
         }
-        g.fill(x-4,y-4,x+5,y+5,0xff0c1b27);insignia(g,x-6,y-6);
+        g.fill(x-4,y-4,x+5,y+5,0xff141617);insignia(g,x-6,y-6);
     }
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float t){
-        g.fill(0,0,width,height,0xff0c1b27);
-        g.fill(panel,29,panel+pw,height-21,0xff122634);
+        g.fill(0,0,width,height,0xff141617);
+        g.fill(panel,29,panel+pw,height-21,0xff1b1d1f);
         map.draw(g);
         g.enableScissor(map.x,map.y,map.x+map.w,map.y+map.h);
         int grid=Math.max(24,(int)(32*map.scale()));
         if(!map.relief&&!left){
-            for(int i=Math.floorMod(map.sx(0,0)-map.x,grid);i<map.w;i+=grid)g.fill(map.x+i,29,map.x+i+1,height-21,0x24b7dbed);
-            for(int i=Math.floorMod(map.sy(0,0,0)-29,grid);i<map.h;i+=grid)g.fill(map.x,29+i,map.x+map.w,30+i,0x24b7dbed);
+            for(int i=Math.floorMod(map.sx(0,0)-map.x,grid);i<map.w;i+=grid)g.fill(map.x+i,29,map.x+i+1,height-21,0x24a4aaae);
+            for(int i=Math.floorMod(map.sy(0,0,0)-29,grid);i<map.h;i+=grid)g.fill(map.x,29+i,map.x+map.w,30+i,0x24a4aaae);
         }
         int a=map.sx(0,0),b=map.sy(0,0,0);
         for(int radius:new int[]{80,128}){
@@ -203,41 +203,41 @@ abstract class LaunchScreen extends Screen {
             for(int i=1;i<=128;i++){
                 double theta=i*Math.PI/64;
                 int u=a+(int)Math.round(r*Math.cos(theta)),v=b+(int)Math.round(r*map.tilt()*Math.sin(theta));
-                stroke(g,lastX,lastY,u,v,(accent&0xffffff)|0x54000000);
+                stroke(g,lastX,lastY,u,v,(OCHRE&0xffffff)|0x54000000);
                 lastX=u;lastY=v;
             }
         }
         var p=mark();
         route(g,p);
         int nx=map.x+20,ny=50;
-        stroke(g,nx,ny,nx+(int)(11*Math.sin(map.angle())),ny-(int)(11*Math.cos(map.angle())),accent);
+        stroke(g,nx,ny,nx+(int)(11*Math.sin(map.angle())),ny-(int)(11*Math.cos(map.angle())),OCHRE);
         g.drawCenteredString(font,"N",nx,ny+6,PAPER);
         var hover=map.pick(mx,my);
         if(hover!=null){
             String xyz=hover.getX()+"  "+hover.getY()+"  "+hover.getZ();
             int tx=Math.clamp(mx+8,map.x+4,map.x+map.w-font.width(xyz)-6),ty=Math.max(34,my-16);
-            g.fill(tx-3,ty-3,tx+font.width(xyz)+3,ty+11,0xdf0c1b27);
-            g.drawString(font,xyz,tx,ty,truck.validMark(hover)?PAPER:GOLD);
+            g.fill(tx-3,ty-3,tx+font.width(xyz)+3,ty+11,0xdf141617);
+            g.drawString(font,xyz,tx,ty,truck.validMark(hover)?PAPER:RED);
         }
         g.disableScissor();
-        g.fill(0,27,width,29,accent);
+        g.fill(0,27,width,29,OCHRE);
         int x=panel+10;
         insignia(g,x,7);g.drawString(font,title,x+19,10,PAPER);
-        g.drawString(font,tr("mark"),x,40,accent);
+        g.drawString(font,tr("mark"),x,40,OCHRE);
         for(int i=0;i<3;i++)g.drawString(font,"XYZ".substring(i,i+1),x,60+21*i,MUTED);
         var msg=!truck.healthy()?tr("broken"):truck.rounds()==0?tr("emptyShort"):p==null?tr("range"):
             tr("blocks",Math.round(truck.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(p))));
-        g.drawString(font,msg,x,122,launch.active?PAPER:GOLD);
+        g.drawString(font,msg,x,122,launch.active?PAPER:RED);
         g.drawString(font,tr("ammo",truck.rounds(),truck.slots()),x,137,MUTED);
         if(height>=278){
-            g.fill(x,154,x+pw-20,155,0xff325060);
+            g.fill(x,154,x+pw-20,155,0xff3a3e42);
             g.drawString(font,tr("rise"),x,164,MUTED);
             g.drawString(font,tr("limit"),x,177,MUTED);
         }
         if(height>=332){
             g.drawString(font,tr("pan"),x,201,PAPER);
             g.drawString(font,tr("wheel"),x,215,PAPER);
-            if(map.relief)g.drawString(font,tr("orbit"),x,229,accent);
+            if(map.relief)g.drawString(font,tr("orbit"),x,229,OCHRE);
         }
         g.drawString(font,Math.round(map.zoom*100)+"%",map.x+9,10,MUTED);
         g.drawString(font,tr(map.relief?"help3":"help2"),10,height-14,PAPER);

@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 final class FleetConsole extends Screen {
-    private static final int CYAN=0xff85e5d6,GOLD=0xffffbf72,WHITE=0xffedf6fd,FAINT=0xff9fbbc8;
+    private static final int OCHRE=0xffd2a550,RED=0xffd8564a,WHITE=0xffe9ebec,FAINT=0xffa4aaae;
     private final Vehicle station;
     private final LaunchTerrain map;
     private final ArrayList<Jet> contacts=new ArrayList<>();
@@ -20,7 +20,7 @@ final class FleetConsole extends Screen {
     private Button launch,prev,next;
     private static Component tr(String id){return Component.translatable("flightblocks.buk."+id);}
     FleetConsole(Vehicle v){
-        super(tr("scope"));station=v;map=new LaunchTerrain(v,CYAN);
+        super(tr("scope"));station=v;map=new LaunchTerrain(v);
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public void removed(){map.close();super.removed();}
@@ -54,10 +54,11 @@ final class FleetConsole extends Screen {
         return addRenderableWidget(new Button(x,y,w,18,label,b->action.run(),s->s.get()){
             @Override protected void renderWidget(GuiGraphics g,int mx,int my,float t){
                 boolean live=code>=0&&code<=2&&station.fireMode()==code||code==4&&!map.relief||code==5&&map.relief;
-                int fill=live?CYAN:code==3&&active?GOLD:isHoveredOrFocused()?0xff335061:0xff203847;
+                int fill=live?OCHRE:code==3&&active?RED:isHoveredOrFocused()?0xff3a3e42:0xff2a2d30;
                 g.fill(getX(),getY(),getX()+getWidth(),getY()+18,fill);
                 if(isHoveredOrFocused()&&active)g.renderOutline(getX(),getY(),getWidth(),18,WHITE);
-                g.drawCenteredString(font,getMessage(),getX()+getWidth()/2,getY()+5,live||code==3&&active?0xff0a1a24:active?WHITE:FAINT);
+                boolean dark=live||code==3&&active;
+                g.drawString(font,getMessage(),getX()+(getWidth()-font.width(getMessage()))/2,getY()+5,dark?0xff141617:active?WHITE:FAINT,!dark);
             }
         });
     }
@@ -127,8 +128,8 @@ final class FleetConsole extends Screen {
         g.fill(0,0,len+1,1,color);pose.popPose();
     }
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float t){
-        g.fill(0,0,width,height,0xff0c1b27);
-        g.fill(panel,29,width,height-21,0xff122634);
+        g.fill(0,0,width,height,0xff141617);
+        g.fill(panel,29,width,height-21,0xff1b1d1f);
         map.draw(g);
         g.enableScissor(0,29,panel,height-21);
         int a=map.sx(0,0),b=map.sy(0,0,0);
@@ -138,42 +139,42 @@ final class FleetConsole extends Screen {
             for(int i=1;i<=128;i++){
                 double q=i*Math.PI/64;
                 int nx=a+(int)(r*f*Math.cos(q)),ny=b+(int)(z*f*Math.sin(q));
-                line(g,u,v,nx,ny,0x899be6d6);u=nx;v=ny;
+                line(g,u,v,nx,ny,0x89a4aaae);u=nx;v=ny;
             }
         }
         double angle=(station.level().getGameTime()%80+t)*Math.PI/40+map.angle();
         for(int i=0;i<18;i++){
             double q=angle-i*.012;
-            line(g,a,b,a+(int)(r*Math.cos(q)),b+(int)(z*Math.sin(q)),i==0?CYAN:((19-i)<<24)|0x85e5d6);
+            line(g,a,b,a+(int)(r*Math.cos(q)),b+(int)(z*Math.sin(q)),i==0?OCHRE:((19-i)<<24)|0xd2a550);
         }
         g.fill(a-3,b-3,a+4,b+4,WHITE);
         for(var j:contacts){
             if(!valid(j))continue;
             int u=px(j),v=py(j);
             boolean selected=station.target()==j.getId();
-            int color=selected?GOLD:station.hostile(j,true)?CYAN:FAINT;
-            if(map.relief)line(g,u,v,u,map.sy(j.getX()-map.ox,j.getZ()-map.oz,0),0x799abccc);
+            int color=selected?RED:station.hostile(j,true)?OCHRE:FAINT;
+            if(map.relief)line(g,u,v,u,map.sy(j.getX()-map.ox,j.getZ()-map.oz,0),0x79a4aaae);
             if(selected){
-                for(int n=0;n<20;n+=2)line(g,a+(u-a)*n/20,b+(v-b)*n/20,a+(u-a)*(n+1)/20,b+(v-b)*(n+1)/20,GOLD);
-                g.renderOutline(u-7,v-7,15,15,GOLD);
+                for(int n=0;n<20;n+=2)line(g,a+(u-a)*n/20,b+(v-b)*n/20,a+(u-a)*(n+1)/20,b+(v-b)*(n+1)/20,RED);
+                g.renderOutline(u-7,v-7,15,15,RED);
             }
             g.fill(u-3,v-3,u+4,v+4,color);
             g.drawString(font,"#"+j.getId(),u+8,v-5,color);
         }
         g.disableScissor();
-        g.fill(0,27,width,29,CYAN);
-        g.drawString(font,title,8,10,CYAN);
+        g.fill(0,27,width,29,OCHRE);
+        g.drawString(font,title,8,10,OCHRE);
         int x=panel+9;
         g.drawString(font,font.plainSubstrByWidth(station.getName().getString(),span-35),x,10,WHITE);
-        if(!station.radar())g.drawString(font,station.rounds()+"/"+station.slots(),width-29,10,GOLD);
+        if(!station.radar())g.drawString(font,station.rounds()+"/"+station.slots(),width-29,10,station.rounds()==0?RED:OCHRE);
         g.drawString(font,tr("list"),x,97,FAINT);
         if(contacts.isEmpty())g.drawString(font,tr("none"),x,114,FAINT);
         for(int row=0;row<rows&&page*rows+row<contacts.size();row++){
             var j=contacts.get(page*rows+row);
             int y=110+row*22;
             boolean selected=j.getId()==station.target();
-            int color=selected?GOLD:station.hostile(j,true)?CYAN:FAINT;
-            g.fill(x,y,x+span,y+20,selected?0xff423527:mx>=x&&my>=y&&my<y+20?0xff305162:0xff1a3140);
+            int color=selected?RED:station.hostile(j,true)?OCHRE:FAINT;
+            g.fill(x,y,x+span,y+20,selected?0xff40241f:mx>=x&&my>=y&&my<y+20?0xff3a3e42:0xff232629);
             g.fill(x,y,x+2,y+20,color);
             String dist=station.hostile(j,true)?Math.round(station.distanceTo(j))+" m":tr("friend").getString();
             String label="#"+j.getId()+" "+j.getName().getString();

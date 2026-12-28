@@ -334,9 +334,9 @@ public final class Client {
             if(mc.player.getVehicle() instanceof Vehicle v){
                 var label=v.getName().copy().append("   "+v.health()+"%  •  "+v.rounds()+"/"+v.slots());
                 var help=net.minecraft.network.chat.Component.translatable(v.rotor()?"flightblocks.rotor":v.iskander()?"flightblocks.launch.help":"flightblocks.ground");
-                g.fill(7,7,23+Math.max(mc.font.width(label),mc.font.width(help)),37,0xd3101924);
-                g.drawString(mc.font,label,14,12,0xff7ee8d7);
-                g.drawString(mc.font,help,14,24,0xffeff6ff);
+                g.fill(7,7,23+Math.max(mc.font.width(label),mc.font.width(help)),37,0xd2141617);
+                g.drawString(mc.font,label,14,12,0xffd2a550);
+                g.drawString(mc.font,help,14,24,0xffb7bfc4);
                 return;
             }
             var hit=Pylon.target(mc.player);

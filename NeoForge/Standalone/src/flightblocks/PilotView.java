@@ -69,11 +69,11 @@ final class PilotView extends Screen {
         if(minecraft.getConnection()!=null)PacketDistributor.sendToServer(new Fleet.Control(drone.getId(),-1,0,0));
     }
     @Override public void render(GuiGraphics g,int x,int y,float f){
-        g.fill(7,7,137,37,0xaa0e1921);
-        g.drawString(font,drone.getName(),12,12,0xff85e5d6);
+        g.fill(7,7,137,37,0xc8121314);
+        g.drawString(font,drone.getName(),12,12,0xffd2a550);
         g.drawString(font,"Y "+drone.getBlockY()+"   "+(int)drone.distanceTo(minecraft.player)+" m   "+Math.floorMod((int)yaw,360)+"°",12,24,0xffeeeeee);
-        g.drawCenteredString(font,Component.translatable("flightblocks.monitor.controls"),width/2,height-18,0xffdcfffb);
-        if((keys&1024)!=0&&!drone.model.equals("mavic_3t"))g.renderOutline(width/2-9,height/2-9,19,19,0xffff9955);
+        g.drawCenteredString(font,Component.translatable("flightblocks.monitor.controls"),width/2,height-18,0xffe9ebec);
+        if((keys&1024)!=0&&!drone.model.equals("mavic_3t"))g.renderOutline(width/2-9,height/2-9,19,19,0xffd8564a);
         g.renderOutline(width/2-3,height/2-3,7,7,0x88ffffff);
     }
 }
