@@ -1,34 +1,59 @@
 """Shared pixel paint. An airframe supplies its colours, camouflage and joints, the materials are common."""
-import math, zlib
+import math, random, zlib
 import numpy as np
-from su24_paint import C, FLAT, panels, noise, camo as pixel_camo, paint as su24
+from su24_paint import C, FLAT, noise, camo as pixel_camo, paint as su24
 
 WHITE = C(222, 227, 228)
 
 
-def scheme(top, belly=WHITE, edge=WHITE, lead={}, low=None, radome=None, nose=WHITE, fin_top=None, hot=None, ticks=(), width=6):
-    """Clean two-tone coat after the Su-24M: flat top colour, pale underside and pale leading edges.
+def scheme(top, belly, patches=(), under=(), nose=WHITE, radome=None, low=None, tip=WHITE, fin_top=None, hot=None, pod=None):
+    """Colours of the turntable model that an airframe follows.
 
-    lead: material -> function of the painted point giving the leading edge along Z, in pixels. low: function of Z, the
-    height below which the sides take the belly colour. radome: end of the nose cone. hot: start of the heated tail.
+    patches, under: camouflage of the upper and lower side, (size in pixels, share, seed, colour). low: function of Z,
+    the height below which the sides take the belly colour. radome: end of the nose cone. hot: start of the heated tail.
     """
+    def camouflage(r, where, spots, Q, n):
+        x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; b = np.floor((x if abs(n[1]) > .5 else x+(y-40)*1.3)/2); a = np.floor(z/2)
+        for size, share, seed, col in spots: r[where & (.86*noise(a*2/size, b*2/size+9, seed)+.14*noise(a*2/9, b*2/9, seed+1) > 1-share)] = col
     def tones(c, Q, n, live):
-        x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; X = np.abs(x); mt = c['mat']; r = np.empty(x.shape+(3,)); r[:] = top
+        x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; mt = c['mat']; r = np.empty(x.shape+(3,)); r[:] = top; down = np.full(x.shape, n[1] < (-.5 if mt == 'skin' else -.4))
+        if mt == 'skin' and low is not None: down |= (y < low(z)) & (n[1] < .5)
+        r[down] = belly; camouflage(r, ~down, patches, Q, n); camouflage(r, down, under, Q, n)
         if mt == 'skin':
-            under = np.full(x.shape, n[1] < -.5)
-            if low is not None: under |= (y < low(z)) & (n[1] < .5)
-            if hot is not None: r[z > hot] = top*.88
-            r[under] = belly
+            if hot is not None: r[z > hot] *= .88
             if radome is not None: r[z < radome] = nose
-            for a, b in ticks:
-                if abs(n[0]) > .35 and n[1] > -.5: r[(z > a) & (z < a+5) & (np.floor(y) == b)] = C(206, 170, 58)
-        elif n[1] < -.4: r[:] = belly
-        key = 'wing' if mt == 'le' else mt
-        if key in lead: r[z < lead[key](X, y)+width] = edge
-        if mt == 'fin' and fin_top is not None: r[y > fin_top] = edge
-        if mt == 'pod': r[:] = belly
+        if mt == 'fin' and fin_top is not None: r[y > fin_top] = tip
+        if mt == 'pod' and pod is not None: r[:] = pod
         return r
     return tones
+
+
+FRAMES = {}
+def detail(img, c, n, P):
+    """Panel lines with a lit edge, rivets and hatches on a grid in world space, so they run on across every facet."""
+    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; side = abs(n[0]) > .72 or c['mat'] == 'fin'; v = np.floor(y if side else x).astype(int); k = np.floor(z).astype(int); f = np.ones(k.shape); glint = np.zeros(k.shape)
+    key = (c['mat'], side, n[1] > 0)
+    if key not in FRAMES:
+        r = random.Random(zlib.crc32(repr(key).encode())); q, bays = -170, []
+        while q < 460:
+            w = r.randint(15, 25); cuts, p = [], r.randint(4, 13)
+            while p < 170: cuts.append(p); p += r.randint(9, 19)
+            marks = [(r.randint(3, 5), r.randint(2, 4), r.randint(5, 8), r.randint(4, 6), r.random(), r.random(), r.choice((1, 1, 1, 1.022, .978)), r.random() < .72, r.random() < .76) for _ in cuts]; bays.append((q, w, cuts, marks)); q += w
+        FRAMES[key] = bays
+    for z0, w, cuts, marks in FRAMES[key]:
+        bay = (k >= z0) & (k < z0+w)
+        if not bay.any(): continue
+        for (a, b, (dz, dv, hw, hh, chance, dot, tone, seam, frame)) in zip(cuts, cuts[1:]+[999], marks):
+            cell = bay & (v >= a) & (v < b)
+            if not cell.any(): continue
+            f[cell] = tone; f[cell & (k == z0+w-2) & (v % 4 == 1)] = .80
+            if seam: f[cell & (v == b-2) & (k % 5 == 2)] = .80
+            if seam: f[cell & (v == a)] = .77; m = cell & (v == a+1); f[m] = 1.08; glint[m] = 4
+            if frame: f[cell & (k == z0)] = .77; m = cell & (k == z0+1); f[m] = 1.08; glint[m] = 4
+            if chance < .42 and dz+hw < w-3 and dv+hh < b-a-2:      # access hatch, sometimes with a coloured latch
+                h = cell & (k >= z0+dz) & (k < z0+dz+hw) & (v >= a+dv+1) & (v < a+dv+1+hh); core = h & (k > z0+dz) & (k < z0+dz+hw-1) & (v > a+dv+1) & (v < a+dv+hh); f[h & ~core] = .82
+                if dot < .22: q = core & (v == a+dv+2) & (k < z0+dz+3); f[q] = 1; img[q, :3] = C(200, 60, 50) if dot < .10 else C(214, 176, 60)
+    img[..., :3] = img[..., :3]*f[..., None]+glint[..., None]
 
 
 class Livery:
@@ -43,9 +68,7 @@ class Livery:
         if mt in ('skin', 'wing', 'fin', 'tail', 'canard', 'pylon', 'pod', 'le', 'spoil'):
             img[..., :3] = s.tones(c, P, n, live)
             if mt == 'spoil': img[em < 1, :3] *= .74; img[(iu % 5 == 2) & (iv % 3 == 0) & (em > 2), :3] *= .86
-            elif mt == 'skin' and len(c['q']) == 3:      # frames run on across the small facets of the nose
-                img[k % 22 == 0, :3] *= .80; img[k % 22 == 1, :3] *= 1.09; img[(k % 22 == 20) & (iv % 5 == 2), :3] *= .83
-            else: panels(img, c, c['side'] == 0 and abs(n[1]) > .8 and mt != 'le', seed)
+            else: detail(img, c, n, P)
             if mt == 'pylon' and abs(n[0]) > .8: img[(iu == np.floor(c['q'][:, 0].mean())) & (em > 1), :3] = C(206, 170, 58)
             s.marks(c, img, em)
         elif mt in ('scar1', 'scar2', 'torn'): return su24(c)

@@ -1,9 +1,10 @@
 """Pixel paint of the Rafale C: French two-tone grey."""
 import zlib
 import numpy as np
-from su24_paint import C, FLAT, panels
+from su24_paint import C, FLAT
+from livery import detail
 
-GREY, DARK, PALE, RADOME = C(132, 143, 156), C(112, 118, 123), C(214, 220, 223), C(84, 92, 102)
+GREY, DARK, PALE, RADOME = C(142, 149, 147), C(112, 118, 118), C(128, 135, 134), C(158, 163, 160)
 def paint(c):
     P, n, E, mt = c['P'], c['n'], c['E'], c['mat']; x, y, z = P[..., 0], P[..., 1], P[..., 2]; X = np.abs(x)
     img = np.empty(x.shape+(4,)); img[..., 3] = 255; em = E.min(0) if len(E) else np.full(x.shape, 9.); iu, iv = np.floor(c['u']), np.floor(c['v']); k = np.floor(z)
@@ -12,10 +13,7 @@ def paint(c):
         img[..., :3] = GREY
         if n[1] < -.5: img[..., :3] = PALE
         if mt == 'skin': img[(y < 27) & (n[1] < .5), :3] = PALE; img[z < 30, :3] = RADOME
-        if mt == 'wing': img[z < np.where(X < 38, 129+(X-29.8)*3.5, 158+(X-38)*1.0155)+6, :3] = PALE
-        if mt == 'fin': q = y/20; img[z < np.where(q >= 3.06, 11.33+(q-3.06)*1.386, 10.2+(q-2.6)*2.456)*20+6, :3] = PALE
-        if mt == 'canard': img[z < 104.8+(X-27)*.9+5, :3] = PALE
-        panels(img, c, c['side'] == 0 and abs(n[1]) > .8, seed)
+        if mt != 'pylon': detail(img, c, n, P)
         if mt == 'skin':
             img[k == 30, :3] *= .70
         if mt == 'pylon' and abs(n[0]) > .8: img[(iu == np.floor(c['q'][:, 0].mean())) & (em > 1), :3] = C(206, 170, 58)

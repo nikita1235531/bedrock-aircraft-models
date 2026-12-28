@@ -123,9 +123,12 @@ for i, (x, y, z) in enumerate(STATIONS):
     for s, S in SIDES: kit.pylon(Bone(('move_fb_tip_rail_' if i == 2 else 'move_fb_pylon_')+f'{i}_{S}', 'move_fb_flex_'+S, (s*x, y, z), blocks=True), s, x, y, z, *RAILS[i])
 
 # ================================================================ paint
-coat = scheme(C(104, 119, 140), belly=C(200, 208, 214), nose=C(70, 78, 91), low=lambda z: np.where(z < px(-3.9), 38.7, 26.5), radome=px(-5.6), hot=px(4.6), fin_top=100.8, ticks=((px(-1.6), 33), (px(-.2), 33)),
-              lead=dict(wing=lambda X, y: 137.2+(X-28)*.793, tail=lambda X, y: 240+(X-22.8)*.867, fin=lambda X, y: np.where(y > 58, 221.6+(y-60)*1.204, -99)))
-tones = coat
+coat = scheme(C(124, 129, 142), belly=C(152, 158, 167), nose=C(138, 143, 153), low=lambda z: np.where(z < px(-3.9), 38.7, 26.5), radome=px(-5.6), hot=px(4.6), tip=C(112, 117, 128), fin_top=100.8, pod=C(166, 171, 181))
+def tones(c, Q, n, live):
+    r = coat(c, Q, n, live); y, z = Q[..., 1], Q[..., 2]; pale = C(166, 171, 181)      # the forebody and the fin are a tone lighter
+    if c['mat'] == 'skin': r[(z >= px(-5.6)) & (z < px(-3.2)+(y-44)*.9)] = pale; r[(z > px(2.6)) & (np.abs(Q[..., 0]) < 7) & (y > 52)] = pale
+    if c['mat'] == 'fin': r[(y < 100.8) & (y > 58)] = pale
+    return r
 def marks(c, img, em):
     if c['mat'] == 'skin': img[np.floor(c['P'][..., 2]) == np.floor(px(-5.6)), :3] *= .72
 paint = Livery(tones, marks, duct=(80, 140), fan=(0, 32.2), nacelle=((px(4.9), C(108, 106, 106)), (px(5.8), C(86, 82, 82))), petal=((px(5.8), C(66, 64, 68)), (px(6.08), C(58, 57, 62)), (px(6.36), C(76, 72, 73)), (px(6.62), C(90, 83, 79))), burner=(0, EY, 8.0), pale=.95)

@@ -43,8 +43,7 @@ STATIONS, RAILS = [(3.30, 1.993, 3.041), (5.34, 2.049, 4.330), (4.31, 2.037, 3.6
 A.pylons(STATIONS, RAILS, FOLD)
 
 # ================================================================ paint
-BLUE = C(104, 156, 188)
-coat = scheme(BLUE, belly=C(198, 213, 219), lead=LEAD, low=lambda z: np.where(z < 168, 48.3, 34.9), radome=49, fin_top=112.4, ticks=((222, 42), (246, 42)))
+coat = scheme(C(176, 202, 209), belly=C(158, 176, 183), patches=((58, .50, 31, C(140, 172, 186)), (46, .36, 47, C(112, 146, 163))), low=lambda z: np.where(z < 168, 48.3, 34.9), nose=C(224, 221, 212), radome=49, tip=C(206, 204, 196), fin_top=112.4)
 def tones(c, Q, n, live):
     r = coat(c, Q, n, live)
     if c['mat'] == 'skin': bare_metal(r, Q[..., 0], Q[..., 1], Q[..., 2])

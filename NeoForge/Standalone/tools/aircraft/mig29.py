@@ -154,9 +154,8 @@ for i, (x, y, z) in enumerate(STATIONS):
     for s, S in SIDES: kit.pylon(Bone(f'move_fb_pylon_{i}_{S}', 'move_fb_flex_'+S, (s*x, y, z), blocks=True), s, x, y, z, *RAILS[i])
 
 # ================================================================ paint
-DARK = C(92, 97, 102); at = lambda *p: (lambda q: np.interp(q, [a*20 for a, _ in p], [b*20 for _, b in p]))
-wl, tl, fl = at((1.55, 7.49), (4.87, 10.70), (5.25, 11.15), (5.45, 11.5), (5.62, 12.0)), at((1.60, 12.60), (3.45, 14.72), (3.80, 15.35)), at((2.02, 10.95), (2.52, 11.55), (4.42, 13.72), (4.80, 14.02))
-coat = scheme(C(130, 148, 145), belly=C(208, 216, 216), lead=dict(wing=lambda X, y: wl(X), tail=lambda X, y: tl(X), fin=lambda X, y: fl(y)), low=lambda z: np.where(z < 111, np.interp(z, (36, 53, 72, 99), (38.4, 38.8, 41.9, 42.3)), 25.5), radome=36, fin_top=88.4, ticks=((150, 33), (222, 33)))
+DARK = C(92, 97, 102)
+coat = scheme(C(190, 195, 207), belly=C(184, 190, 200), patches=((62, .50, 33, C(148, 177, 179)),), nose=C(130, 133, 143), low=lambda z: np.where(z < 111, np.interp(z, (36, 53, 72, 99), (38.4, 38.8, 41.9, 42.3)), 25.5), radome=36, tip=C(88, 90, 95), fin_top=88.4)
 def tones(c, Q, n, ua):
     if not ua: return coat(c, Q, n, ua)
     r = pixel_camo(Q, n)

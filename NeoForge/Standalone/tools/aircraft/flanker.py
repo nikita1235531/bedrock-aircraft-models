@@ -173,8 +173,6 @@ class Flanker:
     def pitot(s, y, r=1.0, z=0): Mesh('pitot', s.mast, 'metal').loft([octo(0, y*20, k, z*20+q, 4) for k, q in ((.3, -15), (.55, -7), (r, 1))], cap0='dark')
 
 
-# Leading edges of the common surfaces, pixels
-LEAD = dict(wing=lambda X, y: 202.6+(X-41.6)*.875, tail=lambda X, y: 315.4+(X-43.4)*.980, canard=lambda X, y: 148.4+(X-35.8)*1.296, fin=lambda X, y: np.where(y > 58, 282+(y-58)*.8485, np.where(y > 52, 276+(y-52), 295+(38.4-y)*.69)))
 METAL = (C(118, 114, 112), C(100, 95, 93))
 def bare_metal(img, x, y, z, top=46):
     """Unpainted engine bays behind the wheel bays."""

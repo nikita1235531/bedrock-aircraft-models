@@ -41,11 +41,11 @@ STATIONS, RAILS = [(3.30, 1.992, 3.054), (5.34, 2.048, 4.344), (4.31, 2.036, 3.6
 A.pylons(STATIONS, RAILS)
 
 # ================================================================ paint
-SLATE = C(94, 110, 132)
-coat = scheme(SLATE, belly=C(186, 200, 210), lead=LEAD, low=lambda z: np.where(z < 168, 48.3, 34.9), radome=50.6, fin_top=112.4, ticks=((222, 42), (246, 42)))
+coat = scheme(C(58, 56, 57), belly=C(104, 154, 194), under=((52, .46, 21, C(146, 176, 196)),), low=lambda z: np.where(z < 168, 48.3, 40), radome=50.6, fin_top=112.4)
 def tones(c, Q, n, live):
-    r = coat(c, Q, n, live)
-    if c['mat'] == 'skin': bare_metal(r, Q[..., 0], Q[..., 1], Q[..., 2])
+    r = coat(c, Q, n, live); x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]
+    if c['mat'] == 'skin': r[(z > 104) & (z < 146) & (y > 48.3) & (y < 56) & (np.abs(x) > 13) & (np.abs(x) < 30)] = WHITE; bare_metal(r, x, y, z)
+    if c['mat'] == 'fin': r[(y > 58) & (y < 82) & (z < 291+(y-58)*.8485)] = WHITE
     return r
 def marks(c, img, em):
     k = np.floor(c['P'][..., 2])
