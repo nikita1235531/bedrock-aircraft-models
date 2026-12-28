@@ -1,3 +1,11 @@
+Flight Blocks 0.15.15 | Mechanical and cockpit sounds
+
+Gear, canopy, brakes, touchdown, damage, cannon, release, wind, sonic boom,
+seeker and warning tones (147 files) are original procedural sounds made with
+tools/foley.py. Missile and flare sounds are made with tools/missile_audio.py.
+They contain no recordings. Only the voice messages and the engine recordings
+described below still come from other sources.
+
 Flight Blocks 0.13.11 | Active aircraft banks
 
 RITA and Betty warning samples and aircraft engine recordings from the
