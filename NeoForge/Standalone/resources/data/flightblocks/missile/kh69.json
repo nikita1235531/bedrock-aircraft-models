@@ -8,5 +8,8 @@
   "height": 14,
   "power": 5.8,
   "penetration": 2,
-  "clearance": 30
+  "clearance": 30,
+  "dive": 38,
+  "weave": 9,
+  "grip": 0.66
 }

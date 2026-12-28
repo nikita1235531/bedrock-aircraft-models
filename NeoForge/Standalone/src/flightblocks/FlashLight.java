@@ -71,7 +71,7 @@ final class FlashLight {
         if(strength>.4f)for(var e:mc.level.entitiesForRendering()){
             if(!(e instanceof Missile m)||m.lit()<0||MotorStyle.of(m.weapon).turbojet())continue;
             var style=MotorStyle.of(m.weapon);
-            float flame=style.flame(m.lit()+t,m.burn()),power=Math.max(flame,style.plume.jet==MotorStyle.J.RAM?.5f*style.cruise(m.lit()+t,m.burn()):0);
+            float flame=MissileVisual.pause(m.weapon,m.lit()+t)?0:style.flame(m.lit()+t,m.burn()),power=Math.max(flame,style.plume.jet==MotorStyle.J.RAM?.5f*style.cruise(m.lit()+t,m.burn()):0);
             if(power<=.05f)continue;
             int tint=flame>.2f?style.plume.body:style.plume.cruiseBody;
             Vec3 at=m.getPosition(t).subtract(m.getLookAngle().scale(MissileVisual.nozzle(m.weapon)+.4));

@@ -1,6 +1,9 @@
 package flightblocks;
 
 import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.*;
 import net.minecraft.sounds.SoundSource;
@@ -56,6 +59,7 @@ final class MissileSound {
     }
 
     static final class Voice {
+        private int heard=-1;
         final Weapon weapon;
         private final Vec3[] path=new Vec3[HISTORY];
         private final int[] motor=new int[HISTORY];
@@ -104,6 +108,9 @@ final class MissileSound {
             }
             // Motor phase codes: before ignition -1, burning 0, coasting 1, steady jet 2.
             // A turbojet never sounds like a rocket: while the smoke of its starter lasts it is already running up.
+            // The second stage catches with a bang of its own.
+            if(phase==0&&heard==1)cue("missile_ignite",at,near(d*.8)*.75f*gain,.86f,0);
+            heard=phase;
             float burn=phase==0&&!soft?1:0,jet=soft&&phase>=0||phase==2?1:0;
             pitch*=tone(weapon);
             layer(mc,motor(weapon),at,burn*near(d)*gain,pitch);
@@ -191,7 +198,7 @@ final class MissileSound {
         long now=mc.level.getGameTime();
         if(voice.touched==now&&voice.filled>0)return;
         voice.touched=now;
-        int phase=lit<0?-1:lit<burn&&!MissileProfile.of(weapon).jet()?0:MissileVisual.sustained(weapon)&&!lost?2:1;
+        int phase=lit<0?-1:MissileVisual.pause(weapon,lit)?1:lit<burn&&!MissileProfile.of(weapon).jet()?0:MissileVisual.sustained(weapon)&&!lost?2:1;
         voice.push(pos,phase);
     }
 
@@ -218,22 +225,52 @@ final class MissileSound {
         double d=at.distanceTo(mc.gameRenderer.getMainCamera().getPosition());
         if(d<220)cue("missile_flare",at,(float)Math.pow(1-d/220,1.6)*(muffled(mc)?.55f:.9f),.95f+mc.level.random.nextFloat()*.1f,delay(d));
     }
+    /** Near, middle and far recording, a bass layer, and the answer of the land. Each arrives at the speed of sound. */
     static void blast(FlightLink.Burst b){
         var mc=Minecraft.getInstance();
         Vec3 eye=mc.gameRenderer.getMainCamera().getPosition(),at=b.center();
         double d=at.distanceTo(eye);
         if(d>MissileBlast.RANGE)return;
         int wait=delay(d);
-        float power=(float)Math.clamp(b.power()/5,.35,1.25)*(muffled(mc)?.5f:1);
+        float force=(float)Math.clamp(.55+b.power()/8,.6,1.3)*(muffled(mc)?.55f:1);
         boolean air=b.kind()==MissileBlast.AIR||b.kind()==MissileBlast.INTERCEPT;
-        float tone=(float)Math.clamp(1.16-b.power()*.045,.78,1.12)+(mc.level.random.nextFloat()-.5f)*.07f;
-        float close=(float)Math.pow(Math.max(0,1-d/110),1.3),mid=(float)(Math.clamp((d-22)/50,0,1)*Math.pow(Math.max(0,1-d/360),1.2));
-        float remote=(float)(Math.clamp((d-90)/140,0,1)*Math.pow(Math.max(0,1-d/MissileBlast.RANGE),1.1));
-        cue(air?"missile_burst":"missile_blast",at,close*power,tone,wait);
-        cue(air?"missile_burst_far":"missile_blast_mid",at,mid*power*(air?.8f:1),tone,wait);
-        cue("missile_blast_far",at,remote*power*(air?.45f:.9f),tone,wait);
-        if(!air)cue("missile_debris",at,close*power*.7f,1,wait+7);
-        // The rumble returns from the land once more.
-        if(!air&&d<420)cue("missile_blast_far",at,.30f*(float)Math.pow(1-d/420,.8)*power,.84f,wait+14+mc.level.random.nextInt(8));
+        // A heavy warhead sounds deeper and lasts longer.
+        float tone=(float)Math.clamp(1.24-b.power()*.066,.76,1.14)+(mc.level.random.nextFloat()-.5f)*.07f;
+        cue(air?"missile_burst":"missile_blast",at,force*close(d),tone,wait);
+        cue(air?"missile_burst_far":"missile_blast_mid",at,force*middle(d)*(air?.85f:1),tone,wait);
+        cue("missile_blast_far",at,force*remote(d)*(air?.45f:1),tone,wait);
+        if(!air)cue("missile_blast_bass",at,force*(float)Math.pow(Math.max(0,1-d/300),1.5),tone,wait);
+        if(!air)cue("missile_debris",at,force*(float)Math.pow(Math.max(0,1-d/90),1.3)*.8f,1,wait+7);
+        String land=Land.around(mc.level,BlockPos.containing(eye)).echo;
+        cue(land,at,force*(air?.38f:.72f)*(float)Math.pow(Math.max(0,1-d/560),.9),tone,wait+(int)Math.min(9,2+d/40));
+    }
+    static float close(double d){return (float)Math.pow(Math.max(0,1-d/150),1.25);}
+    static float middle(double d){return (float)(Math.clamp((d-28)/60,0,1)*Math.pow(Math.max(0,1-d/460),1.05));}
+    static float remote(double d){return (float)(Math.clamp((d-110)/170,0,1)*Math.pow(Math.max(0,1-d/MissileBlast.RANGE),.85));}
+
+    /** What stands around the listener decides how a blast rings out. */
+    enum Land {
+        OPEN("missile_echo_open"),FOREST("missile_echo_forest"),TOWN("missile_echo_town"),INSIDE("missile_echo_inside");
+        final String echo;
+        Land(String echo){this.echo=echo;}
+
+        static Land around(net.minecraft.client.multiplayer.ClientLevel level,BlockPos ear){
+            if(!level.hasChunkAt(ear))return OPEN;
+            if(level.getBrightness(net.minecraft.world.level.LightLayer.SKY,ear)<5)return INSIDE;
+            int trees=0,walls=0,known=0,floor=ear.getY();
+            for(int ring=1;ring<=3;ring++)for(int k=0;k<10;k++){
+                double a=k*Math.PI/5+ring*.31,r=ring*11;
+                int x=ear.getX()+(int)Math.round(Math.cos(a)*r),z=ear.getZ()+(int)Math.round(Math.sin(a)*r);
+                var at=new BlockPos(x,0,z);
+                if(!level.hasChunkAt(at))continue;
+                known++;
+                int top=level.getHeight(Heightmap.Types.MOTION_BLOCKING,x,z)-1,ground=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z)-1;
+                var state=level.getBlockState(at.atY(top));
+                if(state.is(BlockTags.LEAVES)||state.is(BlockTags.LOGS)||top>ground+2)trees++;
+                // Built blocks stand well above the listener or carry a roof. Hills of dirt and rock do not count.
+                else if(ground>floor&&!state.is(BlockTags.DIRT)&&!state.is(BlockTags.BASE_STONE_OVERWORLD)&&!state.is(BlockTags.SAND)&&!state.is(BlockTags.SNOW))walls++;
+            }
+            return known==0?OPEN:walls*4>=known?TOWN:trees*3>=known?FOREST:OPEN;
+        }
     }
 }

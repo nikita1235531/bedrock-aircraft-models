@@ -267,7 +267,8 @@ public final class Client {
             FlareDisplay.render(event);
             WreckTrail.render(event);
         }
-        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES&&!ChuikaFeed.drawing)MissileFx.render(event);
+        // After the clouds, which would otherwise be drawn across tall smoke.
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER&&!ChuikaFeed.drawing)MissileFx.render(event);
     }
     static float stickX(){return stickX;}
     static float stickY(){return stickY;}

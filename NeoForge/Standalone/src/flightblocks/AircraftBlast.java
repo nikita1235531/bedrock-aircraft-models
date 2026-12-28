@@ -19,8 +19,7 @@ final class AircraftBlast {
     }
 
     static void effect(ServerLevel level,Entity source,Vec3 center,float power,boolean terrain){
-        level.explode(source,center.x,center.y,center.z,power,
-            terrain?Level.ExplosionInteraction.TNT:Level.ExplosionInteraction.NONE);
+        MissileBlast.explode(level,source,center,power,terrain,net.minecraft.world.level.Explosion.getDefaultDamageSource(level,source));
         show(level,center,power,!terrain&&source instanceof Missile);
     }
 

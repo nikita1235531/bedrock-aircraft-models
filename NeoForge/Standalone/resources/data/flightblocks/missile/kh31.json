@@ -7,5 +7,9 @@
   "turn": 4.5,
   "height": 95,
   "power": 4.8,
-  "clearance": 25
+  "clearance": 25,
+  "grip": 0.7,
+  "stage": 20,
+  "boost": 1.5,
+  "gap": 6
 }

@@ -204,7 +204,7 @@ final class Missile extends Entity {
         // Entity.setPos loads the chunk below and would hold the whole server until it is generated.
         if(ready(world,(int)Math.floor(next.x),(int)Math.floor(next.z)))setPos(next);
         setDeltaMovement(flight.velocity);
-        Vec3 n=flight.nose;
+        Vec3 n=flight.attitude();
         setRot((float)Math.toDegrees(Math.atan2(-n.x,n.z)),(float)-Math.toDegrees(Math.atan2(n.y,n.horizontalDistance())));
         entityData.set(LIT,flight.lit);
     }

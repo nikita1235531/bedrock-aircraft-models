@@ -15,6 +15,7 @@ final class MissileFlightCheck {
         surface();
         decoys();
         doppler();
+        traits();
     }
     private static void profiles(){
         for(Weapon w:Weapon.values()){
@@ -139,6 +140,49 @@ final class MissileFlightCheck {
             for(int i=0;i<4000&&!hit;i++){blind.ground(new Vec3(0,64,1500),(x,z)->z>300&&z<1400?Double.NaN:64);hit=blind.pos.distanceTo(new Vec3(0,64,1500))<9;}
             assert hit:w+" blind";
         }
+    }
+    /** The features that set the rounds apart must show in the flight, not only in the file. */
+    private static void traits(){
+        // Jet vanes: a slow R-73 turns at once, an AIM-9 of the same speed has to gather way.
+        double vane=swung(Weapon.R73),fin=swung(Weapon.AIM9);
+        assert vane>fin*1.3:vane+" "+fin;
+        // A heavy round slides: its path lags the nose longer than that of a light one.
+        assert slide(Weapon.R27ER)>slide(Weapon.R60)*2:slide(Weapon.R27ER)+" "+slide(Weapon.R60);
+        // Two stages: strong start, then a softer push. The Kh-31 pauses before its ramjet lights.
+        assert push(Weapon.R27ER,10)>1.6*push(Weapon.R27ER,60);
+        var ram=MissileProfile.of(Weapon.KH31);
+        assert ram.pause(ram.traits().stage())&&!ram.pause(ram.traits().stage()-1)&&push(Weapon.KH31,ram.traits().stage()+2)<=0;
+        // Storm Shadow falls on its target, the camera guided Kh-59M comes in flat.
+        double storm=dive(Weapon.STORM),tv=dive(Weapon.KH59M);
+        assert storm>45&&tv<40&&storm>tv+20:storm+" "+tv;
+        // A Meteor saves its ramjet for the end.
+        assert MissileProfile.of(Weapon.METEOR).traits().reserve()<1;
+    }
+    private static MissileFlight shot(Weapon w,double speed){
+        return new MissileFlight(MissileProfile.of(w),new Vec3(0,120,0),new Vec3(0,0,1),new Vec3(0,0,speed),w.airRange());
+    }
+    private static double swung(Weapon w){
+        var f=shot(w,1.2);
+        for(int i=0;i<8;i++)f.air(f.pos.add(400,0,0),Vec3.ZERO);
+        return Math.toDegrees(Math.atan2(f.nose.x,f.nose.z));
+    }
+    private static double slide(Weapon w){
+        var f=shot(w,3);double most=0;
+        for(int i=0;i<60;i++){Vec3 n=f.nose;f.air(f.pos.add(new Vec3(n.z,0,-n.x).scale(300)),Vec3.ZERO);most=Math.max(most,Math.acos(Math.min(1,f.path.dot(f.nose)))/Math.toRadians(Math.max(.1,f.agility())));}
+        return most;
+    }
+    private static double push(Weapon w,int lit){
+        var f=shot(w,3);double before=0;
+        for(int i=0;i<=MissileProfile.of(w).ignition()+lit;i++){
+            before=f.speed;
+            if(w.ground())f.ground(new Vec3(0,64,2600),FLAT);else f.air(f.pos.add(f.nose.scale(900)),Vec3.ZERO);
+        }
+        return f.speed-before;
+    }
+    private static double dive(Weapon w){
+        var f=shot(w,3);Vec3 goal=new Vec3(0,64.5,1500);double steep=0;
+        for(int i=0;i<2000&&f.pos.distanceTo(goal)>8;i++){f.ground(goal,FLAT);steep=Math.max(steep,-Math.toDegrees(Math.asin(f.nose.y)));}
+        return steep;
     }
     private static void decoys(){
         Vec3 nose=new Vec3(0,0,1),tail=new Vec3(0,0,3),cross=new Vec3(3,0,0);

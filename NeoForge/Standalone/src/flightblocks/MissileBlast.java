@@ -26,14 +26,15 @@ final class MissileBlast {
             if(world.isOutsideBuildHeight(at)||world.getBlockState(at).getCollisionShape(world,at).isEmpty())break;
             center=inside;
         }
-        explode(world,round,center,power,pilot);
+        explode(world,round,center,power,true,world.damageSources().explosion(round,pilot));
         show(world,hit,power,water?WATER:GROUND,dir);
     }
 
-    private static void explode(ServerLevel world,Entity round,Vec3 at,float power,ServerPlayer pilot){
+    /** Damage without the picture and the sound of a vanilla explosion. */
+    static void explode(ServerLevel world,Entity round,Vec3 at,float power,boolean terrain,net.minecraft.world.damagesource.DamageSource source){
         // The same rule as for TNT decides whether broken blocks drop.
-        var mode=world.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLOSION_DROP_DECAY)?Explosion.BlockInteraction.DESTROY_WITH_DECAY:Explosion.BlockInteraction.DESTROY;
-        var blast=new Explosion(world,round,world.damageSources().explosion(round,pilot),null,at.x,at.y,at.z,power,false,mode,
+        var mode=!terrain?Explosion.BlockInteraction.KEEP:world.getGameRules().getBoolean(GameRules.RULE_TNT_EXPLOSION_DROP_DECAY)?Explosion.BlockInteraction.DESTROY_WITH_DECAY:Explosion.BlockInteraction.DESTROY;
+        var blast=new Explosion(world,round,source,null,at.x,at.y,at.z,power,false,mode,
             ParticleTypes.EXPLOSION,ParticleTypes.EXPLOSION_EMITTER,SoundEvents.GENERIC_EXPLODE);
         if(EventHooks.onExplosionStart(world,blast))return;
         blast.explode();

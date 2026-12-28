@@ -7,5 +7,7 @@
   "turn": 4.2,
   "power": 5.6,
   "penetration": 1,
-  "clearance": 25
+  "clearance": 25,
+  "hump": 7,
+  "grip": 0.62
 }

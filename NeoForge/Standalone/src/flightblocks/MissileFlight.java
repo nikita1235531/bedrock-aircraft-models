@@ -18,6 +18,9 @@ final class MissileFlight {
     final MissileProfile profile;
     private final double drag;
     Vec3 pos,velocity,nose;
+    /** Where the round really goes. It follows the nose with a delay. */
+    Vec3 path;
+    private double near=Double.MAX_VALUE;
     private Vec3 slip=Vec3.ZERO;
     double speed,travelled;
     int age,lit=-1;
@@ -31,7 +34,7 @@ final class MissileFlight {
             Vec3 level=new Vec3(nose.x,0,nose.z);
             nose=level.lengthSqr()<1e-6?new Vec3(0,0,1):level.normalize();
         }
-        this.nose=nose.normalize();
+        this.nose=path=nose.normalize();
         speed=Math.max(.6,carrier.dot(this.nose));
         slip=carrier.subtract(this.nose.scale(speed));
         velocity=carrier;
@@ -47,7 +50,9 @@ final class MissileFlight {
      */
     double agility(){
         double x=speed/profile.top(),lift=Math.pow(density(pos.y),.6)*x/.8;
-        return profile.turn()*Math.clamp(1.2*Math.min(lift,.8/Math.max(x,.1)),.22,1.2);
+        double wings=Math.clamp(1.2*Math.min(lift,.8/Math.max(x,.1)),.22,1.2);
+        // Vanes in the jet turn the round even where the wings do not carry yet.
+        return profile.turn()*(lit>=0&&lit<profile.burn()?Math.max(wings,profile.traits().vector()):wings);
     }
 
     /** Kinematics limit: a spent motor and a slow airframe can no longer follow a jet. */
@@ -72,6 +77,7 @@ final class MissileFlight {
 
     void air(Vec3 target,Vec3 motion){
         if(!released()){release();return;}
+        near=target.distanceTo(pos);
         propel();
         Vec3 aim=intercept(pos,Math.max(speed,MIN_SPEED),target,motion).subtract(pos);
         double distance=aim.length();
@@ -79,6 +85,7 @@ final class MissileFlight {
             double lift=Math.toRadians(profile.loft())*Math.min(1,(distance-700)/900);
             aim=aim.add(0,distance*Math.tan(lift),0);
         }
+        aim=swing(aim,distance);
         steer(aim,agility()*ease((age-profile.ignition())/7.));
         advance();
     }
@@ -103,9 +110,10 @@ final class MissileFlight {
             case CRUISE -> {
                 // A short climb before the target, then a steep dive onto the pin.
                 double popup=Math.max(55,speed*16);
+                double dive=Math.toRadians(profile.traits().dive()),rise=popup*.42*Math.tan(dive);
                 if(flat<popup*.42||terminal&&slope<-DIVE)terminal=true;
                 if(terminal)pitch=slope;
-                else if(flat<popup*1.5)pitch=follow(terrain,flat,Math.max(profile.height(),target.y+popup*.40-ground(terrain)));
+                else if(flat<popup*(1.5+Math.max(0,dive-.75)*1.6))pitch=follow(terrain,flat,Math.max(profile.height(),target.y+Math.max(popup*.40*Math.min(1,dive/.75),rise)-ground(terrain)));
                 else pitch=follow(terrain,flat,profile.height());
             }
             case HIGH -> {
@@ -115,7 +123,7 @@ final class MissileFlight {
             }
             default -> {
                 terminal=flat<speed*14||slope<-Math.toRadians(30);
-                pitch=terminal?slope:Math.max(slope,clear(terrain,flat-10,5));
+                pitch=terminal?slope:Math.max(slope+Math.toRadians(profile.traits().hump())*ease((flat-speed*14)/160),clear(terrain,flat-10,5));
             }
         }
         // A ridge between the missile and the pin delays the dive.
@@ -123,8 +131,26 @@ final class MissileFlight {
         double turn=profile.turn()*Math.max(.3,ease((age-profile.ignition())/14.));
         // Never orbit a pin inside the turning circle.
         if(range<150)turn=Math.min(16,Math.max(turn,Math.toDegrees(speed/Math.max(4,range*.42))));
-        course(delta.x,delta.z,pitch,turn);
+        // Snaking on the last leg spoils the aim of a gun, a swinging beam rider corrects all the time.
+        double yaw=Math.toRadians(profile.traits().weave())*(open(terrain)?1:0)*Math.sin(age*.24)*ease((flat-90)/60)*ease((520-flat)/160)
+            +Math.toRadians(profile.traits().hunt())*Math.sin(age*.42)*ease((flat-70)/90);
+        course(delta.x*Math.cos(yaw)+delta.z*Math.sin(yaw),delta.z*Math.cos(yaw)-delta.x*Math.sin(yaw),pitch,turn);
         advance();
+    }
+
+    /** A command guided round never sits still on its beam. */
+    private Vec3 swing(Vec3 aim,double distance){
+        double hunt=Math.toRadians(profile.traits().hunt())*ease((distance-60)/120);
+        if(hunt<1e-4)return aim;
+        Vec3 side=new Vec3(aim.z,0,-aim.x);
+        return aim.add(side.scale(hunt*Math.sin(age*.55))).add(0,distance*hunt*Math.cos(age*.47),0);
+    }
+    /** Attitude for the eye: the round shudders while its fins catch the air. */
+    Vec3 attitude(){
+        if(lit<0||lit>26)return nose;
+        double kick=Math.toRadians(3.4)*(1.25-profile.traits().grip())/.5*Math.exp(-lit/6.);
+        Vec3 side=new Vec3(-nose.z,0,nose.x);
+        return nose.add(side.scale(kick*Math.sin(lit*1.15))).add(0,kick*.8*Math.sin(lit*.9+.6),0).normalize();
     }
 
     boolean released(){return age>=profile.ignition();}
@@ -152,11 +178,19 @@ final class MissileFlight {
         double resist=profile.air()?drag*air*speed*speed:.0030*air*speed*speed/top;
         if(lit<profile.burn()){
             // Propellant burns off and the round gets lighter. Less drag up high allows a higher speed at burnout.
-            double push=profile.thrust()*(.88+.30*lit/profile.burn()),best=top*Math.min(1.12,Math.pow(air,-.25));
+            double push=profile.thrust()*(.88+.30*lit/profile.burn())*stage(),best=top*Math.min(1.12,Math.pow(air,-.25));
             speed+=Math.clamp(best-speed+resist,-resist,push+resist)-resist;
-        }else if(profile.sustain()>0)speed+=(profile.sustain()-speed)*.05;   // ramjet, holds until the round is spent
+        }else if(profile.sustain()>0)speed+=(profile.sustain()*(near<700?1:profile.traits().reserve())-speed)*.05;   // ramjet, holds until the round is spent
         else speed-=resist;
         speed=Math.max(profile.air()?.6:top*.62,speed-weight);
+    }
+    /** Thrust against the average of the whole burn. Both stages together give the same push as a single one. */
+    private double stage(){
+        var t=profile.traits();
+        if(t.stage()==0)return 1;
+        if(lit<t.stage())return t.boost();
+        if(lit<t.stage()+t.gap())return 0;
+        return Math.max(.25,(profile.burn()-t.boost()*t.stage())/Math.max(1,profile.burn()-t.stage()-t.gap()));
     }
     private void steer(Vec3 aim,double limit){
         double length=aim.length();
@@ -191,11 +225,22 @@ final class MissileFlight {
     }
     private void advance(){
         slip=slip.scale(.82);
-        velocity=nose.scale(speed).add(slip);
+        double angle=Math.acos(Math.clamp(path.dot(nose),-1,1));
+        path=angle<1e-5?nose:rotate(path,nose,angle*profile.traits().grip(),angle);
+        velocity=path.scale(speed).add(slip);
         pos=pos.add(velocity);
         travelled+=velocity.length();
     }
 
+    /** Room to swing sideways without meeting a slope. */
+    private boolean open(Terrain terrain){
+        if(profile.traits().weave()<=0)return false;
+        for(double ahead=0;ahead<=60;ahead+=15)for(int side=-1;side<=1;side+=2){
+            double h=terrain.height(pos.x+nose.x*ahead+nose.z*side*24,pos.z+nose.z*ahead-nose.x*side*24);
+            if(!(h+4<pos.y))return false;
+        }
+        return true;
+    }
     private double ground(Terrain terrain){
         double h=terrain.height(pos.x,pos.z);
         return Double.isNaN(h)?pos.y-profile.height():h;

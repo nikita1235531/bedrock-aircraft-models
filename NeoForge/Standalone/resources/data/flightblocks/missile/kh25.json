@@ -6,5 +6,7 @@
   "top": 7.3,
   "turn": 5.0,
   "power": 4.2,
-  "clearance": 25
+  "clearance": 25,
+  "hunt": 1.2,
+  "grip": 0.85
 }

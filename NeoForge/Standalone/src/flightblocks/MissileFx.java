@@ -29,7 +29,7 @@ import org.joml.Matrix4f;
 @EventBusSubscriber(modid="flightblocks",value=Dist.CLIENT)
 public final class MissileFx {
     private static final ResourceLocation ATLAS=FlightBlocks.id("textures/fx/missile_fx.png");
-    private static final int LIMIT=9000,COLUMNS=8,ROWS=4;
+    private static final int LIMIT=12000,COLUMNS=8,ROWS=4;
     // Atlas cells. Eight smoke puffs, eight fire puffs, then single sprites,
     // four streaks along the flight path and four dense clouds.
     static final int SMOKE=0,FIRE=8,GLOW=16,STAR=17,RING=18,DUST=19,WISP=24,CLOUD=28;
@@ -42,7 +42,7 @@ public final class MissileFx {
         float life;
         int cell,rgb,tint;
         boolean flat;
-        float ax,ay,az,stretch=1;
+        float ax,ay,az,stretch=1,wind;
         double age(double now){return now-born;}
         double spread(double age){return drag<=0?age:-Math.expm1(-drag*age)/drag;}
     }
@@ -52,17 +52,26 @@ public final class MissileFx {
         int age,life;
         float size;
     }
+    /** A crater, a wreck or a burst that goes on smoking after the flash. */
+    private static final class Pyre {
+        Vec3 at;
+        float size;
+        int age,life,rgb;
+        boolean fire;
+        double carry;
+    }
     private record Spark(Vec3 origin,Vec3 motion,double born,int life,float width){}
     private record Shake(Vec3 at,float power,double due){}
 
     private static final ArrayDeque<Puff> puffs=new ArrayDeque<>();
     private static final ArrayList<Ember> embers=new ArrayList<>();
+    private static final ArrayDeque<Pyre> pyres=new ArrayDeque<>();
     private static final ArrayDeque<Spark> sparks=new ArrayDeque<>();
     private static final ArrayDeque<Shake> shakes=new ArrayDeque<>();
     private static WeakReference<ClientLevel> world=new WeakReference<>(null);
     private static final RandomSource rng=RandomSource.create();
 
-    static void clear(){puffs.clear();embers.clear();sparks.clear();FlashLight.clear();shakes.clear();}
+    static void clear(){pyres.clear();puffs.clear();embers.clear();sparks.clear();FlashLight.clear();shakes.clear();}
     static int count(){return puffs.size();}
 
     static void tick(Minecraft mc){
@@ -78,6 +87,7 @@ public final class MissileFx {
             sparks.removeIf(s->now-s.born>=s.life);
             shakes.removeIf(s->now>s.due+40);
             embers.removeIf(e->!burn(mc.level,e));
+            pyres.removeIf(p->!smoulder(mc.level,p));
         }
         MissileSound.tick(mc);
     }
@@ -136,7 +146,7 @@ public final class MissileFx {
             if(start==null||distance>560)return;
             double length=start.distanceTo(tail);
             if(length<.01||length>48)return;
-            float amount=style.trail(lit,burn);
+            float amount=MissileVisual.pause(w,lit)?0:style.trail(lit,burn);
             if(amount<=.02f){
                 // A fast coasting round still draws a faint vapour line.
                 if(!w.cruise()&&length>5&&distance<220&&!lost)
@@ -315,31 +325,102 @@ public final class MissileFx {
         var ring=add(level,RING,TINT_LIGHT,c,Vec3.ZERO,s*1.5f,s*(air?11:17),air?8:10,air?.32f:.42f,0xfff0dc,0);
         ring.flat=!air;ring.rise=.2f;
 
-        if(!water)for(int i=0;i<(air?17:30)*n;i++){
+        if(!water)for(int i=0;i<(air?26:52)*n;i++){
             Vec3 dir=sphere(air?-1:-.05);
             double force=s*(.16+rng.nextDouble()*.62);
             var p=add(level,FIRE+rng.nextInt(8),TINT_FIRE,c.add(dir.scale(s*.6)),dir.scale(force).add(0,air?0:.10*s,0),
-                s*(.9f+rng.nextFloat()*.9f),s*(1.2f+rng.nextFloat()*1.2f),(air?9:13)+rng.nextFloat()*(air?8:14)*s,1,0xffffff,rng.nextDouble()*2.4);
+                s*(1.2f+rng.nextFloat()*1.1f),s*(1.7f+rng.nextFloat()*1.6f),(air?9:15)+rng.nextFloat()*(air?8:14)*s,1,0xffffff,rng.nextDouble()*2.4);
             p.drag=.17f;p.lift=air?.002f:.022f;
         }
-        for(int i=0;i<(air?16:34)*n;i++){
-            Vec3 dir=sphere(air?-1:0);
-            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,c.add(dir.scale(s*.8)),dir.scale(s*(.12+rng.nextDouble()*.42)).add(0,air?.02:.13*s*rng.nextDouble(),0),
-                s*(1.1f+rng.nextFloat()*.7f),s*(2.2f+rng.nextFloat()*2),(air?70:120)+rng.nextFloat()*(air?60:110),air?.72f:.86f,
-                water?0xe8f1f5:air?grey(74,40):grey(44,34),2+rng.nextDouble()*6);
-            p.lift=air?.010f:.036f+.03f*rng.nextFloat();p.drag=.10f;p.rise=4;
-        }
+        cloud(level,c,s,n,air,water);
         if(!air)surface(level,b,c,s,n,water);
         int hot=(int)((b.kind()==MissileBlast.INTERCEPT?16:air?22:30)*n);
         for(int i=0;i<hot;i++)spark(c,sphere(air?-1:.05).scale(s*(.5+rng.nextDouble()*1.25)),1.1f+rng.nextFloat()*.8f,10+rng.nextInt(16));
-        for(int i=0;i<(air?5:9)*n&&embers.size()<96&&!water;i++){
+        for(int i=0;i<(air?9:16)*n&&embers.size()<150&&!water;i++){
             var e=new Ember();
             e.pos=c;
             e.motion=sphere(air?-.7:.25).scale(s*(.55+rng.nextDouble()*.75)).add(0,air?0:.28*s,0);
             e.life=26+rng.nextInt(26);
-            e.size=.22f+rng.nextFloat()*.2f;
+            e.size=(.26f+rng.nextFloat()*.26f)*Math.max(.8f,s);
             embers.add(e);
         }
+    }
+    /**
+     * Smoke of a warhead. On the ground: a black boil that lifts off as a cap, the stem that feeds it, a grey veil and
+     * a crater that burns on. In the air: a dirty ball with ragged arms. Over water: a white column.
+     */
+    private static void cloud(ClientLevel level,Vec3 c,float s,double n,boolean air,boolean water){
+        if(air){
+            for(int i=0;i<34*n;i++){
+                Vec3 dir=sphere(-1);
+                var p=add(level,rng.nextInt(3)==0?SMOKE+rng.nextInt(8):CLOUD+rng.nextInt(4),TINT_SMOKE,c.add(dir.scale(s*.7)),dir.scale(s*(.10+rng.nextDouble()*.46)),
+                    s*(1.4f+rng.nextFloat()*.9f),s*(3.2f+rng.nextFloat()*2.8f),150+rng.nextFloat()*140,.82f,shade(dir.y,66,54),1+rng.nextDouble()*4);
+                p.lift=.007f;p.drag=.10f;p.rise=3;p.wind=1;
+            }
+            // Arms that splinters tear out of the ball.
+            for(int arm=0;arm<9*n;arm++){
+                Vec3 dir=sphere(-1);double reach=s*(1.0+rng.nextDouble()*.9);
+                for(int k=0;k<7;k++){
+                    var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,c.add(dir.scale(s*.5)),dir.scale(reach*(k+1)/7).add(jitter(.05)),
+                        s*(.95f-.08f*k),s*(1.9f-.14f*k),95+rng.nextFloat()*70,.80f,grey(62,40),1+k*.35);
+                    p.drag=.13f;p.lift=-.004f;p.rise=2;p.wind=1;
+                }
+            }
+            return;
+        }
+        // The boil: dense, dark, thrown up together so that it keeps the shape of a cap.
+        for(int i=0;i<46*n;i++){
+            Vec3 dir=sphere(-.35);
+            double up=s*(1.25+rng.nextDouble()*.55);
+            var p=add(level,CLOUD+rng.nextInt(4),TINT_SMOKE,c.add(dir.scale(s*1.1)),new Vec3(dir.x*s*.74,up+dir.y*s*.38,dir.z*s*.74),
+                s*(2.1f+rng.nextFloat()),s*(5.6f+rng.nextFloat()*4.4f),300+rng.nextFloat()*220,.86f,water?0xe6eff4:shade(dir.y,60,56),1.5+rng.nextDouble()*4);
+            p.lift=.050f+.022f*rng.nextFloat();p.drag=.085f;p.rise=4;p.wind=1;
+        }
+        // The stem between crater and cap.
+        for(int i=0;i<40*n;i++){
+            double f=rng.nextDouble(),a=rng.nextDouble()*Math.PI*2,r=s*(.5+rng.nextDouble()*.7);
+            var p=add(level,rng.nextInt(3)==0?SMOKE+rng.nextInt(8):CLOUD+rng.nextInt(4),TINT_SMOKE,c.add(Math.cos(a)*r,0,Math.sin(a)*r),new Vec3(Math.cos(a)*.05*s,s*(.10+1.15*f),Math.sin(a)*.05*s),
+                s*(1.5f+rng.nextFloat()*.9f),s*(3.1f+rng.nextFloat()*2.6f),260+rng.nextFloat()*190,.84f,water?0xdde9ef:grey(64,46),2+rng.nextDouble()*7);
+            p.lift=.018f+.028f*(float)f;p.drag=.085f;p.rise=4;p.wind=.9f;
+        }
+        // Fire inside the rising smoke, seen through the gaps for the first second or two.
+        if(!water)for(int i=0;i<18*n;i++){
+            Vec3 dir=sphere(-.2);
+            var p=add(level,FIRE+rng.nextInt(8),TINT_FIRE,c.add(dir.scale(s*.7)),new Vec3(dir.x*s*.40,s*(.5+rng.nextDouble()*.75),dir.z*s*.40),
+                s*(1.2f+rng.nextFloat()*.8f),s*(1.5f+rng.nextFloat()),18+rng.nextFloat()*20,1,0xffffff,2+rng.nextDouble()*7);
+            p.drag=.09f;p.lift=.05f;
+        }
+        // The grey veil that hangs over the place long after.
+        for(int i=0;i<16*n;i++){
+            Vec3 dir=sphere(0);
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,c.add(dir.scale(s*2.2)),dir.scale(s*(.12+rng.nextDouble()*.34)),
+                s*3.2f,s*(6+rng.nextFloat()*4),420+rng.nextFloat()*260,.34f,water?0xeaf1f4:grey(104,40),10+rng.nextDouble()*20);
+            p.lift=.012f;p.drag=.07f;p.rise=26;p.wind=1.2f;
+        }
+        if(!water){
+            if(pyres.size()>=10)pyres.removeFirst();
+            var p=new Pyre();p.at=c.add(0,-.3*s,0);p.size=s;p.life=(int)(150+110*s);p.rgb=0x3a393b;p.fire=true;pyres.addLast(p);
+        }
+    }
+    /** One tick of a burning crater. The smoke gets thinner and paler until it stops. */
+    private static boolean smoulder(ClientLevel level,Pyre p){
+        if(++p.age>p.life)return false;
+        double distance=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(p.at);
+        if(distance>700)return true;
+        float left=1-p.age/(float)p.life;
+        p.carry+=(.35+1.25*left)*density()*(distance<200?1:.6);
+        while(p.carry>=1){
+            p.carry--;
+            Vec3 at=p.at.add((rng.nextDouble()-.5)*p.size*2.2,rng.nextDouble()*.4,(rng.nextDouble()-.5)*p.size*2.2);
+            var puff=add(level,rng.nextInt(3)==0?SMOKE+rng.nextInt(8):CLOUD+rng.nextInt(4),TINT_SMOKE,at,new Vec3((rng.nextDouble()-.5)*.05,.10+.16*left*p.size,(rng.nextDouble()-.5)*.05),
+                p.size*(.55f+.4f*rng.nextFloat()),p.size*(2.4f+1.8f*rng.nextFloat()),130+rng.nextFloat()*110,.30f+.55f*left,mix(p.rgb,0x8d8d90,(1-left)*.8f),rng.nextDouble());
+            puff.lift=.055f;puff.drag=.05f;puff.rise=7;puff.wind=1;
+        }
+        if(p.fire&&left>.35f&&distance<240&&rng.nextInt(2)==0){
+            Vec3 at=p.at.add((rng.nextDouble()-.5)*p.size*1.7,.1,(rng.nextDouble()-.5)*p.size*1.7);
+            add(level,FIRE+rng.nextInt(8),TINT_FIRE,at,new Vec3(0,.05+rng.nextDouble()*.06,0),p.size*.42f*left,p.size*.6f*left,9+rng.nextFloat()*8,1,0xffffff,0).lift=.02f;
+        }
+        return true;
     }
     private static void surface(ClientLevel level,FlightLink.Burst b,Vec3 c,float s,double n,boolean water){
         BlockPos hit=BlockPos.containing(b.center().add(b.path().scale(.6)));
@@ -351,16 +432,16 @@ public final class MissileFx {
             if(map!=0)dust=mix(map,0xa79a86,.74f);
         }
         // A low ring runs along the ground, a taller curtain stands above the crater.
-        for(int i=0;i<30*n;i++){
-            double angle=rng.nextDouble()*Math.PI*2,speed=s*(.55+rng.nextDouble()*.65);
+        for(int i=0;i<58*n;i++){
+            double angle=rng.nextDouble()*Math.PI*2,speed=s*(.55+rng.nextDouble()*.95);
             var p=add(level,DUST+rng.nextInt(4),TINT_SMOKE,c.add(Math.cos(angle)*s,-.2*s,Math.sin(angle)*s),
                 new Vec3(Math.cos(angle)*speed,.03+rng.nextDouble()*.07,Math.sin(angle)*speed),
-                s*(.8f+rng.nextFloat()*.6f),s*(2+rng.nextFloat()*1.5f),55+rng.nextFloat()*60,.62f,dust,rng.nextDouble()*2);
-            p.drag=.13f;p.lift=.002f;p.rise=1.5f;
+                s*(1.1f+rng.nextFloat()*.8f),s*(3.2f+rng.nextFloat()*2.6f),110+rng.nextFloat()*110,.74f,vary(dust,22),rng.nextDouble()*2);
+            p.drag=.10f;p.lift=.004f;p.rise=1.5f;p.wind=.5f;
         }
-        for(int i=0;i<16*n;i++){
-            var p=add(level,DUST+rng.nextInt(4),TINT_SMOKE,c,sphere(.6).scale(s*(.35+rng.nextDouble()*.95)),
-                s*(.6f+rng.nextFloat()*.5f),s*(1.3f+rng.nextFloat()),36+rng.nextFloat()*36,.8f,dust,rng.nextDouble()*1.5);
+        for(int i=0;i<34*n;i++){
+            var p=add(level,DUST+rng.nextInt(4),TINT_SMOKE,c,sphere(.6).scale(s*(.45+rng.nextDouble()*1.35)),
+                s*(.7f+rng.nextFloat()*.6f),s*(1.7f+rng.nextFloat()*1.3f),46+rng.nextFloat()*46,.86f,dust,rng.nextDouble()*1.5);
             p.drag=.09f;p.lift=-.012f;p.rise=1;
         }
         if(!state.isAir()&&!water){
@@ -396,6 +477,8 @@ public final class MissileFx {
         int d=rng.nextInt(range)-range/2;
         return Math.clamp((rgb>>16&255)+d,0,255)<<16|Math.clamp((rgb>>8&255)+d,0,255)<<8|Math.clamp((rgb&255)+d,0,255);
     }
+    /** Lit from above: the top of a cloud is paler than its belly. */
+    private static int shade(double up,int base,int range){return grey((int)(base+34*Math.max(0,up)-10*Math.max(0,-up)),range);}
     private static int grey(int base,int range){int v=base+rng.nextInt(range);return v<<16|v<<8|Math.min(255,v+4);}
     private static int mix(int a,int b,float t){
         int r=Math.round(Mth.lerp(t,a>>16&255,b>>16&255)),g=Math.round(Mth.lerp(t,a>>8&255,b>>8&255)),l=Math.round(Mth.lerp(t,a&255,b&255));
@@ -449,7 +532,7 @@ public final class MissileFx {
             double age=p.age(now);
             if(age<0||age>=p.life)continue;
             double s=p.spread(age);
-            double dx=p.x+p.vx*s-eye.x,dy=p.y+p.vy*s+lift(p,age)-eye.y,dz=p.z+p.vz*s-eye.z;
+            double w=wind(p,age),dx=p.x+p.vx*s+w*WIND_X-eye.x,dy=p.y+p.vy*s+lift(p,age)-eye.y,dz=p.z+p.vz*s+w*WIND_Z-eye.z;
             float d=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
             if(d>fogEnd)continue;
             // Descending distance, so that near smoke covers far smoke.
@@ -493,11 +576,14 @@ public final class MissileFx {
         }
         PlumeBatch.end(out);
     }
+    private static final double WIND_X=.052,WIND_Z=.026;
+    /** Tall smoke leans with a light breeze, the longer it hangs the further it goes. */
+    private static double wind(Puff p,double age){return p.wind<=0?0:p.wind*age*Math.min(1,age/70);}
     private static double lift(Puff p,double age){return p.lift*age*Math.min(1,age/14);}
     private static void quad(BufferBuilder out,Matrix4f m,Puff p,double now,Vec3 eye,Vec3 right,Vec3 up,float day,float fogStart,float fogEnd){
         double age=p.age(now),s=p.spread(age);
         float f=(float)(age/p.life);
-        double x=p.x+p.vx*s-eye.x,y=p.y+p.vy*s+lift(p,age)-eye.y,z=p.z+p.vz*s-eye.z;
+        double g=wind(p,age),x=p.x+p.vx*s+g*WIND_X-eye.x,y=p.y+p.vy*s+lift(p,age)-eye.y,z=p.z+p.vz*s+g*WIND_Z-eye.z;
         double d=Math.sqrt(x*x+y*y+z*z);
         float size=p.size+p.grow*(float)(1-Math.pow(1-f,p.tint==TINT_SMOKE?2.4:1.7));
         float fade=(float)Math.min(1,age/Math.max(.01,p.rise))*switch(p.tint){

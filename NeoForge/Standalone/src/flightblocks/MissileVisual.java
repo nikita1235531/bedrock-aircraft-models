@@ -5,6 +5,8 @@ final class MissileVisual {
     static int ignition(Weapon w){
         return w==Weapon.KAB500?0:MissileProfile.of(w).ignition();
     }
+    /** Between two stages the motor is dark. */
+    static boolean pause(Weapon w,float lit){return w!=Weapon.KAB500&&lit>=0&&MissileProfile.of(w).pause((int)lit);}
     static int burn(Weapon w){return w==Weapon.KAB500?0:MissileProfile.of(w).burn();}
     /** Turbojets and ramjets keep a steady plume after the smoky start. */
     static boolean sustained(Weapon w){return w!=Weapon.KAB500&&(MissileProfile.of(w).jet()||MissileProfile.of(w).sustain()>0);}

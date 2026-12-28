@@ -1,5 +1,12 @@
 Flight Blocks 0.19.0 | Rocket motors and mechanical sounds
 
+Explosions of missiles, aircraft and vehicles are made with tools/blast_audio.py from field recordings:
+- Exploding dynamite, Mazaugues, by Vincent Duseigne, CC BY 3.0, cut, layered and filtered
+  https://archive.org/details/aporee_34293_39423  https://creativecommons.org/licenses/by/3.0/
+- Cannon fire at Gianicolo hill, Rome, by maciej janasik, public domain  https://archive.org/details/aporee_24933_28927
+- Continuous thunder, Poznan, by maciej janasik, public domain  https://archive.org/details/aporee_10272_16622
+- Blasting at the Beauregard dam, by brunobaratti, public domain  https://archive.org/details/aporee_18327_21289
+
 Missile motors, ignition, close pass and ground launches are made with tools/rocket_audio.py
 from two recordings of live launches. Both are works of the US armed forces in the public domain:
 - An M270 launcher fires an ATACMS missile, 5th Mobile Public Affairs Detachment

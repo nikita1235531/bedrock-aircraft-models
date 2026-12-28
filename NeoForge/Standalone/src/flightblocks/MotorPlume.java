@@ -28,7 +28,7 @@ final class MotorPlume {
         var s=MotorStyle.of(w);
         if(s==null||t<=0)return;
         var p=s.plume;
-        float flame=s.flame(t,burn),cruise=s.cruise(t,burn);
+        float flame=MissileVisual.pause(w,t)?0:s.flame(t,burn),cruise=s.cruise(t,burn);
         if(flame<=.01f&&cruise<=.01f)return;
         var level=Minecraft.getInstance().level;
         float night=level==null?0:(float)Tracer.nightFactor(level.getTimeOfDay(0));

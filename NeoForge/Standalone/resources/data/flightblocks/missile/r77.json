@@ -8,5 +8,6 @@
   "loft": 7,
   "flare_resistance": 1,
   "chaff_resistance": 0.55,
-  "power": 3.0
+  "power": 3.0,
+  "grip": 0.9
 }

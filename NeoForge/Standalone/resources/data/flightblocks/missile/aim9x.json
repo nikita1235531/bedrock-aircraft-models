@@ -7,5 +7,7 @@
   "turn": 14.0,
   "flare_resistance": 0.72,
   "chaff_resistance": 1,
-  "power": 3.0
+  "power": 3.0,
+  "vector": 0.95,
+  "grip": 0.96
 }
