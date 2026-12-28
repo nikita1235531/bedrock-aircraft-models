@@ -29,6 +29,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private final Scorch scorch=new Scorch();
     final Map<String,Part> parts=new LinkedHashMap<>();
     private final PanelPixels canvas=new PanelPixels();
+    private final BlockScreens blocks=new BlockScreens();
     private DynamicTexture display;
     private ResourceLocation displayId;
     private int frame=-1,plane=-1;
@@ -139,6 +140,11 @@ final class JetRenderer extends EntityRenderer<Jet> {
         for(int i=0;i<canvas.pixels.length;i++){
             int c=canvas.pixels[i];
             pixels.setPixelRGBA(i%512,i/512,0xff000000|(c&255)<<16|(c&65280)|(c>>>16&255));
+        }
+        blocks.draw(j,Tactical.range,Tactical.north,Tactical.night);
+        for(int y=0;y<BlockScreens.HEIGHT*BlockScreens.BLOCK;y++)for(int x=0;x<BlockScreens.WIDTH*BlockScreens.BLOCK;x++){
+            int c=blocks.cells[y/BlockScreens.BLOCK*BlockScreens.WIDTH+x/BlockScreens.BLOCK];
+            pixels.setPixelRGBA(x,BlockScreens.TOP+y,0xff000000|(c&255)<<16|(c&65280)|(c>>>16&255));
         }
         display.upload();
         return displayId;
