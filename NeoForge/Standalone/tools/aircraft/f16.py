@@ -123,7 +123,7 @@ for i, (x, y, z) in enumerate(STATIONS):
     for s, S in SIDES: kit.pylon(Bone(('move_fb_tip_rail_' if i == 2 else 'move_fb_pylon_')+f'{i}_{S}', 'move_fb_flex_'+S, (s*x, y, z), blocks=True), s, x, y, z, *RAILS[i])
 
 # ================================================================ paint
-TOP, UPPER, LOWER, NOSE_C, PALE = C(112, 119, 129), C(124, 131, 140), C(146, 153, 160), C(98, 104, 112), C(206, 212, 217)
+TOP, UPPER, LOWER, NOSE_C = C(112, 119, 129), C(124, 131, 140), C(146, 153, 160), C(98, 104, 112)
 def tones(c, Q, n, live):
     x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; mt = c['mat']; r = np.empty(x.shape+(3,)); r[:] = TOP; b_ = np.floor((x+(y-40)*.7)/3)*3; zz = np.floor(z/3); r[.7*noise(zz/11, b_/36+7, 5)+.3*noise(zz/4, b_/14, 8) > .55] = TOP*.94
     if mt == 'fin': r[:] = UPPER; r[(y > 5.04*20)] = NOSE_C
@@ -133,12 +133,6 @@ def tones(c, Q, n, live):
     if mt == 'pod': r[:] = UPPER
     return r
 def marks(c, img, em):
-    Q, n, mt = c['P'], c['n'], c['mat']; x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; X = np.abs(x); k_ = np.floor(z); dark = C(66, 72, 82)
-    if mt == 'skin':
-        img[k_ == np.floor(px(-5.6)), :3] *= .72
-        if abs(n[0]) > .5 and n[1] < .8 and X.min() > 7 and y.max() < 47 and k_.min() > px(2.2): star_bar(img, (z-px(3.5))*(1 if n[0] < 0 else -1), y-44, 4.6, PALE)
-        if n[1] > .9 and X.max() < 12 and k_.min() > px(-.9) and k_.max() < px(2): img[(np.abs(X-5) < .6) & (z > px(.5)) & (z < px(1.2)), :3] = PALE; img[(X < 5.5) & (np.abs(z-px(.5)) < .6), :3] = PALE
-    if mt == 'wing' and abs(n[1]) > .8 and (n[1] > 0) == (x.mean() < 0): star_bar(img, X-60, -(z-px(1.35)), 5.2, PALE)
-    if mt == 'fin' and abs(n[0]) > .8 and y.max() > 64: lettering(img, z, y, n, 'WA', px(5.15), px(6.15), 91, dark, 2); lettering(img, z, y, n, '90-080', px(4.55), px(5.6), 78, dark, 1)
+    if c['mat'] == 'skin': img[np.floor(c['P'][..., 2]) == np.floor(px(-5.6)), :3] *= .72
 paint = Livery(tones, marks, duct=(80, 140), fan=(0, 32.2), nacelle=((px(4.9), C(108, 106, 106)), (px(5.8), C(86, 82, 82))), petal=((px(5.8), C(66, 64, 68)), (px(6.08), C(58, 57, 62)), (px(6.36), C(76, 72, 73)), (px(6.62), C(90, 83, 79))), burner=(0, EY, 8.0), pale=.95)
 if __name__ == '__main__': save('f16c', ('f16c',), paint, OFFSET)

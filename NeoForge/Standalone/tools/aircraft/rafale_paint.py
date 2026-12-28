@@ -1,27 +1,13 @@
-"""Pixel paint of the Rafale C: French two-tone grey, small roundels, black stencils."""
+"""Pixel paint of the Rafale C: French two-tone grey."""
 import zlib
 import numpy as np
 from su24_paint import C, FLAT, panels
 
 GREY, DARK, LINE = C(150, 156, 160), C(112, 118, 123), C(52, 56, 62)
-FONT = {'A': '010101111101101', 'R': '110101110101101', 'M': '1000111011101011000110001', 'E': '111100110100111', 'D': '110101101101110', 'L': '100100100100111', 'I': '11111', "'": '11000',
-        '3': '111001011001111', '0': '111101101101111', '-': '000000111000000', 'G': '111100101101111', 'H': '101101111101101', '1': '010110010010111', '2': '110001010100111', '9': '111101111001111', ' ': '0'*10}
-FLAT = dict(FLAT, hub=C(196, 200, 202), gear=C(206, 210, 212), white=C(214, 218, 220), bay=C(150, 156, 150))
-
-
-def text(sx, sy, t, k=1):
-    m = np.zeros(sx.shape, bool); X, Y, o = np.floor(sx/k).astype(int), np.floor(sy/k).astype(int), 0
-    for c in t:
-        g = np.array([int(q) for q in FONT[c]]).reshape(5, -1); w = g.shape[1]; x = X-o; o += w+1; ok = (x >= 0) & (x < w) & (Y >= 0) & (Y < 5); m[ok] |= g[Y[ok], x[ok]] > 0
-    return m
-
-
 def paint(c):
     P, n, E, mt = c['P'], c['n'], c['E'], c['mat']; x, y, z = P[..., 0], P[..., 1], P[..., 2]; X = np.abs(x)
     img = np.empty(x.shape+(4,)); img[..., 3] = 255; em = E.min(0) if len(E) else np.full(x.shape, 9.); iu, iv = np.floor(c['u']), np.floor(c['v']); k = np.floor(z)
     key = (round(float(c['q'][:, 0].min())), round(float(np.abs(c['q'][:, 1]).max())), c['w'], c['h'], mt); seed = zlib.crc32(repr(key).encode())
-    def roundel(dx, dy, r):
-        d = np.hypot(dx, dy); img[d < r, :3] = C(196, 44, 48); img[d < r*.70, :3] = C(236, 238, 238); img[d < r*.38, :3] = C(34, 66, 140)
     if mt in ('skin', 'wing', 'fin', 'canard', 'pylon'):
         img[..., :3] = GREY
         if mt == 'skin': img[z < 30, :3] = C(126, 130, 131)
@@ -31,18 +17,6 @@ def paint(c):
         panels(img, c, c['side'] == 0 and abs(n[1]) > .8, seed)
         if mt == 'skin':
             img[k == 30, :3] *= .70
-            if abs(n[0]) > .5:
-                s = np.sign(n[0])
-                t = text((-(z-84) if s > 0 else z-62), 35-y, '30-GH'); img[t, :3] = LINE
-                for a, b in ((52, 40), (112, 42), (246, 40)):       # rescue and hazard triangles
-                    h = np.floor(b-y); m = (h >= 0) & (h < 3) & (np.abs(k-a) <= 2-h); img[m, :3] = C(206, 58, 48)
-                for a in (120, 178, 216): img[(k >= a) & (k < a+5) & (np.floor(y) == 38), :3] = C(70, 74, 80)
-        if mt == 'canard' and n[1] > .8: roundel(X-37, z-119, 4.2)
-        if mt == 'wing' and abs(n[1]) > .8: roundel(X-(84 if n[1] > 0 else 58), z-(220 if n[1] > 0 else 224), 6.2)
-        if mt == 'fin' and abs(n[0]) > .8:
-            s = np.sign(n[0]); img[text((-(z-284) if s > 0 else z-231), 61-y, "ARMEE DE L'AIR"), :3] = LINE
-            img[text((-(z-291) if s > 0 else z-279), 88-y, '129'), :3] = LINE
-            f = (np.abs(z-268) < 4.5) & (np.abs(y-75) < 3.5); img[f, :3] = C(236, 238, 238); img[f & (z < 265.2), :3] = C(34, 66, 140) if s < 0 else C(196, 44, 48); img[f & (z > 270.8), :3] = C(196, 44, 48) if s < 0 else C(34, 66, 140)
         if mt == 'pylon' and abs(n[0]) > .8: img[(iu == np.floor(c['q'][:, 0].mean())) & (em > 1), :3] = C(206, 170, 58)
     elif mt in ('scar1', 'scar2', 'torn'):
         from su24_paint import paint as shared; return shared(c)

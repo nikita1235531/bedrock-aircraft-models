@@ -166,17 +166,7 @@ def tones(c, Q, n, ua):
     if mt == 'fin': r[(y > 4.42*20) & (z > 200)] = DARK
     return r
 def marks(c, img, em):
-    Q, n, mt, ua = c['P'], c['n'], c['mat'], c['livery']; x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; X = np.abs(x); k = np.floor(z)
-    sign = trident if ua else red_star; red = C(236, 202, 62) if ua else C(196, 40, 40)
-    if mt == 'skin':
-        img[k == 36, :3] *= .72
-        if abs(n[0]) > .95 and X.min() > 32 and k.max() < 212 and k.min() > 150: lettering(img, z, y, n, '11' if ua else '51', 159, 181, 37.4, red, 2)
-        if abs(n[0]) > .5:
-            for a, b in ((60, 40), (252, 34)): h = np.floor(b-y); m = (h >= 0) & (h < 3) & (np.abs(k-a) <= 2-h); img[m, :3] = C(206, 58, 48)
-    if mt == 'wing' and abs(n[1]) > .8: sign(img, X-(86 if n[1] > 0 else 70), -(z-(222 if n[1] > 0 else 214)), 6)
-    if mt == 'fin' and abs(n[0]) > .8:
-        sign(img, z-264, y-66, 6.4)
-        if not ua: lettering(img, z, y, n, '51', 268, 284, 86.5, C(236, 240, 242))
+    if c['mat'] == 'skin': img[np.floor(c['P'][..., 2]) == 36, :3] *= .72
 paint = Livery(tones, marks, duct=(118, 186), fan=(15.1, 27.2), nacelle=((258, C(116, 113, 111)), (263, C(92, 87, 86))), petal=((264, C(70, 68, 72)), (271, C(58, 57, 63)), (279, C(76, 71, 72)), (285, C(92, 84, 80))), burner=(EX, EY, 8.2))
 
 if __name__ == '__main__': save('mig_29', ('mig_29', 'mig_29_ua'), paint, OFFSET)

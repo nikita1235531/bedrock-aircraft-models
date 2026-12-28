@@ -89,11 +89,8 @@ def tones(c, Q, n, live):
     if mt == 'pod': r[z < 253] = TEAL
     return r
 def marks(c, img, em):
-    Q, n, mt = c['P'], c['n'], c['mat']; x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; X = np.abs(x); k = np.floor(z); red = C(204, 44, 42)
-    if mt == 'skin':
-        img[(k == -1) | (k == 25), :3] *= .74
-        if abs(n[0]) > .5 and n[1] > -.1 and y.max() > 64 and 90 < k.min() and k.max() < 152: lettering(img, z, y, n, '22', 111, 129, 67, red, 2, WHITE)
-    if mt == 'fin' and abs(n[0]) > .8 and y.max() > 60: lettering(img, z, y, n, '22', 330, 346, 110.5, red, 2, WHITE)
+    k = np.floor(c['P'][..., 2])
+    if c['mat'] == 'skin': img[(k == -1) | (k == 25), :3] *= .74
 paint = Livery(tones, marks, duct=(166, 248), fan=(21.8, 34.6), nacelle=NACELLE, petal=PETAL, burner=(EX, EY, 8.4))
 def fit(x, y, z):
     """The coaming used to stick out through the windscreen: pull its front edge below the glass."""

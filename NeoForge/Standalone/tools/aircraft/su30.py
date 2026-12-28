@@ -53,11 +53,7 @@ def tones(c, Q, n, live):
     if mt == 'pod': r[z < 253] = WHITE
     return r
 def marks(c, img, em):
-    Q, n, mt = c['P'], c['n'], c['mat']; x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]; X = np.abs(x); k = np.floor(z)
-    if mt == 'skin':
-        img[(k == 50) | (k == 22), :3] *= .72
-        if abs(n[0]) > .5 and 60 < k.min() and k.max() < 116: lettering(img, z, y, n, '27', 86, 104, 60, C(206, 48, 44), 2, WHITE)
-    if mt == 'fin' and abs(n[0]) > .8 and y.max() > 60:
-        lettering(img, z, y, n, '27', 330, 346, 110.5, C(206, 48, 44), 2, WHITE)
+    k = np.floor(c['P'][..., 2])
+    if c['mat'] == 'skin': img[(k == 50) | (k == 22), :3] *= .72
 paint = Livery(tones, marks, duct=(166, 248), fan=(21.8, 34.6), nacelle=NACELLE, petal=PETAL, burner=(EX, EY, 8.4))
 if __name__ == '__main__': save('su_30', ('su_30',), paint, OFFSET)

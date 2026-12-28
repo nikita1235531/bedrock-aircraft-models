@@ -1,48 +1,10 @@
-"""Shared pixel paint. An airframe supplies its colours, camouflage and markings, the materials are common."""
+"""Shared pixel paint. An airframe supplies its colours, camouflage and joints, the materials are common."""
 import math, zlib
 import numpy as np
-from su24_paint import C, FLAT, panels, noise, star, camo as pixel_camo, FONT as RU, paint as su24
-from rafale_paint import FONT as LATIN
-
-GLYPH = {**{k: v for k, v in RU.items()}, **LATIN, '4': '101101111001001', '2': '111001111100111', '5': '111100110001110', '6': '011100111101111', '7': '111001010010010', '8': '111101111101111',
-         'U': '101101101101111', 'S': '011100010001110', 'F': '111100110100100', 'N': '10011101101110011001', 'T': '111010010010010', 'O': '010101101101010', 'V': '101101101101010', 'Y': '101101010010010', 'W': '1000110001101011101110001', 'K': '101101110101101', 'P': '110101110100100', 'C': '011100100100011', 'B': '110101110101110'}
-MASK = {}
-
-
-def text(sx, sy, t, k=1):
-    m = np.zeros(sx.shape, bool); X, Y, o = np.floor(sx/k).astype(int), np.floor(sy/k).astype(int), 0
-    for c in t:
-        g = np.array([int(q) for q in GLYPH[c]]).reshape(5, -1); w = g.shape[1]; x = X-o; o += w+1; ok = (x >= 0) & (x < w) & (Y >= 0) & (Y < 5); m[ok] |= g[Y[ok], x[ok]] > 0
-    return m
-
-
-def width(t, k=1): return sum(len(GLYPH[c])//5+1 for c in t)*k-k
-
-
-def red_star(img, dx, dy, r):
-    s = star(dx, dy, r); img[s > -2, :3] = C(196, 40, 40); img[s > -1.05, :3] = C(240, 242, 242); img[s > -.05, :3] = C(206, 38, 38)
-
-
-def trident(img, dx, dy, r):
-    d = np.hypot(dx, dy); img[d < r*.95, :3] = C(236, 202, 62); img[d < r*.62, :3] = C(38, 98, 176)
-
-
-def star_bar(img, dx, dy, r, colour):
-    """Low-visibility American insignia: only the pale parts are painted."""
-    d = np.hypot(dx, dy); disc = d < r; s = star(dx, dy, r*.92) > 0; bar = (np.abs(dy) < r*.36) & (np.abs(dx) < r*2.05) & (d > r+.6); img[(disc & ~s) & (d > r-1.1), :3] = colour; img[s, :3] = colour
-    img[bar, :3] = colour; img[bar & (np.abs(dy) < r*.12), :3] = colour*.62
-
-
-def lettering(img, z, y, n, t, z0, z1, top, colour, k=1, edge=None):
-    """Reads correctly on both sides. z0..z1: longitudinal limits, centred. top: upper edge."""
-    w = width(t, k); a = (z0+z1-w)/2; sx = (a+w-z) if n[0] > 0 else z-a; m = text(sx, top-y, t, k)
-    if edge is not None:
-        for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1)): img[text(sx+i, top-y+j, t, k), :3] = edge
-    img[m, :3] = colour
-
+from su24_paint import C, FLAT, panels, noise, camo as pixel_camo, paint as su24
 
 class Livery:
-    """tones(c, P, n, livery) returns the bare colours. marks(c, img, em) adds stencils on top of the panels."""
+    """tones(c, P, n, livery) returns the bare colours. marks(c, img, em) adds joints on top of the panels."""
     def __init__(s, tones, marks, duct, fan, nacelle, petal, burner, flat={}, pale=1.):
         s.tones, s.marks, s.duct, s.fan, s.nacelle, s.petal, s.burner, s.pale = tones, marks, duct, fan, nacelle, petal, burner, pale; s.flat = {**FLAT, **flat}
 

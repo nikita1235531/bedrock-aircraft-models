@@ -4,28 +4,7 @@ C=lambda *a:np.array(a,float)
 GREY=C(148,157,168);WHITE=C(222,227,228);HOT=C(112,109,106)
 FLAT=dict(dark=C(33,34,39),black=C(20,21,25),duct=C(26,27,32),tire=C(34,34,37),hub=C(78,124,62),gear=C(196,201,204),strut=C(150,155,160),teal=C(62,154,160),
  console=C(52,58,64),seat=C(70,82,58),seatd=C(44,48,46),strap=C(150,128,84),frame=C(124,132,141),white=WHITE,red=C(205,52,44),green=C(60,190,90),dome=C(206,210,212),rim=C(170,176,182),bombb=C(140,176,184),bombg=C(112,122,116),nozzle=C(60,64,73),nozin=C(38,34,34),burn=C(20,18,18),bay=C(96,112,92),metal=C(120,122,124),pyl=C(168,175,182),tank=C(206,212,215),lens=C(40,96,130),msl=C(150,160,154),mslnose=C(92,99,98),mslwing=C(134,144,139),burn2=C(30,24,22),bulk=C(58,66,70))
-INK=(C(240,242,242),C(240,208,66))
 FLAT.update(inner=C(62,68,74),recess=C(40,44,50))
-def star(dx,dy,r):
-    a=np.arctan2(dx,dy);d=np.hypot(dx,dy);k=2*math.pi/5;a=np.abs((a+k/2)%k-k/2);ri=.42
-    # edge between outer tip (r,0) and inner vertex (ri*r, k/2)
-    x=d*np.cos(a);y=d*np.sin(a);bx,by=ri*math.cos(k/2),ri*math.sin(k/2)
-    nx,ny=by,1-bx;return (nx*(r-x)-ny*y)/math.hypot(nx,ny)
-DIG={'1':["0010","0110","0010","0010","0010","0010","0111"],'4':["1001","1001","1001","1111","0001","0001","0001"],'2':["1111","0001","0001","1111","1000","1000","1111"]}
-def num(sx,sy,txt,scale):
-    """sx right, sy down in px -> mask"""
-    m=np.zeros(sx.shape,bool)
-    for i,c in enumerate(txt):
-        g=np.array([[int(q) for q in r] for r in DIG[c]]);x=np.floor((sx-i*5*scale)/scale).astype(int);y=np.floor(sy/scale).astype(int)
-        ok=(x>=0)&(x<4)&(y>=0)&(y<7);m[ok]|=g[y[ok],x[ok]]>0
-    return m
-FONT={'В':'110101110101110','С':'011100100100011','Р':'110101110100100','О':'010101101101010','И':'10011001101111011001',' ':'0'*15}
-def text(sx,sy,t):
-    m=np.zeros(sx.shape,bool);X=np.floor(sx).astype(int);Y=np.floor(sy).astype(int)
-    o=0
-    for c in t:
-        g=np.array([int(q) for q in FONT[c]]).reshape(5,-1);k=g.shape[1];x=X-o;o+=k+1;ok=(x>=0)&(x<k)&(Y>=0)&(Y<5);m[ok]|=g[Y[ok],x[ok]]>0
-    return m
 def panels(img,c,fl,seed,k=1):
     u,v=c['u'],c['v']
     if fl: v=np.abs(v)
@@ -161,10 +140,4 @@ def paint(c):
         if mt=='msl':
             m=z+10;img[(iu%22==4),:3]*=.78;img[(iu%22==5),:3]*=1.07;img[(iu%22==2)&(iv%4==1),:3]*=.86
             img[(m>=31)&(m<33),:3]=C(214,178,52);img[(m>=80)&(m<82),:3]=C(122,84,54)
-    # decals -------------------------------------------------------
-    # Tactical numbers only: the Sukhois carry no national insignia.
-    if mt=='fin' and abs(n[0])>.8 and y.max()>60: img[num((-(z-215) if n[0]>0 else z-206),113-y,'11' if ua else '42',1),:3]=INK[ua]
-    if mt=='skin' and abs(n[0])>.95:
-        s=np.sign(n[0]);sx=(-(z+12.5) if s>0 else (z+30.5));sy=54.5-y
-        img[num(sx,sy,'11' if ua else '42',2),:3]=INK[ua]
     return np.clip(img,0,255)
