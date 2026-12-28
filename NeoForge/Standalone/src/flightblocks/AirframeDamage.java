@@ -19,7 +19,7 @@ final class AirframeDamage {
         }
         if(variant==FlightBlocks.F16C){
             if(z>3.7&&z<7&&r<.28&&y>2.95&&y<5.2)return 3;
-            return z>4.6&&z<7.25&&r>1.37&&r<3.2&&Math.abs(y-2.31)<.35?side:-1;
+            return z>4.2&&z<6.9&&r>1.2&&r<3.1&&Math.abs(y-1.8)<.35?side:-1;
         }
         if(variant==FlightBlocks.RAFALE)return z>2.5&&z<7.4&&r<.4&&y>2.8&&y<5.5?3:-1;
         if(variant<2){

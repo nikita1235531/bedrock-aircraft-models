@@ -6,6 +6,7 @@ import net.minecraft.world.phys.Vec3;
     // SU_24M follows STATIONS in tools/aircraft/su24.py: a fixed glove rail, then two on the swivelling panel.
     // MIG_29 follows tools/aircraft/mig29.py.
     // SU_30, SU_33 and SU_34 follow their generators in tools/aircraft.
+    // F16C follows tools/aircraft/f16.py: two pylons and the wingtip launcher.
     // RAFALE_C follows tools/aircraft/rafale.py: two underwing pylons and the wingtip rail.
 final class WingStations {
     static final Vec3[] MIG_29={new Vec3(3.06,1.42,2.02), new Vec3(2.23,1.47,1.55), new Vec3(3.95,1.43,2.55)};
@@ -14,5 +15,5 @@ final class WingStations {
     static final Vec3[] SU_33={new Vec3(3.3,1.993,3.041), new Vec3(5.34,2.049,4.33), new Vec3(4.31,2.037,3.679)};
     static final Vec3[] SU_34={new Vec3(3.65,2.187,3.851), new Vec3(5.34,2.233,5.339), new Vec3(4.49,2.221,4.382), new Vec3(3.01,2.10,3.32)};
     static final Vec3[] RAFALE_C={new Vec3(2.16,1.11,1.80), new Vec3(3.50,1.295,2.80), new Vec3(5.49,1.65,3.55)};
-    static final Vec3[] F16C={new Vec3(2.18,1.323,1.118), new Vec3(3.23,1.343,1.613), new Vec3(4.42,1.397,2.385)};
+    static final Vec3[] F16C={new Vec3(2.18,1.323,1.118), new Vec3(3.23,1.343,1.613), new Vec3(4.795,1.76,2.30)};
 }

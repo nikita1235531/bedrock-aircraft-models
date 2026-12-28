@@ -253,7 +253,7 @@ public final class Jet extends Entity {
         var layout=WingDamage.layout(variant);
         double sweep=layout==WingDamage.FENCER?.49*Math.clamp((speed()-230)/190.,0.,1.):0;
         double z=switch(layout){
-            case FALCON->.39*r+.28;
+            case FALCON->.4*r+.52;
             case RAPTOR->.62*r-.25;
             case DELTA->.51*r+.89;
             case MIG->.55*r+.55;

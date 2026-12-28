@@ -27,6 +27,12 @@ def trident(img, dx, dy, r):
     d = np.hypot(dx, dy); img[d < r*.95, :3] = C(236, 202, 62); img[d < r*.62, :3] = C(38, 98, 176)
 
 
+def star_bar(img, dx, dy, r, colour):
+    """Low-visibility American insignia: only the pale parts are painted."""
+    d = np.hypot(dx, dy); disc = d < r; s = star(dx, dy, r*.92) > 0; bar = (np.abs(dy) < r*.36) & (np.abs(dx) < r*2.05) & (d > r+.6); img[(disc & ~s) & (d > r-1.1), :3] = colour; img[s, :3] = colour
+    img[bar, :3] = colour; img[bar & (np.abs(dy) < r*.12), :3] = colour*.62
+
+
 def lettering(img, z, y, n, t, z0, z1, top, colour, k=1, edge=None):
     """Reads correctly on both sides. z0..z1: longitudinal limits, centred. top: upper edge."""
     w = width(t, k); a = (z0+z1-w)/2; sx = (a+w-z) if n[0] > 0 else z-a; m = text(sx, top-y, t, k)

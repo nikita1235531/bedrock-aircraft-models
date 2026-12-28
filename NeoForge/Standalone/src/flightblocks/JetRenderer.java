@@ -239,7 +239,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             stack.scale(1,extension,1);
         }else if(n.contains("wheel_")){
             boolean fencer=j.variant==2||j.variant==3,delta=j.variant==FlightBlocks.RAFALE;
-            float radius=falcon?(side==0?.239f:.342f):fencer?(side==0?.33f:.475f):delta?(side==0?.26f:.395f):j.variant<2?(side==0?.285f:.415f):j.variant<7?(side==0?.314f:.44f):(side==0?.257f:.357f);
+            float radius=falcon?(side==0?.259f:.305f):fencer?(side==0?.33f:.475f):delta?(side==0?.26f:.395f):j.variant<2?(side==0?.285f:.415f):j.variant<7?(side==0?.314f:.44f):(side==0?.257f:.357f);
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
             stack.mulPose(Axis.XP.rotation(-(j.variant==FlightBlocks.RAFALE?.41f:.31f)*j.playback.elevator(time)+.09f*j.playback.brake(time)));

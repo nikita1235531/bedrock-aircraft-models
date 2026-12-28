@@ -16,7 +16,7 @@ final class LandingGear {
     private static final Rig FLANKER=new Rig(-.0793f,0,.09f,1,1,.42f,.398f);
     private static final Rig FULLBACK=new Rig(-.0754f,0,.055f,1,-1,.396f,.30f);
     private static final Rig RAFALE=new Rig(.6925f,.27f,.08f,1,-1,.28f,.235f);
-    private static final Rig FALCON=new Rig(.5787f,.34f,.218f,1,-1,.265f,.216f);
+    private static final Rig FALCON=new Rig(.4600f,.03f,0,1,-1,.265f,.216f);
     private static final Rig RAPTOR=new Rig(.1184f,.35f,.22f,-1,1,.236f,.237f);
     private static Rig rig(int id){
         return switch(id){
@@ -31,9 +31,9 @@ final class LandingGear {
         };
     }
 
-    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG||r==FLANKER||r==FULLBACK;}
+    private static boolean hinged(Rig r){return r==FENCER||r==RAFALE||r==MIG||r==FLANKER||r==FULLBACK||r==FALCON;}
     /** The wheel turns with the leg and ends flat under it. */
-    private static boolean twisting(Rig r){return r==FLANKER;}
+    private static boolean twisting(Rig r){return r==FLANKER||r==FALCON;}
     static float settle(int variant,float extension){
         return 0;
     }
@@ -85,7 +85,7 @@ final class LandingGear {
             if(hinged(r)){
                 // Hinged covers. The outer main one leans out along the leg.
                 int side=name.endsWith("_-1")?-1:1;
-                float open=nose?r==RAFALE?93:r==MIG?90:88:side==leg?r==RAFALE?131:r==MIG?104:r==FLANKER?101:r==FULLBACK?90:122:86;
+                float open=nose?r==RAFALE?93:r==MIG?90:r==FALCON?98:88:side==leg?r==RAFALE?131:r==MIG?104:r==FLANKER?101:r==FULLBACK?90:r==FALCON?140:122:86;
                 return new Pose(0,new Quaternionf().rotationZ((float)Math.toRadians(side*open*door(t))));
             }
             Pose panel=cover(name,nose?r.noseWidth:r.mainWidth,door(t));
@@ -105,13 +105,14 @@ final class LandingGear {
         float align=smooth((t-.18f)/.31f);
         float pitch=(nose?r.noseDirection:r.mainDirection)*(float)(Math.PI/2)*
             (nose?fold(t):smooth((t-.32f)/.50f));
-        boolean twist=!nose&&twisting(r);
+        boolean twist=twisting(r)&&(!nose||r==FALCON);
         var q=new Quaternionf().rotationX(pitch);
-        if(twist)q.rotateY(-leg*(float)(Math.PI/2)*smooth((t-.22f)/.46f));
+        if(twist)q.rotateY((nose?1:-leg)*(float)(Math.PI/2)*smooth((t-.22f)/.46f));
         q.rotateZ(-leg*r.cant*align);
         // Keep the axle level.
         if(name.startsWith("move_fb_bogie_")){
-            if(twist)return new Pose(0,new Quaternionf());
+            // Undo the cant, so that a turned wheel lies exactly flat.
+            if(twist)return new Pose(0,new Quaternionf().rotationZ(nose?0:leg*r.cant*align));
             q.conjugate();
             // The tandem truck stays level and rolls flat under its leg.
             if(r==FULLBACK&&!nose)q.rotateZ(-leg*(float)(Math.PI/2)*smooth((t-.22f)/.46f));

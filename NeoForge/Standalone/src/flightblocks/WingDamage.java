@@ -41,7 +41,7 @@ enum WingDamage {
 
     double leadingEdge(double r){
         return switch(this){
-            case FALCON -> .79*r-2.52;
+            case FALCON -> .793*r-1.95;
             case RAPTOR -> .96*r-4;
             case DELTA -> 1.016*r-2.13;
             case MIG -> .966*r-2.22;

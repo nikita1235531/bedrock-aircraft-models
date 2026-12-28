@@ -23,10 +23,18 @@ final class AircraftLights {
 
     static void beacon(Jet p,PoseStack stack,MultiBufferSource buffers,float pulse) {
         if(pulse<.01f)return;
-        // Fixed spine ahead of the movable air brake, in Bedrock pixels.
-        float y=p.variant==FlightBlocks.F22?57f:p.variant==FlightBlocks.F16C?49f:p.variant==FlightBlocks.RAFALE?47.8f:(p.variant==2||p.variant==3)?61.2f:p.variant<2?45.2f:63.1f;
+        // The flash sits on the red lamp of each airframe.
+        var at=switch(p.variant){
+            case 0,1 -> new org.joml.Vector3f(0,2.78f,.15f);
+            case 2,3 -> new org.joml.Vector3f(0,3.825f,-1.125f);
+            case 4,5 -> new org.joml.Vector3f(0,2.96f,2.78f);
+            case 6 -> new org.joml.Vector3f(0,3.51f,3.07f);
+            case FlightBlocks.RAFALE -> new org.joml.Vector3f(0,2.99f,-1.125f);
+            case FlightBlocks.F16C -> new org.joml.Vector3f(0,5.35f,6.47f);
+            default -> new org.joml.Vector3f(0,3.56f,-1.125f);
+        };
         var pose=stack.last().pose();
-        var center=pose.transformPosition(0,y/16,-18f/16,new org.joml.Vector3f());
+        var center=pose.transformPosition(at);
         var out=buffers.getBuffer(RenderType.lightning());
         float radius=.28f*pose.getScale(new org.joml.Vector3f()).x;
         for(int i=0;i<12;i++){

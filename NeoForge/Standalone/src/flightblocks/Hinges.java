@@ -7,6 +7,7 @@ record Hinges(float slat,float flap,float aileron,float drop,float slatTravel,fl
     private static final Hinges FENCER=new Hinges(.2506f,.0908f,0,.0787f,.47f,.59f,.722f,false);
     /** The ailerons of this family droop with the flaps. */
     private static final Hinges FLANKER=new Hinges(.82f,.346f,.346f,.0246f,.40f,.44f,.345f,true);
+    private static final Hinges FALCON=new Hinges(.682f,.165f,.165f,0,.42f,.35f,.704f,true);
     private static final Hinges RAFALE=new Hinges(0,0,0,.098f,0,.28f,.555f,false);
 
     static Hinges of(int variant){
@@ -14,6 +15,7 @@ record Hinges(float slat,float flap,float aileron,float drop,float slatTravel,fl
             case 0,1 -> MIG;
             case 2,3 -> FENCER;
             case 4,5,6 -> FLANKER;
+            case FlightBlocks.F16C -> FALCON;
             case FlightBlocks.RAFALE -> RAFALE;
             default -> STRAIGHT;
         };

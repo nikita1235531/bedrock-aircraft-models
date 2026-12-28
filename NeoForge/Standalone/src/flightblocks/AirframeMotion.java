@@ -35,14 +35,7 @@ final class AirframeMotion {
             p.popPose();
         }
         for(int side=-1;side<=1;side+=2){
-            if(j.variant==FlightBlocks.F16C&&brake>.01f){
-                for(int sign=-1;sign<=1;sign+=2){
-                    p.pushPose();p.translate(side*.83,1.97,5.23);
-                    p.mulPose(Axis.XP.rotationDegrees(sign*55*brake));
-                    box(p,b,l,Blocks.GRAY_CONCRETE,0,0,.52,.46f,.085f,1.04f);
-                    p.popPose();
-                }
-            }else if(j.variant==FlightBlocks.F22){
+            if(j.variant==FlightBlocks.F22){
                 var bay=j.systems.bay;
                 float open=Mth.lerp(t,bay.previous,bay.opening);
                 if(open<=.001f)continue;
