@@ -60,6 +60,10 @@ def paint(c):
     elif mt == 'burn':
         cx = np.where(x > 0, 14.6, -14.6); d = np.hypot(x-cx, y-38.4); img[..., :3] = C(24, 21, 21); img[(d > 3) & (d < 4.2), :3] = C(92, 60, 40); img[d < 1.4, :3] = C(74, 66, 60)
     elif mt == 'slot': img[..., :3] = GREY*.80; img[iu % 12 == 0, :3] *= .90
+    elif mt == 'duct':              # painted walls that darken with depth
+        t = np.clip((z-103)/19, 0, 1)[..., None]; img[..., :3] = GREY*(.74-.42*np.floor(t*5)/5); img[k % 5 == 0, :3] *= .88
+    elif mt == 'fan':
+        cx = np.where(x > 0, 16.6, -16.6); d = np.hypot(x-cx, y-30); a = np.floor(np.arctan2(y-30, x-cx)*16/(2*np.pi)); img[..., :3] = C(50, 54, 58); img[a % 2 == 0, :3] = C(74, 79, 84); img[d < 1.8, :3] = C(120, 125, 128)
     elif mt == 'intake': img[..., :3] = C(118, 124, 129); img[em < .5, :3] *= .86
     elif mt == 'bay':
         b = FLAT['bay']; img[..., :3] = b*.62; img[iu % 8 == 0, :3] = b*.42; img[iu % 8 == 1, :3] = b*.78; img[(iv % 9 == 4) & (iu % 8 != 0), :3] = b*.5; img[em < 1, :3] = b*.38
@@ -70,5 +74,4 @@ def paint(c):
         img[..., :3] = FLAT[mt]
         if min(c['w'], c['h']) >= 4 and mt not in ('duct', 'dark', 'red', 'green', 'lens', 'nozin'): img[em < 1, :3] *= .84
         if mt == 'tire': img[iv % 3 == 0, :3] *= .8
-        if mt == 'duct': img[iu % 6 == 0, :3] *= 1.25
     return np.clip(img, 0, 255)

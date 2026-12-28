@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
     // RAFALE_C follows tools/aircraft/rafale.py: two underwing pylons and the wingtip rail.
 final class WingStations {
     static final Vec3[] MIG_29={new Vec3(3.06,1.46,1.601), new Vec3(2.23,1.508,1.16), new Vec3(3.89,1.476,2.041)};
-    static final Vec3[] SU_24M={new Vec3(2.21,2.14,.70), new Vec3(5.60,2.283,2.98), new Vec3(4.10,2.44,2.62)};
+    static final Vec3[] SU_24M={new Vec3(2.21,2.14,.70), new Vec3(5.60,2.283,2.74), new Vec3(4.10,2.44,2.62)};
     static final Vec3[] SU_30={new Vec3(3.3,1.992,3.054), new Vec3(5.34,2.048,4.344), new Vec3(4.31,2.036,3.693)};
     static final Vec3[] SU_33={new Vec3(3.3,1.993,3.041), new Vec3(5.34,2.049,4.33), new Vec3(4.31,2.037,3.679)};
     static final Vec3[] SU_34={new Vec3(3.65,2.187,3.851), new Vec3(5.34,2.233,5.339), new Vec3(4.49,2.221,4.382), new Vec3(2.81,2.05,3.32)};

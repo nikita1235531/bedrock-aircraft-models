@@ -36,7 +36,7 @@ def panels(img,c,fl,seed,k=1):
         W,H=b-a,q-p
         if (W<26 and H<20) or d>6 or (d>2 and r.random()<.12):
             t=r.choice([1,1,1,1.018,.982]);m=(iu>=a)&(iu<b)&(iv>=p)&(iv<q);dark[m]*=t
-            if W>14 and H>11 and r.random()<.3:   # access hatch
+            if W>14 and H>11 and r.random()<.3 and len(c['q'])>3:   # access hatch
                 w,h=r.randint(5,8),r.randint(4,6);x,y=r.randint(int(a)+3,int(b-w)-2),r.randint(int(p)+3,int(q-h)-2)
                 e=(iu>=x)&(iu<x+w)&(iv>=y)&(iv<y+h);inn=(iu>x)&(iu<x+w-1)&(iv>y)&(iv<y+h-1);dark[e&~inn]=.86
                 if r.random()<.3: segs.append(('dot',x+1,y+1,r.choice([C(200,60,50),C(214,176,60)])))
@@ -100,6 +100,8 @@ def paint(c):
         for a,col in((206,C(126,128,132)),(210,C(112,108,106)),(214,C(92,87,86)),(218,C(70,67,69))): img[k>=a,:3]=col
         for a in(193,206,214): img[k==a,:3]*=.74;img[k==a+1,:3]*=1.08
         img[(k==203)&(iv%4==1),:3]*=.84;img[(k==211)&(iv%3==0),:3]*=1.14
+    elif mt=='duct':                 # painted walls that darken with depth
+        t=np.clip((z+64)/22,0,1)[...,None];img[...,:3]=(GREY if not ua else C(160,169,174))*(.74-.44*np.floor(t*5)/5);img[np.floor(z)%5==0,:3]*=.88
     elif mt=='slot':                 # sealed gaps around moving surfaces, a shade below the skin
         img[...,:3]=(camo(P,n) if ua else GREY)*.80;img[iu%12==0,:3]*=.90
     elif mt=='petal':                # heat-tinted plates split along the airflow
@@ -159,7 +161,6 @@ def paint(c):
         if mt=='msl':
             m=z+10;img[(iu%22==4),:3]*=.78;img[(iu%22==5),:3]*=1.07;img[(iu%22==2)&(iv%4==1),:3]*=.86
             img[(m>=31)&(m<33),:3]=C(214,178,52);img[(m>=80)&(m<82),:3]=C(122,84,54)
-        if mt=='duct': img[iu%6==0,:3]*=1.25
     # decals -------------------------------------------------------
     def st(dx,dy,r):
         if ua:

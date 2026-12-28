@@ -43,10 +43,14 @@ for k,(a,b) in enumerate(zip(F,F[1:])):
 NOSE_BELLY=[(-10,27.3,-126),(10,27.3,-126),(10,27.3,-40),(-10,27.3,-40)]
 Mesh('belly',hull).cut(NOSE_BELLY,[well(*NOSE)])
 c=Mesh('cabin_wall',hull,'inner')
-c.f((-16.6,51,-84.2),(16.6,51,-84.2),(16.6,59.2,-84.2),(-16.6,59.2,-84.2))
+c.f((-16.6,51,-77.8),(16.6,51,-77.8),(16.6,59.2,-77.8),(-16.6,59.2,-77.8))
+back=lambda k,z:[(x*k,59+(y-59)*k,z) for x,y in((16.5,58.6),(14.8,66.7),(8.1,73.1),(-8.1,73.1),(-14.8,66.7),(-16.5,58.6))]
+A,B_=back(.985,-84.3),back(.95,-79.6);c.f(*B_)
+for i in range(5): c.f(A[i],A[i+1],B_[i+1],B_[i])                      # lined recess behind the headrests
+for s in(1,-1): c.f((s*16.5,58.9,-84.3),(s*16.5,58.9,-77.8),(s*13,59.1,-77.8),(s*13,59.1,-84.3))
 c.f((16.6,51,-121.6),(-16.6,51,-121.6),(-16.6,58.9,-121.6),(16.6,58.9,-121.6))
 for s in(1,-1):
-    q=[(s*16.7,51,-121.6),(s*16.7,51,-84.2),(s*16.7,59,-84.2),(s*16.7,59,-121.6)];c.f(*(q if s>0 else q[::-1]))
+    q=[(s*16.7,51,-121.6),(s*16.7,51,-77.8),(s*16.7,59,-77.8),(s*16.7,59,-121.6)];c.f(*(q if s>0 else q[::-1]))
 bd=[(-40,[(26,60.5),(28.7,58),(28.7,32.5),(26,29.5),(10,27.3)]),(-18,[(25,63),(28.7,60.5),(28.7,32.5),(25.6,28),(17,28)]),(0,[(25,64),(28.7,60.5),(28.7,32.5),(25.6,28),(17,28)]),(110,[(25,64),(28.7,60.5),(28.7,32.5),(25.6,28),(17,28)]),(182,[(25,64),(28.7,60),(28.7,35),(25,30.5),(17,30.5)])]
 F=[full(h,z) for z,h in bd];m=Mesh('centre',hull)
 for k,(a,b) in enumerate(zip(F,F[1:])):
@@ -66,7 +70,7 @@ for s in(1,-1):
     m=Mesh('nacelle',hull,'nacelle',s);m.loft(A[:5]);m.loft(A[4:],mats=['lip']*NS)
 Mesh('tail_keel',hull,'skin').loft([octo(0,yy,r,z) for yy,r,z in((33.6,1,180),(35.2,3.4,194),(37.4,4.2,212),(38.6,3,228),(39.2,1,234))],cap0='skin',cap1='skin')
 sp=[(-84,8.2,73.2,14.9,66.8,16.6,59),(-61,8.8,74,15,67,16.6,58.5),(-35,8.5,73.6,13.5,67.5,16.5,60),(0,7.5,72.4,11,68.5,15,63.5),(60,6,71,9,68,13,63.7),(113,5,70.2,7.5,67.4,11,63.7),(190,4,69.7,6,67,9,62),(222,3.5,69,5.5,66,7,61)]
-Mesh('spine',spine).loft([full([(a,b),(c_,d),(e,f)],z) for z,a,b,c_,d,e,f in sp],cap0='inner',cap1='skin')
+Mesh('spine',spine).loft([full([(a,b),(c_,d),(e,f)],z) for z,a,b,c_,d,e,f in sp],cap1='skin')
 # ---------------------------------------------------------------- intakes
 o=[(18,60.5),(18,29.5),(26,29.5),(28.7,32.5),(28.7,58),(26,60.5)];i_=[(19,59.3),(19,30.7),(25.4,30.7),(27.6,33),(27.6,57.4),(25.4,59.3)]
 zf=lambda x,y:-66+(x-18)*1.0+(60.5-y)*.12
@@ -147,8 +151,8 @@ tl=lambda x:137+(x-28.7)*1.463
 for s,S in((1,'r'),(-1,'l')):
     g=Bone('move_fb_tail_'+S,root,(s*24,55,194))
     m=Mesh('stabilizer',g,'tail',1);rows=[]
-    for x in(20,28.7,72,82):
-        a=tl(x);b=222+(x-24)*.125 if x<=72 else 218;h=1.9-(x-20)/62*1.2;rows.append((x,[a,a+(b-a)*.09,a+(b-a)*.55,b],[.25,h*.62,h,.25]))
+    for x in(24.6,28.7,72,82):
+        a=tl(x);b=212 if x<25 else 222+(x-24)*.125 if x<=72 else 218;h=1.9-(x-20)/62*1.2;rows.append((x,[a,a+(b-a)*.09,a+(b-a)*.55,b],[.25,h*.62,h,.25]))
     m.slab(rows,lambda x,z,h:(x,55+h,z))
     if s<0: g.ch.remove(m);m.mirror(g)
 # ---------------------------------------------------------------- fin, rudder, ventral fins
@@ -182,7 +186,7 @@ Mesh('spine_scoop',spine,'skin').loft([full([(1.8,75.4),(3.2,74),(3.2,70)],14),f
 D=Mesh('deck_scoop',spine,'skin',1);D.loft([[(20.5-w,63.5,z),(20.5+w,63.5,z),(20.5+w*.6,63.5+h,z),(20.5-w*.6,63.5+h,z)] for z,w,h in((86,2,3.2),(94,2.4,3.6),(110,1.9,2.6),(120,.5,.9))],cap0='duct',cap1='skin');D.mirror(spine)
 Mesh('sensor_dome',extra,'dark').loft([[(x*q,71+h,-26+zz*q) for x,zz in((-1,-2.4),(-2.4,-1),(-2.4,1),(-1,2.4),(1,2.4),(2.4,1),(2.4,-1),(1,-2.4))][::-1] for q,h in((1,0),(1,1.8),(.5,2.7))],cap0='dark',cap1='dark').orient()
 box('spine_beacon',extra,(-.8,71.6,-2.4),(.8,73.6,-.4),'red');box('antenna_blade',extra,(-.3,72.5,-66),(.3,80.5,-62),'frame',rot=[-18,0,0])
-for zz in(150,162): _=box('engine_vent',extra,(28.4,50,zz),(29.4,55,zz+8),'dark',1);_.mirror(extra)
+for zz in(150,162): _=box('engine_vent',extra,(28.4,46.5,zz),(29.4,51.5,zz+8),'dark',1);_.mirror(extra)
 Mesh('gun_fairing',extra,'white',1).loft([[(x,y,z) for x,y in((7,28),(8,yb),(13,yb),(14,28))] for z,yb in((-60,27),(-52,24),(-30,24),(-21,27.6))],cap0='white',cap1='white')
 box('gun_barrels',extra,(9,24.8,-67),(12,26.6,-58),'dark',1)
 Mesh('camera_fairing',extra,'white',-1).loft([[(x,y,z) for x,y in((-14,28),(-13,yb),(-8,yb),(-7,28))] for z,yb in((-60,27),(-50,24.6),(-30,24.6),(-21,27.6))],cap0='white',cap1='white')
@@ -251,7 +255,7 @@ for s,S in((1,'r'),(-1,'l')):
         m=Mesh('link',k,'lipmetal',s);m.f(c0-t+o,c0+t+o,c1+t+o,c1-t+o);m.f(c0-t+o,c1-t+o,c1-t-o,c0-t-o);m.f(c0+t+o,c0+t-o,c1+t-o,c1+t+o);m.f(c1-t+o,c1+t+o,c1+t-o,c1-t-o)
 old.take('detail_drag_chute',(0,.315,.72))
 # ---------------------------------------------------------------- pylons: heavy glove rail, two on the swivelling panel
-STATIONS=[(2.21,2.14,.70),(5.60,2.283,2.98),(4.10,2.44,2.62)]
+STATIONS=[(2.21,2.14,.70),(5.60,2.283,2.74),(4.10,2.44,2.62)]
 # Height of the original store above its anchor (Weapon.rail), pylon depth, rail length
 RAILS=[(.302,.63,1.62),(.119,.43,1.20),(.085,.44,1.08)]
 for i,(x,y,z) in enumerate(STATIONS):
