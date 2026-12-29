@@ -2,15 +2,15 @@
 from instruments import *
 CU = EY_ - 12.2; PZ = EZ - 10.6; y0 = EY_ - 13.4; tz = lambda y: PZ - (y - y0) * .12; BTN, YEL = 'b59a63', 'd0a63a'
 MFD = [(-8.7, 3.2), (-3.55, 3.2), (1.9, 4.5), (5.25, 4.5), (8.6, 4.5)]; at_screen = lambda x, y: (x, y0 + y, tz(y0 + y) + .8)
-WALL = [(-6.55, .62, 2.60), (-5.42, .715, 2.745), (-4.87, .75, 2.87), (-3.99, .805, 3.07)]
+WALL = [(-6.55, .575, 2.785), (-5.42, .715, 2.885), (-4.87, .75, 2.955), (-3.99, .805, 3.095)]
 def cockpit(m):
-    F = []; y1 = Yg(0) - LIFT * 16; sill = lambda z: float(np.interp(z, (-6.54, -5.41, -4.87, -3.94), (.70, .755, .79, .85)))
+    F = []; y1 = Yg(0) - LIFT * 16; sill = lambda z: float(np.interp(z, (-6.54, -5.41, -4.87, -3.94), (.60, .755, .79, .85)))
     for (a, xa, ya), (b, xb, yb) in zip(WALL, WALL[1:]):
         for s in SX:
             patch4(F, [(s * xa * 16, FL, zs(a + 9.25)), (s * xb * 16, FL, zs(b + 9.25)), (s * xb * 16, yb * 16, zs(b + 9.25)), (s * xa * 16, ya * 16, zs(a + 9.25))], (-s, 0, 0), 'trim', deco=lambda p: (p.fill('a'), p.edge(), tone_at(p, where(p)[1] < 43, 's1'), [tone_at(p, line_at(where(p)[2], z), 'b') for z in (-94, -82)]))
             patch4(F, [(s * xa * 16, ya * 16, zs(a + 9.25)), (s * xb * 16, yb * 16, zs(b + 9.25)), (s * sill(b) * 16, yb * 16 - .25, zs(b + 9.25)), (s * sill(a) * 16, ya * 16 - .25, zs(a + 9.25))], (0, 1, 0), 'trim', deco=lambda p: p.fill('h1'))
         F.append(f([(-xa * 16, FL, zs(a + 9.25)), (xa * 16, FL, zs(a + 9.25)), (xb * 16, FL, zs(b + 9.25)), (-xb * 16, FL, zs(b + 9.25))], (0, 1, 0), 'rubber', lambda p: (p.fill('b'), [p.rect(0, j, p.w, 1, 's2') for j in range(2, p.h, 3)]), bevel=False))
-    zr = zs(-3.99 + 9.25); R = [(.805, FL / 16), (.805, 3.07), (.62, 3.63), (.24, 3.92)]
+    zr = zs(-3.99 + 9.25); R = [(.805, FL / 16), (.805, 3.095), (.62, 3.70), (.24, 4.0)]
     def back(p):                                                                                                   # задняя стенка: проход к лежаку между кресел, зелёная обивка
         p.fill('a'); p.edge(); X, Y, _ = where(p); I = (np.abs(X) < 3.2) & (Y < 58); tone_at(p, I, 'd'); tone_at(p, (np.abs(np.abs(X) - 3.6) < .5) & (Y < 58.6), 'h1'); g = (np.abs(X) > 5) & (Y < 57) & (Y > 40); p.img[g, :3] = (74, 92, 58); p.img[g & (np.mod(np.floor(Y), 5) == 0), :3] = (58, 74, 46); p.img[g & (np.mod(np.floor(np.abs(X)), 4) == 0), :3] = (62, 79, 49)
     F.append(f([(x * 16, y * 16, zr) for x, y in R] + [(-x * 16, y * 16, zr) for x, y in R[::-1]], (0, 0, -1), 'trim', back, bevel=False)); a, xa, ya = WALL[0]; F.append(f([(-xa * 16, FL, zs(a + 9.25)), (xa * 16, FL, zs(a + 9.25)), (xa * 16, ya * 16, zs(a + 9.25)), (-xa * 16, ya * 16, zs(a + 9.25))], (0, 0, 1), 'trim', lambda p: p.fill('s1'), bevel=False)); m.mesh('cabin_shell', F, origin=V(0, 2.5, 4.4))
@@ -19,7 +19,7 @@ def paint_board(p):
     p.fill('a'); p.edge(); k = p.frame[3][0]; at2 = lambda x, y: at(p, x, y0 + y, tz(y0 + y))
     def box(xa, ya, xb, yb, c, hi='h1'): i, j = at2(xa, yb); a, b = at2(xb, ya); p.rect(i, j, a - i, b - j, c); p.rect(i, j, a - i, 1, hi); return i, j, a, b
     D = lambda x, y, r, kind='plain', nd=0.: (lambda q: dial(p, q[0] + .5, q[1] + .5, r * k, kind, nd))(at2(x, y))
-    box(-1.75, 1.3, .1, 8.0, 'b'); box(-5.1, 5.1, .1, 8.0, 'b'); D(-1.1, 6.55, 1.05, 'adi'); D(-.8, 3.6, .85, 'hsi'); D(-3.1, 7.2, .6, 'plain', .1); D(-3.1, 5.8, .6, 'plain', .75); D(-4.4, 6.5, .6, 'plain', .6); D(-10.0, 6.4, .6, 'plain', .2); D(-8.4, 6.6, .55, 'plain', .9)
+    box(-1.75, 1.3, .1, 8.0, 'b'); box(-5.1, 5.1, .1, 8.0, 'b'); D(-1.1, 6.55, 1.05, 'adi'); D(-.8, 3.6, .85, 'hsi'); D(-3.1, 7.2, .6, 'plain', .1); D(-3.1, 5.8, .6, 'plain', .75); D(-4.4, 6.5, .6, 'plain', .6); D(-8.75, 5.75, .55, 'plain', .2)
     i, j, a, b = box(-6.85, 2.2, -5.4, 4.8, '15171a'); [p.rect(i + 1, y, a - i - 2, 1, YEL if (y - j) % 6 else 'b0452c') for y in range(j + 2, b - 1, 2)]                                                                                       # табло между экранами
     for x in np.arange(-10, 10.1, .55): i, j = at2(x, .85); p.px(i, j, WHITE if int(x * 4) % 3 else ORG); p.px(i, j + 1, GREY)
     for x in np.arange(2, 10, .7): p.px(*at2(x, 1.9), WHITE if int(x * 3) % 4 else RED); p.px(*at2(x, 7.0), GREY)
@@ -34,16 +34,17 @@ def art_(i):
         else: p.rect(c - 2, 2, 1, h - 5, WHITE); p.rect(c + 1, 2, 1, h - 5, WHITE); [p.rect(c - 2, y, 4, 1, WHITE) for y in range(3, h - 3, 3)]; p.rect(2, h - 3, 3, 1, GRN); p.rect(w - 4, 3, 2, 5, GRN)
     return d
 def board(m):
-    B = Bag(); P = [(-10.7, 0), (10.7, 0), (10.9, 3.5), (10.2, 8.2), (-10.2, 8.2), (-10.9, 3.5)]; pt = lambda x, y, d=0: (x, y0 + y, tz(y0 + y) + d); B.F.append(f([pt(x, y) for x, y in P], (0, .12, 1), 'dash', paint_board, bevel=False, res=7, own=True)); bk = [pt(x, y, -1.2) for x, y in P]; B.add([f(bk, (0, 0, -1), 'trim', lambda p: (p.fill('a'), p.edge()), bevel=False)]); B.add(band([pt(x, y) for x, y in P], bk, 'dash'))
-    z1 = tz(y0 + 8.2) + .9; C = [(-10.2, 8.2), (-9.3, 9.2), (-4, 10.0), (4, 10.0), (9.3, 9.2), (10.2, 8.2)]; B.add([f([(x, y0 + y, z1 - .8) for x, y in C], (0, 0, 1), 'pult', lambda p: (p.fill('a'), p.edge()), bevel=False)]); ze = zs(-6.44 + 9.25); G = [(x * .64, y0 + y - 5.8, ze) for x, y in C]
+    B = Bag(); P = [(-10.7, 0), (10.7, 0), (10.9, 3.5), (9.45, 8.2), (-9.45, 8.2), (-10.9, 3.5)]; pt = lambda x, y, d=0: (x, y0 + y, tz(y0 + y) + d); B.F.append(f([pt(x, y) for x, y in P], (0, .12, 1), 'dash', paint_board, bevel=False, res=7, own=True)); bk = [pt(x, y, -1.2) for x, y in P]; B.add([f(bk, (0, 0, -1), 'trim', lambda p: (p.fill('a'), p.edge()), bevel=False)]); B.add(band([pt(x, y) for x, y in P], bk, 'dash'))
+    z1 = tz(y0 + 8.2) + .9; C = [(-10.2, 8.2), (-9.3, 9.2), (-4, 10.0), (4, 10.0), (9.3, 9.2), (10.2, 8.2)]; B.add([f([(x, y0 + y - (.45 if y > 8.5 else 0), z1 - .8) for x, y in C], (0, 0, 1), 'pult', lambda p: (p.fill('a'), p.edge()), bevel=False)]); ze = zs(-6.44 + 9.25); G = [(x * .86, y0 + y - 5.4, ze) for x, y in C]
     for i in range(5):
-        (xa, ya), (xb, yb) = C[i], C[i + 1]; B.add([f([(xa, y0 + ya, z1), (xb, y0 + yb, z1), (xb, y0 + yb, z1 - .8), (xa, y0 + ya, z1 - .8)], (0, -1, 0), 'blk', tone='s1', bevel=False)]); Q = [(xa, y0 + ya, z1), (xb, y0 + yb, z1), G[i + 1], G[i]]; B.add([f(t, (xa + xb, 8, 0), 'blk', lambda p: p.fill('a'), bevel=False) for t in ([Q] if planar_(Q) else [Q[:3], [Q[0], Q[2], Q[3]]])])
+        (xa, ya), (xb, yb) = C[i], C[i + 1]; B.add([f([(xa, y0 + ya, z1), (xb, y0 + yb, z1), (xb, y0 + yb - .9, z1), (xa, y0 + ya - .9, z1)], (0, 0, 1), 'blk', lambda p: p.fill('a'), bevel=False)]); B.add([f([(xa, y0 + ya, z1), (xb, y0 + yb, z1), (xb, y0 + yb, z1 - .8), (xa, y0 + ya, z1 - .8)], (0, -1, 0), 'coam', tone='s1', bevel=False)]); Q = [(xa, y0 + ya, z1), (xb, y0 + yb, z1), G[i + 1], G[i]]; B.add([f(t, (xa + xb, 8, 0), 'coam', lambda p: p.fill('a'), bevel=False) for t in ([Q] if planar_(Q) else [Q[:3], [Q[0], Q[2], Q[3]]])])
+    for s in SX: Q = [(s * 10.2, y0 + 8.2, z1), (s * 11.35, y0 + 7.0, z1), (s * 9.15, y0 + 2.6, ze), (s * 8.772, y0 + 2.8, ze)]; zq = z1 - .05; B.add([f([(s * x, y0 + y, zq) for x, y in q], (0, 0, 1), 'dash', tone='s1', bevel=False) for q in (((9.2, 6.25), (9.2, 8.35), (10.2, 8.2), (11.35, 7.0), (11.35, 6.25)), ((10.3, 3.6), (10.3, 6.25), (11.35, 6.25), (11.35, 3.6)))]); B.add([f(t, (0, 1, 0), 'coam', lambda p: p.fill('a'), bevel=False) for t in (Q[:3], [Q[0], Q[2], Q[3]])])                          # полка до самых стен: пол в щели не виден
     def bez(p): p.fill('6f6a5d'); p.edge(); [p.px(i, j, BTN if (i + j) % 2 else 'd8c79a') for i in range(1, p.w - 1) for j in (0, p.h - 1)]; [p.px(i, j, BTN if (i + j) % 2 else 'd8c79a') for j in range(1, p.h - 1) for i in (0, p.w - 1)]
     for x, y in MFD: z = tz(y0 + y) + .7; B.box((x - 1.6, y0 + y - 1.6, z - 1.5), (x + 1.6, y0 + y + 1.6, z), 'pult', hide='s'); B.F.append(f([(x - 1.6, y0 + y - 1.6, z), (x + 1.6, y0 + y - 1.6, z), (x + 1.6, y0 + y + 1.6, z), (x - 1.6, y0 + y + 1.6, z)], (0, 0, 1), 'pult', bez, bevel=False, res=5, own=True))
     X = -SEATX; yh = y0 + 9.0                                                                                     # ИЛС только у лётчика
     B.box((X - 2.3, y0 + 7.0, PZ - 1.6), (X + 2.3, yh, z1 + .5), 'pult', dict(s=lambda p: (p.fill('a'), p.edge()))); B.box((X - 1.7, yh, PZ - 1.4), (X + 1.7, yh + 1.4, PZ + 1.0), 'pult', dict(s=lambda p: (p.fill('a'), p.rect(0, 0, p.w, 1, 'c0')), u=lambda p: p.edge()), hide='d')
     for g in SX: B.box((X + g * 1.9 - .2, yh, PZ - .6), (X + g * 1.9 + .2, yh + 3.8, PZ - .2), 'pult')
-    B.box((X - 2.1, yh + 3.7, PZ - .6), (X + 2.1, yh + 4.1, PZ - .2), 'pult'); g0 = y0 + 9.0; B.box((7.3, g0, PZ - .4), (9.1, g0 + 1.7, PZ + .7), 'pult', dict(s=lambda p: (p.fill('a'), p.rect(1, 1, p.w - 2, 1, YEL))))                       # щиток над доской у штурмана
+    B.box((X - 2.1, yh + 3.7, PZ - .6), (X + 2.1, yh + 4.1, PZ - .2), 'pult')
     zc = zs(-5.62 + 9.25); yc = 3.36 * 16; B.box((-1.0, yc - 1.0, zc - .5), (1.0, yc + 1.2, zc + .5), 'dash', hide='s'); B.F.append(f([(-1.0, yc - 1.0, zc + .5), (1.0, yc - 1.0, zc + .5), (1.0, yc + 1.2, zc + .5), (-1.0, yc + 1.2, zc + .5)], (0, 0, 1), 'dash', lambda p: (p.fill('a'), dial(p, p.w / 2, p.h / 2, p.w * .42, 'x', .1)), bevel=False, res=6, own=True)); B.put(m, 'instrument_board', (0, y0 + 4, PZ))
     for i, (x, y) in enumerate(MFD):
         c = at_screen(x, y)

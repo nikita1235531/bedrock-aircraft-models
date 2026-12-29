@@ -8,12 +8,12 @@ SX = (-1, 1); S0 = 10.4
 LIFT = .25; Yg = lambda y: (y + LIFT) * 16
 V = lambda x, y, s: (x * 16, Yg(y), (s - S0) * 16); W_ = lambda x, y, z: V(x, y - LIFT, z + 9.25)                              # W_ — точка кабины: y от земли, z в блоках
 zs = lambda s: (s - S0) * 16
-O = 'skin'; tint('skin', '4f9498'); tint('low', '5f9fa1'); tint('white', 'e4e7e8'); tint('radome', '596065'); tint('trim', '5c939b'); tint('dash', '4d666c'); tint('steel', '74787b'); tint('hot', '5d5a56'); tint('bare', '5a5550'); tint('frame', '6b6e69'); tint('cover', '4f9498'); tint('hub', '6d9070'); tint('seat', '46433f'); tint('leg', '9aa5a8'); tint('well', '8b9aa2'); tint('orange', 'c8622a')
+O = 'skin'; tint('skin', '403f4b'); tint('low', '78b6c7'); tint('white', 'e4e7e8'); tint('nose', 'dfe1e0'); tint('glare', '1f2021'); tint('radome', '596065'); tint('trim', '4f98a8'); tint('dash', '4d666c'); tint('steel', '74787b'); tint('hot', '41413f'); tint('bare', '565655'); tint('frame', 'bfe3ec'); tint('cover', '403f4b'); tint('hub', '4a4b4a'); tint('seat', '46433f'); tint('leg', 'b6b8b6'); tint('well', '7f9299'); tint('coam', '2c8ba2'); tint('orange', 'c8622a')
 material('blk', '434343 353535 353535 2b2b2b 2b2b2b 232323 232323 1c1c1c'); material('pult', '3a3b3d 2e2f31 2a2b2d 1f2022 1f2022 17181a 17181a 0e0f10'); material('soot', '6a6d70 4d5053 44474a 3a3d40 34373a 2a2c2f 222427 141517')
 # ---- кабина: глаза, подушка, пол, доска — впереди лётчик, сзади оператор
 EY_ = 55.0; EZ = zs(4.53); SEATX = 6.2; FL = 37.3; CREW = [dict(n='pilot', eye=(-SEATX, EY_, EZ)), dict(n='operator', eye=(SEATX, EY_, EZ))]
 # ---- шасси
-MAIN = (V(2.13, 2.30, 13.10), V(2.13, .18, 13.10), 7.44, 5.2); WHX, WHZ = .27 * 16, .485 * 16; NOSE = (V(0, 1.95, 5.63), V(0, .09, 5.63), 5.4, 3.0)
+MAIN = (V(2.13, 2.30, 13.10), V(2.13, .18, 13.10), 7.44, 5.2); WHX, WHZ = .27 * 16, .485 * 16; NOSE = (V(0, 2.12, 5.50), V(0, .09, 5.50), 5.4, 3.0)
 SEAMS = []
 def soft(p, mask, k, w=.6):
     """Тон вполсилы: на светлой обшивке швы тонкие, а не выбитые."""
@@ -67,7 +67,7 @@ def _finish(p):
     up = next((r for r in R[i::-1] if tuple(r) != c), c); lo = next((r for r in R[i:] if tuple(r) != c), c); I[0] = up; I[-1] = lo
     if p.w * p.h > 60 and p.w > 6 and p.h > 6: I[p.h // 2] = lo
 def mesh(s, name, faces, origin=(0, 0, 0), rot=(0, 0, 0)):
-    _mesh(s, name, [q | dict(deco=lambda p, d=q.get('deco'), m=q.get('mat'): (d(p) if d else None, None if m in (O, 'low', 'white') else _finish(p), camo(p, m), [p.img.__setitem__((g, slice(0, 3)), c) for g, c in getattr(p, 'dots', ())])) for q in faces], origin, rot)
+    _mesh(s, name, [q | dict(deco=lambda p, d=q.get('deco'), m=q.get('mat'): (d(p) if d else None, None if m in (O, 'low', 'white', 'nose', 'glare', 'coam') else _finish(p), camo(p, m), [p.img.__setitem__((g, slice(0, 3)), c) for g, c in getattr(p, 'dots', ())])) for q in faces], origin, rot)
 Model.mesh = mesh
 
 # ---------------------------------------------------------------- обшивка: грани между сечениями
@@ -138,19 +138,23 @@ def patch4(F, Q, out, mat=O, edges=(), deco=None, w=.9, **kw):
     if len(Q) == 3 or (L > 1e-6 and abs((Q[3] - Q[0]) @ n / L) < .10): T = [Q]
     else: T = [Q[:3], [Q[0], Q[2], Q[3]]] if np.linalg.norm(Q[0] - Q[2]) < np.linalg.norm(Q[1] - Q[3]) else [[Q[0], Q[1], Q[3]], Q[1:]]
     for t in T: put(t, d)
-def hull_loft(F, ST, skip=lambda k, i: False, mat=None, closed=True, sides=SX, lit=(), dark=(), **kw):
-    """ST — [(s, [(x, y), ...])] правая половина сверху вниз. skip(номер пояса, номер грани) пропускает проём."""
+def nosecone(p, t):
+    """Гладкая краска носа; на белом обтекателе один поперечный шов и продольный по скуле."""
+    p.fill(t); Z = where(p)[2]
+    if Z.max() < zs(2.2): tone_at(p, line_at(Z, zs(.78)), 's1' if t == 'a' else 's2')
+def hull_loft(F, ST, skip=lambda k, i: False, mat=None, closed=True, sides=SX, lit=(), dark=(), mats=lambda k, i: None, **kw):
+    """mats(пояс, грань) — своя гладкая краска грани. ST — [(s, [(x, y), ...])] правая половина сверху вниз. skip(номер пояса, номер грани) пропускает проём."""
     for k, ((s0, A), (s1, B)) in enumerate(zip(ST, ST[1:])):
         n = len(A); c = np.mean([V(x, y, s0) for x, y in A], 0)
         for i in range(-1, n):
             if i in (-1, n - 1):
                 if not closed or skip(k, i): continue
-                j = 0 if i < 0 else n - 1; q = [V(-A[j][0], A[j][1], s0), V(A[j][0], A[j][1], s0), V(B[j][0], B[j][1], s1), V(-B[j][0], B[j][1], s1)]; patch4(F, q, (0, 1 if i < 0 else -1, 0), (mat or (lambda y: O if y > -.35 else 'low'))(1 if i < 0 else -1), **kw); continue
+                j = 0 if i < 0 else n - 1; q = [V(-A[j][0], A[j][1], s0), V(A[j][0], A[j][1], s0), V(B[j][0], B[j][1], s1), V(-B[j][0], B[j][1], s1)]; patch4(F, q, (0, 1 if i < 0 else -1, 0), mats(k, i) or (mat or (lambda y: O if y > -.35 else 'low'))(1 if i < 0 else -1), **kw | (dict(deco=lambda p: nosecone(p, 'a')) if mats(k, i) else {})); continue
             if skip(k, i): continue
             for s in sides:
                 a, b, d, e = V(s * A[i][0], A[i][1], s0), V(s * A[i + 1][0], A[i + 1][1], s0), V(s * B[i + 1][0], B[i + 1][1], s1), V(s * B[i][0], B[i][1], s1); m = np.cross(U3(b) - a, U3(d) - a); m = m if m @ (s, 0, 0) > 0 or (abs(m[0]) < 1e-6) else -m
                 o = U3((s * (A[i][1] - A[i + 1][1] + B[i][1] - B[i + 1][1]), (A[i + 1][0] - A[i][0]) + (B[i + 1][0] - B[i][0]), 0)); o = o if np.linalg.norm(o) > 1e-6 else U3((s, 0, 0)); ny = o[1] / np.linalg.norm(o)
-                patch4(F, [a, b, d, e], o, (mat or (lambda y: O if y > -.35 else 'low'))(ny), edges=[(a, e, 'h1')] if i in lit else [(b, d, 's1')] if i in dark else [], **{'k': .94 if (k + i) % 2 else 1.} | kw)
+                patch4(F, [a, b, d, e], o, mats(k, i) or (mat or (lambda y: O if y > -.35 else 'low'))(ny), edges=[(a, e, 'h1')] if i in lit else [(b, d, 's1')] if i in dark else [], **{'k': .94 if (k + i) % 2 and not mats(k, i) else 1.} | kw | (dict(deco=lambda p, t='a' if ny > -.5 else 's1': nosecone(p, t)) if mats(k, i) else {}))
 def tube_loft(F, ST, mat=O, cap0=None, cap1=None, **kw):
     """Замкнутая труба по сечениям ((x, y), ...) на станциях s; крышки — краска или None."""
     R = [[V(x, y, s) for x, y in h] for s, h in ST]
@@ -204,20 +208,18 @@ def gpane(F, Q, out, fr, mat=O, glint=True, t=.6):
 
 def noise(u, v, k): return np.sin(1.15 * u + 1.25 * np.sin(.95 * v + k) + k) + np.sin(1.1 * v + 1.2 * np.sin(1.25 * u + 2 * k) + 1.9 * k) + .22 * np.sin(4.1 * u + 2.7 * v + k)
 def camo(p, mat):
-    """Бирюзовый верх с тёмными и светлыми пятнами, белый нос, бурое поле перед стеклом, белые верхушки килей. Всё по координатам модели."""
+    """Тёмный верх, голубой низ, белые верхушки килей, серые мотогондолы снизу. Всё по координатам модели."""
     if mat not in (O, 'low'): return
     X, Y, Z = where(p); x, y, s = X / 16, Y / 16 - LIFT, Z / 16 + S0; A = np.abs(x); n = getattr(p, 'nrm', (0, 1, 0)); I = p.img[..., :3]
     def to(m, t, to_=None): I[m] = np.clip(I[m] * (np.array(M[t]['a'] if to_ is None else to_, float) / np.array(M[mat]['a'], float)), 0, 255).astype(np.uint8)
-    mul = lambda m, k: I.__setitem__(m, np.clip(I[m] * k, 0, 255).astype(np.uint8)); w = s < 2.12; fin = abs(n[0]) > .8 and np.median(A) > 1.7 and np.median(y) > 2.7 and np.median(s) > 13
+    mul = lambda m, k: I.__setitem__(m, np.clip(I[m] * k, 0, 255).astype(np.uint8)); fin = abs(n[0]) > .8 and np.median(A) > 1.7 and np.median(y) > 2.7 and np.median(s) > 13
     if mat == 'low':
-        c = ~w; u, v = x * 1.3, s * 1.2; d = c & (noise(u, v, 2.2) > .95); to(d, None, (118, 172, 168))
+        m = (A > .5) & (A < 1.84) & (y < 2.3) & (s > 14.4 + np.floor(np.abs(A - 1.2) * 4) * .16) & (s < 17.2); to(m, 'bare')
         if abs(n[0]) > .8 and 1.5 < np.median(A) < 1.7: e = s - (8.22 + (2.24 - y) * 1.42); m = (e > .16) & (e < .34) & (y > 1.4) & (y < 2.0); I[m] = (204, 168, 58); I[m & (np.mod(np.floor(Y), 4) < 2)] = (52, 50, 48)
     else:
-        u, v = (y * 1.5 + x * .9, s * 1.35) if fin or abs(n[0]) > .6 else (x * 1.4 + y * .8, s * 1.35); tip = fin & (y > 5.64); le = fin & (y > 2.9) & (y < 4.1) & (s < 14.55 + (y - 2.9) * .85); brown = (s >= 2.12) & (s < 4.05) & (y > 2.20 + (s - 2.12) * .125) & (np.median(s) < 4.4)
-        c = ~(tip | le | w | brown); d = c & (noise(u, v, .6) > .62); e = c & ~d & (noise(u, v, 3.4) > 1.0); d = np.where(fin & (y > 2.7), c & (noise(u, v, .6) < 1.1), d); e = e & ~d
-        to(d, None, (54, 120, 126)); to(e, None, (122, 180, 174)); to(tip | le, None, (134, 136, 132)); to(brown, None, (80, 78, 72))
+        to(fin & (y > 5.64), 'white')
         if not fin and n[1] > .5:
-            m = (A < .13) & (s > 6.6) & (s < 6.86); I[m] = (150, 154, 150); g = (74, 77, 75); I[(x > 1.02) & (x < 1.42) & (s > 5.75) & (s < 6.55) & (x < 1.10 + (s - 5.75) * .5)] = g                  # бронелист у пушки и решётки за ним
+            m = (A < .13) & (s > 6.6) & (s < 6.86); to(m, 'white'); g = (158, 158, 152); x = A; I[(x > 1.02) & (x < 1.36) & (s > 5.95) & (s < 6.55)] = g                  # бронелист у пушки и решётки за ним
             for q in range(5): I[(x > 1.14) & (x < 1.32) & (s > 6.65 + q * .24) & (s < 6.81 + q * .24)] = g
             I[(x > 1.0) & (x < 1.36) & (s > 7.9) & (s < 8.1)] = g; I[(x > 1.0) & (x < 1.14) & (s > 8.18) & (s < 8.4)] = g
             for a, b0 in ((.62, 7.2), (-.62, 7.2), (.62, 7.7)): m = (np.abs(x - a) < .12) & (s > b0) & (s < b0 + .34); mul(m & (np.mod(np.floor(Z), 2) == 0), .55)
@@ -225,5 +227,3 @@ def camo(p, mat):
             m = (A > 1.0) & (A < 1.7) & (s > 11.4) & (s < 12.3); e = m & ~((A > 1.07) & (A < 1.63) & (s > 11.47) & (s < 12.23)); I[e & (np.mod(np.floor(X) + np.floor(Z), 4) < 2)] = (176, 66, 58)
         elif not fin and abs(n[0]) > .5:
             for b0, c0 in ((4.6, 2.45), (5.6, 2.5), (6.6, 2.55), (7.6, 2.5)): I[(s > b0) & (s < b0 + .19) & (np.floor(Y) == math.floor(Yg(c0)))] = (196, 162, 60)
-    m = (s > 3.10) & (s < 3.42) & (y > 2.10) & (y < 2.36) & (A > .8); I[m] = (158, 162, 158)                                                          # панель на борту носа
-    if w.any(): to(w, None, (160, 164, 161))

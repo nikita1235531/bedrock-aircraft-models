@@ -43,7 +43,7 @@ def doors(m):
             A = [(h, y, z0 + .15), (e + g * .02, y, z0 + .15), (e + g * .02, y, z1 - .15), (h, y, z1 - .15)]; I = [(x, yy + t, z) for x, yy, z in A]; dn, up = T((h, y - 1, 0)), T((h, y + 1, 0)); o = U3(dn) - T((h, y, 0))
             F.append(f([T(q) for q in A], tuple(o), 'low', lambda p: (p.fill('a'), p.edge(), corners(p, 1), [p.px(i, 1, 's1') for i in range(4, p.w - 2, 6)], [p.px(i, p.h - 2, 's1') for i in range(4, p.w - 2, 6)]), bevel=False)); F.append(f([T(q) for q in I], tuple(-o), 'low', lambda p: (p.fill('s1'), p.edge(), [p.rect(0, j, p.w, 1, 's2') for j in range(5, p.h, 8)]), bevel=False)); F += band([T(q) for q in A], [T(q) for q in I], 'low')
             with m.group(nm, P): m.mesh(nm, F, origin=P)
-    pair('nose', -.345 * 16, .345 * 16, Yg(1.51), zs(5.43), zs(7.85), 88)
+    pair('nose', -.345 * 16, .345 * 16, Yg(1.72), zs(5.35), zs(7.90), 88)
     for s, n in ((-1, 'l'), (1, 'r')): a, b = sorted((s * 1.622 * 16, s * 2.645 * 16)); pair(n, a, b, Yg(1.74), zs(9.99), zs(13.34), 90, s)
 def fold(kind, s=1):
     """Носовая стойка уходит назад, основные вперёд."""
@@ -55,7 +55,7 @@ def bogie(s):
     return R
 def ladder(m):
     """Лесенка экипажа в нише носовой стойки, как у настоящего: убрана под потолок ниши."""
-    P = V(0, 2.40, 7.74)
+    P = V(0, 2.62, 7.74)
     with m.group('ladder', P):
         B = Bag(); x, y, z = P; L = 1.75 * 16
         for q in SX: B.box((q * 2.7 - .35, y - .35, z - L), (q * 2.7 + .35, y + .35, z), 'orange')
