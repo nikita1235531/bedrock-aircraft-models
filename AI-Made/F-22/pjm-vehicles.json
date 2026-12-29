@@ -1,0 +1,296 @@
+{
+ "scale": "16 units = 1 block",
+ "rider_scale": 0.75,
+ "seats": [
+  {
+   "name": "pilot",
+   "driver": true,
+   "position": [
+    0.0,
+    2.2188,
+    5.5875
+   ],
+   "eye": [
+    0.0,
+    2.9813,
+    5.65
+   ],
+   "exit": [
+    2.125,
+    0.0,
+    5.65
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "bone": "canopy",
+   "pivot": [
+    0.0,
+    3.4,
+    3.65
+   ],
+   "axis": "x",
+   "angle": 30
+  }
+ ],
+ "wheels": [
+  {
+   "bone": "wheel_nose",
+   "position": [
+    0.0,
+    0.3,
+    4.13
+   ],
+   "radius": 0.3,
+   "steer": true
+  },
+  {
+   "bone": "wheel_l",
+   "position": [
+    1.66,
+    0.44,
+    -1.96
+   ],
+   "radius": 0.44
+  },
+  {
+   "bone": "wheel_r",
+   "position": [
+    -1.66,
+    0.44,
+    -1.96
+   ],
+   "radius": 0.44
+  }
+ ],
+ "landing_gear": {
+  "animation": "gear_up",
+  "legs": [
+   "gear_nose",
+   "gear_l",
+   "gear_r"
+  ],
+  "doors": [
+   "gear_door_nose1",
+   "gear_door_nose2",
+   "gear_door_l",
+   "gear_door_r"
+  ]
+ },
+ "screens": [
+  {
+   "bone": "screen_pmfd",
+   "center": [
+    0.0,
+    2.3813,
+    6.3113
+   ],
+   "size": [
+    0.25,
+    0.21875
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "bone": "screen_smfd_left",
+   "center": [
+    0.3125,
+    2.4188,
+    6.3158
+   ],
+   "size": [
+    0.20625,
+    0.1875
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "bone": "screen_smfd_right",
+   "center": [
+    -0.3125,
+    2.4188,
+    6.3158
+   ],
+   "size": [
+    0.20625,
+    0.1875
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "bone": "screen_smfd_low",
+   "center": [
+    0.0,
+    2.1656,
+    6.2854
+   ],
+   "size": [
+    0.18125,
+    0.1375
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "bone": "screen_ufd_left",
+   "center": [
+    0.2687,
+    2.5844,
+    6.3356
+   ],
+   "size": [
+    0.15,
+    0.0625
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "bone": "screen_ufd_right",
+   "center": [
+    -0.2687,
+    2.5844,
+    6.3356
+   ],
+   "size": [
+    0.15,
+    0.0625
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  }
+ ],
+ "controls": {
+  "stick": [
+   8,
+   8
+  ],
+  "throttle": 20,
+  "pedals": 12
+ },
+ "surfaces": [
+  {
+   "bone": "slat_l",
+   "axis": [
+    -0.7544,
+    0.0316,
+    0.6556
+   ]
+  },
+  {
+   "bone": "flap_l",
+   "axis": [
+    -0.9856,
+    0.0413,
+    -0.1639
+   ]
+  },
+  {
+   "bone": "aileron_l",
+   "axis": [
+    -0.9856,
+    0.0413,
+    -0.1639
+   ]
+  },
+  {
+   "bone": "slat_r",
+   "axis": [
+    -0.7544,
+    -0.0316,
+    -0.6556
+   ]
+  },
+  {
+   "bone": "flap_r",
+   "axis": [
+    -0.9856,
+    -0.0413,
+    0.1639
+   ]
+  },
+  {
+   "bone": "aileron_r",
+   "axis": [
+    -0.9856,
+    -0.0413,
+    0.1639
+   ]
+  },
+  {
+   "bone": "rudder_l",
+   "axis": [
+    0.4399,
+    0.8285,
+    0.3466
+   ]
+  },
+  {
+   "bone": "rudder_r",
+   "axis": [
+    -0.4399,
+    0.8285,
+    0.3466
+   ]
+  },
+  {
+   "bone": "stabilator_l",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "bone": "stabilator_r",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  }
+ ],
+ "weapon_bays": {
+  "animation": "bays_open",
+  "doors": [
+   "bay_door_l1",
+   "bay_door_l2",
+   "bay_door_r1",
+   "bay_door_r2"
+  ]
+ },
+ "nozzles": [
+  [
+   0.73,
+   1.965,
+   -7.2
+  ],
+  [
+   -0.73,
+   1.965,
+   -7.2
+  ]
+ ]
+}
