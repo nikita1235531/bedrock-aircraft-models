@@ -35,7 +35,7 @@ def bell(F, C, L, n=8):
     R = [[(C[0] + r * math.cos(math.tau * (i + .5) / n), C[1] + r * math.sin(math.tau * (i + .5) / n), z) for i in range(n)] for z, r in L]; K_ = ('h1', 'h2', 'a', 'b', 's1', 's2', 'd')
     for k, (A, B) in enumerate(zip(R, R[1:])):
         for i in range(n):
-            j = (i + 1) % n; o = np.mean([A[i], A[j], B[j], B[i]], 0) - (*C, 0); o[2] = 0; l = o[1] / np.linalg.norm(o); t = min(6, (1 if l < -.8 else 2 if l < -.3 else 3 if l < .5 else 4) + k * 2)
+            j = (i + 1) % n; o = np.mean([A[i], A[j], B[j], B[i]], 0) - (*C, 0); o[2] = 0; l = o[1] / np.linalg.norm(o); t = min(6, (3 if l < -.3 else 4 if l < .5 else 5) + k)
             F.append(f([A[i], A[j], B[j], B[i]], tuple(-o), 'soot', lambda p, t=t: p.fill(K_[t]), bevel=False))
     F.append(f(R[-1], (0, 0, 1), 'soot', lambda p: p.fill('0a0b0c'), bevel=False))
 def ring_(F, A, B, mat, tone=None, deco=None, out=None):
@@ -50,13 +50,13 @@ def engines(m):
         T = lambda h, z: [V(s * x, y, z(y) if callable(z) else z) for x, y in h]; R = [T(o, lip)] + [T(h, z) for z, h in ST]; F = []
         for A, B in zip(R, R[1:]):
             for i in range(6): c = np.mean(A + B, 0); w = np.mean([A[i], A[i + 1], B[i + 1], B[i]], 0) - c; w[2] = 0; patch4(F, [A[i], A[i + 1], B[i + 1], B[i]], w, 'low')
-        n0, n1, n2 = T(inn(.08), lip), T(inn(.10), 10.4), T(inn(.18), 12.2)
+        dn = lambda h: [(x, y - (.09 if y > 2.1 else 0)) for x, y in h]; n0, n1, n2 = T(dn(inn(.08)), lip), T(dn(inn(.10)), 10.4), T(dn(inn(.18)), 12.2)                         # потолок канала ниже брюха
         for i in range(7):
             j = (i + 1) % 7; F.append(f([R[0][i], R[0][j], n0[j], n0[i]], (0, -.4, -1), 'steel', lambda p: p.fill('s1'), bevel=False)); dk = lambda p, k0: (p.fill('a'), (lambda Z, Y: ([tone_at(p, Z > zs(q), t) for q, t in ((9.3, 'b'), (9.9, 's1'), (10.6, 's2'), (11.4, 'd'))], k0 == 0 and tone_at(p, (np.mod(np.floor(Y), 4) == 0) & (Z < zs(10.2)), 'h1')))(where(p)[2], where(p)[1]))
             for k0, (A, B) in enumerate(((n0, n1), (n1, n2))): w = np.mean(A, 0) - np.mean([A[i], A[j]], 0); w[2] = 0; patch4(F, [A[i], A[j], B[j], B[i]], w, 'iron', deco=lambda p, k0=k0: dk(p, k0))
         F.append(f(n2, (0, 0, -1), 'iron', lambda p: p.fill('d'), bevel=False)); m.mesh('intake_' + n, F, origin=V(s * 1.1, 1.8, 11))
         F = []; X0, X1, yb = 1.575, 2.668, 1.74; b0, b1 = 9.92, 13.42; mir = lambda h: [(s * x, y) for x, y in h]; k = dict(mat=lambda y: 'low')                                                       # гондола ниши основной стойки
-        tube_loft(F, [(9.25, mir(rc(1.52, 1.72, 2.30, 2.50))), (b0, mir(rc(X0, X1, yb, 2.50)))], **k, cap0='low'); tube_loft(F, [(b1, mir(rc(X0, X1, yb, 2.50))), (13.94, mir(rc(1.58, 2.10, 2.12, 2.46)))], **k, cap1='low')
+        tube_loft(F, [(9.25, mir(rc(1.55, 1.605, 2.38, 2.47))), (b0, mir(rc(X0, X1, yb, 2.50)))], **k, cap0='low'); tube_loft(F, [(b1, mir(rc(X0, X1, yb, 2.50))), (13.94, mir(rc(1.58, 2.10, 2.12, 2.46)))], **k, cap1='low')
         patch4(F, [V(s * 2.25, 2.499, b0), V(s * X1, 2.499, b0), V(s * X1, 2.499, 11.6), V(s * 2.25, 2.499, 11.6)], (0, 1, 0), O)
         for x, g in ((X0, -s), (X1, s)): patch4(F, [V(s * x, 2.50, b0), V(s * x, 2.50, b1), V(s * x, yb, b1), V(s * x, yb, b0)], (g, 0, 0), 'low')
         xs = sorted((s * 1.63 * 16, s * 2.64 * 16)); xo = sorted((s * X0 * 16, s * X1 * 16)); w = rect(xs[0], zs(9.99), xs[1], zs(13.36)); F += sheet(rect(xo[0], zs(b0), xo[1], zs(b1)), flat(Yg(yb)), (0, -1, 0), H=[w], mat='low', rim=False); bay(F, w, Yg(yb), Yg(2.44)); m.mesh('gear_fairing_' + n, F, origin=V(s * 2.1, 2.1, 12))
@@ -105,7 +105,6 @@ def details(m):
     bx((1.02, 2.80, -3.30), (1.20, 2.92, -2.30), 'leg', dict(n=dk)); bx((1.07, 2.825, -3.40), (1.15, 2.895, -3.30), 'leg', dict(n=dk)); bx((-.93, 2.60, -6.6), (-.84, 2.69, -5.7), 'steel')                                                                             # пушка справа, штанга заправки слева
     bx((-.018, 4.16, -1.6), (.018, 4.60, -1.4), 'steel', rot=(-26, 0, 0), o=W_(0, 4.16, -1.5)); bx((-.04, 3.40, 3.0), (.04, 3.50, 3.15), 'red', dict.fromkeys('unsew', lambda p: lens(p, 'stop')), hide='d'); bx((-.015, 1.60, -6.9), (.015, 1.80, -6.65), 'steel')
     for s in SX:
-        bx((s * .88, 2.35, -7.2), (s * 1.12, 2.38, -7.1), 'steel'); bx((s * 1.09, 2.345, -7.5), (s * 1.125, 2.385, -7.1), 'leg'); bx((s * 1.598, 1.67, .55), (s * 1.612, 1.87, .67), 'leg', {k: dk for k in 'ew'})
-        for i in range(4): bx((s * 1.598, 1.67, .75 + i * .2), (s * 1.612, 1.87, .87 + i * .2), 'leg', {k: dk for k in 'ew'})
+        bx((s * .88, 2.35, -7.2), (s * 1.12, 2.38, -7.1), 'steel'); bx((s * 1.09, 2.345, -7.5), (s * 1.125, 2.385, -7.1), 'leg');
         for i in range(6): bx((s * .30, 3.09, 10.75 + i * .14), (s * .40, 3.13, 10.83 + i * .14), 'leg', dict(u=dk))
     B.put(m, 'nose_detail', (0, 40, -110))

@@ -191,11 +191,12 @@ def gpane(F, Q, out, fr, mat=O, glint=True, t=.6):
         R = []
         for i in range(N): (a, d), (b, e) = L[i - 1], L[i]; R.append(a + d * np.linalg.solve(np.stack([d, -e], 1), b - a)[0])
         return R
-    fr = [w if w is not None else -1 for w in fr]; W = [max(0, w) for w in fr]; A, B = inset(W), inset([w + .55 if w > 0 else .3 if w == 0 else 0 for w in fr]); I_ = inset([-.22 if w > 0 else 0 for w in fr])      # None — ребро без канта: середина одного стекла
+    fr = [w if w is not None else -1 for w in fr]; W = [max(0, w) for w in fr]; A, B = inset(W), inset([w + .55 if w > 0 else 0. if w == 0 else 0 for w in fr]); I_ = inset([-.22 if w > 0 else 0 for w in fr])      # None — ребро без канта: середина одного стекла
     for i in range(N):
         j = (i + 1) % N; e = np.mean([Q[i], Q[j]], 0) - np.mean(Q, 0); hi = e[1] > .2 * np.linalg.norm(e)
         if fr[i] < 0: continue
         if fr[i]: F.append(f([T(P[i], 0), T(P[j], 0), T(A[j], 0), T(A[i], 0)], tuple(n), 'frame', lambda p, hi=hi: p.fill('h1' if hi else 'a'), bevel=False)); F.append(f([T(I_[i], -t), T(I_[j], -t), T(A[j], -t), T(A[i], -t)], tuple(-n), 'trim', lambda p, hi=hi: p.fill('a' if hi else 's1'), bevel=False)); F.append(f([T(A[i], 0), T(A[j], 0), T(A[j], -t), T(A[i], -t)], tuple(u * (c - (A[i] + A[j]) / 2)[0] + v * (c - (A[i] + A[j]) / 2)[1]), 'trim', tone='s2', bevel=False))
+        if not fr[i]: continue
         for s, h in ((-1, -.16),): F.append(f([T(A[i], h), T(A[j], h), T(B[j], h), T(B[i], h)], tuple(n * s), 'glass', lambda p, hi=hi: p.fill('h2' if hi else 'b'), bevel=False))
     def tint_(p):                                                                            # лист стекла виден только снаружи: лётчику обзор не закрывает
         p.fill('55626a'); p.img[..., 3] = 96
@@ -212,16 +213,14 @@ def camo(p, mat):
     if mat not in (O, 'low'): return
     X, Y, Z = where(p); x, y, s = X / 16, Y / 16 - LIFT, Z / 16 + S0; A = np.abs(x); n = getattr(p, 'nrm', (0, 1, 0)); I = p.img[..., :3]
     def to(m, t, to_=None): I[m] = np.clip(I[m] * (np.array(M[t]['a'] if to_ is None else to_, float) / np.array(M[mat]['a'], float)), 0, 255).astype(np.uint8)
-    mul = lambda m, k: I.__setitem__(m, np.clip(I[m] * k, 0, 255).astype(np.uint8)); fin = abs(n[0]) > .8 and np.median(A) > 1.7 and np.median(y) > 2.7 and np.median(s) > 13
+    mul = lambda m, k: I.__setitem__(m, np.clip(I[m] * k, 0, 255).astype(np.uint8)); fin = 1.8 < np.median(A) < 2.2 and np.median(y) > 2.7 and np.median(s) > 13
     if mat == 'low':
-        m = (A > .5) & (A < 1.84) & (y < 2.3) & (s > 14.4 + np.floor(np.abs(A - 1.2) * 4) * .16) & (s < 17.2); to(m, 'bare')
-        if abs(n[0]) > .8 and 1.5 < np.median(A) < 1.7: e = s - (8.22 + (2.24 - y) * 1.42); m = (e > .16) & (e < .34) & (y > 1.4) & (y < 2.0); I[m] = (204, 168, 58); I[m & (np.mod(np.floor(Y), 4) < 2)] = (52, 50, 48)
+        m = (A > .5) & (A < 1.84) & (y < 2.3) & (s > 14.5) & (s < 17.2); to(m, 'bare')
     else:
         to(fin & (y > 5.64), 'white')
         if not fin and n[1] > .5:
-            m = (A < .13) & (s > 6.6) & (s < 6.86); to(m, 'white'); g = (158, 158, 152); x = A; I[(x > 1.02) & (x < 1.36) & (s > 5.95) & (s < 6.55)] = g                  # бронелист у пушки и решётки за ним
-            for q in range(5): I[(x > 1.14) & (x < 1.32) & (s > 6.65 + q * .24) & (s < 6.81 + q * .24)] = g
-            I[(x > 1.0) & (x < 1.36) & (s > 7.9) & (s < 8.1)] = g; I[(x > 1.0) & (x < 1.14) & (s > 8.18) & (s < 8.4)] = g
+            m = (A < .13) & (s > 6.6) & (s < 6.86); to(m, 'white'); I[(A < .13) & (s > 6.6) & (s < 6.86)] = (206, 208, 206)
+            for q in range(5): I[(A > 1.44) & (A < 1.60) & (s > 7.25 + q * .22) & (s < 7.37 + q * .22)] = (158, 158, 152)                         # решётки на наплыве
             for a, b0 in ((.62, 7.2), (-.62, 7.2), (.62, 7.7)): m = (np.abs(x - a) < .12) & (s > b0) & (s < b0 + .34); mul(m & (np.mod(np.floor(Z), 2) == 0), .55)
             for a0, b0 in ((1.25, 10.9), (.95, 12.6), (1.5, 13.9), (3.0, 13.1), (4.6, 14.6), (2.6, 12.0)): I[(A > a0) & (A < a0 + .19) & (np.floor(Z) == math.floor(zs(b0)))] = (190, 74, 62)
             m = (A > 1.0) & (A < 1.7) & (s > 11.4) & (s < 12.3); e = m & ~((A > 1.07) & (A < 1.63) & (s > 11.47) & (s < 12.23)); I[e & (np.mod(np.floor(X) + np.floor(Z), 4) < 2)] = (176, 66, 58)

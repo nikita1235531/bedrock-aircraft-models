@@ -16,7 +16,7 @@ def wing(m):
             nm = 'flaperon_' + n; P = pivot(nm, 2.15, 5.09, s, HI)
             with m.group(nm, P): F = []; airfoil(F, [2.15, 3.6, 5.09], lambda x: [HI(x) + g, (HI(x) + TE(x)) / 2, TE(x)], lambda x: [WH(x) * .55, WH(x) * .34, .008], WY, s); m.mesh(nm, F, origin=P)
         a, b = ln((1.79, 7.42), (3.14, 9.17)), ln((1.79, 8.96), (3.14, 9.67)); P = V(s * 1.76, 2.52, 8.45)                                                           # ПГО
-        with m.group('canard_' + n, P): F = []; airfoil(F, [1.79, 2.6, 3.14], lambda x: [a(x), a(x) + (b(x) - a(x)) * .15, a(x) + (b(x) - a(x)) * .5, b(x)], lambda x: [.010, .045 - (x - 1.79) * .022, .055 - (x - 1.79) * .026, .010], ln((1.79, 2.52), (3.14, 2.49)), s); B = Bag().add(F); x0, x1 = sorted((s * 1.66 * 16, s * 1.80 * 16)); B.box((x0, P[1] - .6, P[2] - 3), (x1, P[1] + .6, P[2] + 3), 'iron', hide='we'[s < 0]); B.put(m, 'canard_' + n, P)
+        with m.group('canard_' + n, P): F = []; airfoil(F, [1.70, 2.6, 3.14], lambda x: [a(x), a(x) + (b(x) - a(x)) * .15, a(x) + (b(x) - a(x)) * .5, b(x)], lambda x: [.010, .045 - (x - 1.79) * .022, .055 - (x - 1.79) * .026, .010], ln((1.79, 2.52), (3.14, 2.49)), s); m.mesh('canard_' + n, F, origin=P)
 def tail(m):
     le, te, hi = ln((2.60, 13.80), (2.90, 14.10), (6.20, 16.90)), ln((2.60, 17.52), (5.95, 17.70), (6.20, 16.98)), ln((3.04, 16.47), (5.04, 17.16)); X = 1.97; tk = lambda y: .085 - (y - 2.6) * .014; e_ = .004
     for s, n in ((-1, 'l'), (1, 'r')):
