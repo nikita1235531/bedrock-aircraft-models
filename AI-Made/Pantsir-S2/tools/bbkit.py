@@ -224,12 +224,16 @@ class Model:
             if f.get('along') is not None:
                 e=np.array(f['along'][1],float)-np.array(f['along'][0],float); q=np.cross(e,n); dn=q if q@dn>0 else -q
             v=dn-n*(dn@n); v/=np.linalg.norm(v); u=np.cross(-v,n)
-            A=np.stack([P@u,P@v],1); mn=A.min(0); sz=A.max(0)-mn; w,h=max(1,round(sz[0])),max(1,round(sz[1])); sc=np.array([w/max(sz[0],1e-6),h/max(sz[1],1e-6)])
+            if f.get('grid'):                    # обшивка: пиксели лежат по осям модели, поэтому шов и лючок сходятся на стыке листов разного наклона
+                k=int(np.argmax(np.abs(n)*(1,1.0,.6))); i,j=[(2,1),(0,2),(0,1)][k]; I3=np.eye(3); u,v=I3[i],I3[j]*(1 if k==1 else -1); d_=float(P[0]@n); fr=(I3[i]-I3[k]*n[i]/n[k],(I3[j]-I3[k]*n[j]/n[k])*(1 if k==1 else -1),I3[k]/n[k],d_)
+            A=np.stack([P@u,P@v],1); mn=A.min(0); sz=A.max(0)-mn; r_=f.get('res',1); w,h=max(1,round(sz[0]*r_)),max(1,round(sz[1]*r_)); sc=np.array([w/max(sz[0],1e-6),h/max(sz[1],1e-6)])
+            if f.get('grid'): mn=np.floor(mn+1e-4); w,h=(max(1,int(q)) for q in np.ceil(A.max(0)-mn-1e-4)); sc=np.ones(2)      # пиксели по целым координатам: шов сходится на стыке листов
             T=(A-mn)*sc
             pts=[(0,0),(w,0),(w,h),(0,h)] if f.get('fan') else [tuple(t) for t in T]
             p=Paint(w,h,pts,f.get('mat','olive'),up=abs(n[1])>.8,bevel=f.get('bevel',True),tone=f.get('tone'),seed=f.get('seed',''),skew=f.get('skew',.25))
             p.at=lambda x,y,z:(lambda q:tuple((np.array([np.dot(q,u),np.dot(q,v)])-mn)*sc))(s.T((x,y,z)))
-            p.frame=(u,v,mn,sc,n,float(P[0]@n),s.K,s.O)
+            p.frame=(u,v,mn,sc,n,float(P[0]@n),s.K,s.O); p.nrm=n
+            if f.get('grid'): p.frame=(fr[0],fr[1],mn,sc,fr[2],fr[3],s.K,s.O)
             if f.get('deco'): f['deco'](p)
             mask=np.ones((h,w),bool)
             for nx,ny,d in p.D: mask&=d>-1.3

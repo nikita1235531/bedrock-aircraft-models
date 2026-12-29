@@ -39,6 +39,85 @@
    ]
   }
  ],
+ "screens": [
+  {
+   "bone": "screen_1",
+   "center": [
+    -0.3987,
+    2.18,
+    4.2875
+   ],
+   "size": [
+    0.2844,
+    0.2031
+   ],
+   "normal": [
+    0,
+    0.2079,
+    -0.9781
+   ]
+  },
+  {
+   "bone": "screen_2",
+   "center": [
+    -0.805,
+    2.18,
+    4.2875
+   ],
+   "size": [
+    0.2844,
+    0.2031
+   ],
+   "normal": [
+    0,
+    0.2079,
+    -0.9781
+   ]
+  }
+ ],
+ "controls": {
+  "steering_wheel": {
+   "pivot": [
+    0.5625,
+    2.0812,
+    4.075
+   ],
+   "tilt": 51,
+   "turn": 400
+  },
+  "gear_lever": {
+   "pivot": [
+    0.0,
+    1.9125,
+    4.0625
+   ],
+   "swing": 10
+  },
+  "park_brake": {
+   "pivot": [
+    -0.1187,
+    1.9125,
+    3.8125
+   ],
+   "swing": 35
+  },
+  "control_grip": {
+   "pivot": [
+    -0.8875,
+    1.95,
+    4.1625
+   ],
+   "swing": 10
+  },
+  "pedals": {
+   "bones": [
+    "pedal_clutch",
+    "pedal_brake",
+    "pedal_gas"
+   ],
+   "swing": 14
+  }
+ },
  "axles": [
   {
    "position": [

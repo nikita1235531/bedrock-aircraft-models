@@ -9,6 +9,8 @@
 
 **Кости:** `turret`, `cell_door_l/r`, `missile_1–16`, `fire_radar`, `radar`, `radar_fold`, `driver_hatch`, `commander_hatch`, `locker_*`, `wheelL0–8`, `wheelR0–8`, `link` (трак для PJM-Vehicles), `trackL/R` (только для вида, в игре прячутся).
 
+**Кабина:** `steer_l/r`, `gear_lever`, `control_grip`, `pedal_brake/gas`, `screen_1/2`. Оси и ход рычагов, центры и размеры экранов лежат в `pjm-vehicles.json`. Открытых фото кабины изнутри не нашлось: приборы расставлены по обычной компоновке такого шасси, экраны нарисованы свои.
+
 **Анимации:** `radar_spin`, `radar_stow`, `cells_open`.
 
 Пропорции сняты с модели [Tor-M2 SAM](https://sketchfab.com/3d-models/tor-m2-sam-russian-army-warno-mod-0fc2b4788fc8478fa0f6aa5d6ff862e0) автора rran81. Геометрия и текстура свои. В игре не проверялась.
