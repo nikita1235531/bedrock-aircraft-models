@@ -8,7 +8,7 @@ SX = (-1, 1); S0 = 10.4
 LIFT = .25; Yg = lambda y: (y + LIFT) * 16
 V = lambda x, y, s: (x * 16, Yg(y), (s - S0) * 16); W_ = lambda x, y, z: V(x, y - LIFT, z + 9.25)                              # W_ — точка кабины: y от земли, z в блоках
 zs = lambda s: (s - S0) * 16
-O = 'skin'; tint('skin', '3fa3ad'); tint('low', '62aab4'); tint('white', 'e4e7e8'); tint('radome', '596065'); tint('trim', '5c939b'); tint('dash', '4d666c'); tint('steel', '74787b'); tint('hot', '777470'); tint('bare', '6d6863'); tint('frame', '6fc0c8'); tint('cover', '3a98a2'); tint('hub', '6d9070'); tint('seat', '46433f'); tint('leg', '9aa5a8'); tint('well', '8b9aa2'); tint('orange', 'c8622a')
+O = 'skin'; tint('skin', '4f9498'); tint('low', '5f9fa1'); tint('white', 'e4e7e8'); tint('radome', '596065'); tint('trim', '5c939b'); tint('dash', '4d666c'); tint('steel', '74787b'); tint('hot', '5d5a56'); tint('bare', '5a5550'); tint('frame', '6b6e69'); tint('cover', '4f9498'); tint('hub', '6d9070'); tint('seat', '46433f'); tint('leg', '9aa5a8'); tint('well', '8b9aa2'); tint('orange', 'c8622a')
 material('blk', '434343 353535 353535 2b2b2b 2b2b2b 232323 232323 1c1c1c'); material('pult', '3a3b3d 2e2f31 2a2b2d 1f2022 1f2022 17181a 17181a 0e0f10'); material('soot', '6a6d70 4d5053 44474a 3a3d40 34373a 2a2c2f 222427 141517')
 # ---- кабина: глаза, подушка, пол, доска — впереди лётчик, сзади оператор
 EY_ = 55.0; EZ = zs(4.53); SEATX = 6.2; FL = 37.3; CREW = [dict(n='pilot', eye=(-SEATX, EY_, EZ)), dict(n='operator', eye=(SEATX, EY_, EZ))]
@@ -210,18 +210,20 @@ def camo(p, mat):
     def to(m, t, to_=None): I[m] = np.clip(I[m] * (np.array(M[t]['a'] if to_ is None else to_, float) / np.array(M[mat]['a'], float)), 0, 255).astype(np.uint8)
     mul = lambda m, k: I.__setitem__(m, np.clip(I[m] * k, 0, 255).astype(np.uint8)); w = s < 2.12; fin = abs(n[0]) > .8 and np.median(A) > 1.7 and np.median(y) > 2.7 and np.median(s) > 13
     if mat == 'low':
-        c = ~w; u, v = x * 1.3, s * 1.2; d = c & (noise(u, v, 2.2) > .95); to(d, None, (112, 190, 197))
+        c = ~w; u, v = x * 1.3, s * 1.2; d = c & (noise(u, v, 2.2) > .95); to(d, None, (118, 172, 168))
         if abs(n[0]) > .8 and 1.5 < np.median(A) < 1.7: e = s - (8.22 + (2.24 - y) * 1.42); m = (e > .16) & (e < .34) & (y > 1.4) & (y < 2.0); I[m] = (204, 168, 58); I[m & (np.mod(np.floor(Y), 4) < 2)] = (52, 50, 48)
-        m = (s > 2.55) & (s < 2.85) & (A > .7) & (y > 1.80) & (y < 2.02) & (abs(n[0]) > .4); to(m, 'white')                                                                                        # белая панель на борту носа
     else:
-        u, v = (y * 1.5 + x * .9, s * 1.35) if fin or abs(n[0]) > .6 else (x * 1.4 + y * .8, s * 1.35); tip = fin & (y > 5.64); le = fin & (y > 2.9) & (y < 4.1) & (s < 14.55 + (y - 2.9) * .85); brown = (s >= 2.12) & (s < 4.05) & (y > 2.16 + (s - 2.12) * .10) & (np.median(s) < 4.4)
+        u, v = (y * 1.5 + x * .9, s * 1.35) if fin or abs(n[0]) > .6 else (x * 1.4 + y * .8, s * 1.35); tip = fin & (y > 5.64); le = fin & (y > 2.9) & (y < 4.1) & (s < 14.55 + (y - 2.9) * .85); brown = (s >= 2.12) & (s < 4.05) & (y > 2.20 + (s - 2.12) * .125) & (np.median(s) < 4.4)
         c = ~(tip | le | w | brown); d = c & (noise(u, v, .6) > .62); e = c & ~d & (noise(u, v, 3.4) > 1.0); d = np.where(fin & (y > 2.7), c & (noise(u, v, .6) < 1.1), d); e = e & ~d
-        to(d, None, (44, 130, 142)); to(e, None, (110, 192, 200)); to(tip | le, 'white'); to(brown, None, (78, 72, 64))
+        to(d, None, (54, 120, 126)); to(e, None, (122, 180, 174)); to(tip | le, None, (134, 136, 132)); to(brown, None, (80, 78, 72))
         if not fin and n[1] > .5:
-            m = (A < .13) & (s > 6.6) & (s < 6.86); to(m, 'white')
+            m = (A < .13) & (s > 6.6) & (s < 6.86); I[m] = (150, 154, 150); g = (74, 77, 75); I[(x > 1.02) & (x < 1.42) & (s > 5.75) & (s < 6.55) & (x < 1.10 + (s - 5.75) * .5)] = g                  # бронелист у пушки и решётки за ним
+            for q in range(5): I[(x > 1.14) & (x < 1.32) & (s > 6.65 + q * .24) & (s < 6.81 + q * .24)] = g
+            I[(x > 1.0) & (x < 1.36) & (s > 7.9) & (s < 8.1)] = g; I[(x > 1.0) & (x < 1.14) & (s > 8.18) & (s < 8.4)] = g
             for a, b0 in ((.62, 7.2), (-.62, 7.2), (.62, 7.7)): m = (np.abs(x - a) < .12) & (s > b0) & (s < b0 + .34); mul(m & (np.mod(np.floor(Z), 2) == 0), .55)
             for a0, b0 in ((1.25, 10.9), (.95, 12.6), (1.5, 13.9), (3.0, 13.1), (4.6, 14.6), (2.6, 12.0)): I[(A > a0) & (A < a0 + .19) & (np.floor(Z) == math.floor(zs(b0)))] = (190, 74, 62)
             m = (A > 1.0) & (A < 1.7) & (s > 11.4) & (s < 12.3); e = m & ~((A > 1.07) & (A < 1.63) & (s > 11.47) & (s < 12.23)); I[e & (np.mod(np.floor(X) + np.floor(Z), 4) < 2)] = (176, 66, 58)
         elif not fin and abs(n[0]) > .5:
             for b0, c0 in ((4.6, 2.45), (5.6, 2.5), (6.6, 2.55), (7.6, 2.5)): I[(s > b0) & (s < b0 + .19) & (np.floor(Y) == math.floor(Yg(c0)))] = (196, 162, 60)
-    if w.any(): to(w, 'white')
+    m = (s > 3.10) & (s < 3.42) & (y > 2.10) & (y < 2.36) & (A > .8); I[m] = (158, 162, 158)                                                          # панель на борту носа
+    if w.any(): to(w, None, (160, 164, 161))
