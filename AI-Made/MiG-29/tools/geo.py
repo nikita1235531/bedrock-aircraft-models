@@ -6,7 +6,7 @@ from parts import *
 
 SX = (-1, 1); S0 = 8.22
 V = lambda x, y, s: (x * 16, y * 16, (s - S0) * 16)
-O = 'skin'; tint('skin', 'c0c4c1'); tint('low', 'a0a2a1'); tint('camo', '93b2a4'); tint('radome', '535d5f'); tint('trim', '3c4043'); tint('dash', '56636b'); tint('white', 'c9cdc8'); tint('amber', 'd9801f'); tint('steel', '74787b'); tint('frame', '8f9a95')
+O = 'skin'; tint('skin', 'c0c4c1'); tint('low', 'a0a2a1'); tint('camo', '93b2a4'); tint('radome', '535d5f'); tint('trim', '3c4043'); tint('dash', '56636b'); tint('white', 'c9cdc8'); tint('amber', 'd9801f'); tint('hot', '56595c'); tint('steel', '74787b'); tint('frame', '8f9a95')
 material('blk', '434343 353535 353535 2b2b2b 2b2b2b 232323 232323 1c1c1c'); material('pult', '3a3b3d 2e2f31 2a2b2d 1f2022 1f2022 17181a 17181a 0e0f10'); material('soot', '6a6d70 4d5053 44474a 3a3d40 34373a 2a2c2f 222427 141517')
 # ---- кабина
 EYE = V(0, 2.94, 4.18); CU = EYE[1] - 12.2; FL = 28.2; PZ = V(0, 0, 3.50)[2]       # глаза, подушка, пол, доска
@@ -97,41 +97,33 @@ Model.mesh = mesh
 # ---------------------------------------------------------------- обшивка: грани между сечениями
 def _dist(p, a, b):
     X, Y, Z = where(p); P = np.stack([X, Y, Z], -1); a, b = U3(a), U3(b); d = b - a; t = np.clip(((P - a) @ d) / (d @ d), 0, 1); return np.linalg.norm(P - a - t[..., None] * d, axis=-1)
-# ---------------------------------------------------------------- раскладка листов обшивки: одна на весь самолёт, поэтому стык граней рисунок не рвёт
-ZONE = ['hull']; LAY = {}
+# ---------------------------------------------------------------- раскладка обшивки: швы, лючки и ряды заклёпок стоят там же, где у настоящей машины (по трёхпроекционному чертежу)
+# ('S', станция, от, до[, 1]) — поперечный шов; ('L', x или y, от s, до s[, 1]) — продольный; ('R', s0, v0, s1, v1) — лючок; 1 — рядом видимый ряд заклёпок. Метры.
+PANELS = {
+ 'top': [('S', 2.3, 0, 0.52), ('S', 5.85, 0, 1.1), ('S', 8.1, 0, 1.62), ('S', 9.1, 0, 1.62, 1), ('L', 0.42, 8.1, 13.0), ('S', 9.86, 0.42, 1.62, 1), ('S', 10.45, 0, 1.62, 1), ('L', 1.2, 10.5, 13.1), ('S', 11.78, 0.35, 1.62), ('S', 13.12, 0.35, 1.35), ('R', 11.48, 0.35, 11.74, 0.72), ('R', 12.2, 1.0, 12.46, 1.28), ('R', 12.2, 0.35, 12.46, 0.68), ('L', 1.62, 8.2, 14.0), ('L', 3.48, 9.5, 12.0), ('L', 4.7, 10.6, 12.3), ('R', 10.75, 2.3, 11.05, 2.5), ('R', 11.4, 4.9, 11.7, 5.1)], 
+ 'side': [('S', 2.0, 1.5, 2.5), ('S', 3.32, 1.5, 2.5), ('S', 4.6, 1.55, 2.7), ('S', 5.78, 1.55, 2.9), ('L', 2.15, 2.0, 4.6), ('R', 2.14, 2.02, 2.38, 2.26), ('R', 2.55, 2.0, 2.82, 2.3), ('S', 7.0, 1.0, 1.85), ('L', 1.32, 7.0, 10.2), ('S', 10.22, 1.0, 1.85), ('S', 12.8, 1.1, 1.85), ('R', 12.05, 1.2, 12.28, 1.48), ('L', 2.76, 12.2, 13.6), ('L', 4.3, 13.6, 14.5)], 
+ 'low': [('S', 2.3, 0, 0.5), ('S', 3.32, 0, 0.5), ('S', 5.78, 0, 0.9), ('S', 8.1, 0, 1.6), ('S', 10.45, 0, 1.6), ('S', 12.8, 0.35, 1.35), ('L', 0.42, 8.1, 13.0), ('L', 1.3, 8.1, 13.0), ('L', 3.48, 9.5, 12.0), ('L', 4.7, 10.6, 12.3)]}
+LAY = {}
+def layout(key):
+    if key in LAY: return LAY[key]
+    D = np.ones((620, 190)); I = lambda s: int(math.floor((s - S0) * 16 + 260 + 1e-3)); J = lambda v: int(math.floor(v * 16 + 1e-3))
+    for q in PANELS[key]:
+        k, a, b, c = q[:4]; riv = len(q) == 5 and k != 'R'
+        if k == 'S': i, u, v = I(a), J(b), J(c); D[i, u:v] = np.minimum(D[i, u:v], .83); riv and D[i - 2, u + 1:v:3].__imul__(.90)
+        elif k == 'L': j, u, v = J(a), I(b), I(c); D[u:v, j] = np.minimum(D[u:v, j], .83); riv and D[u + 1:v:3, j + 2].__imul__(.90)
+        else: u, v, w, z = I(a), J(b), I(c), J(q[4]); w, z = max(w, u + 3), max(z, v + 3); E = D[u:w + 1, v:z + 1]; E[0] = E[-1] = np.minimum(E[0], .87); E[:, 0] = E[:, -1] = np.minimum(E[:, 0], .87)
+    LAY[key] = D; return D
+def plates(p, X, Y, Z):
+    n = p.nrm; k = int(np.argmax(np.abs(n) * (1, 1.0, .6)))
+    if k == 2: return
+    D = layout('side' if k == 0 else 'top' if n[1] > 0 else 'low'); i, j = np.clip(np.floor(Z + 260 + 1e-3).astype(int), 0, 619), np.clip(np.floor((Y if k == 0 else np.abs(X)) + 1e-3).astype(int), 0, 189)
+    m = np.where(PLAIN(X, Y, Z), 1, D[i, j]); p.img[..., :3] = np.clip(p.img[..., :3] * m[..., None], 0, 255).astype(np.uint8)
+ZONE = ['hull']
 class zone:
     """with zone('wing'): своя раскладка для поворотной панели."""
     def __init__(s, n): s.n = n
     def __enter__(s): s.o = ZONE[0]; ZONE[0] = s.n
     def __exit__(s, *a): ZONE[0] = s.o
-def layout(key, W, H):
-    """Листы разного размера вразбежку: под швом свет, на шве тень, рядом ряд заклёпок, кое-где лючок с цветной меткой."""
-    if key in LAY: return LAY[key]
-    r = random.Random(key); D = np.ones((W, H)); S = []; dots = []
-    def rec(a, b, p, q, d):
-        w, h = b - a, q - p
-        if (w < 28 and h < 20) or d > 9 or (d > 3 and w < 42 and h < 28 and r.random() < .22):
-            D[a:b, p:q] *= r.choice((1, 1, 1, 1.02, .98))
-            if w > 12 and h > 9 and r.random() < .34:
-                i, j = r.randint(4, 6), r.randint(4, 5); x, y = r.randint(a + 3, max(a + 3, b - i - 2)), r.randint(p + 3, max(p + 3, q - j - 2)); D[x:x + i, y:y + j] = .84; D[x + 1:x + i - 1, y + 1:y + j - 1] = 1
-                if r.random() < .10: dots.append((x + 1, y + 1, r.choice(((196, 62, 52), (206, 170, 58)))))
-            return
-        if w * .8 > h or h < 13: s = round(a + w * r.uniform(.34, .66)); S.append((0, s, p, q, r.random() < .6)); rec(a, s, p, q, d + 1); rec(s, b, p, q, d + 1)
-        else: s = round(p + h * r.uniform(.36, .64)); S.append((1, s, a, b, r.random() < .6)); rec(a, b, p, s, d + 1); rec(a, b, s, q, d + 1)
-    rec(0, W, 0, H, 0)
-    for ax, s, a, b, riv in S:
-        T = D if ax == 0 else D.T
-        if s + 1 < T.shape[0]: T[s + 1, a:b] = 1.055
-        T[s, a:b] = .79
-        if riv and s >= 2: T[s - 2, a + 2:b:4] = .87
-    LAY[key] = D, dots; return LAY[key]
-def plates(p, X, Y, Z):
-    n = p.nrm; k = int(np.argmax(np.abs(n) * (1, 1.0, .6)))
-    if k == 2: return
-    if k == 1: key, a, b, W, H = ZONE[0] + (' top' if n[1] > 0 else ' low'), Z + 230, np.abs(X), 460, 170
-    else: key, a, b, W, H = ZONE[0] + ' side', Z + 230, Y, 460, 130
-    D, dots = layout(key, W, H); i, j = np.clip(np.floor(a + 1e-3).astype(int), 0, W - 1), np.clip(np.floor(b + 1e-3).astype(int), 0, H - 1); q = PLAIN(X, Y, Z); m = np.where(q, 1, D[i, j]); p.img[..., :3] = np.clip(p.img[..., :3] * m[..., None], 0, 255).astype(np.uint8)
-    p.dots = [(((i == x) | (i == x + 1)) & (j == y) & ~q, c) for x, y, c in dots]
 def skin(edges=(), seams=None, rows=True, k=1., tone='a', xs=(), ys=()):
     """Лист самолётной обшивки: ровный тон и раскладка листов по координатам."""
     def d(p): p.fill(tone); X, Y, Z = where(p); plates(p, X, Y, Z)

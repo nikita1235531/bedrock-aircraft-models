@@ -1,5 +1,6 @@
 """Фюзеляж с наплывами, заборники под ними, мотогондолы, сопла, фонарь, штанга дозаправки, мелочь."""
 from geo import *
+from nozzle import nozzle, hump
 from glazing import *
 rc = lambda x0, x1, y0, y1: [(x0, y1), (x0, y0), (x1, y0), (x1, y1)]
 def octo(x, y, r, s, n=8): return [V(x + r * math.cos(math.tau * (i + .5) / n), y + r * math.sin(math.tau * (i + .5) / n), s) for i in range(n)]
@@ -29,14 +30,6 @@ def fuselage(m):
     F.append(f([V(x, y, 6.14) for x, y in ((-.30, 1.79), (-.30, 2.36), (.30, 2.36), (.30, 1.79))], (0, 0, -1), 'glare', lambda p: p.fill('a'), bevel=False)); cap(F, BODY[-1], 1, O, 's1'); m.mesh('centre_body', F, origin=V(0, 1.8, 9.5))
     F = []; hull_loft(F, RIDGE, closed=False); [patch4(F, [V(-a[0], a[1], s0), V(a[0], a[1], s0), V(b[0], b[1], s1), V(-b[0], b[1], s1)], (0, 1, 0)) for (s0, h0), (s1, h1) in zip(RIDGE, RIDGE[1:]) for a, b in ((h0[0], h1[0]),)]; cap(F, RIDGE[0], -1, 'trim', 's1'); cap(F, RIDGE[-1], 1, O, 's1'); m.mesh('spine', F, origin=V(0, 2.6, 8))
     F = []; tube_loft(F, [(z, rc(-w_, w_, a, b)) for z, w_, a, b in ((11.0, .10, 2.50, 2.655), (11.9, .20, 2.40, 2.69), (14.34, .20, 2.38, 2.69), (14.5, .15, 2.42, 2.65))], cap0=O, cap1='steel'); m.mesh('chute_box', F, origin=V(0, 2.55, 13))
-def bell(F, C, L, n=8):
-    """Нутро сопла: гладкая глубокая воронка без лопаток."""
-    R = [[(C[0] + r * math.cos(math.tau * (i + .5) / n), C[1] + r * math.sin(math.tau * (i + .5) / n), z) for i in range(n)] for z, r in L]; K_ = ('h1', 'h2', 'a', 'b', 's1', 's2', 'd')
-    for k, (A, B) in enumerate(zip(R, R[1:])):
-        for i in range(n):
-            j = (i + 1) % n; o = np.mean([A[i], A[j], B[j], B[i]], 0) - (*C, 0); o[2] = 0; l = o[1] / np.linalg.norm(o); t = min(6, (3 if l < -.3 else 4 if l < .5 else 5) + k)
-            F.append(f([A[i], A[j], B[j], B[i]], tuple(-o), 'soot', lambda p, t=t: p.fill(K_[t]), bevel=False))
-    F.append(f(R[-1], (0, 0, 1), 'soot', lambda p: p.fill('0a0b0c'), bevel=False))
 def ring_(F, A, B, mat, tone=None, deco=None, out=None):
     c = np.mean(A + B, 0)
     for i in range(len(A)):
@@ -50,17 +43,13 @@ def engines(m):
             j = (i + 1) % 7; w = np.mean([A[i], A[j], B[j], B[i]], 0) - c; w[2] = 0; patch4(F, [A[i], A[j], B[j], B[i]], w, O if w[1] > .55 * np.linalg.norm(w) else 'low'); F.append(f([A[i], A[j], C[j], C[i]], (0, 0, -1), 'steel', lambda p: p.fill('b'), bevel=False))
             for (P, Q), t in (((C, D), 'a'), ((D, E), 's2')): w = np.mean(P, 0) - np.mean([P[i], P[j]], 0); w[2] = 0; patch4(F, [P[i], P[j], Q[j], Q[i]], w, 'glare', deco=lambda p, t=t: p.fill(t))
         F.append(f(E, (0, 0, -1), 'glare', lambda p: p.fill('d'), bevel=False)); m.mesh('intake_' + n, F, origin=V(s * .85, 1.5, 6))
-        F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.43, 12.2), (.485, 12.6), (.485, 13.1), (.46, 13.55))]
+        F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.43, 12.2), (.485, 12.6), (.485, 13.1), (.462, 13.505))]
         for A, B in zip(Q, Q[1:]):
             c = np.mean(A + B, 0)
             for i in range(8): j = (i + 1) % 8; w = np.mean([A[i], A[j], B[j], B[i]], 0) - c; w[2] = 0; patch4(F, [A[i], A[j], B[j], B[i]], w, O if w[1] > -.3 * np.linalg.norm(w) else 'low')
-        m.mesh('nacelle_' + n, F, origin=V(s * EX, EY, 12.9)); P0 = V(s * EX, EY, 13.5)
+        hump(F, V, s * EX, [(8.3, .08, 2.452, 2.36), (9.6, .28, 2.55, 2.30), (11.0, .40, 2.59, 2.16), (12.3, .455, 2.54, 2.02), (13.1, .47, 2.455, 1.96), (13.505, .462, 2.385, 1.92)], (O,) * 5); F.append(f([V(s * EX + .488 * math.cos(math.tau * (i + .5) / 8), EY + .488 * math.sin(math.tau * (i + .5) / 8), 13.507) for i in range(8)], (0, 0, 1), O, lambda p: p.fill('s2'), bevel=False)); m.mesh('nacelle_' + n, F, origin=V(s * EX, EY, 12.9)); P0 = V(s * EX, EY, 13.5)
         with m.group('nozzle_' + n, P0):
-            F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.445, 13.50), (.45, 13.68), (.43, 13.70), (.375, NL), (.335, NL))]; petal = lambda p: (p.fill('a'), [p.rect(i, 0, 1, p.h, 's2') for i in range(0, p.w, 3)], p.rect(0, p.h - 1, p.w, 1, 'h1'))
-            for (A, B), mat, k in zip(zip(Q, Q[1:]), ('hot',) * 4, 'prpr'):
-                c = np.mean(A + B, 0)
-                for i in range(8): j = (i + 1) % 8; w = np.mean([A[i], A[j], B[j], B[i]], 0) - c; w[2] = 0; F.append(f([A[i], A[j], B[j], B[i]], tuple(w) if k == 'p' else (0, 0, 1), mat, (petal if k == 'p' else (lambda p: p.fill('h1'))), bevel=False, **(dict(v_axis=(0, 0, 1)) if k == 'p' else {})))
-            c = V(s * EX, EY, 0); bell(F, c[:2], [(zs(z), r * 16) for z, r in ((NL, .335), (13.86, .345), (13.53, .29))]); m.mesh('nozzle_' + n, F, origin=P0)
+            F = []; nozzle(F, s * EX * 16, Yg(EY), [(zs(13.51), 0.476 * 16, 'ring'), (zs(13.64), 0.476 * 16, 'petal'), (zs(14.22), 0.405 * 16, '')], [(zs(14.22), 0.325 * 16), (zs(13.86), 0.3 * 16), (zs(13.53), 0.29 * 16)]); m.mesh('nozzle_' + n, F, origin=P0)
         F = []; q = lambda *k: [(s * x, y) for x, y in rc(*k)]; tube_loft(F, [(4.75, q(.90, .98, 2.08, 2.20)), (5.35, q(.95, 1.30, 2.04, 2.31)), (6.4, q(1.0, 1.36, 2.04, 2.33)), (7.3, q(1.1, 1.30, 2.06, 2.30))], mat=lambda y: O if y > -.3 else 'low', cap0=O, cap1=O); m.mesh('canard_fairing_' + n, F, origin=V(s * 1.15, 2.2, 6))
 # ---------------------------------------------------------------- фонарь
 mix = lambda a, b, t: tuple(p + (q - p) * t for p, q in zip(a, b))

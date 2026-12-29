@@ -1,5 +1,6 @@
 """Фюзеляж с наплывами, заборник под брюхом, сопло, каплевидный фонарь, мелочь."""
 from geo import *
+from nozzle import nozzle
 from glazing import *
 rc = lambda x0, x1, y0, y1: [(x0, y1), (x0, y0), (x1, y0), (x1, y1)]
 def octo(x, y, r, s, n=8): return [V(x + r * math.cos(math.tau * (i + .5) / n), y + r * math.sin(math.tau * (i + .5) / n), s) for i in range(n)]
@@ -24,14 +25,6 @@ def bay(F, R, y0, y1):
     def w(p): p.fill('s1'); Y = where(p)[1]; tone_at(p, Y > y0 + (y1 - y0) * .55, 's2'); [p.rect(i, 0, 1, p.h, 'b') for i in range(3, p.w - 1, 7)]
     for q, o in (([(x0, z0), (x0, z1)], (1, 0, 0)), ([(x1, z0), (x1, z1)], (-1, 0, 0)), ([(x0, z0), (x1, z0)], (0, 0, 1)), ([(x0, z1), (x1, z1)], (0, 0, -1))): F.append(f([(q[0][0], y0, q[0][1]), (q[1][0], y0, q[1][1]), (q[1][0], y1, q[1][1]), (q[0][0], y1, q[0][1])], o, 'well', w, bevel=False))
     F.append(f([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (0, -1, 0), 'well', lambda p: (p.fill('s2'), [p.rect(0, j, p.w, 1, 'd') for j in range(3, p.h, 7)]), bevel=False))
-def bell(F, C, L, n=8):
-    """Нутро сопла: гладкая глубокая воронка без лопаток."""
-    R = [[(C[0] + r * math.cos(math.tau * (i + .5) / n), C[1] + r * math.sin(math.tau * (i + .5) / n), z) for i in range(n)] for z, r in L]; K_ = ('h1', 'h2', 'a', 'b', 's1', 's2', 'd')
-    for k, (A, B) in enumerate(zip(R, R[1:])):
-        for i in range(n):
-            j = (i + 1) % n; o = np.mean([A[i], A[j], B[j], B[i]], 0) - (*C, 0); o[2] = 0; l = o[1] / np.linalg.norm(o); t = min(6, (3 if l < -.3 else 4 if l < .5 else 5) + k)
-            F.append(f([A[i], A[j], B[j], B[i]], tuple(-o), 'soot', lambda p, t=t: p.fill(K_[t]), bevel=False))
-    F.append(f(R[-1], (0, 0, 1), 'soot', lambda p: p.fill('0a0b0c'), bevel=False))
 def fuselage(m):
     F = []; hull_loft(F, FORE, mat=belly, mats=lambda k, i: 'nose' if k < 2 else 'pale' if i < 4 else None, skip=lambda k, i: k >= 3 and i == -1); cap(F, FORE[0], -1, 'nose'); m.mesh('forebody', F, origin=V(0, 1.9, 3))
     F = []; hull_loft(F, BODY, mat=belly); cap(F, BODY[0], -1, 'trim', 's1'); hull_loft(F, REAR, mat=belly); cap(F, REAR[-1], 1, O, 's1')
@@ -54,11 +47,7 @@ def engine(m):
         for i in range(8): j = (i + 1) % 8; w = np.mean([A[i], A[j], B[j], B[i]], 0) - c; w[2] = 0; patch4(F, [A[i], A[j], B[j], B[i]], w, 'bare')
     F.append(f(Q[-1], (0, 0, 1), 'bare', lambda p: p.fill('s2'), bevel=False)); m.mesh('nacelle', F, origin=V(0, EY, 13)); P0 = V(0, EY, 13.72)
     with m.group('nozzle', P0):
-        F = []; Q = [octo(0, EY, r, z) for r, z in ((.535, 13.70), (.545, 13.78), (.53, 13.80), (.53, 14.06), (.43, NL), (.385, NL))]; petal = lambda p: (p.fill('a'), [p.rect(i, 0, 1, p.h, 's2') for i in range(0, p.w, 3)], p.rect(0, p.h - 1, p.w, 1, 'h1'))
-        for (A, B), k in zip(zip(Q, Q[1:]), 'pppPr'):
-            c = np.mean(A + B, 0)
-            for i in range(8): j = (i + 1) % 8; w = np.mean([A[i], A[j], B[j], B[i]], 0) - c; w[2] = 0; F.append(f([A[i], A[j], B[j], B[i]], tuple(w) if k != 'r' else (0, 0, 1), 'hot', petal if k != 'r' else (lambda p: p.fill('h1')), bevel=False, **(dict(v_axis=(0, 0, 1)) if k != 'r' else {})))
-        c = V(0, EY, 0); bell(F, c[:2], [(zs(z), r * 16) for z, r in ((NL, .385), (14.1, .43), (13.76, .34))]); m.mesh('nozzle', F, origin=P0)
+        F = []; nozzle(F, 0, Yg(EY), [(zs(13.71), 0.58 * 16, 'ring'), (zs(13.88), 0.58 * 16, 'petal'), (zs(14.24), 0.55 * 16, 'petal'), (zs(14.66), 0.43 * 16, '')], [(zs(14.66), 0.345 * 16), (zs(14.3), 0.32 * 16), (zs(13.73), 0.31 * 16)]); m.mesh('nozzle', F, origin=P0)
 # ---------------------------------------------------------------- фонарь
 def bow(F, A, w, up, dn, mat):                                                              # гнутая рама: брусок вдоль ломаной, стыки без щелей
     G = [[tuple(U3(q) + U3(k) * h + U3((0, 0, z))) for h, z in ((up, -w), (up, w), (-dn, w), (-dn, -w))] for q, k in A]

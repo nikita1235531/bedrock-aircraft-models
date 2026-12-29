@@ -1,5 +1,6 @@
 """Фюзеляж с широкой носовой частью, заборники, мотогондолы, сопла, остекление, хвостовая балка, мелочь."""
 from geo import *
+from nozzle import nozzle, engine_tube
 from glazing import *
 fr = lambda z, h: (z + 9.25, [(x, y - LIFT) for x, y in h])
 def bill(z, w, yc, h, yb):
@@ -13,7 +14,7 @@ REAR = [(8.97, [(.42, 3.17), (.68, 2.93), (1.10, 2.74), (1.78, 2.55), (1.78, 2.4
         (13.42, [(.32, 2.74), (.58, 2.715), (1.20, 2.695), (2.10, 2.59), (2.10, 2.45), (1.50, 2.26), (.34, 2.18)]), (15.2, [(.29, 2.68), (.54, 2.67), (1.20, 2.68), (2.05, 2.56), (2.05, 2.42), (1.50, 2.20), (.34, 2.12)]), (16.6, [(.28, 2.63), (.50, 2.60), (1.05, 2.58), (1.80, 2.48), (1.80, 2.36), (1.40, 2.16), (.32, 2.06)]),
         (17.4, [(.27, 2.56), (.34, 2.51), (.48, 2.43), (.62, 2.34), (.62, 2.22), (.48, 2.08), (.28, 2.02)]), (18.1, [(.22, 2.47), (.29, 2.42), (.33, 2.35), (.335, 2.30), (.335, 2.22), (.31, 2.12), (.20, 2.05)])]
 RIDGE = [fr(*k) for k in [(-3.94, [(.25, 4.06), (.64, 3.74), (.85, 3.10)]), (-3.0, [(.27, 4.19), (.70, 3.84), (.94, 3.04)]), (-1.8, [(.29, 4.21), (.73, 3.84), (.98, 2.99)]), (-.2, [(.28, 4.04), (.69, 3.70), (.95, 2.95)]), (2.0, [(.27, 3.63), (.58, 3.42), (.82, 2.92)]), (4.0, [(.26, 3.32), (.52, 3.16), (.70, 2.88)]), (6.0, [(.25, 3.20), (.48, 3.07), (.58, 2.84)]), (7.6, [(.24, 3.18), (.45, 3.04), (.47, 2.80)])]]
-EX, EY = 1.22, 1.98
+EX, EY = 1.22, 2.03
 rc = lambda x0, x1, y0, y1: [(x0, y1), (x0, y0), (x1, y0), (x1, y1)]
 def octo(x, y, r, s, n=8): return [V(x + r * math.cos(math.tau * (i + .5) / n), y + r * math.sin(math.tau * (i + .5) / n), s) for i in range(n)]
 def hexa(w, y0, y1): c, e = (y0 + y1) / 2, (y1 - y0) * .22; return [(-w, c + e), (-w, c - e), (-w * .5, y0), (w * .5, y0), (w, c - e), (w, c + e), (w * .5, y1), (-w * .5, y1)]
@@ -31,14 +32,6 @@ def fuselage(m):
     w = rect(-.345 * 16, zs(5.35), .345 * 16, zs(7.90)); F += sheet(rect(-.37 * 16, zs(5.31), .37 * 16, zs(7.95)), flat(Yg(1.72)), (0, -1, 0), H=[w], mat='low', rim=False); bay(F, w, Yg(1.72), Yg(2.73)); m.mesh('fuselage', F, origin=(0, 40, 0))
     F = []; hull_loft(F, RIDGE, closed=False); [patch4(F, [V(-a[0], a[1], s0), V(a[0], a[1], s0), V(b[0], b[1], s1), V(-b[0], b[1], s1)], (0, 1, 0)) for (s0, h0), (s1, h1) in zip(RIDGE, RIDGE[1:]) for a, b in ((h0[0], h1[0]),)]; cap(F, RIDGE[0], -1, 'trim', 's1'); cap(F, RIDGE[-1], 1, O, 's1'); m.mesh('spine', F, origin=(0, 52, 0))
     F = []; tube_loft(F, [(z + 9.25, hexa(w_, a - LIFT, b - LIFT)) for z, w_, a, b in ((5.2, .36, 2.34, 2.98), (7.4, .46, 2.33, 3.17), (10.6, .46, 2.34, 3.17), (11.9, .43, 2.36, 3.13), (12.5, .32, 2.46, 3.03), (12.85, .12, 2.65, 2.86))], mat=belly, cap1=O); m.mesh('tail_sting', F, origin=V(0, 2.3, 17.5))
-def bell(F, C, L, n=8):
-    """Нутро сопла: гладкая глубокая воронка без лопаток."""
-    R = [[(C[0] + r * math.cos(math.tau * (i + .5) / n), C[1] + r * math.sin(math.tau * (i + .5) / n), z) for i in range(n)] for z, r in L]; K_ = ('h1', 'h2', 'a', 'b', 's1', 's2', 'd')
-    for k, (A, B) in enumerate(zip(R, R[1:])):
-        for i in range(n):
-            j = (i + 1) % n; o = np.mean([A[i], A[j], B[j], B[i]], 0) - (*C, 0); o[2] = 0; l = o[1] / np.linalg.norm(o); t = min(6, (3 if l < -.3 else 4 if l < .5 else 5) + k)
-            F.append(f([A[i], A[j], B[j], B[i]], tuple(-o), 'soot', lambda p, t=t: p.fill(K_[t]), bevel=False))
-    F.append(f(R[-1], (0, 0, 1), 'soot', lambda p: p.fill('0a0b0c'), bevel=False))
 def ring_(F, A, B, mat, tone=None, deco=None, out=None):
     c = np.mean(A + B, 0)
     for i in range(len(A)):
@@ -55,20 +48,16 @@ def engines(m):
         for i in range(7):
             j = (i + 1) % 7; F.append(f([R[0][i], R[0][j], n0[j], n0[i]], (0, -.4, -1), 'steel', lambda p: p.fill('s1'), bevel=False)); dk = lambda p, k0: (p.fill('a'), (lambda Z, Y: ([tone_at(p, Z > zs(q), t) for q, t in ((9.3, 'b'), (9.9, 's1'), (10.6, 's2'), (11.4, 'd'))], k0 == 0 and tone_at(p, (np.mod(np.floor(Y), 4) == 0) & (Z < zs(10.2)), 'h1')))(where(p)[2], where(p)[1]))
             for k0, (A, B) in enumerate(((n0, n1), (n1, n2))): w = np.mean(A, 0) - np.mean([A[i], A[j]], 0); w[2] = 0; patch4(F, [A[i], A[j], B[j], B[i]], w, 'iron', deco=lambda p, k0=k0: dk(p, k0))
+        F.append(f([V(s * x, y, ST[-1][0]) for x, y in ST[-1][1]], (0, 0, 1), 'bare', lambda p: p.fill('s1'), bevel=False))                                    # задний торец канала, из него выходит труба
         F.append(f(n2, (0, 0, -1), 'iron', lambda p: p.fill('d'), bevel=False)); m.mesh('intake_' + n, F, origin=V(s * 1.1, 1.8, 11))
         F = []; X0, X1, yb = 1.575, 2.668, 1.74; b0, b1 = 9.92, 13.42; mir = lambda h: [(s * x, y) for x, y in h]; k = dict(mat=lambda y: 'low')                                                       # гондола ниши основной стойки
         tube_loft(F, [(9.25, mir(rc(1.55, 1.605, 2.38, 2.47))), (b0, mir(rc(X0, X1, yb, 2.50)))], **k, cap0='low'); tube_loft(F, [(b1, mir(rc(X0, X1, yb, 2.50))), (13.94, mir(rc(1.58, 2.10, 2.12, 2.46)))], **k, cap1='low')
         patch4(F, [V(s * 2.25, 2.499, b0), V(s * X1, 2.499, b0), V(s * X1, 2.499, 11.6), V(s * 2.25, 2.499, 11.6)], (0, 1, 0), O)
         for x, g in ((X0, -s), (X1, s)): patch4(F, [V(s * x, 2.50, b0), V(s * x, 2.50, b1), V(s * x, yb, b1), V(s * x, yb, b0)], (g, 0, 0), 'low')
         xs = sorted((s * 1.63 * 16, s * 2.64 * 16)); xo = sorted((s * X0 * 16, s * X1 * 16)); w = rect(xs[0], zs(9.99), xs[1], zs(13.36)); F += sheet(rect(xo[0], zs(b0), xo[1], zs(b1)), flat(Yg(yb)), (0, -1, 0), H=[w], mat='low', rim=False); bay(F, w, Yg(yb), Yg(2.44)); m.mesh('gear_fairing_' + n, F, origin=V(s * 2.1, 2.1, 12))
-        F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.50, 16.0), (.585, 16.5), (.60, 17.1), (.585, 17.62))]                                                                                     # отсек двигателя, светлый металл
-        def plate_(p): p.fill('a'); Z = where(p)[2]; [tone_at(p, line_at(Z, zs(q)), 's1') for q in (16.55, 16.95, 17.4)]; [tone_at(p, line_at(Z, zs(q) + 1), 'h1') for q in (16.55, 16.95, 17.4)]; p.rect(0, 0, 1, p.h, 's1'); p.w > 6 and p.h > 12 and p.rect(p.w // 2 - 1, p.h // 2, 3, 3, 'c0')
-        for A, B in zip(Q, Q[1:]): ring_(F, A, B, 'bare', None, plate_)
-        F.append(f(Q[0], (0, 0, -1), 'bare', tone='s1', bevel=False)); m.mesh('nacelle_' + n, F, origin=V(s * EX, EY, 16.8)); P0 = V(s * EX, EY, 17.6)
+        F = []; engine_tube(F, V, s * EX, [(12.9, 2.45, .24, 'skin'), (13.8, 2.34, .46, 'skin'), (14.7, 2.275, .57, 'skin'), (15.7, 2.20, .60, 'skin'), (16.6, 2.11, .605, 'bare'), (17.58, 2.03, .598, '')]); m.mesh('nacelle_' + n, F, origin=V(s * EX, EY, 16.8)); P0 = V(s * EX, EY, 17.6)
         with m.group('nozzle_' + n, P0):
-            F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.575, 17.58), (.58, 18.0), (.565, 18.02), (.45, 19.12), (.405, 19.12))]
-            petal = lambda p: (p.fill('a'), [p.rect(i, 0, 1, p.h, 's2') for i in range(0, p.w, 4)], [p.rect(i, 0, 1, p.h, 'h1') for i in range(1, p.w, 4)], p.rect(0, p.h - 2, p.w, 1, 's2'))
-            ring_(F, Q[0], Q[1], 'hot', None, petal); ring_(F, Q[1], Q[2], 'hot', 's2', out=(0, 0, 1)); ring_(F, Q[2], Q[3], 'hot', None, petal); ring_(F, Q[3], Q[4], 'hot', 'h1', out=(0, 0, 1)); c = V(s * EX, EY, 0); bell(F, c[:2], [(zs(z), r * 16) for z, r in ((19.12, .405), (18.5, .43), (17.9, .41), (17.0, .32))]); m.mesh('nozzle_' + n, F, origin=P0)
+            F = []; nozzle(F, s * EX * 16, Yg(EY), [(zs(17.58), 0.6 * 16, 'ring'), (zs(17.76), 0.6 * 16, 'petal'), (zs(18.3), 0.592 * 16, 'petal'), (zs(19.18), 0.5 * 16, '')], [(zs(19.18), 0.405 * 16), (zs(18.7), 0.37 * 16), (zs(18.14), 0.36 * 16)]); m.mesh('nozzle_' + n, F, origin=P0)
 
 # ---------------------------------------------------------------- остекление: лобовое из двух половин, по окну с каждого борта, крыша глухая
 R0 = [(.60, 2.805, -6.53), (.42, 2.905, -6.64), (.18, 3.035, -6.77)]; R1 = [(.755, 2.885, -5.42), (.66, 3.43, -5.04), (.24, 3.86, -4.80)]; R2 = [(.85, 3.10, -3.94), (.64, 3.74, -3.94), (.25, 4.06, -3.94)]

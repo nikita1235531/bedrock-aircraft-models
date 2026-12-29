@@ -24,7 +24,7 @@ def bay(F, R, y0, y1):
 def fuselage(m):
     F = []; hull_loft(F, FORE, mat=belly, mats=lambda k, i: 'nose' if k < 2 else None, skip=lambda k, i: (k >= 3 and i == -1) or (k in (6, 7, 8) and i == 7)); cap(F, FORE[0], -1, 'nose'); w = rect(-.222 * 16, zs(3.98), .222 * 16, zs(5.86)); F += sheet(rect(-.225 * 16, zs(3.95), .225 * 16, zs(6.0)), flat(Yg(1.10)), (0, -1, 0), H=[w], mat='low', rim=False); bay(F, w, Yg(1.10), Yg(1.94)); m.mesh('forebody', F, origin=V(0, 2, 3))
     F = []; hull_loft(F, NECK, mat=belly, skip=lambda k, i: k == 0 and i == 7); cap(F, (5.60, [(.17, 3.12), (.35, 2.949), (.35, 2.40)]), -1, 'trim', 's1'); [F.append(f([V(s * x, y, 5.60) for x, y in ((.35, 2.949), (.66, 2.655), (.35, 2.80))], (0, 0, -1), O, lambda p: p.fill('b'), bevel=False)) for s in SX]; F.append(f([V(x, y, 6.87) for x, y in ((-1.20, 1.10), (1.20, 1.10), (1.94, 2.08), (1.99, 2.13), (-1.99, 2.13), (-1.94, 2.08))], (0, 0, -1), 'glare', lambda p: p.fill('a'), bevel=False))
-    hull_loft(F, BODY, mat=belly, skip=lambda k, i: (k in (0, 1) and i == 6) or (k == 2 and i == 5)); cap(F, BODY[-1], 1, O, 's1'); H = [rect(min(s * .05, s * .87) * 16, zs(7.67), max(s * .05, s * .87) * 16, zs(11.35)) for s in SX]
+    hull_loft(F, BODY, mat=belly, skip=lambda k, i: (k in (0, 1) and i == 6) or (k == 2 and i == 5)); E_ = BODY[-1][1]; F += sheet([(x * 16, Yg(y)) for x, y in E_] + [(-x * 16, Yg(y)) for x, y in E_[::-1]], wall(zs(15.87)), (0, 0, 1), H=[rect(min(s * X0, s * X1) * 16, Yg(NY - .19), max(s * X0, s * X1) * 16, Yg(NY + .19)) for s in SX], tone='s1', rim=False, hrim=False); H = [rect(min(s * .05, s * .87) * 16, zs(7.67), max(s * .05, s * .87) * 16, zs(11.35)) for s in SX]
     F += sheet(rect(-1.20 * 16, zs(6.87), 1.20 * 16, zs(11.42)), flat(Yg(1.10)), (0, -1, 0), H=H, mat='low', rim=False, hrim=False); [bay(F, h, Yg(1.10), Yg(2.0)) for h in H]
     for s in SX:                                                                              # скошенный борт с нишей основной стойки
         t3 = lambda u, z: SL(u, 0, z, s); F += sheet([(0, 11.42), (LS, 11.42), (LS, 13.62), (0, 13.62)], t3, (s * DV, -DU, 0), H=[[(.004, 11.50), (1.19, 11.50), (1.19, 13.55), (.004, 13.55)]], mat='low', rim=False)
@@ -43,21 +43,39 @@ def intakes(m):
             for (P, Q), t in (((C, D), 'a'), ((D, E), 's2')): v = np.mean(P, 0) - np.mean([P[i], P[j]], 0); v[2] = 0; patch4(F, [P[i], P[j], Q[j], Q[i]], v, 'glare', deco=lambda p, t=t: p.fill(t))
         F.append(f(E, (0, 0, -1), 'glare', lambda p: p.fill('d'), bevel=False)); m.mesh('intake_' + n, F, origin=V(s * 1.2, 1.6, 6))
 X0, X1, XM, NY = .205, 1.255, .73, 1.965
+def facet(F, Q, out, mat, deco, **k):
+    """Грань или, если точки не в плоскости, две."""
+    Q = [tuple(q) for q in Q]; n = np.cross(U3(Q[1]) - Q[0], U3(Q[2]) - Q[0]); flat_ = len(Q) == 3 or abs((U3(Q[3]) - Q[0]) @ n) < .05 * np.linalg.norm(n) or len(Q) > 4
+    for t in ([Q] if flat_ else [Q[:3], [Q[0], Q[2], Q[3]]]): F.append(f(t, tuple(out), mat, deco, bevel=False, **k))
 def nozzles(m):
-    hy = lambda z: float(np.interp(z, (15.87, 16.20, 16.95), (.355, .35, .245)))
+    """Плоское прямоугольное сопло: толстые створки с одной стрелкой на кромке, прямые щёки, внутри ребристые скаты и уходящий в темноту канал."""
+    H = lambda z: float(np.interp(z, (15.87, 16.30, 16.95), (.385, .375, .285))); T_ = .085; TH, TZ, BZ = .20, 16.00, 15.20; SE, TIP = 16.46, 16.92; W_1 = .05
+    def ribs(c, d_, step=4, cross=()):
+        def d(p):                                                                                 # продольные швы по координате, поперечные — ровно по станции
+            p.fill(c); X, Y, Z = where(p); A = np.abs(X) - X0 * 16; tone_at(p, np.mod(np.floor(A), step) == step - 1, d_)
+            for z in cross: tone_at(p, line_at(Z, zs(z)), d_)
+        return d
     for s, n in ((-1, 'l'), (1, 'r')):
         P0 = V(s * XM, NY, 16.0)
         with m.group('nozzle_' + n, P0):
-            F = []; dc = lambda p: (p.fill('a'), [p.rect(i, 0, 1, p.h, 's2') for i in range(1, p.w, 5)], p.edge()); vx = dict(v_axis=(0, 0, 1))
+            F = []
             for t in SX:
-                pt = lambda x, z, d=0: V(s * x, NY + t * (hy(z) - d), z); O_ = [(X0, 15.87), (X0, 16.22), (X0, 16.50), (XM, 16.95), (X1, 16.50), (X1, 16.22), (X1, 15.87)]
-                for q in (((X0, 15.87), (X1, 15.87), (X1, 16.22), (X0, 16.22)), ((X0, 16.22), (X1, 16.22), (X1, 16.50), (X0, 16.50)), ((X0, 16.50), (X1, 16.50), (XM, 16.95))): F.append(f([pt(*a) for a in q], (0, t, .1 * t), 'hot', dc, bevel=False, **vx)); F.append(f([pt(*a, .05) for a in q], (0, -t, 0), 'soot', lambda p: p.fill('s2'), bevel=False, **vx))
-                for a, b in zip(O_, O_[1:]): q = [pt(*a), pt(*b), pt(*b, .05), pt(*a, .05)]; o = U3(np.mean(q, 0)) - pt(XM, 16.2); o[1] = 0; F.append(f(q, tuple(o), 'hot', lambda p: p.fill('h1'), bevel=False))
-            for x, o in ((X0, -1), (X1, 1)):
-                q = lambda e: [V(s * (x + o * e), y, z) for y, z in ((NY - hy(15.87), 15.87), (NY + hy(15.87), 15.87), (NY + .34, 16.30), (NY + .17, 16.62), (NY - .17, 16.62), (NY - .34, 16.30))]; F.append(f(q(.03), (s * o, 0, 0), 'hot', lambda p: (p.fill('a'), p.edge()), bevel=False)); F.append(f(q(0), (-s * o, 0, 0), 'soot', lambda p: p.fill('s2'), bevel=False)); a, b = q(.03), q(0)
-                for i in range(1, 5): F.append(f([a[i], a[i + 1], b[i + 1], b[i]], (0, (1, 1, 0, -1, -1)[i] if i != 3 else -1, 1), 'hot', lambda p: p.fill('h1'), bevel=False))
-            F.append(f([V(s * x, y, 15.89) for x, y in ((X0, NY - .354), (X1, NY - .354), (X1, NY + .354), (X0, NY + .354))], (0, 0, 1), 'soot', lambda p: p.fill('0c0c0d'), bevel=False)); m.mesh('nozzle_' + n, F, origin=P0)
-    q = lambda *k: rc(*k); F = []; tube_loft(F, [(15.20, q(-.165, .165, 1.72, 2.41)), (16.65, q(-.16, .16, 1.76, 2.28)), (17.25, q(-.11, .11, 1.81, 2.16)), (17.57, q(-.03, .03, 1.93, 2.04))], cap1='steel'); m.mesh('sting', F, origin=V(0, 2, 16.4))
+                y = lambda z, e=0: NY + t * (H(z) - e); q = lambda x, z, e=0: V(s * x, y(z, e), z); up = (0, t, .12); dn = (0, -t, .25); B = .13        # B — тёмная полоса вдоль стрелки
+                facet(F, [q(X0, 15.87), q(X1, 15.87), q(X1, 16.30), q(X0, 16.30)], up, 'hot', ribs('a' if t > 0 else 's1', 's2', 5, (15.98,)))
+                a, b, c = (X0, SE - B), (XM, TIP - B), (X1, SE - B); facet(F, [q(X0, 16.30), q(X1, 16.30), q(*c), q(*a)], up, 'hot', ribs('b' if t > 0 else 's1', 's2', 5, (16.32,))) ; facet(F, [q(*a), q(*c), q(*b)], up, 'hot', ribs('b' if t > 0 else 's1', 's2', 5))
+                for (u, v), (w, k) in (((a, b), ((XM, TIP), (X0, SE))), ((b, c), ((X1, SE), (XM, TIP)))): facet(F, [q(*u), q(*v), q(*w), q(*k)], up, 'flap', lambda p: p.fill('a' if t > 0 else 's1'))
+                for u, v in (((X0, SE), (XM, TIP)), ((XM, TIP), (X1, SE))): facet(F, [q(*u), q(*v), q(*v, T_), q(*u, T_)], (s * (u[0] + v[0] - 2 * XM), 0, 1), 'flap', lambda p: (p.fill('h1'), p.rect(0, p.h - 1, p.w, 1, 'b')))
+                th = lambda x: V(s * x, NY + t * TH, TZ); facet(F, [th(X0), th(X1), q(X1, SE, T_), q(X0, SE, T_)], dn, 'ramp', ribs('a' if t < 0 else 's1', 's2', 3, (16.22,))); facet(F, [q(X0, SE, T_), q(X1, SE, T_), q(XM, TIP, T_)], dn, 'ramp', ribs('h2' if t < 0 else 'b', 's1', 3))
+                facet(F, [V(s * X0, NY + t * TH, TZ), V(s * X1, NY + t * TH, TZ), V(s * X1, NY + t * TH * .9, BZ), V(s * X0, NY + t * TH * .9, BZ)], (0, -t, 0), 'soot', lambda p: p.fill('s2'))
+            h0, hm, h1 = H(15.87), H(16.30), H(SE)
+            for x, o in ((X0, -1), (X1, 1)):                                                        # прямые щёки во всю высоту
+                Q = lambda e: [V(s * (x + o * e), NY + y, z) for y, z in ((-h0, 15.87), (h0, 15.87), (hm, 16.30), (h1, SE), (-h1, SE), (-hm, 16.30))]; a, b = Q(W_1), Q(0); facet(F, a, (s * o, 0, 0), 'hot', lambda p: (p.fill('b'), tone_at(p, line_at(where(p)[2], zs(16.30)), 's2')))
+                facet(F, [a[3], a[4], b[4], b[3]], (0, 0, 1), 'flap', lambda p: p.fill('h1')); [facet(F, [a[i], a[i + 1], b[i + 1], b[i]], (0, 1, 0), 'hot', lambda p: p.fill('h1')) for i in (1, 2)]; [facet(F, [a[i], a[(i + 1) % 6], b[(i + 1) % 6], b[i]], (0, -1, 0), 'hot', lambda p: p.fill('s2')) for i in (4, 5)]
+                facet(F, [V(s * x, NY + y, z) for y, z in ((TH, TZ), (h1 - T_, SE), (-h1 + T_, SE), (-TH, TZ))], (-s * o, 0, 0), 'ramp', lambda p: (p.fill('s1'), tone_at(p, where(p)[2] < zs(16.22), 's2'))); facet(F, [V(s * x, NY + y, z) for y, z in ((TH, TZ), (-TH, TZ), (-TH * .9, BZ), (TH * .9, BZ))], (-s * o, 0, 0), 'soot', lambda p: p.fill('s2'))
+                facet(F, [V(s * x, NY + y, z) for y, z in ((h1, SE), (h1 - T_, SE), (h1 - T_ * .5, SE + .02))], (-s * o, 0, 1), 'flap', lambda p: p.fill('b')) if 0 else None
+            facet(F, [V(s * x, NY + y, BZ) for x, y in ((X0, -TH), (X1, -TH), (X1, TH), (X0, TH))], (0, 0, 1), 'soot', lambda p: p.fill('0b0b0c'))
+            m.mesh('nozzle_' + n, F, origin=P0)
+    q = lambda *k: rc(*k); F = []; tube_loft(F, [(15.20, q(-.165, .165, 1.72, 2.41)), (16.65, q(-.16, .16, 1.76, 2.28)), (17.25, q(-.11, .11, 1.81, 2.16)), (17.57, q(-.03, .03, 1.93, 2.04))], mat='edge', cap1='steel'); m.mesh('sting', F, origin=V(0, 2, 16.4))
     for s, n in ((-1, 'l'), (1, 'r')):                                                            # балка под стабилизатор, срезана по его задней кромке
         F = []; R = [[V(s * x, y, z) for x, y in rc(1.30, 1.93, a, b)] for z, a, b in ((14.25, 1.95, 2.17), (15.35, 1.90, 2.14))] + [[V(s * 1.30, 2.10, 17.37), V(s * 1.30, 1.93, 17.37), V(s * 1.93, 1.94, 17.93), V(s * 1.93, 2.09, 17.93)]]
         for A, B in zip(R, R[1:]):
@@ -86,7 +104,26 @@ def canopy(m):
         F = []; K = [ring3(s) for s in (2.25, 2.60, 3.20, 3.55, 4.10, 4.80, 5.60)]; K[-1] = sh(K[-1], -.6)
         for j, (A, B) in enumerate(zip(K, K[1:])): panes(F, A, B, .5 if j == 0 else None, .6 if j == 5 else None, glint=('up', 'top') if j == 3 else ())
         hoop(F, K[-1], .55, .3, .95, 'frame'); b = Bag(); b.box(V(-.215, 2.50, 2.205), V(.215, 2.61, 2.275), 'frame', hide='d'); F += b.F; m.mesh('canopy', F, origin=HOOD)
+def vent(F, Q, out, n=5, up=.55):
+    """Решётка объёмом: рамка в цвет обшивки над листом, внутри тёмная ниша и наклонные ламели. Q — углы на обшивке: перед внутри, перед снаружи, зад снаружи, зад внутри."""
+    Q = [U3(q) for q in Q]; N = np.cross(Q[2] - Q[0], Q[3] - Q[1]); N /= np.linalg.norm(N); N = N if N @ U3(out) > 0 else -N; B = lambda u, v, h: tuple(((Q[0] * (1 - u) + Q[1] * u) * (1 - v) + (Q[3] * (1 - u) + Q[2] * u) * v) + N * h)
+    lu, lv = np.linalg.norm(Q[1] - Q[0]), np.linalg.norm(Q[3] - Q[0]); a, b = .95 / lu, .95 / lv; R0, R1 = [(0, 0), (1, 0), (1, 1), (0, 1)], [(a, b), (1 - a, b), (1 - a, 1 - b), (a, 1 - b)]; c = np.mean(Q, 0)
+    for i in range(4):
+        j = (i + 1) % 4; o = (U3(B(*R0[i], 0)) + B(*R0[j], 0)) / 2 - c; F.append(f([B(*R0[i], up), B(*R0[j], up), B(*R1[j], up), B(*R1[i], up)], tuple(N), O, lambda p, i=i: p.fill(('h1', 'b', 's1', 'a')[i]), bevel=False)); F.append(f([B(*R0[i], -.25), B(*R0[j], -.25), B(*R0[j], up), B(*R0[i], up)], tuple(o), O, tone='s1', bevel=False)); F.append(f([B(*R1[i], up), B(*R1[j], up), B(*R1[j], .06), B(*R1[i], .06)], tuple(-o), 'soot', tone='s1', bevel=False))
+    F.append(f([B(*q, .06) for q in R1], tuple(N), 'soot', lambda p: p.fill('d'), bevel=False)); w = (1 - 2 * b) / n
+    for k in range(n):
+        v0 = b + w * (k + .12); v1 = v0 + w * .62; F.append(f([B(a, v0, up * .92), B(1 - a, v0, up * .92), B(1 - a, v1, .16), B(a, v1, .16)], tuple(N), 'steel', lambda p: p.fill('b'), bevel=False)); F.append(f([B(a, v0, up * .92), B(1 - a, v0, up * .92), B(1 - a, v0, .07), B(a, v0, .07)], tuple(U3(B(.5, 0, 0)) - B(.5, 1, 0)), 'soot', tone='s1', bevel=False))
+def on(ST, k, i, u, v, s):
+    """Точка на обшивке: пояс k, грань i, u — поперёк, v — вдоль."""
+    (z0, A), (z1, B) = ST[k], ST[k + 1]; p = lambda C, z: U3(V(s * (C[i][0] + (C[i + 1][0] - C[i][0]) * u), C[i][1] + (C[i + 1][1] - C[i][1]) * u, z)); return p(A, z0) * (1 - v) + p(B, z1) * v
+def vents(m):
+    F = []
+    for s in SX:
+        vent(F, [on(NECK, 1, 0, u, v, s) for u, v in ((.14, .22), (.90, .22), (.90, .98), (.14, .98))], (s * .5, 1, 0), 6)                                          # за фонарём, у гребня
+        vent(F, [on(NECK, 1, 2, u, v, s) for u, v in ((.10, .34), (.52, .12), (.52, .50), (.10, .72))], (s * .2, 1, 0), 4)                                         # косая, над заборником
+    vent(F, [V(x, 2.725 - (z - 11.9) * .03 + .012, z) for x, z in ((-.17, 11.62), (.17, 11.62), (.17, 12.42), (-.17, 12.42))], (0, 1, 0), 5); m.mesh('vents', F, origin=V(0, 2.7, 8))
 def details(m):
+    vents(m)
     B = Bag(); bx = lambda a, b, mat, d=None, **k: B.box(tuple(min(p, q) for p, q in zip(V(*a), V(*b))), tuple(max(p, q) for p, q in zip(V(*a), V(*b))), mat, d, **k)
     for s in SX: bx((s * .40, 1.655, 1.63), (s * .535, 1.695, 1.71), 'steel'); bx((s * .535, 1.66, 1.38), (s * .565, 1.69, 1.70), 'leg')                                                         # приёмники давления
     bx((-.02, 2.78, 9.6), (.02, 2.84, 9.8), 'red', dict.fromkeys('unsew', lambda p: p.edge()), hide='d'); B.put(m, 'small_parts', V(0, 2, 2))

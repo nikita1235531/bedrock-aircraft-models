@@ -1,5 +1,6 @@
 """Фюзеляж с наплывами, заборники, мотогондолы, сопла, фонарь на двоих, тормозной щиток, мелочь."""
 from geo import *
+from nozzle import nozzle, engine_tube
 from glazing import *
 FRONT = [(0, [(.02, 2.06), (.03, 2.05), (.035, 2.04), (.035, 2.035), (.035, 2.03), (.03, 2.02), (.015, 2.01)]), (.8, [(.13, 2.47), (.25, 2.38), (.325, 2.22), (.335, 2.15), (.335, 2.09), (.26, 1.90), (.11, 1.82)]), (1.7, [(.20, 2.83), (.38, 2.70), (.49, 2.47), (.51, 2.34), (.51, 2.27), (.38, 1.92), (.16, 1.78)]),
          (2.53, [(.21, 3.04), (.44, 2.89), (.59, 2.60), (.62, 2.44), (.62, 2.38), (.46, 1.96), (.20, 1.80)]), (3.06, [(.16, 3.18), (.42, 2.97), (.61, 2.66), (.645, 2.46), (.645, 2.40), (.48, 1.97), (.21, 1.82)]), (3.32, [(.425, 2.98), (.51, 2.84), (.62, 2.60), (.66, 2.46), (.66, 2.40), (.49, 1.98), (.24, 1.83)]),
@@ -9,7 +10,7 @@ REAR = [(8.97, [(.42, 3.17), (.68, 2.93), (1.10, 2.74), (1.76, 2.55), (1.76, 2.4
         (13.42, [(.32, 2.74), (.58, 2.715), (1.20, 2.695), (2.10, 2.59), (2.10, 2.45), (1.50, 2.26), (.34, 2.18)]), (15.2, [(.29, 2.68), (.54, 2.67), (1.20, 2.68), (2.05, 2.56), (2.05, 2.42), (1.50, 2.20), (.34, 2.12)]), (16.6, [(.28, 2.63), (.50, 2.60), (1.05, 2.58), (1.80, 2.48), (1.80, 2.36), (1.40, 2.16), (.32, 2.06)]),
         (17.4, [(.27, 2.56), (.34, 2.51), (.48, 2.43), (.62, 2.34), (.62, 2.22), (.48, 2.08), (.28, 2.02)]), (18.1, [(.22, 2.47), (.29, 2.42), (.33, 2.35), (.335, 2.30), (.335, 2.22), (.31, 2.12), (.20, 2.05)])]
 RIDGE = [(6.96, [(.235, 4.03), (.445, 3.82), (.475, 3.54)]), (7.40, [(.22, 3.95), (.43, 3.72), (.50, 3.42)]), (7.80, [(.20, 3.86), (.42, 3.66), (.50, 3.36)]), (8.40, [(.18, 3.73), (.41, 3.54), (.50, 3.24)]), (9.35, [(.17, 3.50), (.39, 3.34), (.48, 3.06)]), (10.9, [(.16, 3.16), (.36, 3.05), (.46, 2.88)]), (12.4, [(.14, 2.89), (.28, 2.83), (.40, 2.73)]), (14.2, [(.10, 2.74), (.18, 2.72), (.28, 2.64)])]
-EX, EY = 1.22, 1.98
+EX, EY = 1.22, 2.03
 rc = lambda x0, x1, y0, y1: [(x0, y1), (x0, y0), (x1, y0), (x1, y1)]
 def octo(x, y, r, s, n=8): return [V(x + r * math.cos(math.tau * (i + .5) / n), y + r * math.sin(math.tau * (i + .5) / n), s) for i in range(n)]
 def hexa(w, y0, y1): c, e = (y0 + y1) / 2, (y1 - y0) * .22; return [(-w, c + e), (-w, c - e), (-w * .5, y0), (w * .5, y0), (w, c - e), (w, c + e), (w * .5, y1), (-w * .5, y1)]
@@ -27,14 +28,6 @@ def fuselage(m):
     w = rect(-.31 * 16, zs(5.17), .31 * 16, zs(7.84)); F += sheet(rect(-.34 * 16, zs(5.10), .34 * 16, zs(7.90)), flat(1.95 * 16), (0, -1, 0), H=[w], mat='low', rim=False); bay(F, w, 1.95 * 16, 2.735 * 16); m.mesh('fuselage', F, origin=(0, 40, 0))
     F = []; hull_loft(F, RIDGE, closed=False); [patch4(F, [V(-a[0], a[1], s0), V(a[0], a[1], s0), V(b[0], b[1], s1), V(-b[0], b[1], s1)], (0, 1, 0)) for (s0, h0), (s1, h1) in zip(RIDGE, RIDGE[1:]) for a, b in ((h0[0], h1[0]),)]; cap(F, RIDGE[0], -1, 'trim', 's1'); cap(F, RIDGE[-1], 1, O, 's1'); m.mesh('spine', F, origin=(0, 52, 0))
     F = []; tube_loft(F, [(14.0, hexa(.34, 2.06, 2.66)), (17.4, hexa(.335, 2.02, 2.57)), (19.3, hexa(.31, 2.00, 2.54)), (20.2, hexa(.25, 2.04, 2.47)), (20.95, hexa(.05, 2.20, 2.28))], mat=belly, cap1='white'); m.mesh('tail_sting', F, origin=V(0, 2.3, 17.5))
-def bell(F, C, L, n=8):
-    """Нутро сопла: гладкая глубокая воронка без лопаток."""
-    R = [[(C[0] + r * math.cos(math.tau * (i + .5) / n), C[1] + r * math.sin(math.tau * (i + .5) / n), z) for i in range(n)] for z, r in L]; K_ = ('h1', 'h2', 'a', 'b', 's1', 's2', 'd')
-    for k, (A, B) in enumerate(zip(R, R[1:])):
-        for i in range(n):
-            j = (i + 1) % n; o = np.mean([A[i], A[j], B[j], B[i]], 0) - (*C, 0); o[2] = 0; l = o[1] / np.linalg.norm(o); t = min(6, (1 if l < -.8 else 2 if l < -.3 else 3 if l < .5 else 4) + k * 2)
-            F.append(f([A[i], A[j], B[j], B[i]], tuple(-o), 'soot', lambda p, t=t: p.fill(K_[t]), bevel=False))
-    F.append(f(R[-1], (0, 0, 1), 'soot', lambda p: p.fill('0a0b0c'), bevel=False))
 def ring_(F, A, B, mat, tone=None, deco=None, out=None):
     c = np.mean(A + B, 0)
     for i in range(len(A)):
@@ -51,19 +44,15 @@ def engines(m):
         for i in range(7):
             j = (i + 1) % 7; F.append(f([R[0][i], R[0][j], n0[j], n0[i]], (0, -.4, -1), 'steel', lambda p: p.fill('s1'), bevel=False)); dk = lambda p, k0: (p.fill('a'), (lambda Z, Y: ([tone_at(p, Z > zs(q), t) for q, t in ((9.3, 'b'), (9.9, 's1'), (10.6, 's2'), (11.4, 'd'))], k0 == 0 and tone_at(p, (np.mod(np.floor(Y), 4) == 0) & (Z < zs(10.2)), 'h1')))(where(p)[2], where(p)[1]))
             for k0, (A, B) in enumerate(((n0, n1), (n1, n2))): w = np.mean(A, 0) - np.mean([A[i], A[j]], 0); w[2] = 0; patch4(F, [A[i], A[j], B[j], B[i]], w, 'iron', deco=lambda p, k0=k0: dk(p, k0))
+        F.append(f([V(s * x, y, ST[-1][0]) for x, y in ST[-1][1]], (0, 0, 1), 'bare', lambda p: p.fill('s1'), bevel=False))                                    # задний торец канала, из него выходит труба
         F.append(f(n2, (0, 0, -1), 'iron', lambda p: p.fill('d'), bevel=False)); m.mesh('intake_' + n, F, origin=V(s * 1.1, 1.8, 11))
         F = []; X0, X1, yb = 1.575, 2.668, 1.74; b0, b1 = 10.62, 13.42; mir = lambda h: [(s * x, y) for x, y in h]; k = dict(mat=lambda y: 'low')                                                       # гондола ниши основной стойки
         tube_loft(F, [(9.95, mir(rc(1.52, 2.10, 2.28, 2.50))), (b0, mir(rc(X0, X1, yb, 2.50)))], **k, cap0='low'); tube_loft(F, [(b1, mir(rc(X0, X1, yb, 2.50))), (13.98, mir(rc(1.58, 2.10, 2.12, 2.46)))], **k, cap1='low')
         for x, g in ((X0, -s), (X1, s)): patch4(F, [V(s * x, 2.50, b0), V(s * x, 2.50, b1), V(s * x, yb, b1), V(s * x, yb, b0)], (g, 0, 0), 'low')
         xs = sorted((s * 1.63 * 16, s * 2.64 * 16)); xo = sorted((s * X0 * 16, s * X1 * 16)); w = rect(xs[0], zs(10.68), xs[1], zs(13.38)); F += sheet(rect(xo[0], zs(b0), xo[1], zs(b1)), flat(yb * 16), (0, -1, 0), H=[w], mat='low', rim=False); bay(F, w, yb * 16, 2.44 * 16); m.mesh('gear_fairing_' + n, F, origin=V(s * 2.1, 2.1, 12))
-        F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.50, 16.0), (.585, 16.5), (.60, 17.1), (.585, 17.62))]                                                                                     # отсек двигателя, светлый металл
-        def plate_(p): p.fill('a'); Z = where(p)[2]; [tone_at(p, line_at(Z, zs(q)), 's1') for q in (16.55, 16.95, 17.4)]; [tone_at(p, line_at(Z, zs(q) + 1), 'h1') for q in (16.55, 16.95, 17.4)]; p.rect(0, 0, 1, p.h, 's1'); p.w > 6 and p.h > 12 and p.rect(p.w // 2 - 1, p.h // 2, 3, 3, 'c0')
-        for A, B in zip(Q, Q[1:]): ring_(F, A, B, 'bare', None, plate_)
-        F.append(f(Q[0], (0, 0, -1), 'bare', tone='s1', bevel=False)); m.mesh('nacelle_' + n, F, origin=V(s * EX, EY, 16.8)); P0 = V(s * EX, EY, 17.6)
+        F = []; engine_tube(F, V, s * EX, [(12.9, 2.45, .24, 'skin'), (13.8, 2.34, .46, 'skin'), (14.7, 2.275, .57, 'bare'), (15.7, 2.20, .60, 'bare'), (16.6, 2.11, .605, 'bare'), (17.58, 2.03, .598, '')]); m.mesh('nacelle_' + n, F, origin=V(s * EX, EY, 16.8)); P0 = V(s * EX, EY, 17.6)
         with m.group('nozzle_' + n, P0):
-            F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.575, 17.58), (.58, 18.0), (.565, 18.02), (.45, 19.12), (.405, 19.12))]
-            petal = lambda p: (p.fill('a'), [p.rect(i, 0, 1, p.h, 's2') for i in range(0, p.w, 4)], [p.rect(i, 0, 1, p.h, 'h1') for i in range(1, p.w, 4)], p.rect(0, p.h - 2, p.w, 1, 's2'))
-            ring_(F, Q[0], Q[1], 'hot', None, petal); ring_(F, Q[1], Q[2], 'hot', 's2', out=(0, 0, 1)); ring_(F, Q[2], Q[3], 'hot', None, petal); ring_(F, Q[3], Q[4], 'hot', 'h1', out=(0, 0, 1)); c = V(s * EX, EY, 0); bell(F, c[:2], [(zs(z), r * 16) for z, r in ((19.12, .405), (18.5, .43), (17.9, .41), (17.0, .32))]); m.mesh('nozzle_' + n, F, origin=P0)
+            F = []; nozzle(F, s * EX * 16, EY * 16, [(zs(17.58), 0.6 * 16, 'ring'), (zs(17.76), 0.6 * 16, 'petal'), (zs(18.3), 0.592 * 16, 'petal'), (zs(19.18), 0.5 * 16, '')], [(zs(19.18), 0.405 * 16), (zs(18.7), 0.37 * 16), (zs(18.14), 0.36 * 16)]); m.mesh('nozzle_' + n, F, origin=P0)
 def airbrake(m):
     """Тормозной щиток на гаргроте, петля спереди."""
     s0, s1, sm = 8.45, 10.7, 9.35; at_ = lambda s, e: (lambda a, b, c, d: [(-c, d + e * .7), (-a, b + e), (a, b + e), (c, d + e * .7)])(*[float(np.interp(s, [r[0] for r in RIDGE], [r[1][i][j] for r in RIDGE])) for i, j in ((0, 0), (0, 1), (1, 0), (1, 1))]); L = lambda s, e: [V(x, y, s) for x, y in at_(s, e)]; P = tuple(U3(V(0, at_(s0, 0)[1][1], s0))); F = []

@@ -21,9 +21,9 @@ def turret(m):
             B.add(band([(x1, y, z) for z, y in A], [(x0, y, z) for z, y in A], O))
         box(B, (18.4, 41, -33), (25, 47.6, -23), O, dict(n=lambda p: (p.fill('a'), p.edge()), e=lambda p: corners(p, 1), u=lambda p: nest(p, 1, 1, p.w - 2, p.h - 2))); box(B, (19, 41.8, -33.3), (21.6, 45, -33), 'glass', dict(n=pane), hide='s'); box(B, (22, 41.8, -33.3), (24.4, 45, -33), 'glass', dict(n=pane), hide='s'); box(B, (18.4, 47.6, -34), (25, 48.2, -26), O)      # оптика справа
         box(B, (-24.6, 37.6, -28), (-18.4, 45, Z0), O, dict(w=lambda p: nest(p, 1, 1, p.w - 2, p.h - 2), n=lambda p: corners(p, 1)), hide='s')
-        box(B, (-9, 47, Z2), (9, 55.6, 38.4), O, dict(s=lambda p: (nest(p, 1, 1, 7, p.h - 2), nest(p, p.w - 8, 1, 7, p.h - 2)), u=lambda p: corners(p, 1)), hide='n')
+        box(B, (-9, 47, Z2), (9, 55.6, 38.4), O, dict(s=lambda p: (nest(p, 1, 1, 7, p.h - 2), nest(p, p.w - 8, 1, 7, p.h - 2)), u=lambda p: corners(p, 1)))
         for x in (-17, 12): box(B, (x, 47, Z2), (x + 5, 52, 37), O, dict(s=lambda p: grille(p)), hide='n')
-        box(B, (-14, 49, 38.4), (14, 50, 39.6), 'iron', hide='n'); B.put(m, 'turret_detail', TP)
+        box(B, (-14, 49, 38.4), (14, 50, 39.6), 'iron'); B.put(m, 'turret_detail', TP)
 
 def cells(m):
     """Блок ракет: рама, две створки на наружных петлях, под ними шестнадцать контейнеров."""

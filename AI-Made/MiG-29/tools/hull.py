@@ -1,5 +1,6 @@
 """Фюзеляж с наплывами, воздухозаборники, мотогондолы, сопла, фонарь, ниши шасси."""
 from geo import *
+from nozzle import nozzle
 from glazing import *
 HULL = [(0, [(.02, 1.75), (.03, 1.74), (.035, 1.73), (.035, 1.725), (.035, 1.72), (.03, 1.71), (.015, 1.70)]), (.8, [(.10, 2.05), (.19, 1.98), (.235, 1.88), (.245, 1.82), (.245, 1.79), (.19, 1.65), (.08, 1.56)]),
         (2.05, [(.18, 2.50), (.37, 2.36), (.47, 2.12), (.49, 1.98), (.49, 1.92), (.37, 1.61), (.16, 1.47)]), (2.68, [(.20, 2.70), (.40, 2.50), (.51, 2.17), (.54, 2.00), (.54, 1.94), (.40, 1.62), (.17, 1.48)]),
@@ -64,19 +65,7 @@ def engines(m):
             for i, q in enumerate(((-1, 0, 0), (-1, 1.3, 0), (0, 1, 0), (1, 1.3, 0), (1, 0, 0))): patch4(F, [A[i], A[i + 1], B[i + 1], B[i]], q, O, edges=[(A[i + 1] if i == 1 else A[i], B[i + 1] if i == 1 else B[i], 'h1')] if i in (1, 3) else [])
         m.mesh('nacelle_' + n, F, origin=V(s * EX, EY, 11.5))
         with m.group('nozzle_' + n, V(s * EX, EY, 13.12)):
-            F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.590, 13.07), (.585, 13.72), (.560, 13.74), (.505, 14.42), (.455, 14.42))]
-            def petal(lit): return lambda p: (p.fill('a'), p.rect(0, 0, 1, p.h, 's1'), [p.rect(i, 1, 1, p.h - 2, 'b') for i in range(3, p.w - 1, 3)], p.rect(0, 0, p.w, 1, 'h1' if lit else 'a'), p.rect(0, p.h - 1, p.w, 1, 's1'))
-            ring_(F, Q[0], Q[1], 'steel', None, petal(1)); ring_(F, Q[1], Q[2], 'steel', 's2', out=(0, 0, 1)); ring_(F, Q[2], Q[3], 'steel', None, petal(0)); ring_(F, Q[3], Q[4], 'steel', 'h2', out=(0, 0, 1))
-            c = V(s * EX, EY, 0); bell(F, c[:2], [(V(0, 0, z)[2], r * 16) for z, r in ((14.42, .455), (13.8, .435), (13.2, .40), (12.5, .32))])
-            m.mesh('nozzle_' + n, F, origin=V(s * EX, EY, 13.07))
-def bell(F, C, L, n=8):
-    """Нутро сопла: гладкая глубокая воронка без лопаток. L — [(глубина z, радиус)], от среза внутрь; низ светлее, вглубь темнее."""
-    R = [[(C[0] + r * math.cos(math.tau * (i + .5) / n), C[1] + r * math.sin(math.tau * (i + .5) / n), z) for i in range(n)] for z, r in L]; K_ = ('h1', 'h2', 'a', 'b', 's1', 's2', 'd')
-    for k, (A, B) in enumerate(zip(R, R[1:])):
-        for i in range(n):
-            j = (i + 1) % n; o = np.mean([A[i], A[j], B[j], B[i]], 0) - (*C, 0); o[2] = 0; l = o[1] / np.linalg.norm(o); t = min(6, (1 if l < -.8 else 2 if l < -.3 else 3 if l < .5 else 4) + k * 2)
-            F.append(f([A[i], A[j], B[j], B[i]], tuple(-o), 'soot', lambda p, t=t: p.fill(K_[t]), bevel=False))
-    F.append(f(R[-1], (0, 0, 1), 'soot', lambda p: p.fill('0a0b0c'), bevel=False))
+            F = []; nozzle(F, s * EX * 16, EY * 16, [(V(0, 0, 13.07)[2], 0.606 * 16, 'ring'), (V(0, 0, 13.26)[2], 0.606 * 16, 'petal'), (V(0, 0, 13.8)[2], 0.592 * 16, 'petal'), (V(0, 0, 14.45)[2], 0.49 * 16, '')], [(V(0, 0, 14.45)[2], 0.395 * 16), (V(0, 0, 13.9)[2], 0.36 * 16), (V(0, 0, 13.2)[2], 0.35 * 16)]); m.mesh('nozzle_' + n, F, origin=V(s * EX, EY, 13.07))
 def ring_(F, A, B, mat, tone=None, deco=None, inward=False, out=None):
     c = np.mean(A + B, 0)
     for i in range(len(A)):

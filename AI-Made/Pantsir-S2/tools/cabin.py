@@ -12,6 +12,7 @@ def build(m):
     U = lambda q: [(a, top, b) for a, b in q]; o8 = oct8(4.7, (0, -59.5)); F += tunnel([(a, C2 - .85, b) for a, b in o8], U(o8), 'rubber')
     for s in (-1, 1): F += sheet([(zi(C1) - .0, FL), (ZB - .9, FL), (ZB - .9, top), (zi(top), top), (zi(C1), C1)], side(s * w), (-s, 0, 0), H=[hull.DOOR], mat='tan', bolts=[(-56, 44), (-51, 44)])
     F += sheet(rect(-w, FL, w, C1), wall(zi(C1)), (0, 0, 1), mat='rubber') + sheet([(-w, C1), (w, C1), (w, top), (-w, top)], lambda x, y: (x, y, zi(y)), (0, -.5, 1), H=[grow([(x, y - .6) for x, y in q], .15) for q in hull.GLS], mat='rubber')
+    F += sheet(rect(-w, FL, w, C1), wall(zi(C1) - .08), (0, 0, -1), mat='rubber') + sheet(rect(-w, FL, w, top), wall(ZB - .82), (0, 0, 1), mat='rubber')          # наружная сторона стенок, чтобы кабину не было видно насквозь
     m.mesh('cabin_shell', F, origin=(0, FL, -60)); B = Bag()
     D = [(ZF + 1.6, 25), (ZF + 5.4, 25), (ZF + 7.4, 31), (ZF + 7.4, 35.4), (ZF + 5, 36.6), (ZF + 1.6, 36.6)]
     B.add([f([(-w, y, z) for z, y in D], (-1, 0, 0), 'rubber')] + [f([(w, y, z) for z, y in D], (1, 0, 0), 'rubber')])

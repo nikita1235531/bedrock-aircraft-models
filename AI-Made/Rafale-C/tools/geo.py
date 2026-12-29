@@ -8,7 +8,7 @@ SX = (-1, 1); S0 = 8.10
 LIFT = .10; Yg = lambda y: (y + LIFT) * 16
 V = lambda x, y, s: (x * 16, Yg(y), (s - S0) * 16); W_ = lambda x, y, z: V(x, y - LIFT, z + S0)                              # W_ — точка кабины: y от земли, z в блоках
 zs = lambda s: (s - S0) * 16
-O = 'skin'; tint('skin', '929a9b'); tint('low', '888f91'); tint('white', 'e4e7e8'); tint('nose', '7f8789'); tint('glare', '2a2c2e'); tint('gold', '9a7a3a'); tint('radome', '7f8789'); tint('trim', '4a4e52'); tint('dash', '33363a'); tint('steel', '74787b'); tint('hot', '3d3f42'); tint('bare', '777f81'); tint('frame', 'a3abac'); tint('cover', '858d8f'); tint('hub', 'a9afb0'); tint('seat', '4b4f42'); tint('leg', 'c3c8c8'); tint('well', 'c0c5c4'); tint('coam', '2c8ba2'); tint('orange', 'c8622a')
+O = 'skin'; tint('skin', '929a9b'); tint('low', '888f91'); tint('white', 'e4e7e8'); tint('nose', '7f8789'); tint('glare', '2a2c2e'); tint('gold', '9a7a3a'); tint('radome', '7f8789'); tint('trim', '4a4e52'); tint('dash', '33363a'); tint('steel', '74787b'); tint('hot', '505357'); tint('bare', '777f81'); tint('frame', 'a3abac'); tint('cover', '858d8f'); tint('hub', 'a9afb0'); tint('seat', '4b4f42'); tint('leg', 'c3c8c8'); tint('well', 'c0c5c4'); tint('coam', '2c8ba2'); tint('orange', 'c8622a')
 material('blk', '434343 353535 353535 2b2b2b 2b2b2b 232323 232323 1c1c1c'); material('pult', '3a3b3d 2e2f31 2a2b2d 1f2022 1f2022 17181a 17181a 0e0f10'); material('soot', '6a6d70 4d5053 44474a 3a3d40 34373a 2a2c2f 222427 141517')
 # ---- кабина: глаза, подушка, пол, доска — впереди лётчик, сзади оператор
 EY_ = 46.4; EZ = zs(4.35); EYE = (0, EY_, EZ); FL, FL2 = 28.6, 30.4; CREW = [dict(n='pilot', eye=EYE)]
@@ -74,41 +74,33 @@ Model.mesh = mesh
 # ---------------------------------------------------------------- обшивка: грани между сечениями
 def _dist(p, a, b):
     X, Y, Z = where(p); P = np.stack([X, Y, Z], -1); a, b = U3(a), U3(b); d = b - a; t = np.clip(((P - a) @ d) / (d @ d), 0, 1); return np.linalg.norm(P - a - t[..., None] * d, axis=-1)
-# ---------------------------------------------------------------- раскладка листов обшивки: одна на весь самолёт, поэтому стык граней рисунок не рвёт
-ZONE = ['hull']; LAY = {}
+# ---------------------------------------------------------------- раскладка обшивки: швы, лючки и ряды заклёпок стоят там же, где у настоящей машины (по трёхпроекционному чертежу)
+# ('S', станция, от, до[, 1]) — поперечный шов; ('L', x или y, от s, до s[, 1]) — продольный; ('R', s0, v0, s1, v1) — лючок; 1 — рядом видимый ряд заклёпок. Метры.
+PANELS = {
+ 'top': [('S', 1.55, 0, 0.42), ('S', 2.08, 0, 0.5), ('S', 5.1, 0.6, 1.3), ('S', 5.82, 0.6, 1.3), ('R', 6.05, 0.62, 6.45, 1.22), ('S', 6.55, 0.3, 1.3), ('L', 1.28, 6.6, 13.1), ('L', 1.0, 6.6, 10.3), ('S', 8.92, 0.3, 1.0), ('S', 10.32, 0.5, 1.28), ('S', 12.9, 0, 1.2), ('L', 1.88, 8.4, 11.95), ('L', 2.55, 8.9, 11.95), ('R', 8.65, 2.0, 9.3, 2.24), ('R', 9.65, 2.78, 10.8, 3.12), ('R', 10.95, 4.06, 11.45, 4.36), ('R', 11.72, 1.98, 11.95, 2.24), ('R', 11.72, 2.76, 11.95, 3.05), ('L', 2.68, 12.05, 12.85)], 
+ 'side': [('S', 1.55, 1.35, 2.0), ('S', 2.1, 1.3, 2.3), ('S', 3.4, 1.2, 2.35), ('L', 1.62, 3.4, 5.1), ('L', 2.2, 2.7, 4.5), ('S', 6.85, 1.1, 2.5), ('L', 1.34, 6.9, 9.9), ('R', 6.5, 1.4, 7.3, 1.62), ('S', 10.0, 1.1, 1.6), ('S', 12.0, 1.3, 2.4), ('R', 10.2, 2.02, 10.62, 2.32), ('L', 2.62, 11.4, 14.0), ('S', 11.4, 2.62, 3.05)], 
+ 'low': [('S', 1.55, 0, 0.4), ('S', 3.4, 0, 0.5), ('S', 7.0, 0, 1.0), ('S', 10.05, 0, 1.0), ('S', 12.0, 0, 1.0), ('L', 1.88, 8.4, 11.95), ('L', 2.55, 8.9, 11.95), ('L', 2.68, 12.05, 12.85)]}
+LAY = {}
+def layout(key):
+    if key in LAY: return LAY[key]
+    D = np.ones((620, 190)); I = lambda s: int(math.floor((s - S0) * 16 + 260 + 1e-3)); J = lambda v: int(math.floor(v * 16 if key != 'side' else (v + LIFT) * 16 + 1e-3))
+    for q in PANELS[key]:
+        k, a, b, c = q[:4]; riv = len(q) == 5 and k != 'R'
+        if k == 'S': i, u, v = I(a), J(b), J(c); D[i, u:v] = np.minimum(D[i, u:v], .83); riv and D[i - 2, u + 1:v:3].__imul__(.90)
+        elif k == 'L': j, u, v = J(a), I(b), I(c); D[u:v, j] = np.minimum(D[u:v, j], .83); riv and D[u + 1:v:3, j + 2].__imul__(.90)
+        else: u, v, w, z = I(a), J(b), I(c), J(q[4]); w, z = max(w, u + 3), max(z, v + 3); E = D[u:w + 1, v:z + 1]; E[0] = E[-1] = np.minimum(E[0], .87); E[:, 0] = E[:, -1] = np.minimum(E[:, 0], .87)
+    LAY[key] = D; return D
+def plates(p, X, Y, Z):
+    n = p.nrm; k = int(np.argmax(np.abs(n) * (1, 1.0, .6)))
+    if k == 2: return
+    D = layout('side' if k == 0 else 'top' if n[1] > 0 else 'low'); i, j = np.clip(np.floor(Z + 260 + 1e-3).astype(int), 0, 619), np.clip(np.floor((Y if k == 0 else np.abs(X)) + 1e-3).astype(int), 0, 189)
+    m = np.where(PLAIN(X, Y, Z), 1, D[i, j]); p.img[..., :3] = np.clip(p.img[..., :3] * m[..., None], 0, 255).astype(np.uint8)
+ZONE = ['hull']
 class zone:
     """with zone('wing'): своя раскладка для поворотной панели."""
     def __init__(s, n): s.n = n
     def __enter__(s): s.o = ZONE[0]; ZONE[0] = s.n
     def __exit__(s, *a): ZONE[0] = s.o
-def layout(key, W, H):
-    """Листы разного размера вразбежку: под швом свет, на шве тень, рядом ряд заклёпок, кое-где лючок с цветной меткой."""
-    if key in LAY: return LAY[key]
-    r = random.Random(key); D = np.ones((W, H)); S = []; dots = []
-    def rec(a, b, p, q, d):
-        w, h = b - a, q - p
-        if (w < 28 and h < 20) or d > 9 or (d > 3 and w < 42 and h < 28 and r.random() < .22):
-            D[a:b, p:q] *= r.choice((1, 1, 1, 1.02, .98))
-            if w > 12 and h > 9 and r.random() < .34:
-                i, j = r.randint(4, 6), r.randint(4, 5); x, y = r.randint(a + 3, max(a + 3, b - i - 2)), r.randint(p + 3, max(p + 3, q - j - 2)); D[x:x + i, y:y + j] = .84; D[x + 1:x + i - 1, y + 1:y + j - 1] = 1
-                if r.random() < .10: dots.append((x + 1, y + 1, r.choice(((196, 62, 52), (206, 170, 58)))))
-            return
-        if w * .8 > h or h < 13: s = round(a + w * r.uniform(.34, .66)); S.append((0, s, p, q, r.random() < .6)); rec(a, s, p, q, d + 1); rec(s, b, p, q, d + 1)
-        else: s = round(p + h * r.uniform(.36, .64)); S.append((1, s, a, b, r.random() < .6)); rec(a, b, p, s, d + 1); rec(a, b, s, q, d + 1)
-    rec(0, W, 0, H, 0)
-    for ax, s, a, b, riv in S:
-        T = D if ax == 0 else D.T
-        if s + 1 < T.shape[0]: T[s + 1, a:b] = 1.055
-        T[s, a:b] = .79
-        if riv and s >= 2: T[s - 2, a + 2:b:4] = .87
-    LAY[key] = D, dots; return LAY[key]
-def plates(p, X, Y, Z):
-    n = p.nrm; k = int(np.argmax(np.abs(n) * (1, 1.0, .6)))
-    if k == 2: return
-    if k == 1: key, a, b, W, H = ZONE[0] + (' top' if n[1] > 0 else ' low'), Z + 230, np.abs(X), 460, 170
-    else: key, a, b, W, H = ZONE[0] + ' side', Z + 230, Y, 460, 130
-    D, dots = layout(key, W, H); i, j = np.clip(np.floor(a + 1e-3).astype(int), 0, W - 1), np.clip(np.floor(b + 1e-3).astype(int), 0, H - 1); q = PLAIN(X, Y, Z); m = np.where(q, 1, D[i, j]); p.img[..., :3] = np.clip(p.img[..., :3] * m[..., None], 0, 255).astype(np.uint8)
-    p.dots = [(((i == x) | (i == x + 1)) & (j == y) & ~q, c) for x, y, c in dots]
 def skin(edges=(), seams=None, rows=True, k=1., tone='a', xs=(), ys=()):
     """Лист самолётной обшивки: ровный тон и раскладка листов по координатам."""
     def d(p): p.fill(tone); X, Y, Z = where(p); plates(p, X, Y, Z)
@@ -216,9 +208,6 @@ def camo(p, mat):
     if mat != O: return
     if fin: mul(y > 4.62, .93)
     elif n[1] > .5:
-        for a0, a1, b0, b1 in ((.42, .72, 6.3, 6.9), (.30, .52, 7.3, 8.1), (.62, .92, 8.5, 9.2), (.28, .50, 9.6, 10.2), (.70, .95, 10.8, 11.6)): mul((A > a0) & (A < a1) & (s > b0) & (s < b1), 1.07)
-        for a0, b0 in ((.80, 7.4), (.80, 10.4), (2.1, 10.2), (3.2, 11.0), (4.3, 11.5)): I[(A > a0) & (A < a0 + .19) & (np.floor(Z) == math.floor(zs(b0)))] = (186, 96, 54)
-        for b0 in (8.9, 10.9): m = (A > .55) & (A < .78) & (s > b0) & (s < b0 + .30); mul(m, .42)
+        pass
     elif abs(n[0]) > .5:
-        I[(s > 5.55) & (s < 6.0) & (np.floor(Y) == math.floor(Yg(2.30)))] = (196, 170, 92)
-        for b0, c0 in ((2.9, 2.05), (3.7, 2.1), (4.6, 1.75)): I[(s > b0) & (s < b0 + .19) & (np.floor(Y) == math.floor(Yg(c0)))] = (186, 96, 54)
+        pass
