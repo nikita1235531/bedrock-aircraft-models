@@ -1,0 +1,308 @@
+{
+ "scale": "16 units = 1 block",
+ "rider_scale": 0.85,
+ "seats": [
+  {
+   "name": "driver",
+   "position": [
+    0.625,
+    1.0625,
+    3.1875
+   ],
+   "eye": [
+    0.625,
+    1.9375,
+    3.375
+   ],
+   "exit": [
+    2.5,
+    0.0,
+    3.25
+   ]
+  },
+  {
+   "name": "commander",
+   "position": [
+    -0.1875,
+    1.0625,
+    3.1875
+   ],
+   "eye": [
+    -0.1875,
+    1.9375,
+    3.375
+   ],
+   "exit": [
+    -2.5,
+    0.0,
+    3.25
+   ]
+  }
+ ],
+ "turret": {
+  "bone": "turret",
+  "pivot": [
+   0.0,
+   2.1875,
+   0.1688
+  ]
+ },
+ "rotors": [
+  {
+   "bone": "radar",
+   "pivot": [
+    0.0,
+    3.5625,
+    -1.8125
+   ],
+   "axis": "y"
+  }
+ ],
+ "missiles": [
+  {
+   "bone": "missile_1",
+   "muzzle": [
+    0.25,
+    3.5375,
+    0.85
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_2",
+   "muzzle": [
+    0.25,
+    3.5375,
+    0.4375
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_3",
+   "muzzle": [
+    0.25,
+    3.5375,
+    0.025
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_4",
+   "muzzle": [
+    0.25,
+    3.5375,
+    -0.3875
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_5",
+   "muzzle": [
+    0.5312,
+    3.5375,
+    0.85
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_6",
+   "muzzle": [
+    0.5312,
+    3.5375,
+    0.4375
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_7",
+   "muzzle": [
+    0.5312,
+    3.5375,
+    0.025
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_8",
+   "muzzle": [
+    0.5312,
+    3.5375,
+    -0.3875
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_9",
+   "muzzle": [
+    -0.25,
+    3.5375,
+    0.85
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_10",
+   "muzzle": [
+    -0.25,
+    3.5375,
+    0.4375
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_11",
+   "muzzle": [
+    -0.25,
+    3.5375,
+    0.025
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_12",
+   "muzzle": [
+    -0.25,
+    3.5375,
+    -0.3875
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_13",
+   "muzzle": [
+    -0.5312,
+    3.5375,
+    0.85
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_14",
+   "muzzle": [
+    -0.5312,
+    3.5375,
+    0.4375
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_15",
+   "muzzle": [
+    -0.5312,
+    3.5375,
+    0.025
+   ],
+   "up": true
+  },
+  {
+   "bone": "missile_16",
+   "muzzle": [
+    -0.5312,
+    3.5375,
+    -0.3875
+   ],
+   "up": true
+  }
+ ],
+ "doors": [
+  {
+   "bone": "cell_door_l",
+   "pivot": [
+    0.8812,
+    3.5562,
+    0.2188
+   ],
+   "axis": "z",
+   "angle": 92
+  },
+  {
+   "bone": "cell_door_r",
+   "pivot": [
+    -0.8812,
+    3.5562,
+    0.2188
+   ],
+   "axis": "z",
+   "angle": -92
+  },
+  {
+   "bone": "driver_hatch",
+   "pivot": [
+    0.625,
+    2.2313,
+    2.95
+   ],
+   "axis": "x",
+   "angle": 95
+  },
+  {
+   "bone": "commander_hatch",
+   "pivot": [
+    -0.1875,
+    2.2313,
+    2.95
+   ],
+   "axis": "x",
+   "angle": 95
+  }
+ ],
+ "tracks": {
+  "front": [
+   1.4625,
+   0.7063,
+   3.5375
+  ],
+  "rear": [
+   1.4625,
+   0.7063,
+   -3.0938
+  ],
+  "radius": 0.2812,
+  "rear_radius": 0.25,
+  "width": 0.625,
+  "thickness": 0.0625,
+  "pitch": 0.3123
+ },
+ "hide": [
+  "trackL",
+  "trackR"
+ ],
+ "links_per_side": 49,
+ "physics_wheels": [
+  {
+   "z": -2.2938,
+   "y": 0.375,
+   "radius": 0.375
+  },
+  {
+   "z": -1.4375,
+   "y": 0.375,
+   "radius": 0.375
+  },
+  {
+   "z": -0.5938,
+   "y": 0.375,
+   "radius": 0.375
+  },
+  {
+   "z": 0.2625,
+   "y": 0.375,
+   "radius": 0.375
+  },
+  {
+   "z": 1.1375,
+   "y": 0.375,
+   "radius": 0.375
+  },
+  {
+   "z": 1.9937,
+   "y": 0.375,
+   "radius": 0.375
+  },
+  {
+   "z": 2.85,
+   "y": 0.375,
+   "radius": 0.375
+  }
+ ]
+}
