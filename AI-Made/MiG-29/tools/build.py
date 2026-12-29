@@ -22,5 +22,5 @@ json.dump(dict(scale='16 units = 1 block', rider_scale=.75, seats=[dict(name='pi
     wheels=[dict(bone='wheel_nose', position=b(NOSE[1]), radius=NOSE[2] / 16, steer=True)] + [dict(bone='wheel_' + n, position=b((s * MAIN[1][0], *MAIN[1][1:])), radius=MAIN[2] / 16) for s, n in ((-1, 'l'), (1, 'r'))],
     landing_gear=dict(animation='gear_up', legs=['gear_nose', 'gear_l', 'gear_r'], doors=list(gear.DOORS)), screens=[dict(bone='screen_hdd', center=b((4.05, 42.75, PZ + .42)), size=[2.2 / 16, 1.9 / 16], normal=[0, 0, -1])],
     controls=dict(stick=[12, 9], throttle=25, pedals=14), surfaces=[dict(bone=k, axis=[round(-a[0], 4), round(a[1], 4), round(-a[2], 4)]) for k, a in wings.AX.items()] + [dict(bone=k, axis=[-1, 0, 0]) for k in ('stabilator_l', 'stabilator_r', 'brake_up', 'brake_down')],
-    nozzles=[b(V(s * .94, 1.65, 14.40)) for s in SX], missiles=[dict(bone=f'missile_{n}{i + 1}') for n in 'lr' for i in range(3)]), open(os.path.join(here, '..', 'pjm-vehicles.json'), 'w'), ensure_ascii=False, indent=1)
+    nozzles=[b(V(s * hull.EX, hull.EY, 14.42)) for s in SX], missiles=[dict(bone=f'missile_{n}{i + 1}') for n in 'lr' for i in range(3)]), open(os.path.join(here, '..', 'pjm-vehicles.json'), 'w'), ensure_ascii=False, indent=1)
 print(m.stats(), 'текстура', size)

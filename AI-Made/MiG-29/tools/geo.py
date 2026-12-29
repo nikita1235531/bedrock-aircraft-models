@@ -6,8 +6,8 @@ from parts import *
 
 SX = (-1, 1); S0 = 8.22
 V = lambda x, y, s: (x * 16, y * 16, (s - S0) * 16)
-O = 'skin'; tint('skin', '89938a'); tint('low', '757e76'); tint('radome', '5b6164'); tint('trim', '3c4043'); tint('dash', '56636b'); tint('white', 'c9cdc8'); tint('amber', 'd9801f')
-material('blk', '434343 353535 353535 2b2b2b 2b2b2b 232323 232323 1c1c1c'); material('pult', '3a3b3d 2e2f31 2a2b2d 1f2022 1f2022 17181a 17181a 0e0f10'); material('burn', '5e4a3e 4e3d34 4a3a31 3c2f29 382c27 2c2320 2c2320 1c1716')
+O = 'skin'; tint('skin', '89938a'); tint('low', '757e76'); tint('radome', '5b6164'); tint('trim', '3c4043'); tint('dash', '56636b'); tint('white', 'c9cdc8'); tint('amber', 'd9801f'); tint('steel', '74787b')
+material('blk', '434343 353535 353535 2b2b2b 2b2b2b 232323 232323 1c1c1c'); material('pult', '3a3b3d 2e2f31 2a2b2d 1f2022 1f2022 17181a 17181a 0e0f10'); material('soot', '6a6d70 4d5053 44474a 3a3d40 34373a 2a2c2f 222427 141517')
 # ---- кабина
 EYE = V(0, 2.94, 4.18); CU = EYE[1] - 12.2; FL = 28.2; PZ = V(0, 0, 3.50)[2]       # глаза, подушка, пол, доска
 HOOD = V(0, 3.17, 4.95)                                                            # петля фонаря
