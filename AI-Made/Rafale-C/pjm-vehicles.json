@@ -1,0 +1,228 @@
+{
+ "scale": "16 units = 1 block",
+ "rider_scale": 0.75,
+ "seats": [
+  {
+   "name": "pilot",
+   "driver": true,
+   "position": [
+    0.0,
+    2.1375,
+    3.6875
+   ],
+   "eye": [
+    0.0,
+    2.9,
+    3.75
+   ],
+   "exit": [
+    2.125,
+    0.0,
+    3.75
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "bone": "canopy",
+   "pivot": [
+    -0.655,
+    2.45,
+    3.35
+   ],
+   "axis": "z",
+   "angle": -78
+  }
+ ],
+ "wheels": [
+  {
+   "bone": "wheel_nose",
+   "position": [
+    0.0,
+    0.26,
+    3.21
+   ],
+   "radius": 0.28125,
+   "steer": true
+  },
+  {
+   "bone": "wheel_l",
+   "position": [
+    1.51,
+    0.42,
+    -1.56
+   ],
+   "radius": 0.42
+  },
+  {
+   "bone": "wheel_r",
+   "position": [
+    -1.51,
+    0.42,
+    -1.56
+   ],
+   "radius": 0.42
+  }
+ ],
+ "landing_gear": {
+  "animation": "gear_up",
+  "legs": [
+   "gear_nose",
+   "gear_l",
+   "gear_r"
+  ],
+  "doors": [
+   "gear_door_nose1",
+   "gear_door_nose2",
+   "gear_door_l1",
+   "gear_door_r1"
+  ]
+ },
+ "screens": [
+  {
+   "bone": "screen_hld",
+   "center": [
+    0.0,
+    2.3969,
+    4.4229
+   ],
+   "size": [
+    0.21875,
+    0.2
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "bone": "screen_left",
+   "center": [
+    0.3219,
+    2.3438,
+    4.4165
+   ],
+   "size": [
+    0.18125,
+    0.18125
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "bone": "screen_right",
+   "center": [
+    -0.3219,
+    2.3438,
+    4.4165
+   ],
+   "size": [
+    0.18125,
+    0.18125
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  }
+ ],
+ "controls": {
+  "stick": [
+   8,
+   8
+  ],
+  "throttle": 20,
+  "pedals": 12
+ },
+ "surfaces": [
+  {
+   "bone": "slat_l",
+   "axis": [
+    -0.7,
+    0.0686,
+    0.7108
+   ]
+  },
+  {
+   "bone": "elevon_in_l",
+   "axis": [
+    -0.9952,
+    0.0975,
+    0.0
+   ]
+  },
+  {
+   "bone": "elevon_out_l",
+   "axis": [
+    -0.9952,
+    0.0975,
+    0.0
+   ]
+  },
+  {
+   "bone": "slat_r",
+   "axis": [
+    -0.7,
+    -0.0686,
+    -0.7108
+   ]
+  },
+  {
+   "bone": "elevon_in_r",
+   "axis": [
+    -0.9952,
+    -0.0975,
+    -0.0
+   ]
+  },
+  {
+   "bone": "elevon_out_r",
+   "axis": [
+    -0.9952,
+    -0.0975,
+    -0.0
+   ]
+  },
+  {
+   "bone": "rudder",
+   "axis": [
+    -0.0,
+    0.8499,
+    -0.5269
+   ]
+  },
+  {
+   "bone": "canard_l",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "bone": "canard_r",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  }
+ ],
+ "nozzles": [
+  [
+   0.73,
+   2.02,
+   -6.1
+  ],
+  [
+   -0.73,
+   2.02,
+   -6.1
+  ]
+ ]
+}
