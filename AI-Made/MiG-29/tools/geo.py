@@ -6,7 +6,7 @@ from parts import *
 
 SX = (-1, 1); S0 = 8.22
 V = lambda x, y, s: (x * 16, y * 16, (s - S0) * 16)
-O = 'skin'; tint('skin', '89938a'); tint('low', '757e76'); tint('radome', '5b6164'); tint('trim', '3c4043'); tint('dash', '56636b'); tint('white', 'c9cdc8'); tint('amber', 'd9801f'); tint('steel', '74787b')
+O = 'skin'; tint('skin', 'c0c4c1'); tint('low', 'a0a2a1'); tint('camo', '93b2a4'); tint('radome', '535d5f'); tint('trim', '3c4043'); tint('dash', '56636b'); tint('white', 'c9cdc8'); tint('amber', 'd9801f'); tint('steel', '74787b')
 material('blk', '434343 353535 353535 2b2b2b 2b2b2b 232323 232323 1c1c1c'); material('pult', '3a3b3d 2e2f31 2a2b2d 1f2022 1f2022 17181a 17181a 0e0f10'); material('soot', '6a6d70 4d5053 44474a 3a3d40 34373a 2a2c2f 222427 141517')
 # ---- кабина
 EYE = V(0, 2.94, 4.18); CU = EYE[1] - 12.2; FL = 28.2; PZ = V(0, 0, 3.50)[2]       # глаза, подушка, пол, доска
@@ -17,13 +17,30 @@ SEAMS = [V(0, 0, s)[2] for s in (2.14, 3.3, 5.2, 6.7, 8.8, 10.1, 11.7, 12.75)]
 # лючки с вида сверху, метры (x0, s0, x1, s1): рамка в пиксель, болты по углам
 COVERS = [(.66, 7.25, 1.28, 8.0), (.62, 9.05, .98, 9.85), (1.16, 9.05, 1.52, 9.7), (.60, 10.45, .98, 11.35), (1.16, 10.4, 1.5, 11.2), (.62, 12.0, 1.3, 12.45), (-1, 9.2, .26, 9.85), (-1, 6.95, .22, 7.6), (-1, 10.4, .2, 11.0), (-1, 11.8, .19, 12.3), (1.76, 8.95, 2.02, 9.65), (1.02, 8.14, 1.5, 8.56),
           (2.30, 9.4, 2.86, 10.3), (2.3, 10.65, 2.86, 10.95), (3.36, 10.15, 3.92, 10.85), (3.4, 11.12, 3.92, 11.42), (4.36, 11.1, 4.72, 11.5), (5.0, 11.62, 5.3, 12.0), (2.0, 13.85, 2.5, 14.45), (2.85, 14.75, 3.2, 15.35), (1.95, 11.3, 2.4, 11.62), (2.95, 11.62, 3.35, 11.88), (3.75, 11.85, 4.05, 12.05), (4.35, 11.98, 4.65, 12.18), (2.0, 14.72, 2.5, 15.1)]
+def soft(p, mask, k, w=.6):
+    """Тон вполсилы: на светлой обшивке швы тонкие, а не выбитые."""
+    I = p.img[..., :3]; I[mask] = (I[mask] * (1 - w) + np.array(hx(p.m[k]) if isinstance(p.m[k], str) else p.m[k]) * w).astype(np.uint8)
+BLOBS = [(-.8, 8.5, .85, 1.9, -14), (1.35, 7.3, .75, 1.1, 25), (1.15, 10.4, .5, 1.6, 0), (-2.5, 9.8, 1.0, .95, 35), (-3.6, 11.4, 1.5, .62, 14), (2.7, 9.8, .6, 1.7, -30), (3.7, 11.4, .8, .75, -20), (.05, 12.6, .40, 1.5, 0),
+         (-1.0, 11.2, .5, 1.1, 10), (1.0, 12.9, .3, .6, 0), (-2.5, 14.4, .55, .75, 25), (3.0, 15.1, .75, .5, -25)]          # пятна сверху: x, s, полуоси, поворот
+def camo(p, mat):
+    """Двухцветная окраска по координатам модели, поэтому пятно переходит с листа на лист без разрыва."""
+    if mat not in (O, 'low'): return
+    X, Y, Z = where(p); x, y, s = X / 16, Y / 16, Z / 16 + S0; n = getattr(p, 'nrm', (0, 1, 0)); I = p.img[..., :3]
+    def to(mask, m): I[mask] = np.clip(I[mask] * (np.array(M[m]['a'], float) / np.array(M[mat]['a'], float)), 0, 255).astype(np.uint8)
+    w = np.sin(x * 1.9 + s * 1.25) * .26 + np.sin(s * 1.7 - x * 2.6) * .20; edge = np.interp(s, (2.05, 3.62, 4.95, 5.75, 8.3), (.49, .70, 1.02, 1.20, 1.66)); g = np.zeros(x.shape, bool)
+    fin = abs(n[0]) > .8 and np.median(s) > 10.6 and np.median(y) > 2.12
+    if fin: g = (s - 12.0) * .5 + (y - 2.2) * .75 + w > .32
+    elif n[1] > -.3 and mat == O:
+        g = (s > 2.42) & (s < 6.6 + np.sin(x * 2.2) * .7) & (y > 1.99 + w * .15)
+        for a, b, u, v, t in BLOBS: c_, s_ = math.cos(math.radians(t)), math.sin(math.radians(t)); dx, dy = x - a, s - b; g |= (((dx * c_ + dy * s_) / u) ** 2 + ((dy * c_ - dx * s_) / v) ** 2 < 1 + w * 1.7) & (y > np.where(np.abs(x) < 1.64, 1.95, 1.925 - (np.abs(x) - 1.64) * .077)) & (s > 6)
+    to(g, 'camo')
 def covers(p, X, Z):
     A = np.abs(X)
     for a, b, c, d in COVERS:
         a, c = a * 16, c * 16; b, d = V(0, 0, b)[2], V(0, 0, d)[2]; i = (A > a) & (A < c) & (Z > b) & (Z < d)
         if not i.any(): continue
         tone_at(p, (A > max(0, a) - 1.3) & (A < c + 1.3) & (Z > b - 1.3) & (Z < d + 1.3), 'a')           # заклёпки под лючком и вплотную к нему убираются
-        for m, t in ((A > c - 1.02, 's1'), (Z > d - 1.02, 's1'), (A < a + 1.02, 'h1'), (Z < b + 1.02, 'h1')): tone_at(p, i & m, t)
+        soft(p, i & ((A > c - 1.02) | (Z > d - 1.02) | (A < a + 1.02) & (a > 0) | (Z < b + 1.02)), 's1', .55)
 
 U3 = lambda a: np.array(a, float)
 def _orth(to3):
@@ -74,7 +91,7 @@ def _finish(p):
     up = next((r for r in R[i::-1] if tuple(r) != c), c); lo = next((r for r in R[i:] if tuple(r) != c), c); I[0] = up; I[-1] = lo
     if p.w * p.h > 60 and p.w > 6 and p.h > 6: I[p.h // 2] = lo
 def mesh(s, name, faces, origin=(0, 0, 0), rot=(0, 0, 0)):
-    _mesh(s, name, [q | dict(deco=lambda p, d=q.get('deco'): (d(p) if d else None, _finish(p))) for q in faces], origin, rot)
+    _mesh(s, name, [q | dict(deco=lambda p, d=q.get('deco'), m=q.get('mat'): (d(p) if d else None, _finish(p), camo(p, m))) for q in faces], origin, rot)
 Model.mesh = mesh
 
 # ---------------------------------------------------------------- обшивка: грани между сечениями
@@ -91,14 +108,14 @@ def skin(edges=(), seams=SEAMS, rows=True, k=1., tone='a', xs=(), ys=()):
         I0 = p.img[..., :3].copy()
         if abs(n[2]) < .8:
             for z in seams:
-                tone_at(p, line_at(Z, z), 's1'); tone_at(p, line_at(Z, z + 1), 'h1')
+                soft(p, line_at(Z, z), 's1', .8); soft(p, line_at(Z, z + 1), 'h1', .45)
                 if rows:
-                    for q in (z - 3, z + 4): tone_at(p, line_at(Z, q) & (np.mod(C + 300, 6) < 1) & free, 's1')
-        for x in xs: tone_at(p, line_at(X, x), 's1'); tone_at(p, line_at(X, x + 1), 'h1'); rows and [tone_at(p, line_at(X, q) & (np.mod(Z + 300, 6) < 1) & free, 's1') for q in (x - 3, x + 4)]
+                    for q in (z - 3, z + 4): soft(p, line_at(Z, q) & (np.mod(C + 300, 6) < 1) & free, 's1', .5)
+        for x in xs: soft(p, line_at(X, x), 's1', .7); soft(p, line_at(X, x + 1), 'h1', .4); rows and [soft(p, line_at(X, q) & (np.mod(Z + 300, 6) < 1) & free, 's1', .5) for q in (x - 3, x + 4)]
         if E and p.w * p.h > 45 and (lambda c: len(c) and c.mean() < .045)((p.img[..., :3] != I0).any(-1)[np.all([q[0] > 0 for q in E], 0)]):                                # лист без шва: ряд заклёпок вдоль длинных кромок
             for D, T_, L_ in E:
-                if L_ > 9: tone_at(p, (D >= 1.7) & (D < 2.7) & (np.mod(T_ - L_ / 2 + 303, 6) < 1) & free, 's1')
-        for y in ys: tone_at(p, line_at(Y, y), 's1'); tone_at(p, line_at(Y, y - 1), 'h1')
+                if L_ > 9: soft(p, (D >= 1.7) & (D < 2.7) & (np.mod(T_ - L_ / 2 + 303, 6) < 1) & free, 's1', .5)
+        for y in ys: soft(p, line_at(Y, y), 's1', .7)
         if n[1] > .6 or xs and n[1] < -.6: covers(p, X, Z)
         k != 1 and shade(p, k)
         for a, b, t in edges: tone_at(p, _dist(p, a, b) < .98, t)

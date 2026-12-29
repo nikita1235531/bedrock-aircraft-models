@@ -28,10 +28,10 @@ def tail(m):
     cant = lambda y: 1.60 + (y - 2.10) * .105; tk = lambda y: .075 - (y - 2.1) * .018; le, te, hi = ln((2.02, 10.95), (2.52, 11.55), (4.42, 13.72), (4.80, 14.02)), ln((2.0, 14.35), (2.6, 14.42), (4.55, 14.62), (4.80, 14.30)), ln((2.5, 13.80), (3.86, 14.18)); g = .015
     for s, n in ((-1, 'l'), (1, 'r')):
         fm = lambda y, h, z: V(s * (cant(y) + h), y, z); C = V(s * 1.66, 2.1, 12.8)
-        def fin(F, ys, z0, z1, h, **kw): airfoil(F, ys, lambda y: [z0(y), z0(y) + (z1(y) - z0(y)) * .3, z0(y) + (z1(y) - z0(y)) * .62, z1(y)], h, lambda y: 0, s, fmap=lambda y, h_, z: fm(y, h_, z), low=O, **kw)
+        def fin(F, ys, z0, z1, h, **kw): airfoil(F, ys, lambda y: [z0(y), z0(y) + (z1(y) - z0(y)) * .3, z0(y) + (z1(y) - z0(y)) * .62, z1(y)], h, lambda y: 0, s, fmap=lambda y, h_, z: fm(y, h_, z), low=kw.get('top', O), **kw)
         with m.group('fin_' + n, C):
             F = []; a = lambda y: [.010, tk(y) * .8, tk(y), .012]; b = lambda y: [.010, tk(y) * .8, tk(y), tk(y) * .6]; fin(F, [2.02, 2.52], le, te, a, seams=[V(0, 0, 13.6)[2]]); fin(F, [2.52, 3.86], le, lambda y: hi(y) - g, b, seams=[V(0, 0, 12.9)[2]]); fin(F, [3.86, 4.42], le, te, a); fin(F, [4.42, 4.80], le, te, a, top='radome')
-            tube_loft(F, [(10.9, [(s * x, y) for x, y in ((1.42, 2.06), (1.42, 1.90), (1.60, 1.90), (1.60, 2.06))]), (11.6, [(s * x, y) for x, y in ((1.40, 2.14), (1.40, 1.84), (1.74, 1.84), (1.74, 2.14))]), (14.1, [(s * x, y) for x, y in ((1.42, 2.10), (1.42, 1.85), (1.74, 1.85), (1.74, 2.10))]), (14.7, [(s * x, y) for x, y in ((1.50, 2.04), (1.50, 1.92), (1.68, 1.92), (1.68, 2.04))])], cap0=O, cap1='metal')
+            tube_loft(F, [(9.3, [(s * x, y) for x, y in ((1.46, 2.12), (1.46, 2.0), (1.54, 2.0), (1.54, 2.12))]), (9.75, [(s * x, y) for x, y in ((1.45, 2.24), (1.45, 1.95), (1.56, 1.95), (1.56, 2.24))]), (10.9, [(s * x, y) for x, y in ((1.43, 2.24), (1.43, 1.90), (1.60, 1.90), (1.60, 2.24))]), (11.6, [(s * x, y) for x, y in ((1.40, 2.14), (1.40, 1.84), (1.74, 1.84), (1.74, 2.14))]), (14.1, [(s * x, y) for x, y in ((1.42, 2.10), (1.42, 1.85), (1.74, 1.85), (1.74, 2.10))]), (14.7, [(s * x, y) for x, y in ((1.50, 2.04), (1.50, 1.92), (1.68, 1.92), (1.68, 2.04))])], cap0=O, cap1='metal')
             m.mesh('fin_' + n, F, origin=C); c = fm(4.10, 0, 14.0); B = Bag(); B.box((c[0] - .9, c[1] - .9, c[2]), (c[0] + .9, c[1] + .9, c[2] + 13), 'white', {'s': lambda p: p.fill('s2')}); B.put(m, 'fin_sensor_' + n, c); P = fm(2.54, 0, hi(2.54)); d = U3(fm(3.84, 0, hi(3.84))) - P; AX['rudder_' + n] = tuple(d / np.linalg.norm(d))
             with m.group('rudder_' + n, P): F = []; airfoil(F, [2.54, 3.84], lambda y: [hi(y) + g, (hi(y) + te(y)) / 2, te(y)], lambda y: [tk(y) * .6, tk(y) * .4, .010], lambda y: 0, s, ys=[q * 16 for q in (2.95, 3.4)], fmap=lambda y, h_, z: fm(y, h_, z), low=O); m.mesh('rudder_' + n, F, origin=P)
         a, b = ln((1.60, 12.60), (3.45, 14.72), (3.80, 15.35)), ln((1.60, 14.95), (3.45, 15.90), (3.80, 15.72)); P = V(s * 1.76, 1.965, 14.05)
@@ -56,7 +56,7 @@ def stores(m, s, n, i, x, s0, N):
         with m.group(f'missile_{n}{i + 1}', k):
             B = Bag(); w = 'white'
             if r27:
-                body(B, c, z0 + 9, z1, r, w, (z0 + 17, z0 + 30, z1 - 9)); body(B, c, z0 + 4, z0 + 9, 1.3, w); body(B, c, z0, z0 + 4, .7, 'radome'); fins(B, c, z0 + 11, z0 + 14, r, 3.6, w, 1.6); fins(B, c, z0 + 21, z0 + 31, r, 8.2, w, 8); fins(B, c, z1 - 7, z1, r, 6.6, w, 4)
+                body(B, c, z0 + 9, z1, r, w, (z0 + 17, z0 + 30, z1 - 9)); body(B, c, z0 + 4, z0 + 9, 1.3, w); body(B, c, z0, z0 + 4, .7, w); fins(B, c, z0 + 11, z0 + 14, r, 3.6, w, 1.6); fins(B, c, z0 + 21, z0 + 31, r, 8.2, w, 8); fins(B, c, z1 - 7, z1, r, 6.6, w, 4)
             else:
                 body(B, c, z0 + 3.4, z1, r, w, (z0 + 9, z0 + 15, z1 - 8)); body(B, c, z0 + 1, z0 + 3.4, .95, 'iron'); B.box((X - .7, c[1] - .7, z0), (X + .7, c[1] + .7, z0 + 1), 'glass', dict(n=pane)); fins(B, c, z0 + 5, z0 + 7, r, 2.7, w, 1.4); fins(B, c, z0 + 10, z0 + 13, r, 4.2, w, 2.4); fins(B, c, z1 - 8, z1 - .5, r, 5.2, w, 5)
             B.box((X - .8, c[1] - .8, z1), (X + .8, c[1] + .8, z1 + .8), 'iron', dict(s=lambda p: (p.fill('d'), p.edge()))); B.put(m, f'missile_{n}{i + 1}', k)
