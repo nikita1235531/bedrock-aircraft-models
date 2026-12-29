@@ -46,7 +46,7 @@ def engines(m):
         T = lambda h, z: [V(s * x, y, z(y) if callable(z) else z) for x, y in h]; R = [T(o, lip)] + [T(h, z) for z, h in ST]; F = []
         for A, B in zip(R, R[1:]):
             for i in range(6): c = np.mean(A + B, 0); w = np.mean([A[i], A[i + 1], B[i + 1], B[i]], 0) - c; w[2] = 0; patch4(F, [A[i], A[i + 1], B[i + 1], B[i]], w, 'low')
-        n0, n1, n2 = T(inn(.08), lip), T(inn(.10), 10.4), T(inn(.18), 12.2)
+        dn = lambda h: [(x, y - (.09 if y > 2.1 else 0)) for x, y in h]; n0, n1, n2 = T(dn(inn(.08)), lip), T(dn(inn(.10)), 10.4), T(dn(inn(.18)), 12.2)                         # потолок канала ниже брюха
         for i in range(7):
             j = (i + 1) % 7; F.append(f([R[0][i], R[0][j], n0[j], n0[i]], (0, -.4, -1), 'steel', lambda p: p.fill('s1'), bevel=False)); dk = lambda p, k0: (p.fill('a'), (lambda Z, Y: ([tone_at(p, Z > zs(q), t) for q, t in ((9.3, 'b'), (9.9, 's1'), (10.6, 's2'), (11.4, 'd'))], k0 == 0 and tone_at(p, (np.mod(np.floor(Y), 4) == 0) & (Z < zs(10.2)), 'h1')))(where(p)[2], where(p)[1]))
             for k0, (A, B) in enumerate(((n0, n1), (n1, n2))): w = np.mean(A, 0) - np.mean([A[i], A[j]], 0); w[2] = 0; patch4(F, [A[i], A[j], B[j], B[i]], w, 'iron', deco=lambda p, k0=k0: dk(p, k0))
