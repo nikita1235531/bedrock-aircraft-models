@@ -1,0 +1,254 @@
+{
+ "scale": "16 units = 1 block",
+ "rider_scale": 0.75,
+ "wing_fold": {
+  "bones": [
+   "wing_fold_l",
+   "wing_fold_r"
+  ],
+  "axis": "z",
+  "angle": 117
+ },
+ "hook": {
+  "bone": "hook",
+  "angle": 40
+ },
+ "seats": [
+  {
+   "name": "pilot",
+   "driver": true,
+   "position": [
+    0.0,
+    2.875,
+    5.3175
+   ],
+   "eye": [
+    0.0,
+    3.6375,
+    5.38
+   ],
+   "exit": [
+    2.125,
+    0.0,
+    5.38
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "bone": "canopy",
+   "pivot": [
+    0.0,
+    3.7,
+    4.33
+   ],
+   "axis": "x",
+   "angle": 38
+  }
+ ],
+ "wheels": [
+  {
+   "bone": "wheel_nose",
+   "position": [
+    0.0,
+    0.34,
+    2.69
+   ],
+   "radius": 0.3375,
+   "steer": true
+  },
+  {
+   "bone": "wheel_l",
+   "position": [
+    2.26,
+    0.475,
+    -2.7
+   ],
+   "radius": 0.475
+  },
+  {
+   "bone": "wheel_r",
+   "position": [
+    -2.26,
+    0.475,
+    -2.7
+   ],
+   "radius": 0.475
+  }
+ ],
+ "landing_gear": {
+  "animation": "gear_up",
+  "legs": [
+   "gear_nose",
+   "gear_l",
+   "gear_r"
+  ],
+  "doors": [
+   "gear_door_nose1",
+   "gear_door_nose2",
+   "gear_door_l1",
+   "gear_door_r1"
+  ]
+ },
+ "screens": [
+  {
+   "bone": "screen_hdd",
+   "center": [
+    -0.2875,
+    3.1625,
+    6.0531
+   ],
+   "size": [
+    0.14375,
+    0.14375
+   ],
+   "normal": [
+    0,
+    0,
+    -1
+   ]
+  }
+ ],
+ "controls": {
+  "stick": [
+   12,
+   9
+  ],
+  "throttle": 25,
+  "pedals": 14
+ },
+ "surfaces": [
+  {
+   "bone": "slat_l",
+   "axis": [
+    -0.7733,
+    0.019,
+    0.6338
+   ]
+  },
+  {
+   "bone": "flap_l",
+   "axis": [
+    -0.9447,
+    0.0232,
+    0.3272
+   ]
+  },
+  {
+   "bone": "slat_out_l",
+   "axis": [
+    -0.7733,
+    0.019,
+    0.6338
+   ]
+  },
+  {
+   "bone": "aileron_l",
+   "axis": [
+    -0.9447,
+    0.0232,
+    0.3272
+   ]
+  },
+  {
+   "bone": "slat_r",
+   "axis": [
+    -0.7733,
+    -0.019,
+    -0.6338
+   ]
+  },
+  {
+   "bone": "flap_r",
+   "axis": [
+    -0.9447,
+    -0.0232,
+    -0.3272
+   ]
+  },
+  {
+   "bone": "slat_out_r",
+   "axis": [
+    -0.7733,
+    -0.019,
+    -0.6338
+   ]
+  },
+  {
+   "bone": "aileron_r",
+   "axis": [
+    -0.9447,
+    -0.0232,
+    -0.3272
+   ]
+  },
+  {
+   "bone": "rudder_l",
+   "axis": [
+    -0.0,
+    0.9453,
+    -0.3261
+   ]
+  },
+  {
+   "bone": "rudder_r",
+   "axis": [
+    -0.0,
+    0.9453,
+    -0.3261
+   ]
+  },
+  {
+   "bone": "stabilator_l",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "bone": "stabilator_r",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "bone": "canard_l",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "bone": "canard_r",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  },
+  {
+   "bone": "airbrake",
+   "axis": [
+    -1,
+    0,
+    0
+   ]
+  }
+ ],
+ "nozzles": [
+  [
+   1.22,
+   1.98,
+   -8.72
+  ],
+  [
+   -1.22,
+   1.98,
+   -8.72
+  ]
+ ]
+}
