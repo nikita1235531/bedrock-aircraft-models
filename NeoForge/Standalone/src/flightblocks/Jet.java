@@ -444,14 +444,14 @@ public final class Jet extends Entity {
     }
     Vec3 eye(boolean second){
         return switch(variant){
-            case 0,1->new Vec3(0,2.97,-4.11);
-            case 2,3->new Vec3(second?.338:-.338,3.572,-5.54);
-            case 4->second?new Vec3(0,3.82,-3.31):new Vec3(0,3.62,-4.84);
-            case FlightBlocks.F22->new Vec3(0,2.87,-5.88);
-            case FlightBlocks.F16C->new Vec3(0,2.87,-2.86);
-            case 7->new Vec3(0,2.94,-4.42);
-            case 5->new Vec3(0,3.58,-4.97);
-            default->new Vec3(second?.306:-.306,3.50,-4.68);
+            case 0,1->new Vec3(0,2.94,-4.04);
+            case 2,3->new Vec3(second?.40:-.40,3.469,-5.94);
+            case 4->second?new Vec3(0,3.788,-3.44):new Vec3(0,3.65,-4.85);
+            case FlightBlocks.F22->new Vec3(0,2.981,-5.65);
+            case FlightBlocks.F16C->new Vec3(0,2.70,-3.72);
+            case 7->new Vec3(0,2.90,-3.75);
+            case 5->new Vec3(0,3.638,-4.78);
+            default->new Vec3(second?.3875:-.3875,3.438,-4.72);
         };
     }
     static final float AXIS=2.4f;

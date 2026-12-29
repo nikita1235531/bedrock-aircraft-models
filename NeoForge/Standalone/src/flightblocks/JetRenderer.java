@@ -22,7 +22,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private static final ResourceLocation LINING=FlightBlocks.id("textures/cockpit/trim.png");
     private static final ResourceLocation GLASS=FlightBlocks.id("textures/canopy.png");
     static final ResourceLocation PYLON=FlightBlocks.id("textures/pylon.png");
-    static final int PYLON_MATERIAL=8;
+    static final int PYLON_MATERIAL=8,PANE_MATERIAL=9;
     private static final ResourceLocation METAL=FlightBlocks.id("textures/metal.png");
     private static final Set<String> GLOW=Set.of("move_fb_dials","move_fb_lenses","move_fb_ready","move_fb_switches","move_fb_warn","move_fb_gear");
     record Part(String name,String parent,float x,float y,float z,int material,float[] vertices){}
@@ -34,6 +34,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private ResourceLocation displayId;
     private int frame=-1,plane=-1;
     private final ResourceLocation skin,cabinSkin;
+    private final MotionTable rig;
     JetRenderer(EntityRendererProvider.Context context,int variant){
         super(context);
         Crew.load(context);
@@ -42,7 +43,9 @@ final class JetRenderer extends EntityRenderer<Jet> {
         skin=FlightBlocks.id("textures/bedrock/vehicle/"+model+".png");
         var path=FlightBlocks.id("aircraft/"+model.replace("_ua","")+".mesh");
         parts.putAll(load(path));
-        parts.putAll(load(FlightBlocks.id("aircraft/cab_"+model+".mesh")));
+        // Aircraft with a motion table carry their own cockpit.
+        rig=MotionTable.of(variant);
+        if(rig==null)parts.putAll(load(FlightBlocks.id("aircraft/cab_"+model+".mesh")));
         shadowRadius=2.4f;
     }
     /** Free stations for the missile in hand. The one under the crosshair shows the missile itself. */
@@ -84,6 +87,14 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }
     }
 
+    /** Bare wings carry no pylons. One appears with its store, or while the player holds a missile for it. */
+    private static boolean carrying(Jet jet,Part p){
+        var player=Minecraft.getInstance().player;
+        if(player!=null&&!player.isPassenger()&&player.distanceToSqr(jet)<16*16&&Pylon.held(player)!=null)return true;
+        for(int slot=0;slot<jet.systems.slots.length;slot++)for(int i=0;i<Weapon.capacity(jet.variant,slot);i++)
+            if((jet.systems.racks[slot]&(1<<i))!=0&&Math.abs(Weapon.mount(jet.variant,slot,i,0).x-p.x)<.35)return true;
+        return false;
+    }
     static boolean pylon(String name){return name.startsWith("move_fb_pylon_")||name.startsWith("move_fb_tip_rail_");}
     static Map<String,Part> load(ResourceLocation path){
         Map<String,Part> parts=new LinkedHashMap<>();
@@ -185,20 +196,26 @@ final class JetRenderer extends EntityRenderer<Jet> {
         boolean falcon=j.variant==FlightBlocks.F16C;
         boolean raptor=j.variant==FlightBlocks.F22;
         var hinges=Hinges.of(j.variant);
+        LandingGear.Pose surface;
         if(n.equals("move_fb_hook")){
             stack.mulPose(Axis.XP.rotation(.64f*ease(1-retract)));
         }else if(n.startsWith("move_fb_louvre_")){
             stack.mulPose(Axis.XP.rotation(-.51f*ease(1-retract)*ease(Mth.lerp(time,j.oldPower,j.power))));
         }else if(raptor&&n.startsWith("move_bay_")){
-            float travel=n.charAt(9)-'0'!=j.systems.bay.display?0:ease(Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening));
-            stack.mulPose(Axis.ZP.rotationDegrees(-side*89*travel));
+            float travel=RaptorBay.opens(j.systems.bay.display,n.charAt(9)-'0')?Mth.lerp(time,j.systems.bay.previous,j.systems.bay.opening):0;
+            stack.mulPose(rig.at("bay",n,travel).rotation());
         }else if(LandingGear.moving(n)){
             var pose=LandingGear.pose(j.variant,n,retract);
             if(pose==null)return false;
             if(n.startsWith("move_gear_"))stack.translate(0,Atmosphere.compression(j,time),0);
-            stack.translate(pose.x(),pose.y(),0);
+            stack.translate(pose.x(),pose.y(),pose.z());
             stack.mulPose(pose.rotation());
             if(pose.scaleX()!=1||pose.scaleYZ()!=1)stack.scale(pose.scaleX(),pose.scaleYZ(),pose.scaleYZ());
+        }else if(rig!=null&&(surface=rig.surface(n,Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps),j.playback.brake(time)*Airbrake.airspeed(j.playback.speed(time)),Mth.lerp(time,j.oldHood,j.hood),
+                ((j.variant==FlightBlocks.RAFALE?.18f*j.playback.elevator(time):0)+j.playback.aileronAngle(side,time))*WingDamage.control(j.systems.wings,side==1?0:1)*(1-ease(j.systems.fold*10)),
+                j.playback.elevator(time)*(j.variant<4?.24f:.125f)+.30f*j.playback.aileronAngle(side,time),-j.playback.bank(time)*.23f))!=null){
+            stack.translate(surface.x(),surface.y(),surface.z());
+            stack.mulPose(surface.rotation());
         }else if(n.startsWith("move_fb_fold_")){
             stack.mulPose(Axis.ZP.rotation(-side*1.57f*Mth.lerp(time,j.systems.oldFold,j.systems.fold)));
         }else if(Boarding.hatch(n)){
@@ -211,6 +228,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
         }else if(n.contains("wheel_")){
             boolean fencer=j.variant==2||j.variant==3,delta=j.variant==FlightBlocks.RAFALE;
             float radius=falcon?(side==0?.259f:.305f):fencer?(side==0?.33f:.475f):delta?(side==0?.26f:.395f):j.variant<2?(side==0?.285f:.415f):j.variant<7?(side==0?.314f:.44f):(side==0?.319f:.407f);
+            if(rig!=null)radius=p.y; // the axle height of the parked aircraft
             stack.mulPose(Axis.XP.rotation(-Mth.lerp(time,j.oldWheel,j.wheel)/radius));
         }else if(n.startsWith("move_fb_canard_")){
             stack.mulPose(Axis.XP.rotation(-(j.variant==FlightBlocks.RAFALE?.41f:.31f)*j.playback.elevator(time)+.09f*j.playback.brake(time)));
@@ -238,7 +256,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
             float roll=Math.max(0,-j.playback.aileronAngle(side,time)/.30f);
             float lift=Airbrake.spoiler(j.playback.speed(time),j.playback.brake(time),roll);
             // The wing skin beneath is complete, so stowed panels need no draw.
-            if(lift<=.001f)return false;
+            if(lift<=.001f&&rig==null)return false;
             sweptHinge(stack,side,.1503f,.0873f,-.75f*ease(lift));
         }else if(n.startsWith("move_fb_flap_")){
             float travel=ease(Mth.lerp(time,j.systems.oldFlaps,j.systems.flaps));
@@ -318,13 +336,17 @@ final class JetRenderer extends EntityRenderer<Jet> {
         float rightOpen=AircraftEffects.aperture(j.variant,rightHeat,rightBurn);
         Part leftPort=parts.get("move_fb_jet_l"),rightPort=parts.get("move_fb_jet_r");
         float vector=AirframeMotion.vector(j,time);
-        for(int mat:new int[]{0,3,PYLON_MATERIAL,5,6,7,2,1}){
+        // Seen from the seat, the back of the outer skin closes the hairline joints of the canopy frame.
+        boolean aboard=mc.player!=null&&mc.player.getVehicle()==j&&mc.options.getCameraType().isFirstPerson();
+        for(int mat:new int[]{0,3,PYLON_MATERIAL,5,6,7,2,1,PANE_MATERIAL}){
             if(!near&&(mat==2||mat==5||mat==6))continue;
-            var texture=mat==PYLON_MATERIAL?PYLON:mat==7?cabinSkin:mat==6?LINING:mat==5?TRIM:mat==0?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
-            var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):RenderType.entityCutoutNoCull(texture));
+            var texture=mat==PYLON_MATERIAL?PYLON:mat==7?cabinSkin:mat==6?LINING:mat==5?TRIM:mat==0||mat==PANE_MATERIAL?skin:mat==2?instruments(j):mat==1?GLASS:METAL;
+            var out=buffers.getBuffer(mat==1?RenderType.entityTranslucent(texture):mat==PANE_MATERIAL?RenderType.entityTranslucentCull(texture)
+                :rig!=null&&mat==0&&!aboard?RenderType.entityCutout(texture):RenderType.entityCutoutNoCull(texture));
             for(var p:parts.values()){
                 if(p.material!=mat||p.vertices.length==0)continue;
                 if(!lod.visible(p.name,mat))continue;
+                if(rig!=null&&pylon(p.name)&&!carrying(j,p))continue;
                 if(p.name.equals("move_fb_warn")&&Math.abs(j.load)<6&&!j.systems.hot()&&j.systems.incoming==0)continue;
                 if(p.name.equals("move_fb_gear")&&j.gear<.95)continue;
                 stack.pushPose();
@@ -352,7 +374,7 @@ final class JetRenderer extends EntityRenderer<Jet> {
                         int color=mat==1?p.name.startsWith("pilot_hud")?0xffffffff:seated?0x38ffffff:0xebffffff:0xff000000|(int)v[i+8];
                         int vertexLight=packed;
                         float x=v[i],y=v[i+1],z=v[i+2];
-                        if(vector!=0&&z>8.35f&&Math.abs(Math.abs(x)-1.2f)<.64f&&Math.abs(y-2.08f)<.64f)
+                        if(rig==null&&vector!=0&&z>8.35f&&Math.abs(Math.abs(x)-1.2f)<.64f&&Math.abs(y-2.08f)<.64f)
                             y+=vector*(z-8.35f);
                         if(bell||wash){
                             boolean useLeft=x<0||rightPort==null;

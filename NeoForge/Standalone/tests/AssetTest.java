@@ -160,13 +160,15 @@ public final class AssetTest {
             String model=id.replace("_ua","");
             // Baked by tools/aircraft: hinged gear covers, faceted wheels and nozzles in the skin atlas.
             boolean rebuilt=model.equals("su_24m")||model.equals("rafale_c")||model.equals("mig_29")||model.equals("su_30")||model.equals("su_33")||model.equals("su_34")||model.equals("f16c")||model.equals("f22");
+            // Converted from AI-Made: own cockpit, tinted panes and motion table in the same model.
+            boolean converted=MotionTable.exists(model);
             int panes=0,fixedPanes=0;
             for(String file:List.of("bedrock/vehicle/"+id,"item/"+id,"canopy","metal")){
                 try(var in=resource("textures/"+file+".png")){
                     var image=ImageIO.read(in);
                     assert image!=null:file;
                     if(file.startsWith("bedrock/vehicle/"))
-                        assert image.getWidth()==1024&&image.getHeight()==image.getWidth():file;
+                        assert converted?(image.getWidth()==1024||image.getWidth()==512)&&image.getHeight()>=512&&image.getHeight()%64==0:image.getWidth()==1024&&(image.getHeight()==image.getWidth()):file;
                 }
             }
             var parents=new HashMap<String,String>();
@@ -205,23 +207,23 @@ public final class AssetTest {
                         assert Math.abs(py-1.904f)<.001f&&Math.abs(pz-6.982f)<.001f;
                     }
                     int mat=in.readInt(),vertices=in.readInt();
-                    assert mat>=0&&mat<=3&&vertices>=0&&vertices%4==0;
+                    assert mat>=0&&(mat<=3||converted&&mat==JetRenderer.PANE_MATERIAL)&&vertices>=0&&vertices%4==0;
                     if(name.startsWith("move_fb_scar") && vertices>0)scars++;
                     for(var lod:AircraftLod.values()){
                         if(lod.visible(name,mat))cost[lod.ordinal()]+=vertices/4;
                         else assert !name.startsWith("move_fb_jet_")&&!name.startsWith("move_fb_door_")
                                 &&!name.startsWith("move_bay_")&&!name.startsWith("move_fb_wheel_"):name;
                     }
-                    if(mat==1){
+                    if(mat==1||mat==JetRenderer.PANE_MATERIAL){
                         panes+=vertices/4;
                         if(parent.isEmpty())fixedPanes+=vertices/4;
-                        else assert parent.equals("move_fb_canopy")||model.equals("su_24m")&&parent.equals("move_fb_canopy_right"):id+" floating glass "+name;
+                        else assert parent.equals("move_fb_canopy")||(model.equals("su_24m")||model.equals("su_34"))&&parent.equals("move_fb_canopy_right"):id+" floating glass "+name;
                     }
                     if(name.startsWith("move_fb_jet_")){
-                        int limit=switch(model){case "rafale_c" -> 48; default -> 0;};
+                        int limit=model.equals("rafale_c")&&!converted?48:0;
                         assert vertices/4==limit:id+" "+name;
                     }
-                    if(name.startsWith("pilot_rim_"))assert vertices/4==(rebuilt?48:160):id;
+                    if(name.startsWith("pilot_rim_")&&!converted)assert vertices/4==(rebuilt?48:160):id;
                     if(model.equals("f22")&&name.startsWith("rim_")){
                         assert parent.equals("move_fb_jet_"+name.substring(4));
                         assert vertices>0;
@@ -259,7 +261,7 @@ public final class AssetTest {
             assert anchors.size()==expected:id;
             assert parents.containsKey("move_boarding_0"):id;
             assert parents.containsKey("move_boarding_1")==(model.equals("su_30")||model.equals("su_24m")):id;
-            if(model.equals("su_24m")){
+            if(model.equals("su_24m")&&!converted){
                 assert "su24m".equals(parents.get("detail_drag_chute"));
                 for(String side:List.of("l","r")){
                     for(int i=0;i<3;i++)
@@ -277,8 +279,9 @@ public final class AssetTest {
                     assert parents.containsKey(b)&&seen.add(b):bone;
                 }
             }
-            assert panes==switch(model){case "rafale_c"->28; case "mig_29"->34; case "su_30","su_33"->24; case "su_34"->14; case "f16c"->28; case "f22"->18; default->23;}:id;
-            assert fixedPanes==switch(model){case "rafale_c"->14; case "mig_29"->18; case "su_30","su_33"->6; case "su_34"->14; case "f22"->0; default->7;}:id;
+            if(converted)assert panes>0:id;
+            else assert panes==switch(model){case "rafale_c"->28; case "mig_29"->34; case "su_30","su_33"->24; case "su_34"->14; case "f16c"->28; case "f22"->18; default->23;}:id;
+            if(!converted)assert fixedPanes==switch(model){case "rafale_c"->14; case "mig_29"->18; case "su_30","su_33"->6; case "su_34"->14; case "f22"->0; default->7;}:id;
             assert cost[0]>=cost[1]&&cost[1]>cost[2]:Arrays.toString(cost);
             System.out.println(id+" LOD faces "+Arrays.toString(cost));
             assert !parents.containsKey("fine_arch")&&!parents.containsKey("fine_service"):id;
@@ -288,7 +291,7 @@ public final class AssetTest {
                 assert !parents.containsKey("fine_link_ail_"+side);
                 assert !parents.containsKey("fine_compressor_"+side);
                 assert !parents.containsKey("fine_exhaust_"+side);
-                if(parents.containsKey("pilot_rim_"+side))
+                if(parents.containsKey("pilot_rim_"+side)&&!converted)
                     assert ("pilot_rim_"+side).equals(parents.get("rim_back_"+side));
             }
             for(String suffix:List.of("_l","_r")){
@@ -304,7 +307,7 @@ public final class AssetTest {
             for(String suffix:List.of("0","-1","1")){
                 assert !parents.containsKey("fine_hydraulic_"+suffix);
                 assert !parents.containsKey("fine_rotor_"+suffix);
-                assert parents.containsKey("gear_well_"+suffix):id+" well "+suffix;
+                assert converted||parents.containsKey("gear_well_"+suffix):id+" well "+suffix;
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_strut_"+suffix)):id+" strut "+suffix;
                 assert ("move_gear_"+suffix).equals(parents.get("move_fb_bogie_"+suffix)):id+" bogie "+suffix;
                 assert ("move_fb_bogie_"+suffix).equals(parents.get("move_fb_wheel_"+suffix)):id+" wheel "+suffix;
@@ -316,11 +319,11 @@ public final class AssetTest {
             }
             if(parents.containsKey("move_fb_lenses"))assert "move_fb_strut_0".equals(parents.get("move_fb_lenses")):id;
             if(id.equals("f22")){
-                for(int i=0;i<3;i++)for(String side:List.of("l","r"))assert parents.containsKey("move_bay_"+i+"_"+side);
-                assert "move_fb_canopy".equals(parents.get("glass"));
+                for(int i=converted?1:0;i<3;i++)for(String side:List.of("l","r"))assert parents.containsKey("move_bay_"+i+"_"+side);
+                assert converted||"move_fb_canopy".equals(parents.get("glass"));
             }
             if(id.equals("f16c")){
-                assert "move_fb_canopy".equals(parents.get("glass"));
+                assert converted||"move_fb_canopy".equals(parents.get("glass"));
                 assert parents.containsKey("move_fb_jet_l")&&!parents.containsKey("move_fb_jet_r");
                 System.out.printf("%s: %d bones, canopy, 3 wheels, 1 exhaust%n",id,parents.size());
                 continue;

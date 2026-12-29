@@ -2,15 +2,15 @@ package flightblocks;
 
 /** Aircraft-local cushion height and lower backrest position from the cockpit meshes. */
 record CockpitSeat(float x, float cushion, float back, float scale) {
-    private static final CockpitSeat MIG = new CockpitSeat(0, 2.3826f, -3.912f, .51f);
-    private static final CockpitSeat FENCER = new CockpitSeat(-.332f, 2.8673f, -5.368f, .60f);
-    private static final CockpitSeat FLANKER = new CockpitSeat(0, 2.9811f, -4.660f, .56f);
-    private static final CockpitSeat FLANKER_REAR = new CockpitSeat(0, 3.1897f, -3.122f, .55f);
-    private static final CockpitSeat NAVAL = new CockpitSeat(0, 2.794f, -4.705f, .65f);
-    private static final CockpitSeat FULLBACK = new CockpitSeat(-.307f, 2.6466f, -4.392f, .66f);
-    private static final CockpitSeat RAFALE = new CockpitSeat(0, 2.4688f, -4.253f, .49f);
-    private static final CockpitSeat VIPER = new CockpitSeat(0, 2.203f, -2.625f, .56f);
-    private static final CockpitSeat RAPTOR = new CockpitSeat(0, 2.1855f, -5.683f, .58f);
+    private static final CockpitSeat MIG = new CockpitSeat(0, 2.1775f, -3.867f, .64f);
+    private static final CockpitSeat FENCER = new CockpitSeat(-.40f, 2.7062f, -5.765f, .64f);
+    private static final CockpitSeat FLANKER = new CockpitSeat(0, 2.8875f, -4.677f, .64f);
+    private static final CockpitSeat FLANKER_REAR = new CockpitSeat(0, 3.0250f, -3.267f, .64f);
+    private static final CockpitSeat NAVAL = new CockpitSeat(0, 2.8750f, -4.607f, .63f);
+    private static final CockpitSeat FULLBACK = new CockpitSeat(-.3875f, 2.6750f, -4.547f, .60f);
+    private static final CockpitSeat RAFALE = new CockpitSeat(0, 2.1375f, -3.577f, .64f);
+    private static final CockpitSeat VIPER = new CockpitSeat(0, 1.9375f, -3.547f, .64f);
+    private static final CockpitSeat RAPTOR = new CockpitSeat(0, 2.2188f, -5.477f, .64f);
 
     private CockpitSeat opposite() { return new CockpitSeat(-x, cushion, back, scale); }
     private static final CockpitSeat FENCER_RIGHT = FENCER.opposite();

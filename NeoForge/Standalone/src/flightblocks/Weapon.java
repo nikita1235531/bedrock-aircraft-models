@@ -165,7 +165,7 @@ enum Weapon {
     }
     static Vec3 mount(int v,int slot,int n,double speed){
         double side=n%2==0?-1:1;
-        if(v==FlightBlocks.F22)return new Vec3(RaptorBay.center(slot)+side*.19,2.035,-.15);
+        if(v==FlightBlocks.F22)return new Vec3(RaptorBay.center(slot)+side*RaptorBay.spread(slot),2.035,-.15);
         Vec3[] stations=switch(v){
             case 0,1 -> WingStations.MIG_29;
             case 2,3 -> WingStations.SU_24M;

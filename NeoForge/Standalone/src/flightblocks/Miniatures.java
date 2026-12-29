@@ -40,15 +40,16 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
         var glazing=new ArrayList<float[]>();
         var racks=new ArrayList<float[]>();
         float lo=Float.MAX_VALUE,hi=-lo,top=hi,bottom=lo;
+        boolean table=MotionTable.exists(id);
         for(var part:JetRenderer.load(FlightBlocks.id("aircraft/"+id+".mesh")).values()){
             if(part.material()==JetRenderer.PYLON_MATERIAL){
                 racks.add(part.vertices());
                 continue;
             }
-            if(part.name().equals("detail_drag_chute")||part.name().equals("antenna")||part.name().startsWith("jack_")||part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1
+            if(part.name().equals("detail_drag_chute")||part.name().equals("antenna")||part.name().startsWith("jack_")||part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1&&part.material()!=JetRenderer.PANE_MATERIAL||part.material()==0&&JetRenderer.pylon(part.name())&&table
                     ||part.name().startsWith("move_fb_scar")||part.name().startsWith("move_fb_breakcap"))continue;
             float[] v=part.vertices();
-            (part.material()==1?glazing:hull).add(v);
+            (part.material()==1||part.material()==JetRenderer.PANE_MATERIAL?glazing:hull).add(v);
             for(int i=0;i<v.length;i+=9){
                 lo=Math.min(lo,v[i+2]); hi=Math.max(hi,v[i+2]);
                 bottom=Math.min(bottom,v[i+1]); top=Math.max(top,v[i+1]);
@@ -161,7 +162,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
             for(var partMesh:parts){
                 String name=partMesh.name();
                 boolean rack=partMesh.material()==JetRenderer.PYLON_MATERIAL;
-                if(name.equals("detail_drag_chute")||(partMesh.material()>1&&!rack)||name.startsWith("move_boarding_")||name.startsWith("move_fb_scar")||name.startsWith("move_fb_breakcap")||name.equals("carrier_rack"))continue;
+                if(name.equals("detail_drag_chute")||(partMesh.material()>1&&!rack&&partMesh.material()!=JetRenderer.PANE_MATERIAL)||name.startsWith("move_boarding_")||name.startsWith("move_fb_scar")||name.startsWith("move_fb_breakcap")||name.equals("carrier_rack"))continue;
                 int tail=Breakup.tailPart(name);
                 boolean lost=(JetRenderer.pylon(name)&&WingDamage.missing(s.reviewWings,name.endsWith("_l")?0:1))||tail>=0&&(s.reviewTail&(1<<tail))!=0||
                     !WingDamage.visible(name,s.reviewWings,s.reviewType>=4&&s.reviewType<=6);
@@ -172,7 +173,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                     pose.translate(s.reviewPart==1?-dt:dt,-dt*.7,dt);
                     pose.mulPose(Axis.ZP.rotationDegrees(dt*8));
                 }
-                boolean glass=partMesh.material()==1;
+                boolean glass=partMesh.material()==1||partMesh.material()==JetRenderer.PANE_MATERIAL;
                 draw(List.of(partMesh.vertices()),rack?JetRenderer.PYLON:glass?FlightBlocks.id("textures/canopy.png"):skin,pose,buffers,0xf000f0,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,glass);
                 pose.popPose();
             }

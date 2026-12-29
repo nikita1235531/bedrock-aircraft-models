@@ -21,6 +21,7 @@ final class TailStrikeCheck {
     static void run(){
         for(int id=0;id<FlightBlocks.IDS.length;id++){
             double tail=FlightProfile.of(id).tail();
+            if(Boolean.getBoolean("tail"))System.out.printf("%s tail %.1f limits %.2f %.2f%n",FlightBlocks.IDS[id],tail,limit(id,0),limit(id,.3));
             assert tail<limit(id,0)&&tail+5*.3<limit(id,.3):FlightBlocks.IDS[id]+" scrapes its tail";
         }
     }

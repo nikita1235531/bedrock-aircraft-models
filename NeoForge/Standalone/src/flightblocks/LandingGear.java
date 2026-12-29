@@ -4,8 +4,8 @@ import org.joml.Quaternionf;
 
 /** The renderer and server use the same local hinge tracks. */
 final class LandingGear {
-    record Pose(float x,float y,float scaleX,float scaleYZ,Quaternionf rotation){
-        Pose(float y,Quaternionf rotation){this(0,y,1,1,rotation);}
+    record Pose(float x,float y,float z,float scaleX,float scaleYZ,Quaternionf rotation){
+        Pose(float y,Quaternionf rotation){this(0,y,0,1,1,rotation);}
     }
     private record Rig(float cant,float mainLift,float noseLift,int mainDirection,int noseDirection,float noseOpen,float outerOpen,float innerOpen){}
 
@@ -55,6 +55,8 @@ final class LandingGear {
     static float door(float t){return smooth((1-t)/.18f);}
 
     static Pose pose(int id,String name,float retract){
+        var table=MotionTable.of(id);
+        if(table!=null)return retract>=1&&!name.startsWith("move_fb_door_")?null:table.at("gear",name,retract);
         int leg=leg(name);
         float t=phase(leg,retract);
         boolean nose=leg==0;

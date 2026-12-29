@@ -32,7 +32,7 @@ final class AircraftEffects {
             ||n.startsWith("move_fb_flex_")||n.startsWith("move_fb_midwing_")||n.startsWith("move_fb_sweep_")
             ||n.startsWith("move_fb_fold_")||n.startsWith("move_fb_brake_")||n.equals("move_fb_recess")
             ||n.startsWith("leading_edge_")||n.startsWith("aft_fairing_")||n.startsWith("strake_")
-            ||n.equals("turtledeck")||n.equals("intake");
+            ||n.equals("turtledeck")||n.equals("intake")||n.contains("_skin_")||n.equals("tail_beam")||n.equals("tail_sting")||n.equals("sting")||n.startsWith("boom_");
     }
 
     static boolean nozzle(String n){

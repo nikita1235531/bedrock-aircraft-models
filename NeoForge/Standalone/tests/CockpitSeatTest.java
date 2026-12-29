@@ -19,7 +19,7 @@ public final class CockpitSeatTest {
                 in.readUTF();
                 in.skipNBytes(12);
                 int material=in.readInt(),count=in.readInt();
-                if(cabin?!name.startsWith("pilot_seat"):material!=1){
+                if(cabin?!name.startsWith("pilot_seat")&&!name.startsWith("inner_seat"):material!=1&&material!=JetRenderer.PANE_MATERIAL&&!name.startsWith("glazing")){
                     in.skipNBytes(36L*count);
                     continue;
                 }
@@ -51,7 +51,7 @@ public final class CockpitSeatTest {
         int checked=0;
         for(int v=0;v<ids.length;v++){
             String id=ids[v];
-            var cabin=faces("cab_"+id,true);
+            var cabin=faces(MotionTable.of(v)!=null?id.replace("_ua",""):"cab_"+id,true);
             var glass=faces(id.replace("_ua",""),false);
             int count=v==2||v==3||v==4||v==6?2:1;
             for(int i=0;i<count;i++){

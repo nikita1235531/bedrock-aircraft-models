@@ -10,7 +10,7 @@ record FlightProfile(int topKmh,double stallKmh,double stallDegrees,double dry,d
                      double rollRate,double response,double vector,boolean limiter,double tail,
                      double spoolUp,double spoolDown,double fuelRate){
     //                                                      top stall  AoA  dry  +AB  max  sust roll resp vect limiter tail  up  down  fuel
-    private static final FlightProfile MIG=new FlightProfile(500,112,25,.68,.41,9.0,6.8,165,1.04,0,false,10.4,.125,.090,1.04);
+    private static final FlightProfile MIG=new FlightProfile(500,112,25,.68,.41,9.0,6.8,165,1.04,0,false,9.6,.125,.090,1.04);
     private static final FlightProfile FENCER=new FlightProfile(400,128,18,.54,.31,6.5,3.9, 90, .76,0,false,7.4,.100,.085,1.13);
     private static final FlightProfile[] PROFILES={
         MIG,MIG,FENCER,FENCER,

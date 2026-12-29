@@ -69,6 +69,7 @@ final class PresentationCheck {
                 for(int n=0;n<Weapon.capacity(variant,i);n++)assert Weapon.validStation(variant,i,n,0);
                 assert !Weapon.validStation(variant,i,Weapon.capacity(variant,i),0);
             }
+            boolean converted=MotionTable.of(variant)!=null;
             int ports=0,painted=0,metal=0,brakes=0,doors=0,legs=0;
             var stream=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/aircraft/"+id+".mesh");
             try(var in=new DataInputStream(new GZIPInputStream(stream))){
@@ -78,11 +79,11 @@ final class PresentationCheck {
                     int material=in.readInt(),count=in.readInt();
                     assert !name.equals("move_fb_brake"):id;
                     if(name.startsWith("move_fb_brake_")){
-                        assert count>0&&Airbrake.degrees(variant,name,0)==0;
+                        assert (count>0||converted&&MotionTable.of(variant).moves("brake",name))&&Airbrake.degrees(variant,name,0)==0;
                         assert Airbrake.degrees(variant,name,1)*(name.contains("upper")?-1:1)>0;
                         brakes++;
                     }
-                    if(name.startsWith("move_fb_door_")&&count>0)doors|=1<<(1+LandingGear.leg(name));
+                    if(name.startsWith("move_fb_door_")&&(count>0||converted&&MotionTable.of(variant).moves("gear",name)))doors|=1<<(1+LandingGear.leg(name));
                     if(name.startsWith("move_fb_strut_")&&count>0)legs|=1<<(1+LandingGear.leg(name));
                     if(name.startsWith("move_fb_jet_"))ports++;
                     if(count>0&&AircraftEffects.nozzle(name))metal++;
@@ -100,8 +101,8 @@ final class PresentationCheck {
             String gun=JetMix.gun(variant);
             sound(gun+"_attack");
             sound(gun+"_release");
-            assert PresentationCheck.class.getResource("/assets/flightblocks/aircraft/cab_"+FlightBlocks.IDS[variant]+".mesh")!=null;
-            try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/textures/cockpit/"+FlightBlocks.IDS[variant]+".png")){
+            assert converted||PresentationCheck.class.getResource("/assets/flightblocks/aircraft/cab_"+FlightBlocks.IDS[variant]+".mesh")!=null;
+            if(!converted)try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/textures/cockpit/"+FlightBlocks.IDS[variant]+".png")){
                 var skin=javax.imageio.ImageIO.read(in);
                 assert skin.getWidth()==1024 && skin.getHeight()==1024;
             }

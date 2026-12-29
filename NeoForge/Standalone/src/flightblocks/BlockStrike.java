@@ -34,7 +34,7 @@ final class BlockStrike {
                 var pivot=new Vector3d(in.readFloat(),in.readFloat(),in.readFloat());
                 int material=in.readInt(),n=in.readInt();
                 if(n<0||n>500000||n%4!=0)throw new IOException(name);
-                boolean decoration=name.startsWith("move_boarding_")||material==2||name.startsWith("move_fb_scar")||name.startsWith("move_fb_spoiler_")||name.startsWith("detail_")
+                boolean decoration=name.startsWith("move_boarding_")||material==2||name.startsWith("move_fb_scar")||name.startsWith("move_fb_spoiler_")||name.startsWith("detail_")||name.startsWith("inner_")||name.startsWith("ladder")
                     ||name.equals("move_fb_recess")||name.startsWith("move_fb_jet_");
                 if(decoration){in.skipNBytes(n*36L);n=0;}
                 float[] xyz=new float[3*n];
@@ -56,8 +56,8 @@ final class BlockStrike {
 
     static int tailPart(String name){
         int side=name.endsWith("_l")?0:1;
-        if(name.startsWith("move_fb_tail_"))return side;
-        return name.startsWith("pilot_fin_")||name.startsWith("move_fb_rudder_")?2+side:-1;
+        if(name.startsWith("move_fb_tail_")||name.startsWith("tail_skin_"))return side;
+        return name.startsWith("pilot_fin_")||name.startsWith("fin_sensor_")||name.startsWith("rudder_skin_")||name.startsWith("move_fb_rudder_")?2+side:-1;
     }
 
     /** Turn about a hinge that runs aft and down along the span. */
@@ -79,12 +79,17 @@ final class BlockStrike {
         int side=n.endsWith("_l")?-1:1;
         var p=b.pivot;
         var hinges=Hinges.of(s.id);
+        var table=MotionTable.of(s.id);
+        LandingGear.Pose surface;
         m.translate(p);
         if(LandingGear.moving(n)){
             var local=LandingGear.pose(s.id,n,1-s.gear);
             if(local==null)return -1;
-            m.translate(local.x(),local.y(),0).rotate(new Quaterniond(local.rotation())).scale(local.scaleX(),local.scaleYZ(),local.scaleYZ());
+            m.translate(local.x(),local.y(),local.z()).rotate(new Quaterniond(local.rotation())).scale(local.scaleX(),local.scaleYZ(),local.scaleYZ());
             group=3;
+        }else if(table!=null&&(surface=table.surface(n,s.flaps,s.brake*Airbrake.airspeed(s.speed),s.hood,(float)(((s.id==FlightBlocks.RAFALE?.18*s.elevator:0)-side*.30*s.bank)*WingDamage.control(s.wings,side<0?0:1)*Math.max(0,1-s.fold*10)),
+                (float)((s.id<4?.24:.125)*s.elevator-side*.09*s.bank),-.23f*s.bank))!=null){
+            m.translate(surface.x(),surface.y(),surface.z()).rotate(new Quaterniond(surface.rotation()));
         }else if(n.startsWith("move_fb_flex_")){
             group=side<0?1:2;
         }else if(n.startsWith("move_fb_fold_")){

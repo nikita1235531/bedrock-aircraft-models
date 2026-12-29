@@ -11,7 +11,10 @@ final class RaptorBay {
     private int hold;
     int position,active,display;
     static String side(int slot){return slot==1?" L":slot==2?" R":"";}
-    static double center(int slot){return slot==0?0:slot==1?-.80:.80;}
+    /** Two bays under the belly. Slot zero hangs one missile in each, the other slots fill one bay. */
+    static double center(int slot){return slot==0?0:slot==1?-.46:.46;}
+    static double spread(int slot){return slot==0?.46:.19;}
+    static boolean opens(int slot,int bay){return slot==0||slot==bay;}
     static int legacyMask(int slot,int longRange,int ir){
         return (slot==1?ir:slot==0?longRange:longRange>>2)&3;
     }

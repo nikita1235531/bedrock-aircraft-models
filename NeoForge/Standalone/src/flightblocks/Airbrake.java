@@ -23,6 +23,12 @@ final class Airbrake {
         return moving*moving*(3-2*moving)*Math.clamp(Math.max(brake,.65f*roll),0f,1f);
     }
 
+    /** Share of the order the panels follow: closed while the wheels do the braking. */
+    static float airspeed(double speed){
+        float t=Math.clamp((float)((speed-25)/40),0f,1f);
+        return t*t*(3-2*t);
+    }
+
     static float step(float position,float command){
         return position+Math.clamp(command-position,-.10f,.08f);
     }

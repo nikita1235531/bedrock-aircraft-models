@@ -27,7 +27,7 @@ final class Boarding {
             case 2,3 -> new Profile(47,42,1.08,3.10,-5.9);
             case 4 -> new Profile(34,54,.96,3.12,-4.89);
             case 5 -> new Profile(44,46,.93,3.17,-4.95);
-            case 6 -> new Profile(-88,36,0,1.79,-2.97);
+            case 6 -> new Profile(-88,36,0,1.79,-1.55);
             case 7 -> new Profile(76,38,.96,2.34,-4.46);
             case 8 -> new Profile(42,44,1.02,2.14,-2.98);
             case 9 -> new Profile(36,50,.93,2.21,-5.92);
@@ -71,7 +71,7 @@ final class Boarding {
         boolean bottom=jet.variant==6;
         double side=index==1&&jet.variant!=4?-1:1;
         double x=bottom?0:side*(spec.x+(index==1&&jet.variant==4?.46:0)+.43*(1-t));
-        double z=spec.z+(index==1&&jet.variant==4?1.49:0)+(bottom?.38*(1-t):0);
+        double z=spec.z+(index==1&&jet.variant==4?1.49:0)+(bottom?-.35*(1-t):0);
         return world(new Vec3(x,(spec.top-LandingGear.settle(jet.variant,jet.gear))*t,z));
     }
     // The cockpit is several blocks ahead of the vanilla four-block body hitbox.
