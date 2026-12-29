@@ -1,5 +1,6 @@
 """Фюзеляж с наплывами, заборники, мотогондолы, сопла, фонарь на двоих, тормозной щиток, мелочь."""
 from geo import *
+from glazing import *
 FRONT = [(0, [(.02, 2.06), (.03, 2.05), (.035, 2.04), (.035, 2.035), (.035, 2.03), (.03, 2.02), (.015, 2.01)]), (.8, [(.13, 2.47), (.25, 2.38), (.325, 2.22), (.335, 2.15), (.335, 2.09), (.26, 1.90), (.11, 1.82)]), (1.7, [(.20, 2.83), (.38, 2.70), (.49, 2.47), (.51, 2.34), (.51, 2.27), (.38, 1.92), (.16, 1.78)]),
          (2.53, [(.21, 3.04), (.44, 2.89), (.59, 2.60), (.62, 2.44), (.62, 2.38), (.46, 1.96), (.20, 1.80)]), (3.06, [(.16, 3.18), (.42, 2.97), (.61, 2.66), (.645, 2.46), (.645, 2.40), (.48, 1.97), (.21, 1.82)]), (3.32, [(.425, 2.98), (.51, 2.84), (.62, 2.60), (.66, 2.46), (.66, 2.40), (.49, 1.98), (.24, 1.83)]),
          (4.29, [(.475, 3.20), (.59, 2.94), (.67, 2.66), (.70, 2.48), (.70, 2.41), (.51, 2.00), (.30, 1.88)]), (5.10, [(.49, 3.40), (.61, 3.06), (.71, 2.71), (.77, 2.50), (.77, 2.43), (.54, 2.03), (.34, 1.95)]), (5.70, [(.505, 3.52), (.63, 3.16), (.75, 2.76), (.87, 2.51), (.87, 2.44), (.56, 2.06), (.34, 1.95)]),
@@ -78,19 +79,18 @@ SEC = {3.40: (.425, 2.985, None, None), 4.45: (.478, 3.245, .40, 3.80), 5.60: (.
 def ring3(s): x, y, xm, yt = SEC[s]; return [V(x, y, s), V(x * .93, y + (yt - y) * .60, s), V(x * .50, yt, s)]
 def canopy(m):
     F = []; mir = lambda q, s: (q[0] * s, q[1], q[2]); b = ring3(4.45); A0 = V(.20, 3.13, 3.14); A1 = V(.40, 3.0, 3.34); k = .9
-    gpane(F, [mir(A0, -1), A0, b[2], mir(b[2], -1)], (0, 1, -1), (k, None, 1.2, None), glint=False)
+    win(F, [mir(A0, -1), A0, b[2], mir(b[2], -1)], (0, 1, -1), (k, None, 1.2, None), glint=True)
     for s in SX:
-        gpane(F, [mir(A0, s), mir(A1, s), mir(b[2], s)], (s, 1, -.8), (k, None, None), glint=False); gpane(F, [mir(A1, s), mir(b[1], s), mir(b[2], s)], (s, .7, -.6), (None, 1.2, None), glint=False); gpane(F, [mir(A1, s), mir(b[0], s), mir(b[1], s)], (s, .3, -.3), (k, 1.2, None), glint=False)
+        win(F, [mir(q, s) for q in (A0, A1, b[0], b[1], b[2])], (s, 1, -.6), (k, k, 1.2, 1.2, None), glint=True, tris=((0, 1, 4), (1, 3, 4), (1, 2, 3)))
         I = [V(.40, 3.0, 3.34), V(.478, 3.245, 4.45)]; J = [V(.427, 2.985, 3.33), V(.478, 3.235, 4.45)]; patch4(F, [mir(I[0], s), mir(I[1], s), mir(J[1], s), mir(J[0], s)], (0, 1, 0), O)
     m.mesh('windscreen', F, origin=V(0, 3.3, 3.9))
     with m.group('canopy', HOOD):
         F = []; K = [ring3(4.46) if 4.46 in SEC else [(p[0], p[1], p[2] + .18) for p in b], ring3(5.60), ring3(6.93)]
         for j, (A, B) in enumerate(zip(K, K[1:])):
             e0, e1 = (1.2, .5) if j == 0 else (.5, 1.2)
-            for s in SX: gpane(F, [mir(A[0], s), mir(B[0], s), mir(B[1], s), mir(A[1], s)], (s, .3, 0), (1.0, e1, 0, e0), glint=j == 0) if planar(A[0], B[0], B[1], A[1]) else [gpane(F, [mir(q, s) for q in T], (s, .3, 0), fr, glint=False) for T, fr in (([A[0], B[0], B[1]], (1.0, e1, None)), ([A[0], B[1], A[1]], (None, 0, e0)))]; gpane(F, [mir(A[1], s), mir(B[1], s), mir(B[2], s), mir(A[2], s)], (s, 1, 0), (0, e1, 0, e0), glint=True) if planar(A[1], B[1], B[2], A[2]) else [gpane(F, [mir(q, s) for q in T], (s, 1, 0), fr, glint=False) for T, fr in (([A[1], B[1], B[2]], (0, e1, None)), ([A[1], B[2], A[2]], (None, 0, e0)))]
-            gpane(F, [mir(A[2], -1), A[2], B[2], mir(B[2], -1)], (0, 1, 0), (e0, 0, e1, 0), glint=False)
+            for s in SX: win(F, [mir(q, s) for q in (A[0], B[0], B[1], A[1])], (s, .3, 0), (1.0, e1, 0, e0)); win(F, [mir(q, s) for q in (A[1], B[1], B[2], A[2])], (s, 1, 0), (0, e1, 0, e0), glint=True)
+            win(F, [mir(A[2], -1), A[2], B[2], mir(B[2], -1)], (0, 1, 0), (e0, 0, e1, 0), glint=j == 0)
         m.mesh('canopy', F, origin=HOOD)
-def planar(a, b, c, d): n = np.cross(U3(b) - a, U3(c) - a); return abs((U3(d) - a) @ n / np.linalg.norm(n)) < .1
 def details(m):
     B = Bag(); bx = lambda a, b, mat, d=None, **k: B.box(tuple(min(p, q) for p, q in zip(V(*a), V(*b))), tuple(max(p, q) for p, q in zip(V(*a), V(*b))), mat, d, **k)
     bx((-.035, 2.0, -.4), (.035, 2.07, .12), 'steel', hide='s'); bx((-.016, 2.018, -1.1), (.016, 2.052, -.4), 'steel', hide='s'); bx((.11, 3.08, 2.86), (.25, 3.22, 3.1), 'iron', dict(u=lambda p: p.edge())); bx((.13, 3.1, 2.84), (.23, 3.21, 2.86), 'glass', dict(n=pane), hide='s')                                          # ПВД и ОЛС

@@ -1,5 +1,6 @@
 """Фюзеляж с наплывами, воздухозаборники, мотогондолы, сопла, фонарь, ниши шасси."""
 from geo import *
+from glazing import *
 HULL = [(0, [(.02, 1.75), (.03, 1.74), (.035, 1.73), (.035, 1.725), (.035, 1.72), (.03, 1.71), (.015, 1.70)]), (.8, [(.10, 2.05), (.19, 1.98), (.235, 1.88), (.245, 1.82), (.245, 1.79), (.19, 1.65), (.08, 1.56)]),
         (2.05, [(.18, 2.50), (.37, 2.36), (.47, 2.12), (.49, 1.98), (.49, 1.92), (.37, 1.61), (.16, 1.47)]), (2.68, [(.20, 2.70), (.40, 2.50), (.51, 2.17), (.54, 2.00), (.54, 1.94), (.40, 1.62), (.17, 1.48)]),
         (2.84, [(.39, 2.53), (.445, 2.42), (.52, 2.18), (.55, 2.02), (.55, 1.96), (.41, 1.63), (.18, 1.49)]), (3.62, [(.39, 2.69), (.50, 2.46), (.60, 2.25), (.70, 2.14), (.70, 2.09), (.48, 1.72), (.22, 1.53)]),
@@ -86,16 +87,15 @@ def ring_(F, A, B, mat, tone=None, deco=None, inward=False, out=None):
 FR = [(.39, 2.69), (.315, 2.98), (.14, 3.165)]; RE = [(.385, 2.83), (.30, 3.05), (.13, 3.175)]; A0 = V(.20, 2.712, 2.685); B0 = V(.39, 2.53, 2.84)
 def canopy(m):
     F = []; mir = lambda q, s: (q[0] * s, q[1], q[2]); f3 = [V(x, y, 3.60) for x, y in FR]; r3 = [V(x, y, 4.94) for x, y in RE]; S_, D_ = 1.0, 1.1       # рама только по борту и дугам, как у настоящего
-    gpane(F, [mir(A0, -1), A0, f3[2], mir(f3[2], -1)], (0, 1, -1), (S_, 0, D_, 0), glint=False)
-    for s in SX: gpane(F, [mir(A0, s), mir(B0, s), mir(f3[1], s)], (s, .4, -.4), (S_, None, None), glint=False); gpane(F, [mir(B0, s), mir(f3[0], s), mir(f3[1], s)], (s, .4, -.4), (S_, D_, None), glint=False); gpane(F, [mir(A0, s), mir(f3[1], s), mir(f3[2], s)], (s, 1, -.6), (None, D_, 0), glint=False)
+    win(F, [mir(A0, -1), A0, f3[2], mir(f3[2], -1)], (0, 1, -1), (S_, 0, D_, 0), glint=True)
+    for s in SX: win(F, [mir(q, s) for q in (A0, B0, *f3)], (s, .6, -.5), (S_, S_, D_, D_, None), glint=True, tris=((0, 1, 3), (1, 2, 3), (0, 3, 4)))
     m.mesh('windscreen', F, origin=V(0, 2.8, 3.2))
     with m.group('canopy', HOOD):
         F = []; f4 = [V(x, y, 3.61) for x, y in FR]
-        for s in SX: gpane(F, [mir(f4[0], s), mir(r3[0], s), mir(r3[1], s), mir(f4[1], s)], (s, .3, 0), (S_, D_, 0, D_)); gpane(F, [mir(f4[1], s), mir(r3[1], s), mir(r3[2], s), mir(f4[2], s)], (s, 1, 0), (0, D_, 0, D_))
-        gpane(F, [mir(f4[2], -1), f4[2], r3[2], mir(r3[2], -1)], (0, 1, 0), (D_, 0, D_, 0), glint=False)
+        for s in SX: win(F, [mir(f4[0], s), mir(r3[0], s), mir(r3[1], s), mir(f4[1], s)], (s, .3, 0), (S_, D_, 0, D_)); win(F, [mir(f4[1], s), mir(r3[1], s), mir(r3[2], s), mir(f4[2], s)], (s, 1, 0), (0, D_, 0, D_), glint=True)
+        win(F, [mir(f4[2], -1), f4[2], r3[2], mir(r3[2], -1)], (0, 1, 0), (D_, 0, D_, 0), glint=True)
         P = [V(x, y, 4.94) for x, y in RE] + [V(-x, y, 4.94) for x, y in RE[::-1]]; F += [f(P, (0, 0, 1), O, tone='s1', bevel=False), f([(x, y, q - .6) for x, y, q in P], (0, 0, -1), 'trim', lambda p: (p.fill('a'), p.edge()), bevel=False)]
         m.mesh('canopy', F, origin=HOOD)
-def planar(a, b, c, d): n = np.cross(U3(b) - a, U3(c) - a); return abs((U3(d) - a) @ n / np.linalg.norm(n)) < .1
 
 def details(m):
     B = Bag(); y0 = 1.735 * 16; z0, z1 = V(0, 0, -1.55)[2], V(0, 0, .2)[2]; B.box((-.45, y0 - .45, V(0, 0, -.75)[2]), (.45, y0 + .45, z1), 'steel', hide='s'); B.box((-.22, y0 - .22, z0), (.22, y0 + .22, V(0, 0, -.75)[2]), 'steel', hide='s')       # ПВД

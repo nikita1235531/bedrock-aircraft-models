@@ -1,5 +1,6 @@
 """Фюзеляж с наплывами, заборники под ними, мотогондолы, сопла, фонарь, штанга дозаправки, мелочь."""
 from geo import *
+from glazing import *
 rc = lambda x0, x1, y0, y1: [(x0, y1), (x0, y0), (x1, y0), (x1, y1)]
 def octo(x, y, r, s, n=8): return [V(x + r * math.cos(math.tau * (i + .5) / n), y + r * math.sin(math.tau * (i + .5) / n), s) for i in range(n)]
 def hexa(w, y0, y1): c, e = (y0 + y1) / 2, (y1 - y0) * .22; return [(-w, c + e), (-w, c - e), (-w * .5, y0), (w * .5, y0), (w, c - e), (w, c + e), (w * .5, y1), (-w * .5, y1)]
@@ -63,32 +64,6 @@ def engines(m):
         F = []; q = lambda *k: [(s * x, y) for x, y in rc(*k)]; tube_loft(F, [(4.75, q(.90, .98, 2.08, 2.20)), (5.35, q(.95, 1.30, 2.04, 2.31)), (6.4, q(1.0, 1.36, 2.04, 2.33)), (7.3, q(1.1, 1.30, 2.06, 2.30))], mat=lambda y: O if y > -.3 else 'low', cap0=O, cap1=O); m.mesh('canard_fairing_' + n, F, origin=V(s * 1.15, 2.2, 6))
 # ---------------------------------------------------------------- фонарь
 mix = lambda a, b, t: tuple(p + (q - p) * t for p, q in zip(a, b))
-def shine(F, Q, o, bands=((.30, .40), (.45, .485)), inside=True):
-    """Косые блики на всё стекло: полосы обрезаны по его граням, поэтому края ровные и на сгибе не рвутся. Снаружи широкие, изнутри одна тонкая."""
-    Q = [U3(q) for q in Q]; n = np.cross(Q[1] - Q[0], Q[2] - Q[0]); n = n / np.linalg.norm(n); n = n if n @ U3(o) > 0 else -n; up = U3((0, 1, 0)) - n * n[1] if abs(n[1]) < .9 else U3((1, 0, 0)) - n * n[0]; up /= np.linalg.norm(up); e = np.cross(up, n); e = e if e[2] > 0 else -e
-    d = e * .80 + up * .60; g = [q @ d for q in Q]; lo, hi = min(g), max(g); T_ = [Q] if len(Q) == 3 or planar(*Q) else [Q[:3], [Q[0], Q[2], Q[3]]]
-    def clip(P, k, s):
-        R = []
-        for a, b in zip(P, P[1:] + P[:1]):
-            u, v = (a @ d - k) * s, (b @ d - k) * s
-            if u >= 0: R.append(a)
-            if u * v < 0: R.append(a + (b - a) * u / (u - v))
-        return R
-    for t in T_:
-        m = np.cross(t[1] - t[0], t[2] - t[0]); m = m / np.linalg.norm(m); m = m if m @ n > 0 else -m;
-        for side, h, B, al in ((1, -.06, bands, 200), (-1, -.24, bands[1:] if inside else (), 110)):
-            for a, b in B:
-                P = clip(clip(list(t), lo + (hi - lo) * a, 1), lo + (hi - lo) * b, -1)
-                if len(P) < 3: continue
-                def pt(p, al=al): p.fill('b9d0d6'); p.img[..., 3] = al
-                A = .5 * np.linalg.norm(sum((np.cross(P[i] - P[0], P[i + 1] - P[0]) for i in range(1, len(P) - 1)), U3((0, 0, 0))))
-                if A > .3: F.append(f([tuple(q + m * h) for q in P], tuple(m * side), 'glass', pt, bevel=False))
-def pane4(F, Q, o, fr, gl=False):
-    pane4_(F, Q, o, fr); shine(F, Q, o, inside=not gl)
-def pane4_(F, Q, o, fr, gl=False):
-    if planar(*Q): return gpane(F, Q, o, fr, glint=False)
-    gpane(F, Q[:3], o, (fr[0], fr[1], None), glint=False); gpane(F, [Q[0], Q[2], Q[3]], o, (None, fr[2], fr[3]), glint=False)
-def planar(a, b, c, d): n = np.cross(U3(b) - a, U3(c) - a); return abs((U3(d) - a) @ n / np.linalg.norm(n)) < .1
 def bow(F, A, w, up, dn, mat):                                                              # гнутая рама: брусок вдоль ломаной, стыки без щелей
     G = [[tuple(U3(q) + U3(k) * h + U3((0, 0, z))) for h, z in ((up, -w), (up, w), (-dn, w), (-dn, -w))] for q, k in A]
     for a, b, (_, k0), (_, k1) in zip(G, G[1:], A, A[1:]):
@@ -98,18 +73,18 @@ SEC = {3.62: (.655, 2.35, 2.93, 2.734), 4.10: (.655, 2.35, 2.99), 4.80: (.655, 2
 def ring3(s): x, y, yt, *k = SEC[s]; return [V(x, y, s), V(x * .92, k[0] if k else y + (yt - y) * .60, s), V(x * .46, yt, s)]
 N_ = ((.97, .22, 0), (.80, .60, 0), (.30, .95, 0))
 def hoop(F, R, w, up, dn, mat): mx = U3((-1, 1, 1)); H = list(zip(R, N_)); bow(F, [(tuple(U3(q) * mx), tuple(U3(k) * mx)) for q, k in H] + H[::-1], w, up, dn, mat)
+mir = lambda q, s: (q[0] * s, q[1], q[2])
 def canopy(m):
-    F = []; mir = lambda q, s: (q[0] * s, q[1], q[2]); b = ring3(3.62); A0, A1 = V(.20, 2.325, 2.31), V(.42, 2.32, 2.33)
-    pane4(F, [mir(A0, -1), A0, b[2], mir(b[2], -1)], (0, 1, -1), (0, 0, 0, 0), True)
-    for s in SX:
-        pane4(F, [mir(A0, s), mir(A1, s), mir(b[1], s), mir(b[2], s)], (s * .6, 1, -.8), (0, 0, 0, 0), True); gpane(F, [mir(A1, s), mir(b[0], s), mir(b[1], s)], (s, .3, -.3), (.8, 0, 0), glint=False); shine(F, [mir(A1, s), mir(b[0], s), mir(b[1], s)], (s, .3, -.3), ((.45, .53), (.57, .60)))
-        for k in SX: F.append(f([mir(q, s) for q in (V(.42, 2.32, 2.32), V(.62, 2.33, 3.62), b[0], A1)], (s * k, .6 * k, 0), O if k > 0 else 'trim', lambda p: p.fill('a'), bevel=False)) if planar(V(.42, 2.32, 2.32), V(.62, 2.33, 3.62), b[0], A1) else None
+    F = []; b = ring3(3.62); A0, A1 = V(.20, 2.325, 2.31), V(.42, 2.32, 2.33); e = lambda *k: tuple((i, d) for i, d in k if d is not None)
+    window_(F, [mir(A0, -1), A0, b[2], mir(b[2], -1)], (0, 1, -1), (0, 0, 0, 0), ((0, .5), (2, .7)), inglint=True)
+    for s in SX: window_(F, [mir(q, s) for q in (A0, A1, *b)], (s * .7, 1, -.7), (0, .8, 0, 0, 0), ((0, .5), (1, .8), (2, .7), (3, .7)), ((0, 1, 3), (1, 2, 3), (0, 3, 4)), inglint=True)
     hoop(F, b, .7, .35, 1.0, 'frame'); B = Bag(); B.box(V(-.435, 2.29, 2.285), V(.435, 2.342, 2.345), 'frame', hide='d'); F += B.F; m.mesh('windscreen', F, origin=V(0, 2.6, 3))
     with m.group('canopy', HOOD):
         F = []; K = [[(p[0], p[1], p[2] + .75) for p in b], ring3(4.10), ring3(4.80), ring3(5.75)]
         for j, (A, B) in enumerate(zip(K, K[1:])):
-            for s in SX: pane4(F, [mir(q, s) for q in (A[0], B[0], B[1], A[1])], (s, .3, 0), (.8, 0, 0, 0)); pane4(F, [mir(q, s) for q in (A[1], B[1], B[2], A[2])], (s, 1, 0), (0, 0, 0, 0))
-            pane4(F, [mir(A[2], -1), A[2], B[2], mir(B[2], -1)], (0, 1, 0), (0, 0, 0, 0))
+            fa, fb = ((1.45, None), (None, .6), (.6, 1.2))[j]; gl = j != 1
+            for s in SX: window_(F, [mir(q, s) for q in (A[0], B[0], B[1], A[1])], (s, .3, 0), (.8, 0, 0, 0), e((0, .8), (1, fb), (3, fa)), glint=False); window_(F, [mir(q, s) for q in (A[1], B[1], B[2], A[2])], (s, 1, 0), (0, 0, 0, 0), e((1, fb), (3, fa)), at_=3, glint=gl, inglint=True)
+            window_(F, [mir(A[2], -1), A[2], B[2], mir(B[2], -1)], (0, 1, 0), (0, 0, 0, 0), e((0, fa), (2, fb)), at_=0, glint=j == 0)
         hoop(F, [(p[0], p[1], p[2] + 1.49) for p in b], .75, .3, 1.0, 'frame'); hoop(F, ring3(4.80), .6, .25, .95, 'frame'); hoop(F, [(p[0], p[1], p[2] - .6) for p in ring3(5.75)], .6, .2, .95, 'frame'); m.mesh('canopy', F, origin=HOOD)
 def details(m):
     B = Bag(); bx = lambda a, b, mat, d=None, **k: B.box(tuple(min(p, q) for p, q in zip(V(*a), V(*b))), tuple(max(p, q) for p, q in zip(V(*a), V(*b))), mat, d, **k); dk = lambda p: p.fill('d')

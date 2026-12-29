@@ -200,7 +200,7 @@ def gpane(F, Q, out, fr, mat=O, glint=True, t=.6):
         if not fr[i]: continue
         for s, h in ((-1, -.16),): F.append(f([T(A[i], h), T(A[j], h), T(B[j], h), T(B[i], h)], tuple(n * s), 'glass', lambda p, hi=hi: p.fill('h2' if hi else 'b'), bevel=False))
     def tint_(p):                                                                            # лист стекла виден только снаружи: лётчику обзор не закрывает
-        p.fill('1f2d31'); p.img[..., 3] = 150
+        p.fill('2c2d28'); p.img[..., 3] = 132
     F.append(f([T(q, -.15) for q in B], tuple(n), 'glass', tint_, bevel=False))
     if glint:                                                                                # два косых блика у верхнего переднего угла
         up = np.array([u @ (0, 1, 0), v @ (0, 1, 0)]); up = up / np.linalg.norm(up) if np.linalg.norm(up) > .15 else np.array([u @ (0, 0, -1), v @ (0, 0, -1)]); r = np.array([up[1], -up[0]]); hx = [(p - c) @ r for p in B]; hy = [(p - c) @ up for p in B]; y0, y1 = min(hy) * .55, max(hy) * .75; W = (max(hx) - min(hx)) * .5

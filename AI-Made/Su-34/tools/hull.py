@@ -1,5 +1,6 @@
 """Фюзеляж с широкой носовой частью, заборники, мотогондолы, сопла, остекление, хвостовая балка, мелочь."""
 from geo import *
+from glazing import *
 fr = lambda z, h: (z + 9.25, [(x, y - LIFT) for x, y in h])
 def bill(z, w, yc, h, yb):
     """Сечение плоского носа: купол над острым ребром, ребро почти у дна, как утиный клюв."""
@@ -72,17 +73,15 @@ def engines(m):
 # ---------------------------------------------------------------- остекление: лобовое из двух половин, по окну с каждого борта, крыша глухая
 R0 = [(.60, 2.805, -6.53), (.42, 2.905, -6.64), (.18, 3.035, -6.77)]; R1 = [(.755, 2.885, -5.42), (.66, 3.43, -5.04), (.24, 3.86, -4.80)]; R2 = [(.85, 3.10, -3.94), (.64, 3.74, -3.94), (.25, 4.06, -3.94)]
 mix = lambda a, b, t: tuple(p + (q - p) * t for p, q in zip(a, b))
-def pane4(F, Q, o, fr, gl=False):
-    if planar(*Q): return gpane(F, Q, o, fr, glint=gl)
-    gpane(F, Q[:3], o, (fr[0], fr[1], None), glint=False); gpane(F, [Q[0], Q[2], Q[3]], o, (None, fr[2], fr[3]), glint=False)
+def pane4(F, Q, o, fr, gl=False): win(F, Q, o, fr, glint=gl)
 def metal(F, Q, o):
     """Глухой лист обшивки: снаружи краска самолёта, изнутри отделка кабины."""
     n = np.cross(U3(Q[2]) - Q[0], U3(Q[3]) - Q[1]); n = n / np.linalg.norm(n) * (1 if n @ U3(o) > 0 else -1); patch4(F, Q, o, 'glare', deco=lambda p: p.fill('a')); patch4(F, [tuple(U3(q) - n * .8) for q in Q], tuple(-n), 'trim', deco=lambda p: (p.fill('b'), p.edge()))
 def canopy(m):
     F = []; P = lambda q, s: W_(q[0] * s, q[1], q[2]); g2 = [mix(a, b, .82) for a, b in zip(R1, R2)]; q1, q2 = mix(R1[1], R1[2], .88), mix(g2[1], g2[2], .88); c0, c1 = (.05, R0[2][1], R0[2][2]), (.05, R1[2][1], R1[2][2])
     for s in SX:
-        pane4(F, [P(q, s) for q in (R0[0], R1[0], R1[1], R0[1])], (s, .5, -.3), (.9, 0, 0, .9)); pane4(F, [P(q, s) for q in (R0[1], R1[1], R1[2], R0[2])], (s * .6, 1, -.6), (0, 0, 0, .9)); pane4(F, [P(q, s) for q in (R0[2], R1[2], c1, c0)], (0, 1, -.5), (0, 0, .4, .9))
-        pane4(F, [P(q, s) for q in (R1[0], g2[0], g2[1], R1[1])], (s, .3, 0), (.9, 0, 0, 0)); pane4(F, [P(q, s) for q in (R1[1], g2[1], q2, q1)], (s, 1, 0), (0, 0, .7, 0))
+        pane4(F, [P(q, s) for q in (R0[0], R1[0], R1[1], R0[1])], (s, .5, -.3), (.9, 0, 0, .9)); pane4(F, [P(q, s) for q in (R0[1], R1[1], R1[2], R0[2])], (s * .6, 1, -.6), (0, 0, 0, .9), True); pane4(F, [P(q, s) for q in (R0[2], R1[2], c1, c0)], (0, 1, -.5), (0, 0, .4, .9), True)
+        pane4(F, [P(q, s) for q in (R1[0], g2[0], g2[1], R1[1])], (s, .3, 0), (.9, 0, 0, 0)); pane4(F, [P(q, s) for q in (R1[1], g2[1], q2, q1)], (s, 1, 0), (0, 0, .7, 0), True)
         metal(F, [P(q, s) for q in (g2[0], R2[0], R2[1], g2[1])], (s, .3, 0)); metal(F, [P(q, s) for q in (g2[1], R2[1], R2[2], g2[2])], (s, 1, 0)); metal(F, [P(q, s) for q in (q1, q2, g2[2], R1[2])], (s, 1, 0))
     metal(F, [P(R1[2], -1), P(R1[2], 1), P(R2[2], 1), P(R2[2], -1)], (0, 1, 0)); a, b = U3(P(c0, 1)), U3(P(c1, 1)); mx = U3((-1, 1, 1)); u = U3((0, .25, -.12)); d = U3((0, -.9, .4))                                              # стойка посередине
     F += [f([tuple(a + u), tuple(b + u), tuple((b + u) * mx), tuple((a + u) * mx)], (0, 1, -.5), 'glare', lambda p: p.fill('a'), bevel=False), f([tuple(a + d), tuple(b + d), tuple((b + d) * mx), tuple((a + d) * mx)], (0, -1, .5), 'trim', lambda p: p.fill('a'), bevel=False)] + [f([tuple(q * U3((s, 1, 1))) for q in (a + u, b + u, b + d, a + d)], (s, 0, 0), 'glare', tone='a', bevel=False) for s in SX]
@@ -98,7 +97,6 @@ def canopy(m):
     N_ = ((.97, .22, 0), (.84, .54, 0), (.32, .95, 0)); H_ = [(P(q, 1), k) for q, k in zip(R1, N_)]; bow([(tuple(U3(q) * mx), tuple(U3(k) * mx)) for q, k in H_] + H_[::-1], .85, .45, .9, 'glare')      # чёрная дуга между лобовым и боковыми стёклами
     for s in SX: bow([(P(q, s), (s * k[0], k[1], 0)) for q, k in zip((g2[0], g2[1], q2), ((.97, .22), (.84, .54), (.6, .8)))], .4, .12, .7, 'frame')                                                         # задняя рама бокового окна
     m.mesh('glazing', F, origin=W_(0, 3.3, -5.2))
-def planar(a, b, c, d): n = np.cross(U3(b) - a, U3(c) - a); return abs((U3(d) - a) @ n / np.linalg.norm(n)) < .1
 def details(m):
     B = Bag(); bx = lambda a, b, mat, d=None, **k: B.box(tuple(min(p, q) for p, q in zip(W_(*a), W_(*b))), tuple(max(p, q) for p, q in zip(W_(*a), W_(*b))), mat, d, **k); dk = lambda p: p.fill('d')
     bx((-.05, 1.75, -10.35), (.05, 1.84, -9.9), 'nose', dict.fromkeys('newud', lambda p: p.fill('a')), hide='s'); bx((-.03, 1.77, -11.2), (.03, 1.82, -10.35), 'nose', dict.fromkeys('newud', lambda p: p.fill('a')), hide='s'); bx((-.02, 3.03, -7.5), (.02, 3.07, -6.95), 'steel'); bx((-.016, 2.86, -7.2), (.016, 3.035, -7.1), 'steel')                            # ПВД на носу и у стекла
