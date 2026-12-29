@@ -56,21 +56,26 @@ def engines(m):
         for x, g in ((X0, -s), (X1, s)): patch4(F, [V(s * x, 2.02, b0), V(s * x, 2.02, b1), V(s * x, yb, b1), V(s * x, yb, b0)], (g, 0, 0), O, edges=[(V(s * x, yb, b0), V(s * x, yb, b1), 's1')])
         xs = sorted((s * (X0 * 16 + .7), s * (X1 * 16 - .7))); z0, z1 = V(0, 0, b0)[2], V(0, 0, b1)[2]; w = rect(xs[0], z0 + .8, xs[1], z1 - .8); xo = sorted((s * X0 * 16, s * X1 * 16)); F += sheet(rect(xo[0], z0, xo[1], z1), flat(yb * 16), (0, -1, 0), H=[w], mat='low'); bay(F, w, yb * 16, 2.045 * 16); m.mesh('gear_fairing_' + n, F, origin=V(s * 1.4, 1.5, 9))
         F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.571, 13.05), (.571, 13.12))]                       # торец гондолы под соплом
-        ring_(F, Q[0], Q[1], O, 's1'); F.append(f(Q[1], (0, 0, 1), 'iron', tone='s2', bevel=False))
+        ring_(F, Q[0], Q[1], O, 's1')
         HP = [(9.5, .05, 2.29, 2.27), (10.4, .34, 2.34, 2.23), (11.4, .47, 2.30, 2.08), (12.3, .53, 2.22, 1.90), (13.05, .53, 2.107, 1.80)]                     # горб гондолы: s, полуширина, верх, низ бортов
         hp = [[V(s * EX + a, y, z) for a, y in ((-w, lo), (-w, min(hi - .02, lo + (hi - lo) * .42) if z < 13 else 1.80), (-w * .41, hi), (w * .41, hi), (w, min(hi - .02, lo + (hi - lo) * .42) if z < 13 else 1.80), (w, lo))] for z, w, hi, lo in HP]; hp[-1][1] = V(s * EX - .527, EY + .2185, 13.05); hp[-1][4] = V(s * EX + .527, EY + .2185, 13.05); hp[-1][2] = V(s * EX - .2185, EY + .527, 13.05); hp[-1][3] = V(s * EX + .2185, EY + .527, 13.05)
         for A, B in zip(hp, hp[1:]):
             for i, q in enumerate(((-1, 0, 0), (-1, 1.3, 0), (0, 1, 0), (1, 1.3, 0), (1, 0, 0))): patch4(F, [A[i], A[i + 1], B[i + 1], B[i]], q, O, edges=[(A[i + 1] if i == 1 else A[i], B[i + 1] if i == 1 else B[i], 'h1')] if i in (1, 3) else [])
         m.mesh('nacelle_' + n, F, origin=V(s * EX, EY, 11.5))
         with m.group('nozzle_' + n, V(s * EX, EY, 13.12)):
-            F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.590, 13.07), (.585, 13.72), (.560, 13.74), (.495, 14.42), (.445, 14.42), (.43, 13.9))]
-            def petal(lit): return lambda p: (p.fill('a'), [p.rect(i, 0, 1, p.h, 's2') for i in (0,)], [p.rect(p.w // 2, 0, 1, p.h, 's1')], [p.rect(p.w // 2 + 1, 0, 1, p.h, 'h1')], p.rect(0, 0, p.w, 1, 'h1' if lit else 'a'), p.rect(0, p.h - 1, p.w, 1, 's1'))
-            ring_(F, Q[0], Q[1], 'steel', None, petal(1)); ring_(F, Q[1], Q[2], 'steel', 's2', out=(0, 0, 1)); ring_(F, Q[2], Q[3], 'steel', None, petal(0)); ring_(F, Q[3], Q[4], 'steel', 'h2', out=(0, 0, 1)); ring_(F, Q[4], Q[5], 'soot', None, lambda p: (p.fill('a'), p.rect(p.w // 2, 0, 1, p.h, 's2'), p.rect(0, 0, 1, p.h, 'h1')), inward=True)
-            C_ = U3(V(s * EX, EY, 13.9)); at_ = lambda r_, a_, d_, h_: tuple(C_ + (r_ * math.cos(a_) - d_ * math.sin(a_), r_ * math.sin(a_) + d_ * math.cos(a_), h_))         # лопатки и втулка турбины: своя форма, без лесенки
-            for k in range(8): a_ = math.tau * k / 8; F.append(f([at_(1.4, a_, -.35, .15), at_(6.2, a_, -.75, .15), at_(6.2, a_, .75, .15), at_(1.4, a_, .35, .15)], (0, 0, 1), 'soot', lambda p, k=k: p.fill('h1' if k in (1, 2, 3) else 'a'), bevel=False))
-            hub = [at_(1.9, math.tau * (k + .5) / 8, 0, .3) for k in range(8)]; tip = at_(0, 0, 0, 2.4); [F.append(f([hub[k], hub[(k + 1) % 8], tip], tuple((U3(hub[k]) + hub[(k + 1) % 8]) / 2 - C_), 'steel', tone=('a', 'h1', 'h1', 'a', 's1', 's2', 's2', 's1')[k], bevel=False)) for k in range(8)]
-            fan = lambda p: (p.fill('d'), [p.px(i, j, 's2') for i in range(p.w) for j in range(p.h) if math.hypot(i + .5 - p.w / 2, j + .5 - p.h / 2) > p.w / 2 - 1.1])
-            F.append(f(Q[5], (0, 0, 1), 'soot', fan, bevel=False)); m.mesh('nozzle_' + n, F, origin=V(s * EX, EY, 13.07))
+            F = []; Q = [octo(s * EX, EY, r, z) for r, z in ((.590, 13.07), (.585, 13.72), (.560, 13.74), (.505, 14.42), (.455, 14.42))]
+            def petal(lit): return lambda p: (p.fill('a'), p.rect(0, 0, 1, p.h, 's1'), [p.rect(i, 1, 1, p.h - 2, 'b') for i in range(3, p.w - 1, 3)], p.rect(0, 0, p.w, 1, 'h1' if lit else 'a'), p.rect(0, p.h - 1, p.w, 1, 's1'))
+            ring_(F, Q[0], Q[1], 'steel', None, petal(1)); ring_(F, Q[1], Q[2], 'steel', 's2', out=(0, 0, 1)); ring_(F, Q[2], Q[3], 'steel', None, petal(0)); ring_(F, Q[3], Q[4], 'steel', 'h2', out=(0, 0, 1))
+            c = V(s * EX, EY, 0); bell(F, c[:2], [(V(0, 0, z)[2], r * 16) for z, r in ((14.42, .455), (13.8, .435), (13.2, .40), (12.5, .32))])
+            m.mesh('nozzle_' + n, F, origin=V(s * EX, EY, 13.07))
+def bell(F, C, L, n=8):
+    """Нутро сопла: гладкая глубокая воронка без лопаток. L — [(глубина z, радиус)], от среза внутрь; низ светлее, вглубь темнее."""
+    R = [[(C[0] + r * math.cos(math.tau * (i + .5) / n), C[1] + r * math.sin(math.tau * (i + .5) / n), z) for i in range(n)] for z, r in L]; K_ = ('h1', 'h2', 'a', 'b', 's1', 's2', 'd')
+    for k, (A, B) in enumerate(zip(R, R[1:])):
+        for i in range(n):
+            j = (i + 1) % n; o = np.mean([A[i], A[j], B[j], B[i]], 0) - (*C, 0); o[2] = 0; l = o[1] / np.linalg.norm(o); t = min(6, (1 if l < -.8 else 2 if l < -.3 else 3 if l < .5 else 4) + k * 2)
+            F.append(f([A[i], A[j], B[j], B[i]], tuple(-o), 'soot', lambda p, t=t: p.fill(K_[t]), bevel=False))
+    F.append(f(R[-1], (0, 0, 1), 'soot', lambda p: p.fill('0a0b0c'), bevel=False))
 def ring_(F, A, B, mat, tone=None, deco=None, inward=False, out=None):
     c = np.mean(A + B, 0)
     for i in range(len(A)):

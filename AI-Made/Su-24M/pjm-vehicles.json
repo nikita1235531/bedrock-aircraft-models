@@ -112,11 +112,7 @@
   ],
   "rest_leading_edge": 66,
   "spread_leading_edge": 16,
-  "turn": 50.0,
-  "counter": [
-   "pylon_l2",
-   "pylon_r2"
-  ]
+  "turn": 50.0
  },
  "landing_gear": {
   "animation": "gear_up",
@@ -205,8 +201,8 @@
    "bone": "spoiler_l1",
    "axis": [
     -0.5154,
-    0.0859,
-    0.8526
+    0.0849,
+    0.8527
    ]
   },
   {
@@ -245,8 +241,8 @@
    "bone": "spoiler_r1",
    "axis": [
     -0.5154,
-    -0.0859,
-    -0.8526
+    -0.0849,
+    -0.8527
    ]
   },
   {
@@ -312,20 +308,10 @@
  ],
  "missiles": [
   {
-   "bone": "missile_l2"
-  },
-  {
-   "bone": "missile_r2"
-  },
-  {
    "bone": "missile_c1"
   },
   {
    "bone": "missile_c2"
   }
- ],
- "tanks": [
-  "tank_l",
-  "tank_r"
  ]
 }
