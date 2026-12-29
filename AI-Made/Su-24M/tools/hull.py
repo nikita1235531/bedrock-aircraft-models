@@ -24,14 +24,14 @@ def fuselage(m):
     for s in SX: a, b = sorted((s * .392 * 16, s * 1.208 * 16)); W.append(rect(a, V(0, 0, -.44)[2], b, V(0, 0, 2.42)[2]))
     F += sheet(rect(-e, z0, e, z1), flat(ym), (0, -1, 0), H=W, mat='low', seams=[('z', z(66)), ('z', z(94))]); [bay(F, w, ym, 2.66 * 16) for w in W]; m.mesh('centre', F, origin=(0, 40, 20))
     F = []; tube = lambda h: h + [(-x, y) for x, y in h[::-1]]; tube_loft(F, [(s, tube(h)) for s, h in TAIL], mat=belly); h = TAIL[-1][1]; o8 = lambda s: [tuple(q[:2]) for q in octp(s * EX, EY, 12.1, 0)]; F += sheet([(x * 16, y * 16) for x, y in h] + [(-x * 16, y * 16) for x, y in h[::-1]], wall(TAIL[-1][0] * 16), (0, 0, 1), H=[o8(-1), o8(1)], mat='iron', tone='s2', rim=False, hrim=False); m.mesh('tail_body', F, origin=(0, 40, 140))
-    F = []; hull_loft(F, SPINE, closed=False); [patch4(F, [V(-a[0], a[1], s0), V(a[0], a[1], s0), V(b[0], b[1], s1), V(-b[0], b[1], s1)], (0, 1, 0)) for (s0, h0), (s1, h1) in zip(SPINE, SPINE[1:]) for a, b in ((h0[0], h1[0]),)]; cap(F, SPINE[0], -1, 'trim', 's1'); cap(F, SPINE[-1], 1, O, 's1'); m.mesh('spine', F, origin=(0, 58, 0))
+    F = []; hull_loft(F, SPINE, closed=False); [patch4(F, [V(-a[0], a[1], s0), V(a[0], a[1], s0), V(b[0], b[1], s1), V(-b[0], b[1], s1)], (0, 1, 0)) for (s0, h0), (s1, h1) in zip(SPINE, SPINE[1:]) for a, b in ((h0[0], h1[0]),)]; cap(F, SPINE[0], -1, 'trim', 's1'); cap(F, SPINE[-1], 1, O, 's1'); [patch4(F, [V(x0, y0 + .012, s0) for x0, y0, s0 in Q], (g * w_, 1 - w_ * .5, 0), 'cover', deco=lambda p: (p.fill('a'), p.edge())) for g in SX for w_, Q in ((0, [(0, 3.837, mz(-83.6)), (g * .41, 3.837, mz(-83.6)), (g * .415, 3.85, mz(-74)), (0, 3.85, mz(-74))]),)]; m.mesh('spine', F, origin=(0, 58, 0))
 
 def intakes(m):
     o = [(18, 60.5), (18, 29.5), (26, 29.5), (28.7, 32.5), (28.7, 58), (26, 60.5)]; i_ = [(19, 59.3), (19, 30.7), (25.4, 30.7), (27.6, 33), (27.6, 57.4), (25.4, 59.3)]; zf = lambda x, y: -57 + (x - 18) * 1.2 + (60.5 - y) * .06
     for s, n in ((-1, 'l'), (1, 'r')):
         F = []; T = lambda h, z: [U(s * x, y, z(x, y) if callable(z) else z) for x, y in h]; A, B, C, D = T(o, zf), T(o, -34), T(i_, zf), T(i_, -35)
         for k in range(6):
-            j = (k + 1) % 6; w = np.mean([A[k], A[j]], 0) - np.mean(B, 0); w[2] = 0; hi = (A[k], B[k]) if A[k][1] >= A[j][1] else (A[j], B[j]); patch4(F, [A[k], A[j], B[j], B[k]], w, 'low' if w[1] < -9 else O, edges=[(*hi, 'h1')], seams=[]); patch4(F, [C[k], C[j], D[j], D[k]], -w, 'low', deco=lambda p: (p.fill('s2'), [tone_at(p, line_at(where(p)[2], z), 'd') for z in range(-72, -40, 5)])); F.append(f([A[k], A[j], C[j], C[k]], (0, 0, -1), 'metal', lambda p: p.fill('a'), bevel=False))
+            j = (k + 1) % 6; w = np.mean([A[k], A[j]], 0) - np.mean(B, 0); w[2] = 0; hi = (A[k], B[k]) if A[k][1] >= A[j][1] else (A[j], B[j]); patch4(F, [A[k], A[j], B[j], B[k]], w, 'low' if w[1] < -9 else O, edges=[(*hi, 'h1')], seams=[]); patch4(F, [C[k], C[j], D[j], D[k]], -w, 'iron', deco=lambda p: (p.fill('a'), (lambda Z, Y: ([tone_at(p, Z > z, t) for z, t in ((-58, 'b'), (-53, 's1'), (-48, 's2'), (-43, 'd'))], tone_at(p, (np.mod(np.floor(Y), 4) == 0) & (Z < -46), 'h1')))(where(p)[2], where(p)[1]))); F.append(f([A[k], A[j], C[j], C[k]], (0, 0, -1), 'steel', lambda p: p.fill('s1'), bevel=False))
         F.append(f(D, (0, 0, -1), 'iron', lambda p: (p.fill('d'), [p.rect(i, 0, 1, p.h, 's2') for i in range(1, p.w, 3)]), bevel=False)); m.mesh('intake_' + n, F, origin=U(s * 23, 45, -50))
         B_ = Bag(); xs = sorted((U(s * 16.6, 0, 0)[0], U(s * 18.05, 0, 0)[0])); a, b = U(0, 33, -55), U(0, 60, -34.5); g = lambda p: [p.px(i, j, 'd') for i in range(1, p.w - 1, 2) for j in range(2, p.h - 2, 2)]; B_.box((xs[0], a[1], a[2]), (xs[1], b[1], b[2]), 'steel', dict(e=g, w=g, n=lambda p: p.fill('h1')), hide='s'); B_.put(m, 'intake_plate_' + n, a)
 
@@ -66,8 +66,8 @@ def nozzles(m):
         P0 = U(s * EX, EY, 220)
         with m.group('nozzle_' + n, P0):
             F = []; R_ = [octp(s * EX, EY, r, z) for r, z in ((12.5, 220.4), (12.4, 228.6), (12.0, 230), (11.2, 230))]
-            wall_ = lambda p: (p.fill('a'), p.rect(0, 0, 1, p.h, 's1'), p.rect(0, 0, p.w, 1, 'h1'), p.rect(0, p.h - 1, p.w, 1, 's1'))
-            ring_(F, R_[0], R_[1], 'steel', None, wall_); ring_(F, R_[1], R_[2], 'steel', 'h1'); ring_(F, R_[2], R_[3], 'steel', 'h2', out=(0, 0, 1))
+            wall_ = lambda p: (p.fill('a'), [p.rect(i, 0, 1, p.h, 's2') for i in range(0, p.w, 4)], [p.rect(i, 0, 1, p.h, 'h1') for i in range(1, p.w, 4)], p.rect(0, p.h - 2, p.w, 1, 's2'))
+            ring_(F, R_[0], R_[1], 'hot', None, wall_); ring_(F, R_[1], R_[2], 'hot', 'h2'); ring_(F, R_[2], R_[3], 'hot', 'h1', out=(0, 0, 1))
             c = U(s * EX, EY, 0); bell(F, c[:2], [(U(0, 0, z)[2], r * .8) for z, r in ((230, 11.2), (219, 10.2), (208, 9.2), (196, 7.4))])
             m.mesh('nozzle_' + n, F, origin=P0)
 
@@ -87,20 +87,20 @@ def canopy(m):
             F = []; a = [(*p, -104.8) for p in BOW]; b = [(*p, -86.5) for p in REAR]; e = .03; t0, t1 = (e, 72.4, -104.8), (e, 73.1, -86.5)
             gpane(F, [q(a[0], s), q(b[0], s), q(b[1], s), q(a[1], s)], (s, .2, 0), (1, 1.1, 0, 1.1)); gpane(F, [q(a[1], s), q(b[1], s), q(b[2], s), q(a[2], s)], (s, 1, 0), (0, 1.1, 0, 1.1)); gpane(F, [q(a[2], s), q(b[2], s), q(t1, s), q(t0, s)], (0, 1, 0), (0, 1.1, 1.1, 1.1), glint=False, over=0); m.mesh('canopy_' + n, F, origin=P0)
     F = []; h0, h1 = [(0, 73.1), (8.1, 73.1), (14.8, 66.7), (16.5, 59)], SPINE[0][1]; A = [(0, 73.1, -86.4)] + [(*p, -86.4) for p in REAR[::-1]]; B = [(0, 73.2, -84), (8.2, 73.2, -84), (14.9, 66.8, -84), (16.6, 59, -84)]      # задняя дуга за створками
-    for s in SX: [patch4(F, [q(A[i], s), q(A[i + 1], s), q(B[i + 1], s), q(B[i], s)], ((0, 1, 0), (s, 1, 0), (s, .2, 0))[i], O, seams=[], rows=False) for i in range(3)]
+    for s in SX: [patch4(F, [q(A[i], s), q(A[i + 1], s), q(B[i + 1], s), q(B[i], s)], ((0, 1, 0), (s, 1, 0), (s, .2, 0))[i], 'cover', seams=[], rows=False) for i in range(3)]
     P = [q(p, 1) for p in A] + [q(p, -1) for p in A[:0:-1]]; F.append(f(P, (0, 0, -1), 'trim', lambda p: (p.fill('a'), p.edge()), bevel=False)); m.mesh('rear_arch', F, origin=U(0, 66, -85))
 def planar(a, b, c, d): n = np.cross(U3(b) - a, U3(c) - a); return abs((U3(d) - a) @ n / np.linalg.norm(n)) < .1
 
 def details(m):
     B = Bag(); u = U; bx = lambda a, b, mat, d=None, **k: B.box(tuple(min(p, q) for p, q in zip(u(*a), u(*b))), tuple(max(p, q) for p, q in zip(u(*a), u(*b))), mat, d, **k)
-    bx((-.55, 38.9, -222), (.55, 40, -204), 'steel', hide='s'); bx((-.28, 39.2, -240), (.28, 39.75, -222), 'steel', hide='s'); bx((-2.4, 39.2, -211), (2.4, 39.6, -209), 'steel'); bx((-.2, 37.2, -211.2), (.2, 41.7, -209.2), 'steel')
-    bx((-1.3, 57.6, -147), (1.3, 60.2, -134), 'white', dict(u=lambda p: p.edge())); bx((-1, 58, -151), (1, 59.8, -147), 'iron'); bx((-.5, 58.4, -152.5), (.5, 59.4, -151), 'iron'); bx((3.6, 57.4, -146), (4, 60.4, -142), 'amber')         # заправочная штанга и антенна
+    bx((-1.1, 38.3, -211), (1.1, 40.5, -203.5), 'iron', hide='s'); bx((-.7, 38.7, -222), (.7, 40.1, -211), 'iron', hide='s'); bx((-.35, 39.1, -246), (.35, 39.8, -222), 'iron', hide='s'); bx((-2.4, 39.2, -218), (2.4, 39.6, -216), 'iron')
+    bx((-1.3, 57.6, -147), (1.3, 60.2, -134), 'white', dict(u=lambda p: p.edge())); bx((-1, 58, -151), (1, 59.8, -147), 'iron'); bx((-.5, 58.4, -152.5), (.5, 59.4, -151), 'iron'); bx((3.6, 57.4, -146), (4, 60, -143), 'steel')         # заправочная штанга и антенна
     bx((-4, 25.0, -137), (0, 27.8, -120), 'white', dict(n=lambda p: p.fill('d'))); bx((-3.4, 25.4, -137.4), (-.6, 27.4, -137), 'glass', dict(n=pane), hide='s')                                                                  # окно «Кайры»
     for s in SX: bx((s * 17, 50.6, -122), (s * 21.6, 51.2, -118.6), O, dict(u=lambda p: p.edge())); bx((s * 21.2, 50.7, -130), (s * 21.7, 51.1, -120), 'steel'); bx((s * 17, 46, -139), (s * 18.6, 46.4, -138), 'steel')
     bx((9, 24, -56), (14, 28, -24), 'low', dict(n=lambda p: (p.fill('a'), p.rect(1, 1, p.w - 2, p.h - 2, 'd')))); bx((10, 25, -64), (13, 27, -56), 'iron', {k: (lambda p: [p.px(i, 0, 'd') for i in range(1, p.w, 2)]) for k in 'ewd'}); bx((-14, 24.6, -56), (-9, 28, -24), 'low')      # пушка ГШ-6-23 и отсек камеры
-    bx((-.35, 73, -55), (.35, 80, -52.6), 'steel', rot=(-16, 0, 0), o=u(0, 73, -54)); bx((-3, 79.6, -54.6), (3, 80.2, -53), 'steel'); bx((-2.2, 71, -28), (2.2, 73.4, -23.6), 'iron', dict(u=lambda p: p.edge())); bx((-2.4, 73.9, -48), (2.4, 74.2, -43), 'white', dict(u=lambda p: p.fill('h1'))); bx((-.8, 71.6, -4), (.8, 73.6, -2), 'red', dict.fromkeys('unsew', lambda p: lens(p, 'stop')), hide='d')
+    bx((-.35, 73, -55), (.35, 80, -52.6), 'steel', rot=(-16, 0, 0), o=u(0, 73, -54)); bx((-3, 79.6, -54.6), (3, 80.2, -53), 'steel'); bx((-2.2, 71, -28), (2.2, 73.4, -23.6), 'iron', dict(u=lambda p: p.edge())); bx((-4.4, 73.75, -52), (4.4, 74.15, -42), 'white', dict(u=lambda p: p.fill('h1'))); bx((-.8, 71.6, -4), (.8, 73.6, -2), 'red', dict.fromkeys('unsew', lambda p: lens(p, 'stop')), hide='d')
     B.put(m, 'nose_detail', (0, 32, -100)); F = []; sym = lambda h: h + [(-x, y) for x, y in h[::-1]]; T = lambda L: [(mz(z), [(x / 20, y / 20 + .17) for x, y in sym(h)]) for z, h in L]
-    tube_loft(F, T([(40, [(1.8, 74.4), (3.2, 74), (3.2, 70)]), (47, [(2, 75), (3.4, 73.4), (3.4, 69)]), (63, [(1.6, 73.8), (2.8, 72.4), (2.8, 68)]), (74, [(.4, 70.9), (.8, 70.6), (1, 68)])]), cap0='iron', seams=[], rows=False)               # заборник на гаргроте
+    tube_loft(F, T([(40, [(1.8, 74.4), (3.2, 74), (3.2, 70)]), (47, [(2, 75), (3.4, 73.4), (3.4, 69)]), (63, [(1.6, 73.8), (2.8, 72.4), (2.8, 68)]), (74, [(.4, 70.9), (.8, 70.6), (1, 68)])]), mat='white', cap0='iron', seams=[], rows=False)               # заборник на гаргроте
     for s in SX:
         R = [[U(s * 20.5 + a, 63.6 + b, z) for a, b in ((-w, 0), (-w * .6, h), (w * .6, h), (w, 0))] for z, w, h in ((80, 1.2, 2.2), (86, 2.2, 3.4), (110, 2.0, 2.8), (122, .5, .9))]
         for a, b in zip(R, R[1:]): [patch4(F, [a[i], a[i + 1], b[i + 1], b[i]], ((-1, .6, 0), (0, 1, 0), (1, .6, 0))[i], O, edges=[(a[1], b[1], 'h1')] if i == 1 else [], seams=[], rows=False) for i in range(3)]

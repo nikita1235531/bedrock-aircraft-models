@@ -17,16 +17,16 @@ def pipe(B, a, b, r, mat, n=8): B.add(rod(a, b, r, r, n, mat))
 def main_leg(m, s, n):
     H, W, r, w = MAIN; H, W = (s * H[0], H[1], H[2]), (s * W[0], W[1], W[2]); L = lambda t, dz=0: tuple(U3(H) + (U3(W) - H) * t + (0, 0, dz))
     with m.group('gear_' + n, H):
-        B = Bag(); pipe(B, L(-.03), L(.52), 1.7, 'metal'); pipe(B, L(.52), L(.97), 1.15, 'chrome'); a = L(.50); B.box((a[0] - 2, a[1] - 1.4, a[2] - 2.1), (a[0] + 2, a[1] + 1.4, a[2] + 2.1), 'iron'); B.box((H[0] - 2.6, H[1] - 1, H[2] - 1.2), (H[0] + 2.6, H[1] + 1, H[2] + 1.2), 'iron')
+        B = Bag(); pipe(B, L(-.03), L(.52), 1.7, 'iron'); pipe(B, L(.52), L(.97), 1.15, 'steel'); a = L(.50); B.box((a[0] - 2, a[1] - 1.4, a[2] - 2.1), (a[0] + 2, a[1] + 1.4, a[2] + 2.1), 'iron'); B.box((H[0] - 2.6, H[1] - 1, H[2] - 1.2), (H[0] + 2.6, H[1] + 1, H[2] + 1.2), 'iron')
         pipe(B, L(.10, -7.2), L(.58, -1), .75, 'metal', 6); B.tube([L(.57, 1.8), L(.74, 4.2), L(.92, 1.6)], .9, 'iron', (1, 0, 0)); B.box((W[0] - 4.2, W[1] - 1.2, W[2] - 1.2), (W[0] + 4.2, W[1] + 1.2, W[2] + 1.2), 'iron'); B.put(m, 'gear_leg_' + n, H)
         with m.group('wheel_' + n, W): F = []; [wheel(F, (W[0] + q * 3.0, W[1], W[2]), r, w) for q in SX]; m.mesh('wheel_' + n, F, origin=W)
 def nose_leg(m):
     H, W, r, w = NOSE; L = lambda t, dz=0: tuple(U3(H) + (U3(W) - H) * t + (0, 0, dz))
     with m.group('gear_nose', H):
-        B = Bag(); pipe(B, L(-.03), L(.56), 1.3, 'metal'); pipe(B, L(.56), L(.96), .85, 'chrome'); B.box(tuple(U3(L(.53)) - 1.7), tuple(U3(L(.59)) + 1.7), 'iron'); B.box((-3.4, H[1] - .9, H[2] - 1), (3.4, H[1] + .9, H[2] + 1), 'iron'); pipe(B, L(.08, 4.6), L(.52, 1), .55, 'metal', 6); B.tube([L(.60, 1.4), L(.76, 3), L(.92, 1.2)], .7, 'iron', (1, 0, 0)); B.box((-2.9, W[1] - .7, W[2] - .7), (2.9, W[1] + .7, W[2] + .7), 'iron')
+        B = Bag(); pipe(B, L(-.03), L(.56), 1.3, 'iron'); pipe(B, L(.56), L(.96), .85, 'steel'); B.box(tuple(U3(L(.53)) - 1.7), tuple(U3(L(.59)) + 1.7), 'iron'); B.box((-3.4, H[1] - .9, H[2] - 1), (3.4, H[1] + .9, H[2] + 1), 'iron'); pipe(B, L(.08, 4.6), L(.52, 1), .55, 'metal', 6); B.tube([L(.60, 1.4), L(.76, 3), L(.92, 1.2)], .7, 'iron', (1, 0, 0)); B.box((-2.9, W[1] - .7, W[2] - .7), (2.9, W[1] + .7, W[2] + .7), 'iron')
         y = L(.40)[1]; B.box((-2.9, y - .4, H[2] - 2.6), (2.9, y + .4, H[2] - 1), 'iron')                    # фары на своём кронштейне
         for x in (-2, 2): B.box((x - 1.2, y - 1.2, H[2] - 3.4), (x + 1.2, y + 1.2, H[2] - 2.2), 'iron'); B.box((x - 1, y - 1, H[2] - 3.7), (x + 1, y + 1, H[2] - 3.4), 'glass', dict(n=pane), hide='s')
-        for q, y0, y1, z0, z1 in ((0, W[1] + 5.0, W[1] + .4, r - .2, r + .35), (1, W[1] + .4, W[1] - 3.2, r + .35, r)): B.add(slab([(-4.0, y0, W[2] + z0), (4.0, y0, W[2] + z0), (4.0, y1, W[2] + z1), (-4.0, y1, W[2] + z1)], (0, .3, 1), .4, 'white', lambda p: (p.edge(), [p.rect(i, 1, 1, p.h - 2, 'd') for i in range(2, p.w - 1, 2)])))      # грязевой щиток
+        for q, y0, y1, z0, z1 in ((0, W[1] + 5.0, W[1] + .4, r - .2, r + .35), (1, W[1] + .4, W[1] - 3.2, r + .35, r)): B.add(slab([(-4.0, y0, W[2] + z0), (4.0, y0, W[2] + z0), (4.0, y1, W[2] + z1), (-4.0, y1, W[2] + z1)], (0, .3, 1), .4, 'hub', lambda p: (p.edge(), [p.rect(i, 1, 1, p.h - 2, 'd') for i in range(2, p.w - 1, 2)])))      # грязевой щиток
         for x in SX: B.box((x * 3.95 - .25, W[1] - .4, W[2]), (x * 3.95 + .25, W[1] + .4, W[2] + r + .1), 'iron')
         B.put(m, 'gear_leg_nose', H); c = W
         with m.group('wheel_nose', c): F = []; [wheel(F, (x * 2.1, W[1], W[2]), r, w) for x in SX]; m.mesh('wheel_nose', F, origin=c)
