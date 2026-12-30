@@ -3,11 +3,11 @@
   "ignition": 2,
   "burn": 50,
   "thrust": 0.7,
-  "top": 9.1,
+  "top": 9.0,
   "turn": 14.0,
   "flare_resistance": 0.72,
   "chaff_resistance": 1,
-  "power": 3.0,
+  "power": 2.8,
   "vector": 0.95,
   "grip": 0.96
 }

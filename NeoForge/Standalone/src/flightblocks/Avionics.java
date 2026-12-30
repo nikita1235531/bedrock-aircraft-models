@@ -99,6 +99,8 @@ final class Avionics {
     final RaptorBay bay=new RaptorBay();
     final FlightMission mission=new FlightMission();
     final SystemFaults faults=new SystemFaults();
+    final Blaze blaze=new Blaze();
+    boolean fire(){return engines.fire()||blaze.burning();}
     final WarningScope scope=new WarningScope();
     final Acquisition seeker=new Acquisition();
     private UUID acquiring;
@@ -208,24 +210,28 @@ final class Avionics {
         result.removeIf(e->!inRange(e));
         return result;
     }
+    /** Far missiles fly on where the world is not loaded, their entity stays behind. */
+    private static Vec3 where(Entity e){return e instanceof Missile m?m.track():e.position();}
+    private double away(Entity e){return where(e).distanceToSqr(jet.position());}
+    private boolean seen(int kind,Vec3 at){return FlightScale.visible(kind,at.x-jet.getX(),at.z-jet.getZ());}
     private boolean inRange(Entity e){
         return e!=null&&e!=jet&&e.isAlive()&&e.level()==jet.level()
             &&(e instanceof Jet other&&other.variant==FlightBlocks.F22
                 ?other.systems.bay.visible(e.getX()-jet.getX(),e.getZ()-jet.getZ())
-                :FlightScale.visible(0,e.getX()-jet.getX(),e.getZ()-jet.getZ()))
+                :seen(0,where(e)))
             &&!e.getTags().contains("flightblocks:iff_friend")
             &&!(jet.getFirstPassenger() instanceof ServerPlayer p&&e.isInvisibleTo(p));
     }
     boolean valid(Entity e){
         if(!inRange(e))return false;
-        if(e instanceof Missile m)return !Missile.own(m,jet);
+        if(Missile.tracked(e))return !Missile.own(e,jet)&&!(e instanceof Missile m&&m.launchedByAlly(jet.getFirstPassenger()));
         if(!(e instanceof Jet other)||other.onGround())return false;
         Entity pilot=jet.getFirstPassenger(),crew=other.getFirstPassenger();
         return pilot==null||crew==null||!pilot.isAlliedTo(crew);
     }
     private boolean signal(Entity e){
         int reach=weapon().airRange();
-        return valid(e)&&jet.distanceToSqr(e)<=reach*reach&&!weapon().mode.lost(true,e instanceof Jet other&&other.systems.flareTicks>0);
+        return valid(e)&&away(e)<=reach*(double)reach&&!weapon().mode.lost(true,e instanceof Jet other&&other.systems.flareTicks>0);
     }
     Entity current(){
         Entity e=locked<0?null:Missile.resolve((net.minecraft.server.level.ServerLevel)jet.level(),locked);
@@ -280,7 +286,7 @@ final class Avionics {
                 double score=.78;
                 for(Entity e:list){
                     if(!signal(e))continue;
-                    double x=e.position().subtract(jet.position()).normalize().dot(look);
+                    double x=where(e).subtract(jet.position()).normalize().dot(look);
                     if(x>score){best=e;score=x;}
                 }
                 acquire(best);
@@ -331,7 +337,8 @@ final class Avionics {
             case STEER -> {if(p.serverLevel().getEntity(o.c) instanceof Missile m)m.steer(p,o.a,o.b);}
             case FLARE -> flare();
             case EXTINGUISH -> {
-                if(engines.extinguish()){
+                if(engines.charges>0&&fire()){
+                    engines.charges--;engines.putOut();blaze.putOut();
                     jet.playSound(net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH,.95f,1);
                     note(p,"Пожар потушен");
                 }else note(p,engines.charges==0?"Огнетушитель пуст":"Возгорания нет");
@@ -344,12 +351,12 @@ final class Avionics {
                 if(!parked()){note(p,"Нужна стоянка • тяга 0% • шасси и крылья выпущены");return;}
                 if(p.isCreative()){
                     rounds=Cannon.capacity(jet.variant);
-                    faults.repair(100);damage.repair(100);engines.service(100);
+                    faults.repair(100);damage.repair(100);engines.service(100);blaze.repair(100);
                     hull=fuel=100;modules=0;wings=0;flares=chaff=8;
                 }else {
                     if(fuel<100&&take(p,net.minecraft.world.item.Items.COAL))fuel=Math.min(100,fuel+25);
-                    if((hull<100||modules!=0||wings!=0||engines.needsService()||faults.state!=0||damage.needsService())&&take(p,net.minecraft.world.item.Items.IRON_INGOT)){
-                        faults.repair(25);damage.repair(25);engines.service(25);
+                    if((hull<100||modules!=0||wings!=0||engines.needsService()||faults.state!=0||damage.needsService()||blaze.needsService())&&take(p,net.minecraft.world.item.Items.IRON_INGOT)){
+                        faults.repair(25);damage.repair(25);engines.service(25);blaze.repair(25);
                         hull=Math.min(100,hull+25);
                         modules=AirframeHealth.repair(modules,25);
                         wings=WingDamage.repair(wings,25);
@@ -415,7 +422,8 @@ final class Avionics {
     }
     private Echo echo(Entity e){
         int kind=e instanceof Jet j?j.variant:Missile.tracked(e)?Missile.store(e).echo():-6;
-        return new Echo(e.getId(),kind,e.getX(),e.getY(),e.getZ(),e.getYRot(),valid(e),Missile.own(e,jet));
+        Vec3 at=where(e);
+        return new Echo(e.getId(),kind,at.x,at.y,at.z,e.getYRot(),valid(e),Missile.own(e,jet));
     }
     void tick(){
         oldFold=fold;
@@ -424,8 +432,16 @@ final class Avionics {
         if(jet.level().isClientSide)return;
         mission.tick(jet);
         scope.tick();
-        fuel=Math.max(0,fuel-faults.leak());
+        fuel=Math.max(0,fuel-faults.leak()-blaze.loss());
         if(jet.isInWater()||fuel<=0)engines.putOut();
+        if(jet.isInWater())blaze.putOut();
+        // Fast air also blows an engine fire out, now and then.
+        if(engines.fire()&&jet.flight.velocity.length()>Blaze.WIND+.4&&jet.getRandom().nextFloat()<.008f)engines.putOut();
+        if(blaze.tick(jet.flight.velocity.length(),fuel>0,engines.fire(),jet.getRandom()::nextDouble)){jet.damageHull(1000);return;}
+        if(jet.tickCount%10==0){
+            for(int side=0;side<2;side++)if(blaze.burning(side))jet.scorchWing(side,blaze.bite(side));
+            if(blaze.burning(Blaze.BODY)){jet.damageHull(blaze.bite(Blaze.BODY));if(jet.isRemoved())return;}
+        }
         float fireDamage=engines.tick();
         if(fireDamage>0){
             jet.damageHull(fireDamage);
@@ -478,7 +494,7 @@ final class Avionics {
             if(selectedTarget!=null)seen.add(selectedTarget);
             seen.addAll(launches);
             var candidates=nearby();
-            candidates.stream().sorted(Comparator.comparingDouble(jet::distanceToSqr)).forEachOrdered(seen::add);
+            candidates.stream().sorted(Comparator.comparingDouble(this::away)).forEachOrdered(seen::add);
             for(var e:seen){
                 if(blips.size()>=128)break;
                 blips.add(echo(e));
@@ -507,6 +523,7 @@ final class Avionics {
         t.putInt("faults",faults.state);t.putInt("scope",scope.mask);
         t.putInt("barrel",cannon.barrel.heat);t.putInt("rounds",rounds);t.putInt("gunHit",gunHit);
         t.putInt("engineL",engines.pack(0));t.putInt("engineR",engines.pack(1));t.putInt("bottle",engines.charges);
+        for(int i=0;i<Blaze.TANKS;i++)if(blaze.pack(i)!=0)t.putInt("tank"+i,blaze.pack(i));
         t.putBoolean("parked",parked());
         if(jet.variant==2)t.putString("fencerStore",slots[0].id);
         t.putLong("wings",wings);t.putInt("modules",modules);t.putIntArray("ammo",ammo.clone());t.putIntArray("racks",racks.clone());t.putInt("slot",selected);t.putInt("lock",locked);t.putInt("shot",lastShot);
@@ -561,6 +578,7 @@ final class Avionics {
         cannon.barrel.heat=Math.clamp(t.getInt("barrel"),0,100);
         gunHit=saved?0:t.getInt("gunHit");
         engines.restore(0,t.getInt("engineL"));engines.restore(1,t.getInt("engineR"));
+        for(int i=0;i<Blaze.TANKS;i++)blaze.restore(i,t.getInt("tank"+i));
         engines.charges=t.contains("bottle")?Math.clamp(t.getInt("bottle"),0,1):1;
         modules=t.getInt("modules");flares=t.getInt("flares");stress=t.getInt("stress");tracked=saved?0:t.getInt("tracked");incoming=saved?0:t.getInt("incoming");incomingIR=saved?0:t.getInt("incomingIR");
         cooldown=t.getInt("cooldown");hitFlash=t.getInt("hit");fold=t.getFloat("fold");folding=t.getBoolean("folding");flapsDown=t.getBoolean("flapsDown");

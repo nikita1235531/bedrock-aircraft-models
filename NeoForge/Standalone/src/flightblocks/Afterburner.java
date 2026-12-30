@@ -23,7 +23,7 @@ final class Afterburner {
     interface Vertex {
         void emit(float x,float y,float z,int red,int green,int blue,int alpha);
     }
-    private static final int SIDES=16;
+    private static final int SIDES=8;
     private static final float[] X=new float[SIDES],Y=new float[SIDES];
     static {
         for(int i=0;i<SIDES;i++){
@@ -55,6 +55,7 @@ final class Afterburner {
         float oldRadius=0,oldZ=0,oldX=0,oldY=0,oldAlpha=0;
         int oldRed=0,oldGreen=0,oldBlue=0;
         float phase=.22f*sin(time*.48f);
+        int around=Math.min(step,2); // never flatter than a square
         for(int j=0;j<=32;j+=step){
             float t=j/32f;
             float wave=sin(43*t-time*1.31f);
@@ -90,8 +91,8 @@ final class Afterburner {
             blue=(int)(blue*.86f);
             alpha=Math.min(255f,alpha*flame*.93f);
             if(j>0){
-                for(int i=0;i<SIDES;i+=step){
-                    int k=(i+step)%SIDES;
+                for(int i=0;i<SIDES;i+=around){
+                    int k=(i+around)%SIDES;
                     float a=angle(i,viewX,viewY),b=angle(k,viewX,viewY);
                     out.emit(oldX+X[i]*oldRadius,oldY+Y[i]*oldRadius,oldZ,oldRed,oldGreen,oldBlue,Math.round(a*oldAlpha));
                     out.emit(oldX+X[k]*oldRadius,oldY+Y[k]*oldRadius,oldZ,oldRed,oldGreen,oldBlue,Math.round(b*oldAlpha));

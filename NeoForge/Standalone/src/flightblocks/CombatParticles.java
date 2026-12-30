@@ -31,7 +31,7 @@ final class CombatParticles {
         Vec3 forward=new Vec3(pose.transform(new org.joml.Vector3f(0,0,-1)));
         Vec3 side=new Vec3(pose.transform(new org.joml.Vector3f(1,0,0)));
         Vec3 flash=muzzle.add(forward.scale(.32));
-        puff(mc,ParticleTypes.FLAME,flash,forward.scale(.17),.8f,3);
+        MissileFx.muzzle(jet.level(),muzzle,forward.scale(.6).add(jet.flightVelocity().scale(.35)));
         for(int sign=-1;sign<=1;sign+=2){
             double spread=.06+jet.level().random.nextDouble()*.09;
             puff(mc,SPARK,flash,forward.scale(.22).add(side.scale(sign*spread)),.42f,4);

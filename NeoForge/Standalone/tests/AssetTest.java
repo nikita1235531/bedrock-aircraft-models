@@ -136,12 +136,12 @@ public final class AssetTest {
         assert AircraftLod.at(128*128)==AircraftLod.FAR;
         try(var in=resource("textures/bedrock/wreck/impact.png")){
             var marks=ImageIO.read(in);
-            assert marks.getWidth()==128&&marks.getHeight()==32;
+            assert marks.getWidth()==64&&marks.getHeight()==16;
             var variants=new HashSet<Integer>();
-            for(int x=0;x<128;x+=32){
-                assert (marks.getRGB(x+16,16)>>>24)==255;
+            for(int x=0;x<64;x+=16){
+                assert (marks.getRGB(x+8,8)>>>24)==255;
                 assert (marks.getRGB(x,0)>>>24)==0;
-                variants.add(Arrays.hashCode(marks.getRGB(x,0,32,32,null,0,32)));
+                variants.add(Arrays.hashCode(marks.getRGB(x,0,16,16,null,0,16)));
             }
             assert variants.size()==4;
         }

@@ -230,7 +230,8 @@ final class Breakup extends Particle {
         if(burning&&isAlive()&&!onGround){
             var cell=net.minecraft.core.BlockPos.containing(x,y,z);
             if(!level.getFluidState(cell).isEmpty()){remove();return;}
-            WreckTrail.emit(level,new Vec3(xo,yo,zo),new Vec3(x,y,z));
+            var eye=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            MissileFx.wreck(level,new Vec3(xo,yo,zo),new Vec3(x,y,z),1.7f,1,eye.distanceTo(new Vec3(x,y,z)));
         }
         if(age<18&&age%2==0)level.addParticle(ParticleTypes.SMOKE,x,y,z,0,.03,0);
         if(level.getBlockState(net.minecraft.core.BlockPos.containing(x,y,z)).liquid())remove();

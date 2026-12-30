@@ -30,7 +30,7 @@ final class WarningDisplay {
         p.line(x-6,y+2,x,y-2,1.5f,INK);
         p.line(x+6,y+2,x,y-2,1.5f,INK);
         int row=y+45;
-        if(f.leak()>0&&j.systems.fuel>0)p.label(tr("leak"),x,row+=11,.82f,LOCK);
+        if((f.leak()>0||j.systems.blaze.leaking())&&j.systems.fuel>0)p.label(tr("leak"),x,row+=11,.82f,LOCK);
         if(f.loss(SystemFaults.HYDRAULICS)>0)
             p.label(tr("pressure")+" "+Math.round(f.pressure()*100)+"%",x,row+=11,.82f,LOCK);
         if(f.loss(SystemFaults.LINKAGE)>0)

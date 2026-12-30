@@ -63,6 +63,13 @@ final class Missile extends Entity {
     static boolean own(Entity e,Jet j){
         return j.getUUID().equals(e instanceof Missile m?m.carrier:e instanceof Kab500 b?b.source:null);
     }
+    /** Fired by a player of the same team. A crew never aims at the rounds of its friends. */
+    boolean launchedByAlly(Entity crew){
+        if(crew==null||pilot==null)return false;
+        if(pilot.equals(crew.getUUID()))return true;
+        var shooter=level().getPlayerByUUID(pilot);
+        return shooter!=null&&crew.isAlliedTo(shooter);
+    }
     static Entity resolve(ServerLevel world,int id){
         return world.getEntity(id);
     }

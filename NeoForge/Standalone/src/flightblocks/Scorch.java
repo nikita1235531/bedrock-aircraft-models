@@ -43,7 +43,7 @@ final class Scorch {
         if(Math.abs(normal.y)>.9f)u.set(0,0,1);
         u.cross(normal).normalize().rotateAxis((mark&3)*1.5707963f,normal.x,normal.y,normal.z);
         var v=new Vector3f(normal).cross(u);
-        float size=.035f+(mark>>>30)*.013f;
+        float size=.066f+(mark>>>30)*.024f;
         return new Patch(closest,best.fma(.012f,normal),normal,u.mul(size),v.mul(size));
     }
     void render(Jet j,JetRenderer renderer,float time,PoseStack pose,MultiBufferSource buffers,int light){

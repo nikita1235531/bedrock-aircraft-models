@@ -3,11 +3,11 @@
   "ignition": 4,
   "burn": 92,
   "thrust": 0.44,
-  "top": 10.5,
+  "top": 11.2,
   "turn": 7.0,
   "flare_resistance": 0.3,
   "chaff_resistance": 1,
-  "power": 3.6,
+  "power": 3.7,
   "grip": 0.7,
   "stage": 34,
   "boost": 1.5

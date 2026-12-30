@@ -38,6 +38,17 @@ public final class TrainingBot {
             p.sendSystemMessage(Component.literal("Для теста пожара нужен творческий режим и место пилота."));
             return 0;
         }));
+        var fires=Commands.literal("burn");
+        for(int i=0;i<Blaze.TANKS;i++){
+            int tank=i;
+            fires.then(Commands.literal(i==0?"left":i==1?"right":"tank").executes(c->{
+                ServerPlayer p=c.getSource().getPlayerOrException();
+                if(!(p.getVehicle() instanceof Jet j)||j.getFirstPassenger()!=p){p.sendSystemMessage(Component.literal("Сядьте на место пилота."));return 0;}
+                j.systems.blaze.ignite(tank);j.syncSystems();
+                return 1;
+            }));
+        }
+        root.then(fires);
         root.then(missiles());
         root.then(Commands.literal("clear").executes(c->clear(c.getSource().getPlayerOrException(),null)));
         for(TrainingRoute role:TrainingRoute.values()){

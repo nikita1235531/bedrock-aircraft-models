@@ -307,6 +307,13 @@ final class FlightHud {
         running=j.power>.01f;
         String warning=s.incoming>0?tr("incoming")+(s.incomingIR>0?" IR":s.activeThreat?" ARH":" SARH"):s.hot()?tr("hot"):s.fuel<10?tr("fuel"):
             j.speed()<FlightProfile.of(j.variant).warning(j.gear)&&!j.onGround()&&j.tickCount>15?tr("stall"):j.load>.93f*FlightProfile.of(j.variant).maxLoad()||j.load<-2?tr("load"):"";
+        if(s.blaze.burning()){
+            var b=s.blaze;
+            String where=b.burning(Blaze.BODY)?tr("fire_tank"):b.burning(0)&&b.burning(1)?tr("fire_wings"):tr(b.burning(0)?"fire_left":"fire_right");
+            float worst=Math.max(b.fire[Blaze.BODY],Math.max(b.fire[0],b.fire[1]));
+            String text=where+" "+Math.round(worst)+"%"+(s.engines.charges>0?" ["+Tactical.keyLabel(66)+"]":"");
+            if(worst<60||j.tickCount%10<6)p.label(text,x,s.engines.fire()?58:70,1,worst<45?GOLD:RED);
+        }
         if(s.engines.fire()){
             String side=s.engines.burning(0)?(s.engines.burning(1)?"L+R":"L"):"R";
             String fire=tr("engine_fire")+(s.engines.single?"":" "+side)+(s.engines.charges>0?" ["+Tactical.keyLabel(66)+"]":"");

@@ -430,5 +430,9 @@
   "flightblocks.camera.locked": "LOCKED",
   "flightblocks.camera.round_away": "ROUND AWAY",
   "flightblocks.camera.destroyed": "DESTROYED",
-  "flightblocks.camera.lost": "LOST"
+  "flightblocks.camera.lost": "LOST",
+  "flightblocks.ui.fire_tank": "FUEL TANK FIRE",
+  "flightblocks.ui.fire_wings": "WING FIRE L+R",
+  "flightblocks.ui.fire_left": "WING FIRE L",
+  "flightblocks.ui.fire_right": "WING FIRE R"
 }

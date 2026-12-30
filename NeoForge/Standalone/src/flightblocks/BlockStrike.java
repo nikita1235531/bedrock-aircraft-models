@@ -10,6 +10,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Intersectiond;
 import org.joml.Matrix4d;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -54,6 +55,33 @@ final class BlockStrike {
         return bones;
     }
 
+    private static final String[] SKIN={"tail_skin_","pilot_fin_","fin_sensor_","rudder_skin_","wing_skin_","break_skin_","airframe","pilot_spine","pilot_intake_",
+        "pilot_fairing_","aft_fairing_","tail_sting","tail_beam","chute_box","canopy","windscreen","glazing","strake","boom","intake","sting"};
+    /** Name of the outer skin closest to a point of the undeformed aircraft, null when none is near. Lifting surfaces win a tie at the root. */
+    static String nearest(int id,double x,double y,double z,double limit){
+        var p=new Vector3d(x,y,z);
+        var a=new Vector3d();var b=new Vector3d();var c=new Vector3d();var q=new Vector3d();
+        String best=null;
+        double least=limit;
+        for(Bone bone:CACHE.computeIfAbsent(FlightBlocks.IDS[id].replace("_ua",""),BlockStrike::load).values()){
+            int rank=0;
+            while(rank<SKIN.length&&!bone.name.startsWith(SKIN[rank]))rank++;
+            if(rank==SKIN.length||bone.xyz.length==0)continue;
+            double bonus=rank<6?.03:0;
+            if(x<bone.min.x-limit||x>bone.max.x+limit||y<bone.min.y-limit||y>bone.max.y+limit||z<bone.min.z-limit||z>bone.max.z+limit)continue;
+            float[] v=bone.xyz;
+            for(int i=0;i<v.length;i+=12){
+                a.set(v[i],v[i+1],v[i+2]);
+                for(int k=3;k<=6;k+=3){
+                    b.set(v[i+k],v[i+k+1],v[i+k+2]);c.set(v[i+k+3],v[i+k+4],v[i+k+5]);
+                    Intersectiond.findClosestPointOnTriangle(a,b,c,p,q);
+                    double d=q.distance(p)-bonus;
+                    if(d<least){least=d;best=bone.name;}
+                }
+            }
+        }
+        return best;
+    }
     static int tailPart(String name){
         int side=name.endsWith("_l")?0:1;
         if(name.startsWith("move_fb_tail_")||name.startsWith("tail_skin_"))return side;

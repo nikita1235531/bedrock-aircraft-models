@@ -160,7 +160,7 @@ final class MissileFlightCheck {
         assert storm>45&&tv<40&&storm>tv+20:storm+" "+tv;
         // Every cruise missile has a manner of its own: height of the run, pace, how sharply it turns and lays over.
         var low=MissileProfile.of(Weapon.KH69);var high=MissileProfile.of(Weapon.KH59M);var heavy=MissileProfile.of(Weapon.STORM);
-        assert low.height()*2<high.height()&&low.top()>heavy.top()&&heavy.top()>high.top();
+        assert low.height()*2<high.height()&&high.top()>low.top()&&low.top()>heavy.top(); // real order: 1080, 1000 and 950 km/h
         assert low.turn()>heavy.turn()*1.4&&Weapon.KH69.lean()>Weapon.STORM.lean()*1.5f;
         for(Weapon w:Weapon.values())if(w.ground()&&w.cruise())assert MissileSound.jet(w).startsWith("missile_")&&MissileSound.start(w).startsWith("missile_");
         // A Meteor saves its ramjet for the end.

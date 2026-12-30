@@ -144,7 +144,6 @@ public final class Atmosphere {
         boolean running=p.engineOutput()>.001f && p.systems.fuel>0;
         lights.tick(p.isVehicle(),running);
         lights.tickHeat(p.engineOutput(),running,p.systems.engines.offline(0),p.systems.engines.offline(1));
-        damageTrail(p);
         wake(p);
         var mc=Minecraft.getInstance();
         updateFlyby(p,mc);
@@ -160,7 +159,6 @@ public final class Atmosphere {
         if (landing && mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position()) < 128*128) {
             cooldown = 24;
             if(audio.bank!=null)AirframeAudio.play(p,"touch",.7f);
-            touchdown(p);
         }
         ground = p.onGround();
         airTicks = ground ? 0 : airTicks+1;
@@ -188,16 +186,8 @@ public final class Atmosphere {
         return state==null?0:state.oldMist+(state.mist-state.oldMist)*time;
     }
     private final Vapor vapor=new Vapor();
-    private int startSmoke;
     private void wake(Jet p){
-        if(p.oldPower<=.01f&&p.power>.01f&&p.onGround())startSmoke=15;
-        if(startSmoke>0&&--startSmoke%3==0){
-            for(var port:exhausts)if(port!=null){
-                var pos=p.position().add(Jet.transform(port,p.rotation(1)));
-                var flow=p.getLookAngle().scale(-.13);
-                p.level().addParticle(ParticleTypes.SMOKE,pos.x,pos.y,pos.z,flow.x,.035,flow.z);
-            }
-        }
+        JetFx.tick(p,exhausts);
         var v=p.flightVelocity();
         double speed=v.length();
         boolean air=!p.onGround()&&!p.isInWater();
@@ -211,50 +201,6 @@ public final class Atmosphere {
         if(p.systems.faults.leak()>0&&p.systems.fuel>0&&p.tickCount%2==0){
             var pt=p.position().add(Jet.transform(new Vec3(0,Jet.AXIS-1,1),pose));
             p.level().addParticle(ParticleTypes.FALLING_WATER,pt.x,pt.y,pt.z,0,-.08,0);
-        }
-        var layout=WingDamage.layout(p.variant);
-        for(int side=0;side<2;side++){
-            long damage=p.systems.wings;
-            boolean smoke=WingDamage.worst(damage,side)>=50;
-            if(WingDamage.missing(damage,side)||p.systems.fold>.05f||!smoke)continue;
-            double r=WingDamage.broken(damage,side)?layout.cut-.17:layout.span-.25;
-            var pt=p.position().add(Jet.transform(p.wingPoint(side,r),pose));
-            p.level().addParticle(ParticleTypes.SMOKE,pt.x,pt.y,pt.z,-v.x*.015,.005,-v.z*.015);
-        }
-    }
-    private void damageTrail(Jet p){
-        var engines=p.systems.engines;
-        if(!engines.needsService()||Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(p.position())>192*192)return;
-        for(int side=0;side<2;side++){
-            boolean fire=engines.burning(side);
-            if(exhausts[side]==null||!fire&&engines.health(side)>48)continue;
-            var nozzle=p.position().add(Jet.transform(exhausts[side],p.rotation(1)));
-            var r=p.getRandom();
-            var motion=p.flightVelocity();
-            int count=fire?6:2;
-            for(int i=0;i<count;i++){
-                var pt=nozzle.subtract(motion.scale((i+r.nextDouble())/count));
-                double dx=r.nextGaussian()*.17,dz=r.nextGaussian()*.17;
-                p.level().addParticle(ParticleTypes.LARGE_SMOKE,pt.x+dx,pt.y+.19,pt.z+dz,dx*.14,.08,dz*.14);
-                if(fire){
-                    p.level().addParticle(ParticleTypes.FLAME,pt.x+dx,pt.y,pt.z+dz,dx*.22,.08,dz*.22);
-                    if(i==0)p.level().addParticle(ParticleTypes.LAVA,pt.x,pt.y,pt.z,0,0,0);
-                }
-            }
-        }
-    }
-
-    private static void touchdown(Jet p) {
-        var matrix = p.rotation(1);
-        boolean mig = p.variant<2;
-        boolean fencer = (p.variant==2||p.variant==3);
-        for (int side : new int[]{-1,1}) {
-            var wheel = p.position().add(Jet.transform(new Vec3(side*(mig?1.55:fencer?1.77:2.05),.1,mig?.85:fencer?2.28:1.8),matrix));
-            for (int i=0; i<9; i++) {
-                var r = p.getRandom();
-                p.level().addParticle(i<6 ? ParticleTypes.SMOKE : ParticleTypes.POOF,
-                        wheel.x,wheel.y,wheel.z, r.nextGaussian()*.06,.025+r.nextDouble()*.055,r.nextGaussian()*.06);
-            }
         }
     }
 }

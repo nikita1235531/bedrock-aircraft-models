@@ -320,8 +320,8 @@ public final class Tactical {
         if(alarm>0){alarm--;return;}
         if(alerts.speaking()||threat)return;
         String warning=null;
-        if(s.engines.fire()||s.hot()||s.fuel<10)
-            warning=s.engines.fire()?"engine":s.hot()?"hot":"fuel";
+        if(s.fire()||s.hot()||s.fuel<10)
+            warning=s.fire()?"engine":s.hot()?"hot":"fuel";
         else if(j.flightVelocity().y<-.5&&!j.onGround()&&j.level().hasChunkAt(j.blockPosition())){
             int height=j.getBlockY()-j.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,j.getBlockX(),j.getBlockZ());
             if(height<36)warning=height<16?"pull_up":j.gear<.1?"too_low_gear":"sink_rate";

@@ -383,6 +383,113 @@ public final class MissileFx {
         }
     }
     /** What is left in the motor goes off in the falling tail. */
+    /** A closed streak from one tick to the next: stretched pieces along the path and loose tufts beside it. */
+    static void streak(ClientLevel level,Vec3 from,Vec3 to,float size,float grow,float life,float alpha,int rgb,int late,float lift,double distance){
+        if(world.get()!=level||alpha<.02f)return;
+        double length=from.distanceTo(to);
+        if(length<.02||length>40)return;
+        Vec3 along=to.subtract(from).scale(1/length);
+        double step=Math.max(size*2.6,distance<90?1.1:distance<200?2.2:4)/Math.sqrt(density());
+        int count=Math.clamp((int)Math.ceil(length/step),1,8);
+        // One piece covers its share of the way, whatever the speed.
+        float half=(float)(length/count*.62);
+        for(int i=0;i<count;i++){
+            double f=(i+.5)/count;
+            Vec3 at=from.lerp(to,f);
+            var p=add(level,WISP+rng.nextInt(4),TINT_SMOKE,at,jitter(.012),size,grow*size*2,life*(.85f+rng.nextFloat()*.3f),alpha,vary(rgb,8),f-1);
+            p.ax=(float)along.x;p.ay=(float)along.y;p.az=(float)along.z;p.stretch=Math.max(1.4f,half/size);
+            p.late=late;p.rise=.5f;p.drag=.012f;p.wind=.4f;p.lift=lift;
+            if(distance<150&&life>24&&i%2==0){
+                var q=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at.add(jitter(size*1.4)),jitter(.03),size*.8f,grow*(.75f+rng.nextFloat()*.4f),life*.9f,alpha*.6f,vary(rgb,12),f-1);
+                q.late=late;q.rise=2;q.drag=.014f;q.wind=.5f;q.lift=lift;
+            }
+        }
+    }
+    /** One loose puff that is blown away. */
+    static void waft(ClientLevel level,Vec3 at,Vec3 push,float size,float grow,float life,float alpha,int rgb,int count){
+        if(world.get()!=level)return;
+        for(int i=0;i<count;i++){
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at.add(jitter(.2)),push.add(jitter(.08)),size,grow,life*(.8f+rng.nextFloat()*.4f),alpha,vary(rgb,14),rng.nextDouble()-1);
+            p.late=0xa8a6a6;p.lift=.008f;p.wind=.6f;p.drag=.08f;
+        }
+    }
+    /** Colour of the dust of a block. */
+    static int earth(ClientLevel level,BlockPos pos){
+        var state=level.getBlockState(pos);
+        int c=state.getMapColor(level,pos).col;
+        if(state.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK))c=0x8d7a5c;
+        return mix(c,0xb9ae9c,.45f);
+    }
+    /** Dust that rolls away under a low aircraft, spray over water. */
+    static void dust(ClientLevel level,Vec3 at,Vec3 v,Vec3 back,Vec3 across,float force,boolean ground,boolean water,int rgb){
+        if(world.get()!=level)return;
+        double n=(1.5+6*force)*density();
+        int count=(int)n+(rng.nextDouble()<n-(int)n?1:0);
+        for(int i=0;i<count;i++){
+            double side=rng.nextDouble()*2-1,way=rng.nextDouble();
+            Vec3 p0=at.add(across.scale(side*(ground?1.6:2.4))).subtract(ground?Vec3.ZERO:v.scale(way));
+            Vec3 push=across.scale(side*(.10+.22*force)).add(back.scale(ground?.25+.5*force*rng.nextDouble():-.10)).add(0,(water?.16:.05)*force*(.4+rng.nextDouble()),0);
+            var p=add(level,water?DUST+rng.nextInt(4):SMOKE+rng.nextInt(8),TINT_SMOKE,p0,push,.35f+.3f*force,(water?1.5f:2.4f)*(.6f+.6f*force)*(.7f+rng.nextFloat()*.6f),(water?16:34)+rng.nextFloat()*(water?14:34),Math.min(.9f,.34f+.5f*force),vary(rgb,18),-way);
+            p.drag=.10f;p.lift=water?-.012f:.004f;p.wind=.5f;p.rise=2;
+        }
+    }
+    /** One tongue of flame that stays with a moving body. */
+    static void lick(ClientLevel level,Vec3 at,Vec3 v,float size){
+        if(world.get()!=level||rng.nextDouble()>density())return;
+        // The aircraft is drawn between its last two places, so the flame starts at the earlier one.
+        var p=add(level,FIRE+rng.nextInt(8),TINT_FIRE,at.subtract(v),v.scale(.97).add(0,.02,0),size,size*.4f,3+rng.nextFloat()*4,1,0xffffff,0);
+        p.drag=0;p.lift=.01f;
+    }
+    /** A shell or a splinter goes through the skin. */
+    static void strike(ClientLevel level,Vec3 at,Vec3 out,Vec3 v,float power,double distance){
+        if(world.get()!=level||distance>420)return;
+        at=at.subtract(v);
+        add(level,STAR,TINT_LIGHT,at.add(out.scale(.15)),v,.35f+.4f*power,.5f+.5f*power,2.2f,1,0xffe3a8,0);
+        for(int i=0;i<(4+7*power)*density();i++)spark(at,v.scale(.6).add(out.scale(.18+.3*rng.nextDouble())).add(jitter(.42)),.7f,6+rng.nextInt(8));
+        for(int i=0;i<(1+3*power)*density();i++){
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at,v.scale(.35).add(out.scale(.10)).add(jitter(.10)),.18f+.14f*power,.7f+.7f*power,20+rng.nextFloat()*20,.8f,grey(70,40),0);
+            p.late=0xa6a4a5;p.drag=.12f;p.wind=.6f;
+        }
+        if(power>.7f)for(int i=0;i<3*density();i++)add(level,FIRE+rng.nextInt(8),TINT_FIRE,at,v.scale(.7).add(jitter(.14)),.3f*power,.45f*power,4+rng.nextFloat()*4,1,0xffffff,0);
+    }
+    /** A wing or a tail comes off: fuel flashes, plates and sparks fly. */
+    static void tear(ClientLevel level,Vec3 at,Vec3 v,float size){
+        if(world.get()!=level)return;
+        at=at.subtract(v);
+        add(level,STAR,TINT_LIGHT,at,v.scale(.6),1.5f*size,2.2f*size,3.2f,1,0xffe9b0,0);
+        FlashLight.add(at,24*size,2.2f,0xff9040,level.getGameTime(),7);
+        for(int i=0;i<13*size*density();i++){
+            Vec3 push=v.scale(.45+.4*rng.nextDouble()).add(sphere(-1).scale(.22*size));
+            add(level,FIRE+rng.nextInt(8),TINT_FIRE,at,push,(.6f+rng.nextFloat()*.4f)*size,.9f*size,7+rng.nextFloat()*7,1,0xffffff,rng.nextDouble()).drag=.12f;
+            var p=add(level,CLOUD+rng.nextInt(4),TINT_SMOKE,at,push,.7f*size,(1.7f+rng.nextFloat())*size,60+rng.nextFloat()*50,1,grey(52,26),3+rng.nextDouble()*4);
+            p.drag=.12f;p.late=0x9b999a;p.ember=.8f;p.cool=9;p.wind=1;
+        }
+        for(int i=0;i<18*size*density();i++)spark(at,v.scale(.5).add(sphere(-1).scale(.3+rng.nextDouble()*.7)),1,9+rng.nextInt(12));
+    }
+    /** Rubber smoke of a wheel that meets the runway. */
+    static void tyre(ClientLevel level,Vec3 at,Vec3 v){
+        if(world.get()!=level)return;
+        for(int i=0;i<11*density();i++){
+            var p=add(level,i%3==0?CLOUD+rng.nextInt(4):SMOKE+rng.nextInt(8),TINT_SMOKE,at.subtract(v.scale(rng.nextDouble()*.6)).add(jitter(.25)),v.scale(.10+.14*rng.nextDouble()).multiply(1,0,1).add(jitter(.10)).add(0,.03,0),
+                .26f,1.1f+rng.nextFloat()*.8f,26+rng.nextFloat()*26,.78f,vary(0xd9dadb,14),0);
+            p.drag=.13f;p.lift=.007f;p.wind=.5f;
+        }
+    }
+    /** Fire and black smoke of a burning aircraft. */
+    static void wreck(ClientLevel level,Vec3 from,Vec3 to,float size,float fire,double distance){
+        if(world.get()!=level||distance>560)return;
+        double length=from.distanceTo(to);
+        if(length>40)return;
+        int count=Math.clamp((int)Math.ceil(length/((distance<160?.42:1.1)*Math.max(.5,size))*density()),1,12);
+        for(int i=0;i<count;i++){
+            double f=(i+rng.nextDouble())/count;
+            Vec3 at=from.lerp(to,f);
+            var p=add(level,rng.nextInt(3)<2?CLOUD+rng.nextInt(4):SMOKE+rng.nextInt(8),TINT_SMOKE,at.add(jitter(.3*size)),jitter(.06),(.6f+.25f*rng.nextFloat())*size,(2.3f+rng.nextFloat()*1.4f)*size,80+rng.nextFloat()*70,.95f,vary(0x322f30,14),f-1);
+            p.lift=.013f;p.rise=1.5f;p.wind=1;p.late=0x9c999a;p.ember=fire;p.cool=7;
+            if(rng.nextFloat()<fire*1.4f)add(level,FIRE+rng.nextInt(8),TINT_FIRE,at,jitter(.08),.72f*size,.5f*size,4+rng.nextFloat()*6,1,0xffffff,f-1);
+        }
+        if(fire>.3f&&distance<200&&rng.nextInt(2)==0)spark(to,to.subtract(from).scale(.45).add(jitter(.5)),.8f,9+rng.nextInt(10));
+    }
     static void cookOff(ClientLevel level,Vec3 at,Vec3 motion){
         if(world.get()!=level)return;
         double n=density();

@@ -265,7 +265,6 @@ public final class Client {
             HudContacts.frame(event,mount());
             Tracer.render(event);
             FlareDisplay.render(event);
-            WreckTrail.render(event);
         }
         // After the clouds, which would otherwise be drawn across tall smoke.
         if(!ChuikaFeed.drawing&&(event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES||event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER))

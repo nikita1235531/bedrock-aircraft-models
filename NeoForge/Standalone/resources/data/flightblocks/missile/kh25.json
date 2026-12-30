@@ -3,9 +3,9 @@
   "ignition": 8,
   "burn": 66,
   "thrust": 0.4,
-  "top": 7.3,
+  "top": 5.9,
   "turn": 5.0,
-  "power": 4.2,
+  "power": 4.7,
   "clearance": 25,
   "hunt": 1.2,
   "grip": 0.85

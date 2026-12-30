@@ -36,7 +36,7 @@ final class AirframeAudio {
         boolean ready=hull>=0&&jet.tickCount>2&&!Tactical.quiet;
         if(hitDelay>0)hitDelay--;
         // Ongoing engine fires drain hull periodically without a new impact.
-        boolean impact=!jet.systems.engines.fire()||jet.systems.hitFlash>lastFlash;
+        boolean impact=!jet.systems.fire()||jet.systems.hitFlash>lastFlash;
         lastFlash=jet.systems.hitFlash;
         if(ready&&impact&&jet.systems.hull<hull&&jet.systems.hull>0&&hitDelay==0){
             play(jet,"hit",.83f);

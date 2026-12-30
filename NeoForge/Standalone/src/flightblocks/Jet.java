@@ -317,6 +317,17 @@ public final class Jet extends Entity {
         systems.loseStores();
         detach((gone?0:2)+side,contact);
     }
+    /** Fire weakens the spar from the root outwards until the wing drops. */
+    void scorchWing(int side,int points){
+        long before=systems.wings;
+        if(WingDamage.missing(before,side)){systems.blaze.fire[side]=0;return;}
+        systems.wings=WingDamage.hit(WingDamage.hit(before,side*3,points),side*3+1,points);
+        if(WingDamage.missing(systems.wings,side)){
+            systems.loseStores();
+            systems.blaze.fire[side]=systems.blaze.leak[side]=0;
+            detach(side,position().add(Jet.transform(wingPoint(side,WingDamage.layout(variant).root),attitude(getYRot(),getXRot(),roll))));
+        }
+    }
     private void detach(int piece,Vec3 contact){
         if(level() instanceof ServerLevel server){
             server.broadcastEntityEvent(this,(byte)(90+piece));
@@ -336,6 +347,7 @@ public final class Jet extends Entity {
             var local=attitude(getYRot(),getXRot(),roll).transformInverse(hit.subtract(position()).add(0,-AXIS,0).toVector3f());
             float sweep=(float)FlightProfile.fencerSweep(speed());
             int zone=WingDamage.layout(variant).zone(-local.x,local.y+AXIS,-local.z,sweep,systems.fold);
+            if(zone<0&&sweep<.02f&&systems.fold<.02f)zone=AirframeDamage.wing(variant,local.x,local.y+AXIS,local.z);
             int tail=zone<0?AirframeDamage.section(variant,local.x,local.y+AXIS,local.z):-1;
             int fault=systems.faults.strike(zone,tail,local.x,local.y,local.z,value);
             history.mark(this,local,zone,tail,fault,pilot,path);
@@ -356,6 +368,9 @@ public final class Jet extends Entity {
                 }
             }
             systems.damage.mark(mx,my,mz,value);
+            // The wings hold fuel up to the break, the body between the cockpit and the engines.
+            if(zone>=0&&zone%3<2&&!WingDamage.missing(systems.wings,zone/3))systems.blaze.hit(zone/3,value,systems.fuel>0,random::nextDouble);
+            else if(zone<0&&tail<0&&local.z>-3&&local.z<4)systems.blaze.hit(Blaze.BODY,value,systems.fuel>0,random::nextDouble);
             if(zone>=0){
                 strikeWing(zone,value,hit);
                 value=Math.min(28,value*.45f);
@@ -373,7 +388,7 @@ public final class Jet extends Entity {
                 info.review=60;info.reviewType=variant;
                 info.reviewPart=zone>=0?1+zone/3:tail>=0?3:local.z>2&&local.z<11&&Math.abs(local.x)<2.6?4:0;
                 info.reviewWings=systems.wings;info.reviewTail=systems.damage.lost();
-                info.reviewFire=systems.engines.fire();
+                info.reviewFire=systems.fire();
                 attacker.syncSystems();
             }
             int part=AirframeHealth.section(local.x,-local.z);

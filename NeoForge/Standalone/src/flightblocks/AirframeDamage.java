@@ -10,29 +10,18 @@ final class AirframeDamage {
     void previewTail(int state){tail=state;}
     int[] marks=new int[0];
     static final int LIMIT=16;
+    /** Tail part under a point of the aircraft, taken from the model itself. */
     static int section(int variant,double x,double y,double z){
-        int side=x<0?0:1;
+        String skin=BlockStrike.nearest(variant,x,y,z,.6);
+        return skin==null?-1:BlockStrike.tailPart(skin);
+    }
+    /** Wing zone where the plan of the wing is too coarse: the root and the strake. Only for a wing that is neither swept nor folded. */
+    static int wing(int variant,double x,double y,double z){
+        String skin=BlockStrike.nearest(variant,x,y,z,.6);
+        if(skin==null||!skin.startsWith("wing_skin_")&&!skin.startsWith("break_skin_"))return -1;
+        var plan=WingDamage.layout(variant);
         double r=Math.abs(x);
-        if(variant==FlightBlocks.F22){
-            if(z>3&&z<7.8&&y>2.86&&y<5.96&&Math.abs(r-1.91-.48*(y-2.7))<.35)return 2+side;
-            return z>4.5&&z<9.3&&r>1.8&&r<4.4&&Math.abs(y-2.47)<.38?side:-1;
-        }
-        if(variant==FlightBlocks.F16C){
-            if(z>3.7&&z<7&&r<.28&&y>2.95&&y<5.2)return 3;
-            return z>4.2&&z<6.9&&r>1.2&&r<3.1&&Math.abs(y-1.8)<.35?side:-1;
-        }
-        if(variant==FlightBlocks.RAFALE)return z>2.5&&z<7.4&&r<.4&&y>2.8&&y<5.5?3:-1;
-        if(variant<2){
-            if(z>=2.7&&z<=6.6&&y>2.25&&y<5&&Math.abs(r-1.6-.105*(y-2.1))<.3)return 2+side;
-            if(z>=4.4&&z<7.9&&r>1.75&&r<4&&Math.abs(y-1.9)<.4)return side;
-        }else if(variant<4){
-            if(z>=4&&z<=11.7&&y>3.45&&y<7&&r<.4)return 3;
-            if(z>=5.3&&z<=10.6&&r>1.5&&r<4.4&&Math.abs(y-2.9)<.45)return side;
-        }else{
-            if(z>=3&&z<8.65&&y>3.12&&y<6.9&&Math.abs(r-2)<.49)return 2+side;
-            if(z>=5&&z<10.1&&r>2.05&&r<5.4&&Math.abs(y-2.48)<.6)return side;
-        }
-        return -1;
+        return (x<0?0:3)+(r>=plan.cut?2:r>=plan.mid?1:0);
     }
     boolean gone(int part){return part>=0&&AirframeHealth.health(tail,part)==0;}
     boolean hit(int part,float points){

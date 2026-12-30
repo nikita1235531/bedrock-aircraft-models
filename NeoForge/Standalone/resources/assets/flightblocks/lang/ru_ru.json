@@ -430,5 +430,9 @@
   "flightblocks.camera.locked": "ЗАХВАТ",
   "flightblocks.camera.round_away": "РАКЕТА ИДЁТ",
   "flightblocks.camera.destroyed": "ПОРАЖЕНА",
-  "flightblocks.camera.lost": "ПОТЕРЯНА"
+  "flightblocks.camera.lost": "ПОТЕРЯНА",
+  "flightblocks.ui.fire_tank": "ПОЖАР: БАК",
+  "flightblocks.ui.fire_wings": "ПОЖАР: КРЫЛЬЯ",
+  "flightblocks.ui.fire_left": "ПОЖАР: ЛЕВОЕ КРЫЛО",
+  "flightblocks.ui.fire_right": "ПОЖАР: ПРАВОЕ КРЫЛО"
 }
