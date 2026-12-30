@@ -17,6 +17,9 @@ final class BatteryMotion {
     private float calm=1,oldCalm=1;
     // Sway of the hull in degrees: nose up, right side down.
     private float nose,oldNose,side,oldSide,noseSpeed,sideSpeed,kick,oldKick;
+    // Whip aerials lag behind the hull and swing for a while.
+    private float bend,oldBend,lean,oldLean,bendSpeed,leanSpeed;
+    private double pace;
     private final int[] fresh=new int[16];
     BatteryMotion(Vehicle v){this.v=v;}
 
@@ -50,6 +53,12 @@ final class BatteryMotion {
         noseSpeed=(noseSpeed-nose*hold)*.80f;sideSpeed=(sideSpeed-side*hold)*.80f;
         nose=Mth.clamp(nose+noseSpeed,-3.5f,3.5f);side=Mth.clamp(side+sideSpeed,-3.5f,3.5f);
         kick*=.62f;
+        oldBend=bend;oldLean=lean;
+        double go=v.travel-v.previousTravel;
+        bendSpeed=(bendSpeed-bend*.34f+(float)((go-pace)*26)-(nose-oldNose)*1.5f)*.90f;
+        leanSpeed=(leanSpeed-lean*.34f-(side-oldSide)*1.5f+(float)net.minecraft.util.Mth.wrapDegrees(v.seenTurret-v.oldTurret)*.07f)*.90f;
+        pace=go;
+        bend=Mth.clamp(bend+bendSpeed,-16,16);lean=Mth.clamp(lean+leanSpeed,-16,16);
         boolean on=v.armed();
         if(on&&!armed&&known)check=0;
         if(!on)check=CHECK;
@@ -79,12 +88,16 @@ final class BatteryMotion {
     }
     /** Extra elevation of one block in degrees. */
     float lift(int block,float t){
-        return -Mth.lerp(t,oldKick,kick)+bump(check+t-1-block*22,48)*42*Mth.lerp(t,oldCalm,calm);
+        float shiver=firing>0?(float)Math.sin((v.tickCount+t)*2.9+block*1.7)*.28f:0;
+        return shiver-Mth.lerp(t,oldKick,kick)+bump(check+t-1-block*22,48)*42*Mth.lerp(t,oldCalm,calm);
     }
     float look(float t){
         float f=(check+t-1)/CHECK;
         return check>=CHECK?0:(float)Math.sin(f*Math.PI*2)*38*bump(check+t-1,CHECK)*Mth.lerp(t,oldCalm,calm);
     }
+    /** Swing of the aerials in the frame of the turret, degrees back and to the right. */
+    float bend(float t){return Mth.lerp(t,oldBend,bend);}
+    float lean(float t){return Mth.lerp(t,oldLean,lean);}
     /** Up and down again within so many ticks, slow at both ends. */
     static float bump(float at,float length){
         if(at<=0||at>=length)return 0;

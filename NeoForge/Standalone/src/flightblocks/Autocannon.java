@@ -40,7 +40,7 @@ final class Autocannon implements Shells.Rules {
     // The fuzes of the shells cover small targets that a straight line would miss.
     @Override public double entry(Entity e,Vec3 from,Vec3 to){return contact(e,from,to,1);}
     @Override public void damage(ServerLevel level,Entity e,Vec3 point,Vec3 velocity,float force,java.util.UUID owner){
-        strike(level,e,point,velocity,Shells.Gun.TWIN.jet*force,Shells.Gun.TWIN.other*force,source.getFirstPassenger() instanceof ServerPlayer p?p:null);
+        strike(level,e,point,velocity,Shells.Gun.TWIN.jet*force,Shells.Gun.TWIN.other*force,source.gunner() instanceof ServerPlayer p?p:null);
     }
     static double contact(Entity e,Vec3 from,Vec3 to,double fuze){
         double hit=Double.POSITIVE_INFINITY;
@@ -57,7 +57,7 @@ final class Autocannon implements Shells.Rules {
     }
     /** One shell meets something. False when it may not hurt it. */
     static boolean strike(ServerLevel level,Entity e,Vec3 point,Vec3 velocity,float jet,float other,ServerPlayer gunner){
-        Entity crew=e instanceof Jet||e instanceof Vehicle?e.getFirstPassenger():e;
+        Entity crew=e instanceof Vehicle v?v.gunner():e instanceof Jet?e.getFirstPassenger():e;
         if(gunner!=null&&crew!=null&&(gunner.isAlliedTo(crew)||crew instanceof Player p&&!gunner.canHarmPlayer(p)))return false;
         if(e instanceof Jet j){
             if(j.isInvulnerable()||gunner!=null&&j.isInvulnerableTo(gunner.damageSources().playerAttack(gunner)))return false;

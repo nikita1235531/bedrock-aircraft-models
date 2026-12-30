@@ -25,20 +25,23 @@ final class StationRenderer {
         // The mesh looks along -Z like the aircraft, so both share one attitude.
         pose.mulPose(v.body(t));
         boolean near=aboard||v.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition())<16*16;
+        // Ceiling lamps of the operators' compartment, on while somebody works there or a door stands open.
+        int lamps=v.operators()||v.doors[1]+v.doors[2]>0?LightTexture.pack(Math.max(13,LightTexture.block(light)),LightTexture.sky(light)):light;
         // From the seat the back of the armour has to be there as well.
         var out=buffers.getBuffer(aboard?RenderType.entityCutoutNoCull(skin):RenderType.entityCutout(skin));
         for(var part:parts.values()){
             if(part.vertices().length==0||part.material()!=0||part.name().equals("link"))continue;
             if(!near&&(part.name().startsWith("needle_")||part.name().startsWith("lamp_")))continue;
             pose.pushPose();
-            if(place(v,parts,part,t,pose))emit(out,pose,part.vertices(),part.name().startsWith("lamp_")?LightTexture.FULL_BRIGHT:light);
+            if(place(v,parts,part,t,pose))emit(out,pose,part.vertices(),part.name().startsWith("lamp_")?LightTexture.FULL_BRIGHT:part.name().startsWith("ops_")?lamps:light);
             pose.popPose();
         }
         var belt=MotionTable.belt(v.model);
         if(belt!=null)for(int side=-1;side<=1;side+=2)belt(v,belt,parts.get("link").vertices(),side,t,out,pose,light);
         for(var rider:v.getPassengers()){
-            var eye=v.cab.eye();
-            Crew.draw(rider,(float)eye.x,(float)eye.y-.17f,(float)eye.z+.12f,.68f,v.getViewYRot(t),0,.18f*v.seenSteer/33,pose,buffers,light);
+            var eye=v.eye(rider);
+            boolean inside=v.seat(rider)>0;
+            Crew.draw(rider,(float)eye.x,(float)eye.y-.17f,(float)eye.z+.12f,inside?.62f:.68f,v.getViewYRot(t),0,inside?0:.18f*v.seenSteer/33,pose,buffers,inside?lamps:light);
         }
         // Screens glow by themselves. Only the own crew receives an air picture, other cabs show a standby page.
         if(near){
@@ -120,7 +123,7 @@ final class StationRenderer {
         if(n.startsWith("cap_"))return Integer.parseInt(n.substring(4))<v.rounds();
         if(n.startsWith("lamp_"))return v.dash.lit(n.charAt(5)-'0',v.drive.profile.tracked());
         if(n.startsWith("jack_")){
-            pose.translate(0,-JACK*Mth.lerp(t,v.oldPark,v.park),0);
+            pose.translate(0,-JACK*ease(Mth.lerp(t,v.oldPark,v.park)),0);
             return true;
         }
         var turn=joint(v,part,t);
@@ -158,8 +161,11 @@ final class StationRenderer {
         };
         float tilt=Mth.lerp(t,v.oldTilt,v.seenTilt),up=Mth.lerp(t,v.oldRaise,v.raise);
         return switch(n){
+            case "crew_l" -> Axis.YP.rotationDegrees(102*swing(Mth.lerp(t,v.oldDoors[1],v.doors[1])));
+            case "crew_r" -> Axis.YP.rotationDegrees(-102*swing(Mth.lerp(t,v.oldDoors[2],v.doors[2])));
+            case "whip_l","whip_r" -> v.battery==null?null:Axis.XP.rotationDegrees(v.battery.bend(t)).mul(Axis.ZP.rotationDegrees(-v.battery.lean(t)));
             case "door" -> {
-                float o=ease(Mth.lerp(t,v.oldDoor,v.door));
+                float o=swing(Mth.lerp(t,v.oldDoors[0],v.doors[0]));
                 yield v.tor()?Axis.XP.rotationDegrees(95*o):Axis.YP.rotationDegrees(-60*o);
             }
             case "cell_l" -> Axis.ZP.rotationDegrees(92*ease(Mth.lerp(t,v.oldCells,v.cells)));
@@ -169,9 +175,11 @@ final class StationRenderer {
             case "tracker" -> v.battery==null?Axis.XP.rotationDegrees(tilt*.55f)
                 :Axis.YP.rotationDegrees(v.battery.look(t)).mul(Axis.XP.rotationDegrees(tilt*.55f));
             case "antenna" -> Axis.YP.rotationDegrees(-Mth.lerp(t,v.oldScan,v.scan));
-            case "antenna_fold" -> Axis.XP.rotationDegrees(80*(1-up));
+            case "antenna_fold" -> Axis.XP.rotationDegrees(80*(1-ease(up)));
             default -> null;
         };
     }
     private static float ease(float o){return o*o*(3-2*o);}
+    /** A heavy door: a slow start, a little too far at the stop, and back. */
+    private static float swing(float o){return ease(o)+.045f*(float)Math.sin(Math.PI*Mth.clamp((o-.72f)/.28f,0,1));}
 }

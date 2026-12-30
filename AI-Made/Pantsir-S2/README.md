@@ -11,6 +11,8 @@
 
 **Кабина:** `steering_wheel`, `gear_lever`, `park_brake`, `control_grip`, `pedal_clutch/brake/gas`, `screen_1/2`. Оси и ход рычагов, центры и размеры экранов лежат в `pjm-vehicles.json`. Открытых фото кабины изнутри не нашлось: приборы расставлены по обычной компоновке такого шасси, экраны нарисованы свои.
 
+**Отсек операторов:** группа `operators`: `ops_shell`, `ops_console`, `ops_seats`, экраны `screen_op1–3`, места `operator_1–3` в `pjm-vehicles.json`, вход через `crew_door_l/r`. Сделан по кадрам изнутри из [ролика о работе расчётов](https://archive.org/details/youtube-6AlalhpYroY). Штыри антенн качаются: `whip_l/r`.
+
 **Анимации:** `radar_spin`, `radar_stow`, `weapons_up`, `jacks_down`.
 
 Пропорции сняты с модели [Pantsir S2 Air Defense System](https://sketchfab.com/3d-models/pantsir-s2-air-defense-system-a406be8539cc4f7d934abdb4665a91d5) автора timonfreud. Геометрия и текстура свои. В игре не проверялась.

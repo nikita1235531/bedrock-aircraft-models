@@ -211,7 +211,7 @@ public final class Client {
             float yaw=rider.getViewYRot(t)+(front?180:0);
             float pitch=rider.getViewXRot(t)*(front?-1:1);
             Vec3 center=v.getPosition(t).add(0,v.rotor()?2.45:2.05,0);
-            if(!detached)return new View(v.cab!=null?v.getPosition(t).add(v.seen(v.cab.eye(),t)):center,yaw,pitch,0);
+            if(!detached)return new View(v.cab!=null?v.getPosition(t).add(v.seen(v.eye(rider),t)):center,yaw,pitch,0);
             pitch=Mth.clamp(pitch+12,-80,80);
             Vec3 delta=Vec3.directionFromRotation(pitch,yaw).scale(v.rotor()?-9:v.cab!=null?-11:v.iskander()?-10:-8);
             var hit=v.level().clip(new ClipContext(center,center.add(delta),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,v));

@@ -19,7 +19,8 @@ def turret(m):
             A = [(42, 48), (52, 48), (59, 47), (61, 48.4), (61, 55), (54, 59.4), (42, 59.4)]
             for q, g in ((s * 6.6, s), (s * 5, -s)): B.add(sheet(A, side(q), (g, 0, 0), bolts=[(45, 50), (52, 53), (58, 50)], tone='a' if g == s else 'b'))
             B.add(band([(s * 6.6, y, z) for z, y in A], [(s * 5, y, z) for z, y in A], O))
-            box(B, (s * 6 - .9, Y2, 30.4), (s * 6 + .9, Y2 + 1.6, 32.2), 'iron', hide='d'); box(B, (s * 6 - .3, Y2 + 1.6, 31), (s * 6 + .3, 91, 31.6), 'iron', dict.fromkeys('nsew', lambda p: p.rect(0, p.h // 2, p.w, 2, 'h1')), hide='d')
+            box(B, (s * 6 - .9, Y2, 30.4), (s * 6 + .9, Y2 + 1.6, 32.2), 'iron', hide='d'); c = (s * 6, Y2 + 1.6, 31.3); q = 'whip_' + ('l' if s < 0 else 'r')      # штырь в своей кости: качается вместе с машиной
+            with m.group(q, c): w = Bag(); box(w, (s * 6 - .3, Y2 + 1.6, 31), (s * 6 + .3, 91, 31.6), 'iron', dict.fromkeys('nsew', lambda p: p.rect(0, p.h // 2, p.w, 2, 'h1')), hide='d'); w.put(m, q, c)
         box(B, (-5, 50, 50), (5, 52.4, 53), 'iron', hide='ew'); box(B, (-5, 46.4, 42), (5, 56, 48.4), O, dict(s=lambda p: grille(p), u=lambda p: corners(p, 1)), hide='n'); B.put(m, 'turret_rear', TP)
         for s, n in ((-1, 'l'), (1, 'r')): weapons(m, s, n)
 

@@ -75,7 +75,7 @@ def body(m):
     HD = rect(-29.6, 26.6, -19.4, 45)                                                                        # дверь расчёта
     for s in SX:
         F += sheet(PR, side(s * X), (s, 0, 0), H=[HD], bolts=[(-31.4, 27), (-31.4, 45)], nests=[(-16.6, 34, -8, 41)] if s > 0 else [(-16.6, 28, -8, 32)])
-        F += tunnel([(s * X, y, z) for z, y in HD], [(s * (X - 1.2), y, z) for z, y in HD], 'rubber', ('s1', 'a', 'b')) + sheet(HD, side(s * (X - 1.2)), (s, 0, 0), mat='rubber', tone='s1')
+        F += tunnel([(s * X, y, z) for z, y in HD], [(s * (X - 1.4), y, z) for z, y in HD], 'rubber', ('s1', 'a', 'b'))
         GR = [rect(S2 + 1.4, 26.4, 19.6, 40.6), rect(22, 26.4, H1 - 1.2, 40.6)]
         F += sheet(rect(S2, B0, H1, B1), side(s * X), (s, 0, 0), H=GR)
         for z0, y0, z1, y1 in ((S2 + 1.4, 26.4, 19.6, 40.6), (22, 26.4, H1 - 1.2, 40.6)):

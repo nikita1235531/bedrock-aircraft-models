@@ -433,5 +433,17 @@
   "flightblocks.ui.fire_tank": "ПОЖАР: БАК",
   "flightblocks.ui.fire_wings": "ПОЖАР: КРЫЛЬЯ",
   "flightblocks.ui.fire_left": "ПОЖАР: ЛЕВОЕ КРЫЛО",
-  "flightblocks.ui.fire_right": "ПОЖАР: ПРАВОЕ КРЫЛО"
+  "flightblocks.ui.fire_right": "ПОЖАР: ПРАВОЕ КРЫЛО",
+  "flightblocks.panel.search": "ПОИСК",
+  "flightblocks.panel.lock": "ЗАХВАТ",
+  "flightblocks.panel.broken": "СБОЙ",
+  "flightblocks.panel.targets": "ЦЕЛИ",
+  "flightblocks.panel.mode": "ОГОНЬ",
+  "flightblocks.panel.auto": "АВТО",
+  "flightblocks.panel.assist": "ЗАХВ",
+  "flightblocks.panel.manual": "РУЧН",
+  "flightblocks.panel.radar": "РЛС",
+  "flightblocks.panel.mast": "МАЧТ",
+  "flightblocks.sam.hint_operator": "G развернуть · R радар · двигает машину водитель",
+  "flightblocks.sam.hint_driver": "WASD ход · ракеты и пушки у операторов"
 }

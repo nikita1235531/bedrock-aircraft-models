@@ -131,12 +131,12 @@ final class Fleet {
         });
         r.playToServer(Console.TYPE,Console.CODEC,(v,c)->{
             var p=c.player();
-            if(p.getVehicle() instanceof Vehicle station&&station.getFirstPassenger()==p&&station.getId()==v.station)
+            if(p.getVehicle() instanceof Vehicle station&&station.commands(p)&&station.getId()==v.station)
                 station.consoleAction(v.action,v.expected,(ServerPlayer)p);
         });
         r.playToServer(Pick.TYPE,Pick.CODEC,(v,c)->{
             var p=c.player();
-            if(p.getVehicle() instanceof Vehicle station&&station.getFirstPassenger()==p&&station.getId()==v.station&&station.sam())
+            if(p.getVehicle() instanceof Vehicle station&&station.commands(p)&&station.getId()==v.station&&station.sam())
                 station.air.pick(v.contact);
         });
         r.playToClient(Air.TYPE,Air.CODEC,(v,c)->FleetScope.receive(v));
@@ -145,8 +145,8 @@ final class Fleet {
         r.playToServer(Control.TYPE,Control.CODEC,(v,c)->{
             if(!(c.player() instanceof ServerPlayer p)||!Float.isFinite(v.yaw)||!Float.isFinite(v.pitch))return;
             if(p.level().getEntity(v.id) instanceof Drone d)d.input(p,v);
-            else if(p.getVehicle() instanceof Vehicle vehicle && vehicle.getId()==v.id && vehicle.getFirstPassenger()==p)
-                vehicle.input(v.keys);
+            else if(p.getVehicle() instanceof Vehicle vehicle && vehicle.getId()==v.id)
+                vehicle.input(p,v.keys);
         });
     }
 }

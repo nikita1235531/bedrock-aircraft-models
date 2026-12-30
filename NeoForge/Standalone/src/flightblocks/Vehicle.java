@@ -31,12 +31,18 @@ final class Vehicle extends Entity {
     record Cab(Vec3 eye,Vec3 ground,Vec3 sill,Vec3 inside){}
     private static final Cab TRUCK=new Cab(new Vec3(-.5625,2.80,-3.60),new Vec3(-2.15,0,-4.05),new Vec3(-1.55,1.12,-4.05),new Vec3(-.95,1.05,-3.90));
     private static final Cab HATCH=new Cab(new Vec3(-.625,1.94,-3.375),new Vec3(-2.50,0,-3.25),new Vec3(-1.35,2.22,-3.25),new Vec3(-.625,2.24,-3.25));
+    /** Eyes of the three operators, from left to right, in the compartment behind the cab. They look at the console in front of them. */
+    private static final Vec3[] OPERATORS={new Vec3(-.7625,2.675,-.975),new Vec3(0,2.675,-.975),new Vec3(.7625,2.675,-.975)};
+    @SuppressWarnings("unchecked") private static final EntityDataAccessor<Integer>[] CREW=new EntityDataAccessor[]{
+        SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT),SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT),SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT)};
     final Cab cab;
     final Dashboard dash=new Dashboard();
     final AirDefense air;
     final GroundDrive drive;
     final String model;
-    private int cooldown,input,last,timeout;
+    private int cooldown,input,timeout;
+    /** Keys of every seat on the tick before. */
+    private final int[] last=new int[4];
     private UUID owner;
     private Vec3 end;
     private float yaw,pitch;
@@ -46,7 +52,9 @@ final class Vehicle extends Entity {
         return Chassis.angle(w,Mth.lerp(t,previousTravel,travel),Mth.lerp(t,previousTurn,turn),Chassis.scale(model));
     }
     // Client pose of the moving parts.
-    float door,oldDoor,seenTurret,oldTurret,seenTilt,oldTilt,seenSteer,oldSteer,raise,oldRaise,scan,oldScan,park,oldPark,cells,oldCells;
+    final float[] doors=new float[3],oldDoors=new float[3];
+    private float spin;
+    float seenTurret,oldTurret,seenTilt,oldTilt,seenSteer,oldSteer,raise,oldRaise,scan,oldScan,park,oldPark,cells,oldCells;
     final BatteryMotion battery;
     @Override public void handleEntityEvent(byte event){
         if(event==GUN&&level().isClientSide){
@@ -74,6 +82,7 @@ final class Vehicle extends Entity {
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
         b.define(TURRET,0f).define(TILT,0f).define(SHELLS,0).define(WHEEL,0f).define(FLAGS,0).define(HP,100).define(AMMO,0).define(TARGET,-1).define(LIFT,0);
+        for(var seat:CREW)b.define(seat,-1);
     }
     boolean iskander(){return model.startsWith("iskander_");}
     boolean buk(){return model.startsWith("buk");}
@@ -162,7 +171,7 @@ final class Vehicle extends Entity {
                 if(!p.getInventory().add(item))p.drop(item,false);
                 discard();
             }else if(cab!=null)board((net.minecraft.server.level.ServerPlayer)p);
-            else if(!isVehicle()&&p.startRiding(this)){owner=p.getUUID();input=last=0;}
+            else if(!isVehicle()&&p.startRiding(this)){owner=p.getUUID();idle();}
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
@@ -182,34 +191,78 @@ final class Vehicle extends Entity {
         var q=body(t);
         return Jet.transform(p,q).add(0,Mth.lerp(t,drive.oldSink,drive.sink),0);
     }
-    boolean door(){return (entityData.get(FLAGS)&128)!=0;}
-    private void door(boolean open){if(door()!=open){flag(128);FleetAudio.play(this,open?"door_open":"door_close",.7f);}}
-    private Climb.Route route(ServerPlayer p,Vec3 start){
-        Vec3 foot=position().add(cabin(cab.ground,getYRot())),sill=position().add(cabin(cab.sill,getYRot())),in=position().add(cabin(cab.inside,getYRot()));
-        Vec3 seat=position().add(cabin(cab.eye,getYRot())).subtract(0,p.getEyeHeight(),0);
-        int approach=Math.max(14,Climb.pace(start.distanceTo(foot),.115)),up=Climb.pace(foot.distanceTo(sill),.062);
-        return new Climb.Route(new Vec3[]{start,foot,sill,in,seat},new int[]{approach,up,Math.max(14,Climb.pace(sill.distanceTo(in),.05)),Math.max(16,Climb.pace(in.distanceTo(seat),.045))},getYRot(),-1,approach+up-10,false,true);
+    // ---- Crew. Seat 0 drives, 1 to 3 are the operators of the Pantsir.
+    int seat(Entity e){for(int i=0;i<CREW.length;i++)if(entityData.get(CREW[i])==e.getId())return i+1;return 0;}
+    private Entity seated(int seat){for(var p:getPassengers())if(seat(p)==seat)return p;return null;}
+    boolean operators(){for(var p:getPassengers())if(seat(p)>0)return true;return false;}
+    /** Who works the radar and the weapons: an operator, or the driver while no operator is aboard. */
+    Entity gunner(){for(int i=1;i<=CREW.length;i++){var p=seated(i);if(p!=null)return p;}return getFirstPassenger();}
+    boolean commands(Entity e){return hasPassenger(e)&&(seat(e)>0||!operators());}
+    Vec3 eye(Entity rider){int n=seat(rider);return n==0?cab.eye:OPERATORS[n-1];}
+    private void idle(){input=0;java.util.Arrays.fill(last,0);}
+    @Override protected boolean canAddPassenger(Entity e){return pantsir()?getPassengers().size()<4:super.canAddPassenger(e);}
+    @Override protected void removePassenger(Entity e){
+        super.removePassenger(e);
+        if(!level().isClientSide)for(var seat:CREW)if(entityData.get(seat)==e.getId())entityData.set(seat,-1);
+    }
+    /** Seats of players who come back after a restart: one stays at the wheel, the others move to the console. */
+    private void order(){
+        boolean wheel=false;
+        for(var p:getPassengers())if(seat(p)==0){
+            if(wheel)for(var seat:CREW)if(entityData.get(seat)==-1){entityData.set(seat,p.getId());break;}
+            wheel=true;
+        }
+    }
+
+    /** 0 the cab, 1 the left and 2 the right door of the operators. */
+    private static final int[] DOORS={128,1024,2048};
+    boolean door(int n){return (entityData.get(FLAGS)&DOORS[n])!=0;}
+    private void door(int n,boolean open){if(door(n)!=open){flag(DOORS[n]);FleetAudio.play(this,open?"door_open":"door_close",.7f);}}
+    private int doorOf(int seat){return seat==0?0:seat==3?2:1;}
+    private Climb.Route route(ServerPlayer p,Vec3 start,int seat,int door){
+        int side=door==2?1:-1;
+        Vec3[] way=door==0?new Vec3[]{cab.ground,cab.sill,cab.inside,cab.eye}
+            :new Vec3[]{new Vec3(side*2.30,0,-1.53),new Vec3(side*1.62,1.12,-1.53),new Vec3(side*1.0,1.05,-1.35),OPERATORS[seat-1]};
+        for(int i=0;i<4;i++)way[i]=position().add(cabin(way[i],getYRot()));
+        way[3]=way[3].subtract(0,p.getEyeHeight(),0);
+        int approach=Math.max(14,Climb.pace(start.distanceTo(way[0]),.115)),up=Climb.pace(way[0].distanceTo(way[1]),.062);
+        return new Climb.Route(new Vec3[]{start,way[0],way[1],way[2],way[3]},new int[]{approach,up,Math.max(14,Climb.pace(way[1].distanceTo(way[2]),.05)),Math.max(16,Climb.pace(way[2].distanceTo(way[3]),.045))},getYRot(),side,approach+up-10,false,true);
+    }
+    /** The cab from the front of the vehicle, the compartment of the operators from everywhere else. */
+    private int wanted(Player p){
+        Vec3 d=p.position().subtract(position());
+        double ahead=d.dot(Vec3.directionFromRotation(0,getYRot())),right=d.dot(Vec3.directionFromRotation(0,getYRot()+90));
+        if(!pantsir()||ahead>2.9)return seated(0)==null?0:-1;
+        for(int n:right>0?new int[]{3,2,1}:new int[]{1,2,3})if(seated(n)==null)return n;
+        return -1;
     }
     private void board(ServerPlayer p){
-        if(isVehicle()||Climb.busy(p)||p.isShiftKeyDown())return;
+        if(Climb.busy(p)||p.isShiftKeyDown()||hasPassenger(p))return;
+        int seat=wanted(p);
+        if(seat<0){Avionics.note(p,"Место занято");return;}
         if(getDeltaMovement().horizontalDistanceSqr()>1e-3){Avionics.note(p,"Подождите остановки");return;}
-        door(true);
-        Climb.start(p,this,route(p,p.position()),()->!isVehicle(),()->{
-            if(p.startRiding(this)){owner=p.getUUID();input=last=0;}
-            door(false);
+        int door=doorOf(seat==2&&p.position().subtract(position()).dot(Vec3.directionFromRotation(0,getYRot()+90))>0?3:seat);
+        door(door,true);
+        Climb.start(p,this,route(p,p.position(),seat,door),()->seated(seat)==null,()->{
+            if(seat>0)entityData.set(CREW[seat-1],p.getId());
+            if(p.startRiding(this)){if(owner==null||getPassengers().size()==1)owner=p.getUUID();if(seat==0)idle();}
+            else if(seat>0)entityData.set(CREW[seat-1],-1);
+            door(door,false);
         });
     }
     void leave(ServerPlayer p){
         if(getDeltaMovement().horizontalDistanceSqr()>1e-3){Avionics.note(p,"Остановите машину");return;}
+        int seat=seat(p),door=doorOf(seat);
+        Vec3 at=position().add(cabin(eye(p),getYRot())).subtract(0,p.getEyeHeight(),0);
         leaving=true;p.stopRiding();leaving=false;
-        Vec3 seat=position().add(cabin(cab.eye,getYRot())).subtract(0,p.getEyeHeight(),0);
-        p.teleportTo(seat.x,seat.y,seat.z);
-        door(true);
-        Climb.start(p,this,route(p,position().add(cabin(cab.ground.add(-.5,0,0),getYRot()))).back(p.getYRot()),()->true,()->door(false));
+        p.teleportTo(at.x,at.y,at.z);
+        door(door,true);
+        Vec3 out=door==0?cab.ground.add(-.5,0,0):new Vec3(door==2?2.8:-2.8,0,-1.53);
+        Climb.start(p,this,route(p,position().add(cabin(out,getYRot())),seat,door).back(p.getYRot()),()->true,()->door(door,false));
     }
     @Override protected void positionRider(Entity rider,MoveFunction move){
         if(cab==null){super.positionRider(rider,move);return;}
-        Vec3 p=position().add(cabin(cab.eye,getYRot()));
+        Vec3 p=position().add(cabin(eye(rider),getYRot()));
         move.accept(rider,p.x,p.y-rider.getEyeHeight(),p.z);
     }
     /** Loading by hand: one missile per click into the next free tube, one belt box into the guns. */
@@ -230,14 +283,17 @@ final class Vehicle extends Entity {
         }else p.displayClientMessage(net.minecraft.network.chat.Component.translatable("flightblocks.sam."+note),true);
         return true;
     }
-    void input(int keys){
-        int press=keys&~last;
-        last=input=keys;timeout=6;
+    void input(int keys){input(getFirstPassenger(),keys);}
+    void input(Entity from,int keys){
+        int seat=from==null?0:seat(from),press=keys&~last[seat];
+        last[seat]=keys;
+        if(seat==0){input=keys;timeout=6;}
         if(sam()){
+            if(from!=null&&!commands(from))return;
             if((press&64)!=0)deployKey();
             if((press&128)!=0)radarKey();
             if((press&256)!=0)setFireMode(auto()?0:2);
-            if((press&2048)!=0)order(getFirstPassenger() instanceof ServerPlayer p?p:null);
+            if((press&2048)!=0)order(from instanceof ServerPlayer p?p:null);
             air.trigger|=(keys&4096)!=0;
             return;
         }
@@ -283,7 +339,7 @@ final class Vehicle extends Entity {
         super.tick();
         if(level().isClientSide){
             previousTravel=travel;previousTurn=turn;
-            oldDoor=door;door=Mth.approach(door,door()?1:0,.09f);
+            for(int i=0;i<3;i++){oldDoors[i]=doors[i];doors[i]=Mth.approach(doors[i],door(i)?1:0,.075f);}
             oldTurret=seenTurret;oldTilt=seenTilt;oldSteer=seenSteer;oldRaise=raise;oldScan=scan;oldPark=park;
             oldCells=cells;cells=Mth.approach(cells,cells()?1:0,.10f);
             double x=getX(),y=getY(),z=getZ(),heading=getYRot();
@@ -302,11 +358,14 @@ final class Vehicle extends Entity {
             seenSteer+=(wheel()-seenSteer)*.4f;
             raise+=(lift()/40f-raise)*.35f;
             // The search antenna needs four seconds for a turn, as on the films, and stops facing forward.
-            if(armed())scan+=4.5f;
+            // It gathers speed for almost two seconds and brakes as long.
+            if(armed()){spin=Math.min(4.5f,spin+.13f);scan+=spin;}
             else if(scan!=0){
-                float rest=(float)Math.ceil(scan/360)*360;
-                scan=rest-scan<4.6f?0:scan+4.5f;
-                if(scan==0)oldScan=0;
+                float left=(float)Math.ceil(scan/360)*360-scan;
+                if(left<60&&spin<4.4f||left<78)spin=Mth.clamp((float)Math.sqrt(2*.13*left),.35f,Math.max(spin,.35f));
+                else spin=Math.max(spin,3);
+                scan=left<=spin+.02f?0:scan+spin;
+                if(scan==0){oldScan=0;spin=0;}
             }
             if(scan>=720){scan-=720;oldScan-=720;}
             boolean still=lift()==40&&Math.abs(travel-previousTravel)<.002;
@@ -328,7 +387,8 @@ final class Vehicle extends Entity {
         }
         if(cooldown>0)cooldown--;
         if(sam()&&waiting()!=air.waiting())flag(32);
-        if(timeout--<=0||!isVehicle())input=last=0;
+        if(timeout--<=0||seated(0)==null){input=0;last[0]=0;}
+        if(pantsir()&&tickCount%20==0)order();
         if(sam()){
             entityData.set(LIFT,Math.clamp(lift()+(deploying()?1:-1),0,40));
             boolean audible=armed()&&!isSilent();
@@ -353,7 +413,7 @@ final class Vehicle extends Entity {
     /** Ground drive: engine, steering, grip and the climb over single blocks. */
     private void roll(){
         // The Buk stands still while its launcher is up. The Pantsir and the Tor may creep and fire on the move.
-        boolean crewed=isVehicle()&&healthy();
+        boolean crewed=seated(0)!=null&&healthy();
         double limit=lift()==0?9:pantsir()?.26:tor()?.20:0;
         double gas=crewed&&limit>0?(input&1)-(input>>1&1):0,wheel=crewed&&limit>0?(input>>3&1)-(input>>2&1):0;
         var below=level().getBlockState(getBlockPosBelowThatAffectsMyMovement());

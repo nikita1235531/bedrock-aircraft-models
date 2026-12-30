@@ -41,7 +41,7 @@ final class StationHud {
         var target=FleetScope.track(v,v.target());
         int color=state.equals("search")||state.equals("locked")?FleetScope.GREEN:FleetScope.OCHRE;
         Component name=v.getName(),status=tr(state),mode=tr(v.fireMode()==2?v.radar()?"scan":"auto":v.fireMode()==1?"assist":"manual");
-        Component hint=tr(v.lift()<40?"hint_deploy":!v.armed()?"hint_radar":v.radar()?"hint_dome":target==null?"hint_search":v.pantsir()?"hint_guns":"hint_fire");
+        Component hint=tr(!v.commands(mc.player)?"hint_driver":v.lift()<40?v.seat(mc.player)>0?"hint_operator":"hint_deploy":!v.armed()?"hint_radar":v.radar()?"hint_dome":target==null?"hint_search":v.pantsir()?"hint_guns":"hint_fire");
         int w=Math.max(150,Math.max(font.width(hint),font.width(name)+font.width(status)+16)+14),h=v.radar()?38:v.air.spec.shells()>0?60:50;
         g.fill(7,7,7+w,7+h,0xd2141617);g.fill(7,7,9,7+h,color);
         g.drawString(font,name,14,12,FleetScope.WHITE,false);

@@ -46,9 +46,10 @@ def build(m):
 def numbers(path):
     b = lambda x, y, z: [round(-x / 16, 4), round(y / 16, 4), round(-z / 16, 4)]
     seats = [dict(name=n, position=b(x, CU, -55), eye=b(x, EYE, -57.4), exit=b(s * 30, 0, -60)) for n, x, s in (('driver', -9, -1), ('commander', 9, 1))]
-    json.dump(dict(scale='16 units = 1 block', rider_scale=.85, seats=seats, screens=[dict(bone=n, center=b(x, y, z), size=[round((4.55) / 16, 4), round((3.25) / 16, 4)], normal=[round(0, 4), round(math.sin(math.radians(12)), 4), round(-math.cos(math.radians(12)), 4)]) for n, x, y, z in [('screen_1', 6.38, 34.88, -68.6), ('screen_2', 12.88, 34.88, -68.6)]], 
+    import operators
+    json.dump(dict(scale='16 units = 1 block', rider_scale=.85, seats=seats + operators.seats(b), screens=[dict(bone=n, center=b(x, y, z), size=[round((4.55) / 16, 4), round((3.25) / 16, 4)], normal=[round(0, 4), round(math.sin(math.radians(12)), 4), round(-math.cos(math.radians(12)), 4)]) for n, x, y, z in [('screen_1', 6.38, 34.88, -68.6), ('screen_2', 12.88, 34.88, -68.6)]], 
         controls=dict(steering_wheel=dict(pivot=b(-9, 33.3, -65.2), tilt=51, turn=400), gear_lever=dict(pivot=b(0, 30.6, -65), swing=10), park_brake=dict(pivot=b(1.9, 30.6, -61), swing=35), control_grip=dict(pivot=b(14.2, 31.2, -66.6), swing=10), pedals=dict(bones=['pedal_clutch', 'pedal_brake', 'pedal_gas'], swing=14)), axles=[dict(position=b(-WX, WR, z), radius=WR / 16, width=WW / 16, steer=i < 2, drive=True) for i, z in enumerate(WZ)],
         turret=dict(bone='turret', pivot=b(*TP)), elevation=[dict(bone='barrel_' + n, pivot=b(s * 10, EP[1], EP[2]), min=0, max=55) for s, n in ((-1, 'l'), (1, 'r'))],
         guns=[dict(bone=f'gun_tube_{n}{i}', muzzle=b(s * x, GY, 6 - 21)) for s, n in ((-1, 'l'), (1, 'r')) for i, x in enumerate((12.3, 14.3))],
         missiles=[dict(bone=f'missile_{n}{k + 1}', muzzle=b(s * x, y, TZ0)) for s, n in ((-1, 'l'), (1, 'r')) for k, (y, x) in enumerate((y, x) for y in TY for x in TX)],
-        rotors=[dict(bone='radar', pivot=b(*RP), axis='y')], doors=[dict(bone=n, pivot=b(*p), axis='y', angle=a) for n, p, a in (('door_l', (-CX, 34, zw(25.5) + 3.6), -60), ('door_r', (CX, 34, zw(25.5) + 3.6), 60))]), open(path, 'w'), ensure_ascii=False, indent=1)
+        rotors=[dict(bone='radar', pivot=b(*RP), axis='y')], doors=[dict(bone=n, pivot=b(*p), axis='y', angle=a) for n, p, a in (('door_l', (-CX, 34, zw(25.5) + 3.6), -60), ('door_r', (CX, 34, zw(25.5) + 3.6), 60), ('crew_door_l', (-BX, 36, -19.4), -100), ('crew_door_r', (BX, 36, -19.4), 100))]), open(path, 'w'), ensure_ascii=False, indent=1)

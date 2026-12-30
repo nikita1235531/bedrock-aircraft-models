@@ -433,5 +433,17 @@
   "flightblocks.ui.fire_tank": "FUEL TANK FIRE",
   "flightblocks.ui.fire_wings": "WING FIRE L+R",
   "flightblocks.ui.fire_left": "WING FIRE L",
-  "flightblocks.ui.fire_right": "WING FIRE R"
+  "flightblocks.ui.fire_right": "WING FIRE R",
+  "flightblocks.panel.search": "SCAN",
+  "flightblocks.panel.lock": "LOCK",
+  "flightblocks.panel.broken": "FAIL",
+  "flightblocks.panel.targets": "TRKS",
+  "flightblocks.panel.mode": "FIRE",
+  "flightblocks.panel.auto": "AUTO",
+  "flightblocks.panel.assist": "LOCK",
+  "flightblocks.panel.manual": "MAN",
+  "flightblocks.panel.radar": "RDR",
+  "flightblocks.panel.mast": "MAST",
+  "flightblocks.sam.hint_operator": "G deploy · R radar · the driver moves the vehicle",
+  "flightblocks.sam.hint_driver": "WASD drive · the operators work the weapons"
 }

@@ -228,7 +228,7 @@ final class AirDefense {
     }
     private void engage(ServerLevel level){
         Entity target=level.getEntity(v.target());
-        ServerPlayer gunner=v.getFirstPassenger() instanceof ServerPlayer p?p:null;
+        ServerPlayer gunner=v.gunner() instanceof ServerPlayer p?p:null;
         boolean guns=false,shoot=trigger&&gunner!=null;
         if(target!=null&&sees(target.getId())){
             Vec3 at=center(target),motion=motion(target),from=v.mount();
@@ -262,11 +262,26 @@ final class AirDefense {
         turn(side,up);
         return Math.abs(Mth.wrapDegrees(side-v.turretYaw()))<(spec==BUK?9:3.2)&&Math.abs(up-v.turretPitch())<(spec==BUK?12:3.2);
     }
+    private float yawRate,pitchRate,lastYaw,lastPitch;
+    /** Speed of a heavy drive on its way over the rest: it starts and stops softly and never overshoots. */
+    static float drive(float rate,float rest,float top){
+        // The speed from which steps of the same size bring it to a halt just there.
+        float push=top*.20f,way=Math.abs(rest),want=Math.min(top,push*((float)Math.sqrt(.25f+2*way/push)-.5f));
+        want=Math.min(want,way)*Math.signum(rest);
+        float next=Mth.clamp(want,rate-push,rate+push);
+        return Math.abs(next)>Math.abs(rest)&&next*rest>=0?rest:next;
+    }
     private void turn(float yaw,float pitch){
         if(spec.slew==0)return;
-        float slew=v.armed()?spec.slew:spec.slew*.5f;
-        v.turret(Mth.wrapDegrees(v.turretYaw()+Mth.clamp(Mth.wrapDegrees(yaw-v.turretYaw()),-slew,slew)),
-            v.turretPitch()+Mth.clamp(pitch-v.turretPitch(),-slew*.7f,slew*.7f));
+        float slew=v.armed()?spec.slew:spec.slew*.42f;
+        // A mark that moves is followed at its own speed, the drive only closes the gap.
+        float side=Mth.wrapDegrees(yaw-lastYaw),up=pitch-lastPitch;
+        if(Math.abs(side)>slew*.8f)side=0;
+        if(Math.abs(up)>slew*.5f)up=0;
+        lastYaw=yaw;lastPitch=pitch;
+        yawRate=Mth.clamp(side+drive(yawRate-side,Mth.wrapDegrees(yaw-v.turretYaw()-side),slew),-slew,slew);
+        pitchRate=Mth.clamp(up+drive(pitchRate-up,pitch-v.turretPitch()-up,slew*.7f),-slew*.7f,slew*.7f);
+        v.turret(Mth.wrapDegrees(v.turretYaw()+yawRate),v.turretPitch()+pitchRate);
     }
     private void burst(ServerLevel level){
         for(int side=-1;side<=1&&v.shells()>0;side+=2){
@@ -301,7 +316,7 @@ final class AirDefense {
         return null;
     }
     private void publish(){
-        if(v.getFirstPassenger() instanceof ServerPlayer p)
+        for(var rider:v.getPassengers())if(rider instanceof ServerPlayer p)
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,new Fleet.Air(v.getId(),List.copyOf(tracks.values())));
     }
 }
