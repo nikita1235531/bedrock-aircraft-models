@@ -47,14 +47,15 @@ final class Vehicle extends Entity {
     }
     // Client pose of the moving parts.
     float door,oldDoor,seenTurret,oldTurret,seenTilt,oldTilt,seenSteer,oldSteer,raise,oldRaise,scan,oldScan,park,oldPark,cells,oldCells;
-    int recoil;
+    final BatteryMotion battery;
     @Override public void handleEntityEvent(byte event){
         if(event==GUN&&level().isClientSide){
-            recoil=3;GunVoice.shot(this,"twin");
-            for(int side=-1;side<=1;side+=2)MissileFx.cannon(level(),local(muzzle(side)),aimDirection(),getDeltaMovement(),.9f,false);
+            GunVoice.shot(this,"twin");
+            battery.shot();
+            BatteryFx.guns(this);
         }
-        else if(event==ROCKET&&level().isClientSide&&tor())MissileFx.tube(level(),mount().add(0,1.4,0),new Vec3(0,1,0));
-        else if(event==ROCKET&&level().isClientSide)MissileFx.tube(level(),mount().add(aimDirection().scale(pantsir()?-1.3:-2.1)),aimDirection());
+        else if(event==ROCKET&&level().isClientSide&&battery!=null)BatteryFx.launch(this,battery.launch());
+        else if(event==ROCKET&&level().isClientSide)MissileFx.tube(level(),mount().add(aimDirection().scale(-2.1)),aimDirection());
         else super.handleEntityEvent(event);
     }
     private boolean running,moving,radarAudible;
@@ -64,6 +65,9 @@ final class Vehicle extends Entity {
         var spec=AirDefense.spec(name);
         cab=pantsir()?TRUCK:tor()?HATCH:null;
         air=spec==null?null:new AirDefense(this,spec);
+        battery=pantsir()||tor()?new BatteryMotion(this):null;
+        // On the march the turret looks back over the tail.
+        if(pantsir())entityData.set(TURRET,180f);
         drive=rotor()?null:new GroundDrive(GroundDrive.of(name));
         entityData.set(AMMO,slots());
         if(spec!=null){entityData.set(SHELLS,spec.shells());entityData.set(TILT,spec.rest());}
@@ -77,6 +81,10 @@ final class Vehicle extends Entity {
     boolean tor(){return model.equals("tor_m2");}
     /** Middle of the twin barrels on one side, from the gun pivot. */
     static Vec3 muzzle(int side){return new Vec3(side*.83,0,3.4);}
+    /** Middle of a cell of the Tor, seen from the turret pivot. */
+    static Vec3 cell(int n){return new Vec3((n%2==0?1:-1)*(n<8?.25:.53),0,.68-.4125*(n/2%4));}
+    /** Middle of a launch tube of the Pantsir, forward is counted from the gun pivot. */
+    static Vec3 tube(int n,double forward){return new Vec3((n%2==0?1:-1)*(n%4<2?1.36:1.10),-.26+.266*(n/4),forward);}
     boolean cells(){return (entityData.get(FLAGS)&512)!=0;}
     void cells(boolean open){if(cells()!=open)flag(512);}
     boolean sam(){return air!=null;}
@@ -163,9 +171,15 @@ final class Vehicle extends Entity {
         Vec3 f=Vec3.directionFromRotation(0,yaw),side=Vec3.directionFromRotation(0,yaw+90);
         return side.scale(p.x).add(0,p.y,0).add(f.scale(-p.z));
     }
+    /** Attitude of the drawn body: the ground, and the sway from its own fire. */
+    org.joml.Quaternionf body(float t){
+        float nose=Mth.lerp(t,drive.oldPitch,drive.pitch),side=Mth.lerp(t,drive.oldRoll,drive.roll);
+        if(battery!=null){nose+=battery.nose(t);side+=battery.side(t);}
+        return Jet.attitude(getViewYRot(t),-nose,-side);
+    }
     /** The same point on the drawn body, which leans and sinks with the ground. */
     Vec3 seen(Vec3 p,float t){
-        var q=Jet.attitude(getViewYRot(t),-Mth.lerp(t,drive.oldPitch,drive.pitch),-Mth.lerp(t,drive.oldRoll,drive.roll));
+        var q=body(t);
         return Jet.transform(p,q).add(0,Mth.lerp(t,drive.oldSink,drive.sink),0);
     }
     boolean door(){return (entityData.get(FLAGS)&128)!=0;}
@@ -208,6 +222,7 @@ final class Vehicle extends Entity {
         if(getDeltaMovement().horizontalDistanceSqr()>1e-3||cooldown>0)note="wait";
         else if(round&&rounds()>=slots()||belt&&shells()>=air.spec.shells())note="full";
         if(note==null){
+            if(round&&tor())air.open(45);
             if(round)entityData.set(AMMO,rounds()+1);else shells(Math.min(air.spec.shells(),shells()+350));
             stack.consume(1,p);
             FleetAudio.play(this,"reload",.6f);cooldown=8;
@@ -286,17 +301,17 @@ final class Vehicle extends Entity {
             seenTilt+=(turretPitch()-seenTilt)*.5f;
             seenSteer+=(wheel()-seenSteer)*.4f;
             raise+=(lift()/40f-raise)*.35f;
-            // The search antenna turns fourteen times a minute and stops facing forward.
-            if(armed())scan+=4.2f;
+            // The search antenna needs four seconds for a turn, as on the films, and stops facing forward.
+            if(armed())scan+=4.5f;
             else if(scan!=0){
                 float rest=(float)Math.ceil(scan/360)*360;
-                scan=rest-scan<4.3f?0:scan+4.2f;
+                scan=rest-scan<4.6f?0:scan+4.5f;
                 if(scan==0)oldScan=0;
             }
             if(scan>=720){scan-=720;oldScan-=720;}
             boolean still=lift()==40&&Math.abs(travel-previousTravel)<.002;
             park+=((still?1:0)-park)*(still?.07f:.3f);
-            if(recoil>0)recoil--;
+            if(battery!=null)battery.tick();
             if(cab!=null){
                 double go=travel-previousTravel;
                 dash.tick(new Dashboard.State(isVehicle()||armed(),go,Math.toRadians(Mth.wrapDegrees(getYRot()-heading)),drive.profile.top(),

@@ -17,6 +17,21 @@ STEPS = 24; GLASS, LIVE = 9, 2
 from convert_data import AIRCRAFT, STATIONS
 
 
+def mouth(bones, k):
+    """The front of a launch tube comes off as a cover. Behind it is an open, dark tube."""
+    Q = bones[f'tube_{k}'][3]; z = min(q[:, 2].min() for q in Q); front = [i for i, q in enumerate(Q) if np.ptp(q[:, 2]) < 1e-4 and abs(q[0, 2]-z) < 1e-4]; assert len(front) == 1, (k, front)
+    cover = Q.pop(front[0]); bones[f'cover_{k}'] = [f'cap_{k}', np.zeros(3), 0, [cover]]; bones[f'bore_{k}'] = B = [f'cap_{k}', np.zeros(3), 0, []]
+    lo, hi = cover[:, :2].min(0), cover[:, :2].max(0); u, v = cover[:, 3:5].min(0)+.5; rim, deep = .022, .55
+    def face(P, n, dark):
+        P = [np.array(p, float) for p in P]; P = P[::-1] if np.cross(P[1]-P[0], P[2]-P[0])@np.array(n) < 0 else P; B[3].append(np.array([[*p, u, v, *n, dark(p)] for p in P]))
+    a, b = lo+rim, hi-rim; edge = lambda p: 0xd8d8d8; inside = lambda p: 0x4a4a4a if p[2] < z+.01 else 0x101010
+    for x0, y0, x1, y1 in ((lo[0], lo[1], hi[0], a[1]), (lo[0], b[1], hi[0], hi[1]), (lo[0], a[1], a[0], b[1]), (b[0], a[1], hi[0], b[1])): face([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], (0, 0, -1), edge)
+    e = z+deep
+    face([(a[0], a[1], z), (a[0], b[1], z), (a[0], b[1], e), (a[0], a[1], e)], (1, 0, 0), inside); face([(b[0], a[1], z), (b[0], b[1], z), (b[0], b[1], e), (b[0], a[1], e)], (-1, 0, 0), inside)
+    face([(a[0], a[1], z), (b[0], a[1], z), (b[0], a[1], e), (a[0], a[1], e)], (0, 1, 0), inside); face([(a[0], b[1], z), (b[0], b[1], z), (b[0], b[1], e), (a[0], b[1], e)], (0, -1, 0), inside)
+    face([(a[0], a[1], e), (b[0], a[1], e), (b[0], b[1], e), (a[0], b[1], e)], (0, 0, -1), lambda p: 0x0a0a0a)
+
+
 def rotm(r):
     x, y, z = (math.radians(a) for a in r); c, s = math.cos, math.sin
     X = np.array([[1, 0, 0], [0, c(x), -s(x)], [0, s(x), c(x)]]); Y = np.array([[c(y), 0, s(y)], [0, 1, 0], [-s(y), 0, c(y)]]); Z = np.array([[c(z), -s(z), 0], [s(z), c(z), 0], [0, 0, 1]])
@@ -138,6 +153,7 @@ def convert(ident):
     # bones that only carry others come first
     for n, p, o in spec['extra']: bone(n, p, o)
     walk(d['outliner'], ''); missing = {*spec['cuts'], *spec['screens']}-used; assert not missing, missing
+    for k in range(spec.get('mouths', 0)): mouth(bones, k)
     # ---- parts of the previous mesh: their pixels move into a strip under the new skin
     old = read_mesh(donor(f'aircraft/{ident}.mesh')) if spec['donors'] else {}; oldskin = np.array(Image.open(io.BytesIO(donor(f'textures/bedrock/vehicle/{ident}.png')) if spec['donors'] else src/f"{spec['model']}.png").convert('RGBA')); oh, ow = oldskin.shape[:2]; tiles = {}
     for n, tint in spec['donors'].items():

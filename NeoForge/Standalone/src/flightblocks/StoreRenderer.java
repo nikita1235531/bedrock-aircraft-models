@@ -24,6 +24,7 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
         if(Tactical.replaced(m.getId()))return;
         stack.pushPose();
         stack.mulPose(Jet.attitude(Mth.rotLerp(t,m.yRotO,m.getYRot()),Mth.lerp(t,m.xRotO,m.getXRot()),0));
+        stack.mulPose(Axis.XP.rotationDegrees(-MissileVisual.lean(m.weapon,m.lit()<0?Math.min(0,age(m,t)-MissileVisual.ignition(m.weapon)):m.lit()+t)));
         // Around the axis of the body, not around the foot of the entity.
         double axis=MissileVisual.height(m.weapon);
         stack.translate(0,axis,0);

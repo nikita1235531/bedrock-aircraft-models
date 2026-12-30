@@ -1,6 +1,6 @@
 {
   "mode": "air",
-  "ignition": 6,
+  "ignition": 13,
   "burn": 60,
   "thrust": 0.62,
   "top": 10.2,

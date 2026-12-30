@@ -21,7 +21,7 @@ final class StationMeshCheck {
             var spec=AirDefense.spec(id);
             for(int i=0;i<spec.tubes();i++)assert parent.containsKey("cap_"+i):id+" tube "+i;
             assert !parent.containsKey("cap_"+spec.tubes());
-            for(String joint:id.equals("tor_m2")?List.of("turret","antenna","antenna_fold","door","cell_l","cell_r","link","wheel_8_r"):List.of("turret","guns","antenna","antenna_fold","tracker","door","jack_1_r","wheel_3_l"))
+            for(String joint:id.equals("tor_m2")?List.of("turret","antenna","antenna_fold","door","cell_l","cell_r","link","wheel_8_r"):List.of("turret","guns_l","guns_r","gun_l0","gun_l1","gun_r0","gun_r1","cover_0","bore_11","antenna","antenna_fold","tracker","door","jack_1_r","wheel_3_l"))
                 assert parent.containsKey(joint):id+" "+joint;
             boolean tor=id.equals("tor_m2");
             for(int i=0;i<(tor?6:8);i++){

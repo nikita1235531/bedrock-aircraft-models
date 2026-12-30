@@ -204,7 +204,7 @@ final class AirDefense {
         if(!live){
             if(!tracks.isEmpty()){tracks.clear();publish();}
             v.target(-1);
-            turn(0,spec==BUK?spec.rest:0);
+            turn(spec==PANTSIR&&!v.deploying()?180:0,spec==BUK?spec.rest:0);
         }else{
             if((v.tickCount+v.getId())%5==0){
                 scan(level);
@@ -220,6 +220,7 @@ final class AirDefense {
         trigger=false;
     }
     /** The covers of the Tor stand open while it has a target and close again once the sky is clear. */
+    void open(int ticks){v.cells(true);cells=Math.max(cells,ticks);}
     private void hatches(){
         boolean want=v.armed()&&v.target()>=0&&v.rounds()>0;
         if(want!=v.cells()&&(want||cells--<=0)){v.cells(want);FleetAudio.play(v,want?"door_open":"door_close",.5f);cells=0;}
@@ -246,7 +247,7 @@ final class AirDefense {
             // Without a track the guns follow the eyes of the gunner.
             Vec3 look=gunner.getLookAngle();
             if(aim(v.mount(),v.mount().add(look.scale(60)))&&v.shells()>0)burst(level);
-        }else turn(0,spec==BUK?spec.rest:0);
+        }else turn(0,spec==BUK?spec.rest:spec==PANTSIR?9:0);
     }
     private boolean aim(Vec3 from,Vec3 point){
         Vec3 d=point.subtract(from);
@@ -289,7 +290,7 @@ final class AirDefense {
         if(spec==TOR?!aim(v.mount(),center(target))||cells<12:axis.dot(delta)<.86)return "slewing";
         int tube=v.rounds()-1;
         if(spec==TOR)axis=axis.multiply(1,0,1).normalize().scale(.10).add(0,1,0).normalize();
-        Vec3 at=spec==TOR?v.local(new Vec3((tube%2==0?-1:1)*(tube<8?.25:.53),.35,.68-.4125*(tube/2%4))):spec==BUK?v.local(new Vec3((tube-1.5)*.62,.35,2.2)):v.local(new Vec3((tube%2==0?1:-1)*(tube%4<2?1.36:1.10),-.26+.266*(tube/4),1.35));
+        Vec3 at=spec==TOR?v.local(Vehicle.cell(tube).add(0,.35,0)):spec==BUK?v.local(new Vec3((tube-1.5)*.62,.35,2.2)):v.local(Vehicle.tube(tube,1.35));
         var m=Missile.launch(v,spec.round,at,axis,target,gunner);
         if(m==null)return "wait";
         flights.put(target.getUUID(),m);

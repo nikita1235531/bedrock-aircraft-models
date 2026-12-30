@@ -162,7 +162,9 @@ final class MissileFlight {
         double fall=profile.air()?-.14*Math.min(3,age):-Math.min(.62,.075*age);
         speed*=.997;
         if(!profile.air())slip=slip.scale(.86);
-        velocity=nose.scale(speed).add(slip).add(0,fall,0);
+        // A cell in the ground throws its round up instead, a little slower every tick.
+        if(nose.y>.9){fall=0;slip=slip.subtract(nose.scale(slip.dot(nose)));velocity=nose.scale(Math.max(.3,1.2-.055*age)).add(slip);}
+        else velocity=nose.scale(speed).add(slip).add(0,fall,0);
         pos=pos.add(velocity);
         travelled+=velocity.length();
         if(released()){lit=0;slip=slip.add(0,fall,0);}

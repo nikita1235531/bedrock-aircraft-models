@@ -1,7 +1,21 @@
 package flightblocks;
 
 final class MissileMotionCheck {
+    /** A round out of a cell in the ground rises clear of its vehicle before the motor starts. */
+    private static void catapult(){
+        var up=new net.minecraft.world.phys.Vec3(0,1,.1).normalize();
+        var zero=net.minecraft.world.phys.Vec3.ZERO;
+        var round=new MissileFlight(MissileProfile.of(Weapon.M9338),zero,up,zero,400);
+        double height=0;
+        while(!round.released()){
+            round.air(new net.minecraft.world.phys.Vec3(0,60,200),zero);
+            assert round.pos.y>height+.25:"sinks at "+round.age+" "+height+" to "+round.pos+" ignition "+MissileProfile.of(Weapon.M9338).ignition();
+            height=round.pos.y;
+        }
+        assert height>7&&height<16:height;
+    }
     static void run(){
+        catapult();
         assert Missile.class.getSuperclass()==net.minecraft.world.entity.Entity.class;
         int routes=0;
         for(var w:Weapon.values()){

@@ -139,14 +139,23 @@ public final class MissileFx {
             if(mc.level==null||w==Weapon.KAB500||age<=previous)return;
             if(previous>=0&&age>previous+6)last=null;
             previous=age;
-            if(lit<0){last=null;return;}
+            if(lit<0&&w!=Weapon.M9338){last=null;return;}
             var pose=Jet.attitude(yaw,pitch,0);
             Vec3 back=new Vec3(pose.transform(new org.joml.Vector3f(0,0,1)));
             Vec3 tail=pos.add(new Vec3(pose.transform(new org.joml.Vector3f(0,MissileVisual.height(w),MissileVisual.nozzle(w)))));
             Vec3 eye=mc.gameRenderer.getMainCamera().getPosition();
             double distance=eye.distanceTo(tail);
+            if(lit<0){
+                last=null;
+                int left=age-MissileVisual.ignition(w);
+                if(left>=-MissileVisual.THRUSTER&&distance<260)thruster(mc.level,tail.subtract(back.scale(2.55)),pose,left);
+                return;
+            }
             var style=MotorStyle.of(w);
-            if(last==null&&lit<=3&&distance<400)ignite(mc.level,tail,back,style,distance);
+            if(last==null&&lit<=3&&distance<400){
+                ignite(mc.level,tail,back,style,distance);
+                if(w==Weapon.M9338)billow(mc.level,tail,back,distance);
+            }
             Vec3 start=last;
             last=tail;
             if(start==null||distance>560)return;
@@ -215,6 +224,44 @@ public final class MissileFx {
         add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at,Vec3.ZERO,.22f,.5f,16,.16f,0xf4f7fb,0);
     }
 
+    /** The gas jets at the nose of a Tor round push it over before the motor starts. */
+    private static void thruster(ClientLevel level,Vec3 nose,org.joml.Quaternionf pose,int lit){
+        // The back of a round that stands upright looks away from the target.
+        Vec3 away=new Vec3(pose.transform(new org.joml.Vector3f(0,1,0))).multiply(1,0,1);
+        if(away.lengthSqr()<1e-4)return;
+        away=away.normalize();
+        if(lit==-MissileVisual.THRUSTER)add(level,GLOW,TINT_LIGHT,nose,Vec3.ZERO,.8f,.5f,3,.7f,0xffc070,0);
+        for(int i=0;i<4*density();i++){
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,nose.add(away.scale(.15)),away.scale(.16+.26*rng.nextDouble()).add(jitter(.10)),.22f,1.1f+.7f*rng.nextFloat(),34+rng.nextFloat()*26,.8f,vary(0xdac7ab,14),rng.nextDouble()-1);
+            p.drag=.13f;p.wind=.7f;p.late=0xd3cabd;
+        }
+    }
+    /** The motor starts in mid air and hides the place in a thick pale cloud. */
+    private static void billow(ClientLevel level,Vec3 tail,Vec3 back,double distance){
+        for(int i=0;i<34*density()*(distance<220?1:.6);i++){
+            Vec3 push=back.scale(.15+.75*rng.nextDouble()).add(jitter(.42));
+            var p=add(level,CLOUD+rng.nextInt(4),TINT_SMOKE,tail.add(back.scale(.4)).add(jitter(.4)),push,.6f,2.5f+1.9f*rng.nextFloat(),80+rng.nextFloat()*80,.92f,vary(0xe0d4c2,16),rng.nextDouble()*5);
+            p.drag=.11f;p.lift=.004f;p.wind=.9f;p.late=0xd6cfc4;p.ember=.9f;p.cool=9;p.rise=1.5f;
+        }
+    }
+    /** The catapult throws a round out of its cell: no smoke to speak of, only the splinters of the cover fly up with it. */
+    static void catapult(ClientLevel level,Vec3 at,Vec3 v){
+        if(world.get()!=level)return;
+        double distance=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(at);
+        for(int i=0;i<3*density();i++){
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at,v.add(jitter(.10)).add(0,.05+.08*rng.nextDouble(),0),.18f,.7f+.4f*rng.nextFloat(),16+rng.nextFloat()*12,.32f,vary(0xd9d4cb,12),0);
+            p.wind=.7f;
+        }
+        if(distance<110)for(int i=0;i<12;i++)
+            chip(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,net.minecraft.world.level.block.Blocks.GREEN_TERRACOTTA.defaultBlockState()),
+                at,v.x+(rng.nextDouble()-.5)*.30,.42+.42*rng.nextDouble(),v.z+(rng.nextDouble()-.5)*.30,1.1f,26+rng.nextInt(18));
+    }
+    /** A solid splinter or case with a real throw, which the plain particle call would blur. */
+    private static void chip(net.minecraft.core.particles.ParticleOptions kind,Vec3 at,double vx,double vy,double vz,float scale,int life){
+        var p=Minecraft.getInstance().particleEngine.createParticle(kind,at.x,at.y,at.z,0,0,0);
+        if(p==null)return;
+        p.setParticleSpeed(vx,vy,vz);p.scale(scale);p.setLifetime(life);
+    }
     private static void ignite(ClientLevel level,Vec3 tail,Vec3 back,MotorStyle style,double distance){
         boolean haze=style.turbojet();
         var w=style.wake;
@@ -441,12 +488,13 @@ public final class MissileFx {
         Vec3 base=at.subtract(v);
         add(level,STAR,TINT_LIGHT,base.add(forward.scale(.45)),v,(.55f+.35f*rng.nextFloat())*size,.95f*size,1.7f,1,0xffe6b0,0);
         add(level,GLOW,TINT_LIGHT,base.add(forward.scale(.3)),v,1.7f*size,1.3f*size,1.9f,.6f,0xffa448,0);
-        for(int i=0;i<(distance<120?3:1);i++)
+        for(int i=0;i<(!aircraft?1:distance<120?3:1);i++)
             add(level,FIRE+rng.nextInt(3),TINT_COLOR,base.add(forward.scale(.25+i*.48*size)),v.add(forward.scale(.25)).add(jitter(.05)),(.40f-.08f*i)*size,.34f*size,1.4f+rng.nextFloat()*1.2f,1,i==0?0xfff1c8:0xffcf86,0);
-        if(rng.nextInt(aircraft?2:3)==0)FlashLight.add(at,11*size,1.1f,0xffb060,level.getGameTime(),2);
-        if(distance>200)return;
-        // Gun gas: swept back along an aircraft, hanging in front of a vehicle.
-        var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at,v.scale(aircraft?.30:.8).add(forward.scale(aircraft?.05:.55)).add(jitter(.10)),.22f*size,(aircraft?1.0f:1.5f)*size,aircraft?16+rng.nextFloat()*10:26+rng.nextFloat()*18,.46f,grey(176,34),rng.nextDouble()-1);
+        if(rng.nextInt(2)==0)FlashLight.add(at,11*size,1.1f,0xffb060,level.getGameTime(),2);
+        // The smoke and the cases of a vehicle come from BatteryFx.
+        if(distance>200||!aircraft)return;
+        // Gun gas, swept back along the aircraft.
+        var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at,v.scale(.30).add(forward.scale(.05)).add(jitter(.10)),.22f*size,1.0f*size,16+rng.nextFloat()*10,.46f,grey(176,34),rng.nextDouble()-1);
         p.drag=.16f;p.lift=.006f;p.wind=.6f;p.late=0xd2d3d5;
         if(distance<56&&Minecraft.getInstance().options.particles().get()!=net.minecraft.client.ParticleStatus.MINIMAL)
             level.addParticle(CASE,at.x-forward.x*1.1,at.y-.45,at.z-forward.z*1.1,v.x*.8+(rng.nextDouble()-.5)*.12,v.y*.8-.10,v.z*.8+(rng.nextDouble()-.5)*.12);
@@ -531,6 +579,87 @@ public final class MissileFx {
             p.drag=.12f;p.late=0x9b999a;p.ember=.8f;p.cool=9;p.wind=1;
         }
         for(int i=0;i<18*size*density();i++)spark(at,v.scale(.5).add(sphere(-1).scale(.3+rng.nextDouble()*.7)),1,9+rng.nextInt(12));
+    }
+    /** Ground under a point, or null when there is none within so many blocks. */
+    private static net.minecraft.world.phys.BlockHitResult below(ClientLevel level,Vec3 at,double reach){
+        var hit=level.clip(new net.minecraft.world.level.ClipContext(at,at.subtract(0,reach,0),net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE,net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        return hit.getType()==net.minecraft.world.phys.HitResult.Type.MISS?null:hit;
+    }
+    /** Dust that the pressure of a shot drives over the ground. Paved ground gives little. */
+    private static void blast(ClientLevel level,Vec3 at,Vec3 way,double reach,double amount,float size){
+        var hit=below(level,at,reach);
+        if(hit==null)return;
+        var state=level.getBlockState(hit.getBlockPos());
+        double power=1-hit.getLocation().distanceTo(at)/(reach*1.25);
+        if(state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE))power*=.38;
+        int rgb=earth(level,hit.getBlockPos());
+        double n=amount*power*density();
+        for(int i=(int)n+(rng.nextDouble()<n-(int)n?1:0);i>0;i--){
+            var p=add(level,rng.nextInt(3)==0?CLOUD+rng.nextInt(4):SMOKE+rng.nextInt(8),TINT_SMOKE,hit.getLocation().add(way.x*rng.nextDouble()*2.2+(rng.nextDouble()-.5)*.8,.25+.35*rng.nextDouble(),way.z*rng.nextDouble()*2.2+(rng.nextDouble()-.5)*.8),
+                new Vec3(way.x,0,way.z).scale(.10+.42*rng.nextDouble()).add((rng.nextDouble()-.5)*.44,.02+.07*rng.nextDouble(),(rng.nextDouble()-.5)*.44),
+                .5f*size,(2.0f+1.5f*rng.nextFloat())*size,55+rng.nextFloat()*50,(float)Math.min(.9,.45+.5*power),vary(rgb,18),rng.nextDouble());
+            p.drag=.11f;p.lift=.003f;p.wind=.7f;p.late=mix(rgb,0xd8d2c6,.5f);
+        }
+    }
+    /** One gun of an air defence vehicle fires for a tick: brown smoke ahead, above and below the brake, dust, and the hot breech behind. */
+    static void battery(ClientLevel level,Vec3 muzzle,Vec3 breech,Vec3 f,Vec3 up,Vec3 out,Vec3 v){
+        if(world.get()!=level)return;
+        cannon(level,muzzle.subtract(f.scale(.15)),f,v,.46f,false);
+        double distance=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(muzzle);
+        if(distance>300)return;
+        double much=density()*(distance<120?1:.55);
+        if(rng.nextDouble()<much){
+            var p=add(level,rng.nextInt(3)==0?CLOUD+rng.nextInt(4):SMOKE+rng.nextInt(8),TINT_SMOKE,muzzle.add(f.scale(.5)),v.add(f.scale(.75+.65*rng.nextDouble())).add(jitter(.12)),.32f,2.0f+1.3f*rng.nextFloat(),38+rng.nextFloat()*30,.66f,vary(0x9c8775,18),rng.nextDouble()-1);
+            p.drag=.13f;p.lift=.005f;p.wind=.7f;p.late=0xb8aba0;p.rise=2;
+        }
+        for(int k=-1;k<=1;k+=2)if(rng.nextDouble()<.55*much){
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,muzzle.add(f.scale(.1)),v.add(up.scale(k*(.38+.34*rng.nextDouble()))).add(f.scale(.08)).add(jitter(.10)),.24f,1.5f+rng.nextFloat(),30+rng.nextFloat()*26,.58f,vary(0xa08c7a,18),rng.nextDouble()-1);
+            p.drag=.13f;p.lift=.005f;p.wind=.7f;p.late=0xb8aba0;p.rise=2;
+        }
+        if(distance<160)blast(level,muzzle.add(f.scale(.6)),f,8,1.5,1);
+        if(distance>110)return;
+        // Hot gas and glow at the breech, cases thrown out to the side.
+        if(rng.nextInt(3)>0)add(level,GLOW,TINT_LIGHT,breech.subtract(v),v,.40f+.25f*rng.nextFloat(),.4f,1.6f,.75f,0xff5a2a,0);
+        if(rng.nextDouble()<.5*much){
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,breech.add(jitter(.12)),v.scale(.6).subtract(f.scale(.05)).add(0,.04,0).add(jitter(.05)),.17f,.85f+.5f*rng.nextFloat(),26+rng.nextFloat()*22,.5f,vary(0xc9d2dc,12),0);
+            p.lift=.010f;p.wind=.8f;p.rise=2;
+        }
+        if(distance<56&&Minecraft.getInstance().options.particles().get()!=net.minecraft.client.ParticleStatus.MINIMAL)for(int i=0;i<2;i++)
+            chip(CASE,breech.add(0,-.2,0).add(out.scale(.25)),v.x+out.x*(.12+.12*rng.nextDouble())-f.x*.12,.07+.09*rng.nextDouble(),v.z+out.z*(.12+.12*rng.nextDouble())-f.z*.12,.55f,40);
+    }
+    /** A round leaves its tube on its own motor: fire and a thick pale cloud behind the tube, splinters of the cover in front. */
+    static void backblast(ClientLevel level,Vec3 rear,Vec3 front,Vec3 f,Vec3 v){
+        if(world.get()!=level)return;
+        double distance=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(rear);
+        if(distance>700)return;
+        double much=density()*(distance<220?1:.6);
+        add(level,STAR,TINT_LIGHT,rear,v,1.5f,2.6f,3.4f,1,0xffe2a4,0);
+        add(level,GLOW,TINT_LIGHT,rear,v,3.6f,2.6f,8,.9f,0xffa040,0);
+        FlashLight.add(rear,30,2.4f,0xffa050,level.getGameTime(),8);
+        shakes.addLast(new Shake(rear,.8f,level.getGameTime()+distance/MissileSound.SPEED));
+        Vec3 back=f.scale(-1);
+        for(int i=0;i<17*much;i++){
+            Vec3 push=back.scale(.16+.55*rng.nextDouble()).add(0,.06+.20*rng.nextDouble(),0).add(jitter(.26));
+            var p=add(level,FIRE+rng.nextInt(8),TINT_FIRE,rear.add(jitter(.3)),push,.6f+.4f*rng.nextFloat(),1.0f+.5f*rng.nextFloat(),7+rng.nextFloat()*9,1,0xffffff,rng.nextDouble()*3);
+            p.drag=.14f;p.lift=.010f;
+        }
+        for(int i=0;i<36*much;i++){
+            // Most of it goes back and up, some rolls forward over the roof.
+            Vec3 push=i%5==0?f.scale(.10+.25*rng.nextDouble()).add(jitter(.30)):back.scale(.12+.62*rng.nextDouble()).add(0,.05+.26*rng.nextDouble(),0).add(jitter(.40));
+            var p=add(level,CLOUD+rng.nextInt(4),TINT_SMOKE,rear.add(jitter(.5)),push,.85f,3.1f+2.3f*rng.nextFloat(),95+rng.nextFloat()*90,.94f,vary(0xe2d9c8,16),rng.nextDouble()*5);
+            p.drag=.115f;p.lift=.010f;p.wind=.9f;p.late=0xd6cfc4;p.ember=.9f;p.cool=11;p.rise=1.5f;
+        }
+        for(int i=0;i<6*much;i++){
+            var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,front.add(jitter(.15)),f.scale(.15+.4*rng.nextDouble()).add(jitter(.16)),.3f,1.4f+rng.nextFloat(),40+rng.nextFloat()*30,.7f,vary(0xe2d9c8,16),rng.nextDouble()*2);
+            p.drag=.12f;p.wind=.7f;
+        }
+        blast(level,rear,back,8,20,1.25f);
+        if(distance<110)for(int i=0;i<12;i++){
+            double go=.35+.55*rng.nextDouble();
+            chip(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,net.minecraft.world.level.block.Blocks.GREEN_TERRACOTTA.defaultBlockState()),
+                front,f.x*go+(rng.nextDouble()-.5)*.3,f.y*go+.25*rng.nextDouble(),f.z*go+(rng.nextDouble()-.5)*.3,1.1f,26+rng.nextInt(18));
+        }
     }
     /** Rubber smoke of a wheel that meets the runway. */
     static void tyre(ClientLevel level,Vec3 at,Vec3 v){

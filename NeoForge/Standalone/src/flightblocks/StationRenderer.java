@@ -23,7 +23,7 @@ final class StationRenderer {
         pose.pushPose();
         pose.translate(0,Mth.lerp(t,v.drive.oldSink,v.drive.sink),0);
         // The mesh looks along -Z like the aircraft, so both share one attitude.
-        pose.mulPose(Jet.attitude(v.getViewYRot(t),-Mth.lerp(t,v.drive.oldPitch,v.drive.pitch),-Mth.lerp(t,v.drive.oldRoll,v.drive.roll)));
+        pose.mulPose(v.body(t));
         boolean near=aboard||v.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition())<16*16;
         // From the seat the back of the armour has to be there as well.
         var out=buffers.getBuffer(aboard?RenderType.entityCutoutNoCull(skin):RenderType.entityCutout(skin));
@@ -100,6 +100,23 @@ final class StationRenderer {
         var parent=part.parent().isEmpty()?null:parts.get(part.parent());
         if(parent!=null&&!place(v,parts,parent,t,pose))return false;
         String n=part.name();
+        if(v.battery!=null){
+            // A fired tube stays on the rack, open and empty. A new one slides in from behind.
+            if(n.startsWith("cover_"))return v.battery.closed(Integer.parseInt(n.substring(6)));
+            if(n.startsWith("bore_"))return !v.battery.closed(Integer.parseInt(n.substring(5)));
+            if(n.startsWith("cap_")){
+                int tube=Integer.parseInt(n.substring(4));
+                float way=v.battery.slide(tube,t);
+                if(v.tor()){
+                    // Containers of the Tor come down from above and vanish from sight when they are empty.
+                    pose.translate(0,way,0);
+                    return v.battery.closed(tube)&&!v.battery.waiting(tube);
+                }
+                pose.translate(0,0,way);
+                return true;
+            }
+            if(n.length()==6&&n.startsWith("gun_")){pose.translate(0,0,v.battery.recoil(n.charAt(5)-'0',t));return true;}
+        }
         if(n.startsWith("cap_"))return Integer.parseInt(n.substring(4))<v.rounds();
         if(n.startsWith("lamp_"))return v.dash.lit(n.charAt(5)-'0',v.drive.profile.tracked());
         if(n.startsWith("jack_")){
@@ -148,8 +165,9 @@ final class StationRenderer {
             case "cell_l" -> Axis.ZP.rotationDegrees(92*ease(Mth.lerp(t,v.oldCells,v.cells)));
             case "cell_r" -> Axis.ZP.rotationDegrees(-92*ease(Mth.lerp(t,v.oldCells,v.cells)));
             case "turret" -> Axis.YP.rotationDegrees(-Mth.rotLerp(t,v.oldTurret,v.seenTurret));
-            case "guns" -> Axis.XP.rotationDegrees(tilt);
-            case "tracker" -> Axis.XP.rotationDegrees(tilt*.55f);
+            case "guns_l","guns_r" -> Axis.XP.rotationDegrees(tilt+v.battery.lift(n.endsWith("l")?0:1,t));
+            case "tracker" -> v.battery==null?Axis.XP.rotationDegrees(tilt*.55f)
+                :Axis.YP.rotationDegrees(v.battery.look(t)).mul(Axis.XP.rotationDegrees(tilt*.55f));
             case "antenna" -> Axis.YP.rotationDegrees(-Mth.lerp(t,v.oldScan,v.scan));
             case "antenna_fold" -> Axis.XP.rotationDegrees(80*(1-up));
             default -> null;

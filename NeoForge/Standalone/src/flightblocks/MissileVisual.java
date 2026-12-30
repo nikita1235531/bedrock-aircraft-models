@@ -10,6 +10,13 @@ final class MissileVisual {
     static int burn(Weapon w){return w==Weapon.KAB500?0:MissileProfile.of(w).burn();}
     /** Turbojets and ramjets keep a steady plume after the smoky start. */
     static boolean sustained(Weapon w){return w!=Weapon.KAB500&&(MissileProfile.of(w).jet()||MissileProfile.of(w).sustain()>0);}
+    /** Ticks before ignition in which the gas jets of a Tor round tip it over. */
+    static final int THRUSTER=6;
+    /** Lean of the drawn Tor round towards its target in degrees. It fades while the round itself comes round. */
+    static float lean(Weapon w,float lit){
+        if(w!=Weapon.M9338||lit<=-THRUSTER||lit>=9)return 0;
+        return 26*(lit<0?smooth((lit+THRUSTER)/THRUSTER):smooth(1-lit/9));
+    }
     // Aft face of each mesh in blocks, measured from the model origin.
     static float nozzle(Weapon w){
         return switch(w){

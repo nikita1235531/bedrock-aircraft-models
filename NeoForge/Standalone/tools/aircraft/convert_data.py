@@ -99,14 +99,14 @@ def pantsir():
     b, m = dict(optic_head='tracker', door_l='door', cab_hatch=None), {}
     # tubes are emptied from the outer upper pair inwards, right side first
     for s, S, k in (('r', 'R', 0), ('l', 'L', 1)):
-        b |= {f'barrel_{s}': 'guns', f'jack_f{s}': f'jack_0_{s}', f'jack_r{s}': f'jack_1_{s}'}; m |= {f'jack_f{s}': f'foot_0_{s}', f'jack_r{s}': f'foot_1_{s}', f'jack_f{s}_case': 'hull', f'jack_r{s}_case': 'hull'}
+        b |= {f'barrel_{s}': f'guns_{s}', f'gun_tube_{s}0': f'gun_{s}0', f'gun_tube_{s}1': f'gun_{s}1', f'jack_f{s}': f'jack_0_{s}', f'jack_r{s}': f'jack_1_{s}'}; m |= {f'jack_f{s}': f'foot_0_{s}', f'jack_r{s}': f'foot_1_{s}', f'jack_f{s}_case': 'hull', f'jack_r{s}_case': 'hull'}
         for i in range(4): b[f'wheel{S}{i}'] = f'wheel_{i}_{s}'; m[f'wheel{S}{i}'] = f'tyre_{i}_{s}'
         for i, n in enumerate((6, 5, 4, 3, 2, 1)): b[f'missile_{s}{n}'] = f'cap_{2*i+k}'; m[f'missile_{s}{n}'] = f'tube_{2*i+k}'
     for n in ('frame', 'axles', 'tanks', 'tail', 'spare_wheel', 'spare_rack', 'cab', 'cab_detail', 'cab_hatch_ring', 'cab_hatch', 'bumper', 'door_r', 'fender', 'body', 'race', 'behind_cab', 'crew_door_l', 'crew_door_r', 'ladders', 'side_frames'): m[n] = 'hull'
     for n in ('turret_ring', 'turret_shell', 'fire_radar', 'fire_radar_small', 'optic_base', 'turret_rear'): m[n] = 'turret_skin'
-    for n in ('gun_body', 'gun_jacket0', 'gun_jacket1', 'gun_barrel0', 'gun_barrel1', 'cradle'): m[n] = 'guns_skin'
+    for n in ('gun_body', 'gun_jacket0', 'gun_jacket1', 'gun_barrel0', 'gun_barrel1', 'cradle'): m[n] = '@'      # both sides move on their own, every barrel recoils
     m |= dict(door_l='door_skin', optic_head='tracker_skin', radar_mast='antenna_skin', radar_panel='antenna_panel', iff_strip='antenna_panel')
-    return station('Pantsir-S2', b, m, ('guns',), pivots=dict(guns=(0, 3.35, 2.375)), **{'raise': {f'foot_{i}_{s}': (.75, 1.13) for i in (0, 1) for s in 'lr'}})
+    return station('Pantsir-S2', b, m, (), mouths=12, **{'raise': {f'foot_{i}_{s}': (.75, 1.13) for i in (0, 1) for s in 'lr'}})
 
 
 def tor():
