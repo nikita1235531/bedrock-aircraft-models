@@ -685,8 +685,6 @@ final class FlightMap extends Screen {
             if(first+row<count()){
                 var dot=enemyTab?enemies.get(first+row):remoteOwn.get(first+row-contacts.size());
                 if(!enemyTab && dot.kind()<0 && (button==0 || button==1)){
-                    Tactical.watch(plane,dot.id());
-                    onClose();
                     return true;
                 }
                 friendly=null;
@@ -712,22 +710,17 @@ final class FlightMap extends Screen {
             }
             if (button == 0) preview.press();
             if (button == 1) {
-                if (Missile.tracked(cardEntity) && contacts.contains(cardEntity) && !hasShiftDown()) {
-                    openCamera(cardEntity);
-                } else preview.reset();
+                preview.reset();
             }
             return true;
         }
         if(inside(x,y) && (button==0 || button==1)) {
             Entity own=nearest(x,y);
             if(Missile.tracked(own) && (button==1 || !enemyTab)) {
-                if(button==1)openCamera(own);
-                else {
-                    friendly=friendly==own?null:own;
-                    previewType=null;
-                    cardEntity=friendly;
-                    preview.reset();
-                }
+                friendly=friendly==own?null:own;
+                previewType=null;
+                cardEntity=friendly;
+                preview.reset();
                 return true;
             }
         }
@@ -749,8 +742,7 @@ final class FlightMap extends Screen {
                 if(dist<best){best=dist;pick=dot;}
             }
             if(pick!=null){
-                if(pick.kind()<0){Tactical.watch(plane,pick.id());onClose();}
-                else toggleContact(pick.id());
+                if(pick.kind()>=0)toggleContact(pick.id());
                 return true;
             }
             Entity hit=iconAt(x,y);
@@ -767,17 +759,15 @@ final class FlightMap extends Screen {
         if(button==0 && inside(x,y)){dragging=true;moved=false;downX=x;downY=y;return true;}
         if(!inPanel(x,y)||(button!=0&&button!=1))return super.mouseClicked(x,y,button);
         Entity p=rowAt(x,y);
-        if (p != null) openCamera(p);
+        if(p!=null){
+            friendly=friendly==p?null:p;
+            previewType=null;
+            cardEntity=friendly;
+            preview.reset();
+        }
         return true;
     }
 
-    private void openCamera(Entity entity) {
-        if (entity.isRemoved() || entity.level() != plane.level()) return;
-        if(cruise(entity) && minecraft.player!=null)
-            minecraft.player.displayClientMessage(friendlyLabel(entity),true);
-        Tactical.watch(plane,entity.getId());
-        onClose();
-    }
     private void key(GuiGraphics g,Rect r,String label,boolean on,boolean enabled,int mx,int my){
         control(g,r.x(),r.y(),r.w(),r.h(),label,on,r.hit(mx,my),enabled);
     }
@@ -966,7 +956,7 @@ final class FlightMap extends Screen {
         Entity info=cruise(hover) && !enemyTab ? hover : (hover==null && under==null ? friendly : null);
         if(cruise(info))status=info.getName().copy().append(" · ").append(friendlyLabel(info));
         if (cardAt(x,y)) {
-            String hint = Missile.tracked(cardEntity) ? "flightblocks.preview.follow" : "flightblocks.preview.controls";
+            String hint = "flightblocks.preview.controls";
             status = Component.translatable(hint);
         }
         if(ui.layer().hit(x,y))status=Component.translatable("flightblocks.map.layer");

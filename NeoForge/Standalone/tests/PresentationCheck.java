@@ -99,15 +99,13 @@ final class PresentationCheck {
             String profile=JetMix.profile(variant);
             assert profile.equals("motor_"+FlightBlocks.IDS[variant]);
             String gun=JetMix.gun(variant);
-            sound(gun+"_attack");
-            sound(gun+"_release");
+            for(String part:List.of("near","far","cabin","tail"))sound("gun/"+gun+"_"+part);
             assert converted||PresentationCheck.class.getResource("/assets/flightblocks/aircraft/cab_"+FlightBlocks.IDS[variant]+".mesh")!=null;
             if(!converted)try(var in=PresentationCheck.class.getResourceAsStream("/assets/flightblocks/textures/cockpit/"+FlightBlocks.IDS[variant]+".png")){
                 var skin=javax.imageio.ImageIO.read(in);
                 assert skin.getWidth()==1024 && skin.getHeight()==1024;
             }
             assert gun.equals(variant==7?"giat":variant>=8?"vulcan":"gsh");
-            for(String suffix:List.of("_1","_2","_3","_far"))sound(gun+suffix);
             boolean english=variant==FlightBlocks.RAFALE||variant==FlightBlocks.F16C||variant==FlightBlocks.F22;
             String prefix=english?"us_":"ru_";
             for(String cue:List.of("engine","fuel","hot","pull_up","sink_rate","too_low_gear",
@@ -120,7 +118,7 @@ final class PresentationCheck {
             }
         }
         for(String id:List.of("burner","burner_on","burner_off","intake","spool_stop","engine_fault",
-                "throttle_down","vulcan_up","vulcan_down","blast_far"))sound(id);
+                "throttle_down","blast_far","gun/twin_near","gun/ricochet_1","gun/earth_1","gun/water_1","gun/hard_1","gun/pass_1"))sound(id);
         engineMix();
         assert FlightAlerts.strain(8,false)==0&&FlightAlerts.strain(1,true)==0;
         assert FlightAlerts.strain(7,true)>FlightAlerts.strain(4,true);

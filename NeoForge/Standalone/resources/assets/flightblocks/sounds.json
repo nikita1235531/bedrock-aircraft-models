@@ -608,55 +608,9 @@
       "flightblocks:spool_stop"
     ]
   },
-  "vulcan_up": {
-    "sounds": [
-      "flightblocks:vulcan_up"
-    ]
-  },
-  "vulcan_down": {
-    "sounds": [
-      "flightblocks:vulcan_down"
-    ]
-  },
   "blast_far": {
     "sounds": [
       "flightblocks:blast_far"
-    ]
-  },
-  "gsh": {
-    "sounds": [
-      "flightblocks:gsh_1",
-      "flightblocks:gsh_2",
-      "flightblocks:gsh_3"
-    ]
-  },
-  "vulcan": {
-    "sounds": [
-      "flightblocks:vulcan_1",
-      "flightblocks:vulcan_2",
-      "flightblocks:vulcan_3"
-    ]
-  },
-  "giat": {
-    "sounds": [
-      "flightblocks:giat_1",
-      "flightblocks:giat_2",
-      "flightblocks:giat_3"
-    ]
-  },
-  "gsh_far": {
-    "sounds": [
-      "flightblocks:gsh_far"
-    ]
-  },
-  "vulcan_far": {
-    "sounds": [
-      "flightblocks:vulcan_far"
-    ]
-  },
-  "giat_far": {
-    "sounds": [
-      "flightblocks:giat_far"
     ]
   },
   "ru_attack": {
@@ -937,46 +891,6 @@
   "rafale_c_cab_stop": {
     "sounds": [
       "flightblocks:rafale_c_cab_stop"
-    ]
-  },
-  "gun_cabin": {
-    "sounds": [
-      "flightblocks:gun_cabin"
-    ]
-  },
-  "vulcan_cabin": {
-    "sounds": [
-      "flightblocks:vulcan_cabin"
-    ]
-  },
-  "vulcan_attack": {
-    "sounds": [
-      "flightblocks:vulcan_attack"
-    ]
-  },
-  "vulcan_release": {
-    "sounds": [
-      "flightblocks:vulcan_release"
-    ]
-  },
-  "giat_attack": {
-    "sounds": [
-      "flightblocks:giat_attack"
-    ]
-  },
-  "giat_release": {
-    "sounds": [
-      "flightblocks:giat_release"
-    ]
-  },
-  "gsh_attack": {
-    "sounds": [
-      "flightblocks:gsh_attack"
-    ]
-  },
-  "gsh_release": {
-    "sounds": [
-      "flightblocks:gsh_release"
     ]
   },
   "f16c_burner": {
@@ -3697,6 +3611,189 @@
       {
         "name": "flightblocks:fleet/eject",
         "attenuation_distance": 300
+      }
+    ]
+  },
+  "gun_gsh_near": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/gsh_near"
+      }
+    ]
+  },
+  "gun_gsh_far": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/gsh_far"
+      }
+    ]
+  },
+  "gun_gsh_cabin": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/gsh_cabin"
+      }
+    ]
+  },
+  "gun_gsh_tail": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/gsh_tail"
+      }
+    ]
+  },
+  "gun_giat_near": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/giat_near"
+      }
+    ]
+  },
+  "gun_giat_far": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/giat_far"
+      }
+    ]
+  },
+  "gun_giat_cabin": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/giat_cabin"
+      }
+    ]
+  },
+  "gun_giat_tail": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/giat_tail"
+      }
+    ]
+  },
+  "gun_twin_near": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/twin_near"
+      }
+    ]
+  },
+  "gun_twin_far": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/twin_far"
+      }
+    ]
+  },
+  "gun_twin_cabin": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/twin_cabin"
+      }
+    ]
+  },
+  "gun_twin_tail": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/twin_tail"
+      }
+    ]
+  },
+  "gun_vulcan_near": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/vulcan_near"
+      }
+    ]
+  },
+  "gun_vulcan_far": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/vulcan_far"
+      }
+    ]
+  },
+  "gun_vulcan_cabin": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/vulcan_cabin"
+      }
+    ]
+  },
+  "gun_vulcan_tail": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/vulcan_tail"
+      }
+    ]
+  },
+  "bullet_ricochet": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/ricochet_1"
+      },
+      {
+        "name": "flightblocks:gun/ricochet_2"
+      },
+      {
+        "name": "flightblocks:gun/ricochet_3"
+      },
+      {
+        "name": "flightblocks:gun/ricochet_4"
+      },
+      {
+        "name": "flightblocks:gun/ricochet_5"
+      },
+      {
+        "name": "flightblocks:gun/ricochet_6"
+      }
+    ]
+  },
+  "bullet_pass": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/pass_1"
+      },
+      {
+        "name": "flightblocks:gun/pass_2"
+      }
+    ]
+  },
+  "bullet_earth": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/earth_1"
+      },
+      {
+        "name": "flightblocks:gun/earth_2"
+      },
+      {
+        "name": "flightblocks:gun/earth_3"
+      }
+    ]
+  },
+  "bullet_water": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/water_1"
+      },
+      {
+        "name": "flightblocks:gun/water_2"
+      },
+      {
+        "name": "flightblocks:gun/water_3"
+      }
+    ]
+  },
+  "bullet_hard": {
+    "sounds": [
+      {
+        "name": "flightblocks:gun/hard_1"
+      },
+      {
+        "name": "flightblocks:gun/hard_2"
+      },
+      {
+        "name": "flightblocks:gun/hard_3"
       }
     ]
   }

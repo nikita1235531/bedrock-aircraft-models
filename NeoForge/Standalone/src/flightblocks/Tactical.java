@@ -31,9 +31,9 @@ public final class Tactical {
     private static int previousLock=-1,alarm,shot=-1;
     private static final Map<Integer,KeyMapping> bindings=new LinkedHashMap<>();
     static void register(RegisterKeyMappingsEvent e){
-        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,92,342,268,72,260,59,61};
+        int[] codes={74,80,89,82,84,88,86,77,66,71,90,67,259,75,44,73,85,78,79,91,93,342,268,72,260,59,61};
         String[] names={"Карта","Координаты","Подвеска","Р-27 / Meteor / AIM-120C","Р-73 / Р-60 / MICA IR / AIM-9","Захват","Пуск","ЛТЦ","Огнетушитель","Gear","Закрылки","Пушка","Катапультирование","Крыло Су-33","Пуск Х-69",
-            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Камера ракеты","Свободный обзор","Вылеты","Выбрать пушку","Открыть / закрыть кабину","Дипольные отражатели","Сменить тип подвески"};
+            "Приборы","Дальность","Север","Настройки","Консоль","Подвески","Свободный обзор","Вылеты","Выбрать пушку","Открыть / закрыть кабину","Дипольные отражатели","Сменить тип подвески"};
         for(int i=0;i<codes.length;i++){
             var k=new KeyMapping("Flight Blocks • "+names[i],codes[i],"key.categories.movement");
             bindings.put(codes[i],k);e.register(k);
@@ -96,33 +96,8 @@ public final class Tactical {
         if(remote)MissileSound.feed(frame.id(),Weapon.values()[frame.kind()],frame.pos(),frame.lit(),frame.burn(),false);
     }
     public static boolean replaced(int id){return remote&&follow&&shot==id;}
-    private static int activeMissile(Jet j){
-        int id=j.systems.lastShot;
-        var local=id>=0?j.level().getEntity(id):null;
-        return MissilePerspective.candidate(id,Missile.tracked(local)&&local.isAlive(),j.systems.contacts);
-    }
-    public static CameraType perspective(CameraType next){
-        var mc=Minecraft.getInstance();
-        if(mount==null||mc.player==null||mc.player.getVehicle()!=mount||!mount.isAlive())return next;
-        var current=mc.options.getCameraType();
-        int id=!follow&&current==CameraType.THIRD_PERSON_BACK?activeMissile(mount):-1;
-        return switch(MissilePerspective.action(current,follow,viaCycle,id)){
-            case VANILLA -> next;
-            case WATCH -> {
-                watch(mount,id);
-                viaCycle=true;
-                yield current;
-            }
-            case ADVANCE -> {stop();yield next;}
-            case RETURN -> {stop();yield current;}
-        };
-    }
-    static void track(Jet j){
-        if(follow||armed){stop();return;}
-        int id=activeMissile(j);
-        if(id>=0)watch(j,id);
-        else {shot=j.systems.lastShot;armed=true;}
-    }
+    /** The view never jumps to a missile, F5 only changes the camera of the aircraft. */
+    public static CameraType perspective(CameraType next){return next;}
     private static Vec3 position(float t){return previous.pos().lerp(latest.pos(),t);}
     private static float yaw(float t){return Mth.rotLerp(t,previous.yaw(),latest.yaw());}
     private static float pitch(float t){return Mth.lerp(t,previous.pitch(),latest.pitch());}
@@ -249,7 +224,6 @@ public final class Tactical {
                     case 73 -> analog=!analog;
                     case 85 -> range=FlightScale.next(range);
                     case 78 -> north=!north;
-                    case 92 -> track(j);
                 }
             }
         }

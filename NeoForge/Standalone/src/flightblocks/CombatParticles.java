@@ -25,30 +25,9 @@ final class CombatParticles {
     }
 
     static void muzzle(Jet jet){
-        var mc=Minecraft.getInstance();
         var pose=jet.rotation(1);
         Vec3 muzzle=jet.position().add(Jet.transform(Cannon.muzzle(jet.variant),pose));
         Vec3 forward=new Vec3(pose.transform(new org.joml.Vector3f(0,0,-1)));
-        Vec3 side=new Vec3(pose.transform(new org.joml.Vector3f(1,0,0)));
-        Vec3 flash=muzzle.add(forward.scale(.32));
-        MissileFx.muzzle(jet.level(),muzzle,forward.scale(.6).add(jet.flightVelocity().scale(.35)));
-        for(int sign=-1;sign<=1;sign+=2){
-            double spread=.06+jet.level().random.nextDouble()*.09;
-            puff(mc,SPARK,flash,forward.scale(.22).add(side.scale(sign*spread)),.42f,4);
-        }
-        // A single short wisp per round, swept aft by the slipstream.
-        double speed=Math.min(1,jet.flightVelocity().length()/5);
-        puff(mc,ParticleTypes.SMOKE,muzzle,forward.scale(-.04-.16*speed).add(0,.045,0),.65f,9);
-    }
-
-    static void impact(Vec3 point,Vec3 incoming){
-        var mc=Minecraft.getInstance();
-        if(mc.level==null)return;
-        var random=mc.level.random;
-        Vec3 back=incoming.normalize().scale(-.12);
-        for(int i=0;i<5;i++){
-            Vec3 v=back.add((random.nextDouble()-.5)*.32,random.nextDouble()*.19,(random.nextDouble()-.5)*.32);
-            puff(mc,SPARK,point.add(back.scale(.35)),v,.72f,7);
-        }
+        MissileFx.cannon(jet.level(),muzzle,forward,jet.flightVelocity(),Shells.Gun.of(jet.variant).explosive?1.15f:.95f,true);
     }
 }

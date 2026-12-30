@@ -1,5 +1,6 @@
 package flightblocks;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,13 +10,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-final class Cannon {
-    static final int CAPACITY=150;
+/** The gun of an aircraft: rate of fire, heat, and who can be hit. The shells fly in {@link Shells}. */
+final class Cannon implements Shells.Rules {
+    private final Jet source;
     final GunBallistics barrel=new GunBallistics();
-    private record Round(java.util.UUID owner,Vec3 start,Vec3 velocity,double remaining,boolean tracer){}
-    private final java.util.ArrayDeque<Round> rounds=new java.util.ArrayDeque<>();
-    static int capacity(int variant){return variant==FlightBlocks.F16C?CAPACITY:variant==FlightBlocks.F22?480: variant==FlightBlocks.RAFALE?125:CAPACITY;}
-
+    private final Shells shells;
+    private int trigger;
+    private float feed;
+    Cannon(Jet source){this.source=source;shells=new Shells(Shells.Gun.of(source.variant));}
+    static int capacity(int variant){return variant==FlightBlocks.F16C?511:variant==FlightBlocks.F22?480:variant==FlightBlocks.RAFALE?125:150;}
 
     static Vec3 muzzle(int variant){
         // Position just ahead of the skin on each current mesh, in model space.
@@ -30,75 +33,48 @@ final class Cannon {
             default -> throw new IllegalArgumentException("Aircraft "+variant);
         };
     }
-    private static boolean eligible(Jet source,Entity other){
-        if(!other.isAlive()||other.isSpectator()||other.getRootVehicle()==source)return false;
-        if(other instanceof Jet)return true;
-        return other instanceof LivingEntity&&!(other.getVehicle() instanceof Jet)&&other.isPickable();
-    }
-    static void fire(Jet source,ServerPlayer pilot){
+    private boolean ready(ServerPlayer pilot){
         var s=source.systems;
-        var gun=s.cannon;
-        if(s.rounds<=0||s.fold>.01f||s.blackout()||source.getFirstPassenger()!=pilot||!gun.barrel.fire())return;
-        var level=pilot.serverLevel();
+        return s.rounds>0&&s.fold<=.01f&&!s.blackout()&&source.getFirstPassenger()==pilot;
+    }
+    /** The trigger is held: the gun runs on until the order stops coming. */
+    static void fire(Jet source,ServerPlayer pilot){
+        if(source.systems.cannon.ready(pilot))source.systems.cannon.trigger=3;
+    }
+    void tick(){
+        barrel.tick();
+        var level=(ServerLevel)source.level();
+        if(trigger>0&&source.getFirstPassenger() instanceof ServerPlayer pilot&&ready(pilot)){
+            trigger--;
+            var gun=Shells.Gun.of(source.variant);
+            feed+=gun.rate;
+            barrel.shot();
+            while(feed>=1&&source.systems.rounds>0){feed--;shoot(level,gun,pilot);}
+            level.broadcastEntityEvent(source,Jet.GUN_SOUND);
+        }else{trigger=0;feed=0;}
+        shells.tick(level,source,this);
+    }
+    private void shoot(ServerLevel level,Shells.Gun gun,ServerPlayer pilot){
         var rotation=Jet.attitude(source.getYRot(),source.getXRot(),source.roll);
         var muzzle=source.position().add(Jet.transform(muzzle(source.variant),rotation));
-        double radius=gun.barrel.spread()*Math.sqrt(level.random.nextDouble());
-        double angle=level.random.nextDouble()*2*Math.PI;
+        double radius=barrel.spread()*Math.sqrt(level.random.nextDouble()),angle=level.random.nextDouble()*2*Math.PI;
         var direction=rotation.transform(new org.joml.Vector3f((float)(radius*Math.cos(angle)),(float)(radius*Math.sin(angle)),-1));
         var v=source.flight.velocity;
-        var velocity=GunBallistics.velocity(new Vec3(direction.x,direction.y,direction.z),new Vec3(v.x,v.y,v.z));
-        gun.rounds.add(new Round(pilot.getUUID(),muzzle,velocity,GunBallistics.RANGE,(capacity(source.variant)-s.rounds)%4==0));
-        s.rounds--;
-        level.broadcastEntityEvent(source,Jet.GUN_SOUND);
+        Vec3 velocity=GunBallistics.velocity(new Vec3(direction.x,direction.y,direction.z),new Vec3(v.x,v.y,v.z),gun.speed);
+        // Shells of one tick leave one after the other, not side by side.
+        shells.add(muzzle.add(velocity.scale(level.random.nextDouble()*.5)),velocity,GunBallistics.RANGE,pilot.getUUID());
+        source.systems.rounds--;
     }
-
-    void tick(Jet source){
-        barrel.tick();
-        if(rounds.isEmpty())return;
-        var level=(net.minecraft.server.level.ServerLevel)source.level();
-        for(int i=rounds.size();i>0;i--){
-            Round round=rounds.removeFirst();
-            if(level.getPlayerByUUID(round.owner) instanceof ServerPlayer pilot)
-                advance(source,pilot,round);
-        }
+    @Override public boolean eligible(Entity other){
+        if(!other.isAlive()||other.isSpectator()||other.getRootVehicle()==source)return false;
+        if(other instanceof Jet||other instanceof Vehicle||other instanceof Drone||other instanceof Missile m&&!Missile.own(m,source)||other instanceof Kab500&&!Missile.own(other,source))return true;
+        return other instanceof LivingEntity&&!(other.getVehicle() instanceof Jet)&&other.isPickable();
     }
-
-    private void advance(Jet source,ServerPlayer pilot,Round round){
-        var level=pilot.serverLevel();
-        var axis=round.start;
-        var step=GunBallistics.segment(round.velocity,round.remaining);
-        var end=axis.add(step);
-        if(step.lengthSqr()<.0001||!level.hasChunkAt(net.minecraft.core.BlockPos.containing(end)))return;
-        var block=level.clip(new ClipContext(axis,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,source));
-        if(block.getType()!=HitResult.Type.MISS)end=block.getLocation();
-        Entity target=null;
-        double nearest=1;
-        for(var e:level.getEntities(source,new AABB(axis,end).inflate(13),other->eligible(source,other)&&other!=pilot)){
-            double hit=Double.POSITIVE_INFINITY;
-            if(e instanceof Jet j){
-                for(var box:PlaneCollision.partsOf(j))hit=Math.min(hit,box.entry(axis,end));
-            }else{
-                var contact=e.getBoundingBox().clip(axis,end);
-                if(e.getBoundingBox().contains(axis))hit=0;
-                else if(contact.isPresent())hit=axis.distanceTo(contact.get())/Math.max(.001,axis.distanceTo(end));
-            }
-            if(hit<nearest){nearest=hit;target=e;}
-        }
-        Vec3 point=axis.lerp(end,nearest);
-        boolean impact=target!=null||block.getType()!=HitResult.Type.MISS;
-        if(round.tracer||impact)JetParticles.trace(level,axis,point,round.tracer,impact);
-        if(!impact){
-            double left=round.remaining-step.length();
-            if(left>.001)rounds.add(new Round(round.owner,end,GunBallistics.step(round.velocity),left,round.tracer));
-            return;
-        }
-        if(target==null)return;
-        Entity crew=target instanceof Jet?target.getFirstPassenger():target;
-        if(crew!=null&&(pilot.isAlliedTo(crew)||crew instanceof Player p&&!pilot.canHarmPlayer(p)))return;
-        if(target instanceof Jet j){
-            if(j.isInvulnerableTo(pilot.damageSources().playerAttack(pilot)))return;
-            j.impact(point,8,pilot,round.velocity.scale(-1));
-        }else if(!target.hurt(pilot.damageSources().playerAttack(pilot),5))return;
+    @Override public double entry(Entity e,Vec3 from,Vec3 to){return Autocannon.contact(e,from,to,.35);}
+    @Override public void damage(ServerLevel level,Entity e,Vec3 point,Vec3 velocity,float force,java.util.UUID owner){
+        if(!(level.getPlayerByUUID(owner) instanceof ServerPlayer pilot))return;
+        var gun=Shells.Gun.of(source.variant);
+        if(!Autocannon.strike(level,e,point,velocity,gun.jet*force,gun.other*force,pilot))return;
         source.systems.gunHit=5;
     }
 }

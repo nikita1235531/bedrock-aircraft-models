@@ -433,6 +433,72 @@ public final class MissileFx {
             p.drag=.10f;p.lift=water?-.012f:.004f;p.wind=.5f;p.rise=2;
         }
     }
+    /** One tick of cannon fire: flash, tongues of flame, gun gas and a brass case. */
+    static void cannon(net.minecraft.world.level.Level world,Vec3 at,Vec3 forward,Vec3 v,float size,boolean aircraft){
+        if(!(world instanceof ClientLevel level)||MissileFx.world.get()!=level)return;
+        double distance=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(at);
+        if(distance>420)return;
+        Vec3 base=at.subtract(v);
+        add(level,STAR,TINT_LIGHT,base.add(forward.scale(.45)),v,(.55f+.35f*rng.nextFloat())*size,.95f*size,1.7f,1,0xffe6b0,0);
+        add(level,GLOW,TINT_LIGHT,base.add(forward.scale(.3)),v,1.7f*size,1.3f*size,1.9f,.6f,0xffa448,0);
+        for(int i=0;i<(distance<120?3:1);i++)
+            add(level,FIRE+rng.nextInt(3),TINT_COLOR,base.add(forward.scale(.25+i*.48*size)),v.add(forward.scale(.25)).add(jitter(.05)),(.40f-.08f*i)*size,.34f*size,1.4f+rng.nextFloat()*1.2f,1,i==0?0xfff1c8:0xffcf86,0);
+        if(rng.nextInt(aircraft?2:3)==0)FlashLight.add(at,11*size,1.1f,0xffb060,level.getGameTime(),2);
+        if(distance>200)return;
+        // Gun gas: swept back along an aircraft, hanging in front of a vehicle.
+        var p=add(level,SMOKE+rng.nextInt(8),TINT_SMOKE,at,v.scale(aircraft?.30:.8).add(forward.scale(aircraft?.05:.55)).add(jitter(.10)),.22f*size,(aircraft?1.0f:1.5f)*size,aircraft?16+rng.nextFloat()*10:26+rng.nextFloat()*18,.46f,grey(176,34),rng.nextDouble()-1);
+        p.drag=.16f;p.lift=.006f;p.wind=.6f;p.late=0xd2d3d5;
+        if(distance<56&&Minecraft.getInstance().options.particles().get()!=net.minecraft.client.ParticleStatus.MINIMAL)
+            level.addParticle(CASE,at.x-forward.x*1.1,at.y-.45,at.z-forward.z*1.1,v.x*.8+(rng.nextDouble()-.5)*.12,v.y*.8-.10,v.z*.8+(rng.nextDouble()-.5)*.12);
+    }
+    private static final net.minecraft.core.particles.ParticleOptions CASE=new net.minecraft.core.particles.ItemParticleOption(
+        net.minecraft.core.particles.ParticleTypes.ITEM,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT));
+    private static int noises;
+    private static long noiseTick;
+    /** A shell arrives: earth, chips and sparks, a column of water, the flash of its charge, and the whine when it skips off. */
+    static void bullet(ClientLevel level,Avionics.Trace t){
+        if(world.get()!=level)return;
+        Vec3 at=t.end(),in=t.end().subtract(t.start());
+        double distance=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(at);
+        if(distance>300)return;
+        boolean skip=(t.flags()&4)!=0,water=(t.flags()&8)!=0,target=(t.flags()&16)!=0,charge=(t.flags()&32)!=0,close=distance<130;
+        Vec3 n=target?in.normalize().scale(-1):Vec3.atLowerCornerOf(net.minecraft.core.Direction.from3DDataValue(t.face()).getNormal());
+        var state=net.minecraft.world.level.block.Block.stateById(t.block());
+        var pos=BlockPos.containing(at.subtract(n.scale(.1)));
+        boolean hard=!target&&!water&&state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE);
+        double much=density()*(close?1:.45);
+        if(water){
+            for(int i=0;i<6*much;i++){
+                var p=add(level,DUST+rng.nextInt(4),TINT_SMOKE,at,new Vec3(0,.16+.30*rng.nextDouble(),0).add(jitter(.10)),.22f,.55f+.5f*rng.nextFloat(),13+rng.nextFloat()*9,.9f,vary(0xe9f3f8,10),rng.nextDouble()*1.5);
+                p.drag=.09f;p.lift=-.016f;
+            }
+        }else if(!target){
+            int rgb=hard?mix(state.getMapColor(level,pos).col,0xc4bcae,.35f):earth(level,pos);
+            for(int i=0;i<(hard?4:7)*much;i++){
+                Vec3 push=n.scale(.14+.48*rng.nextDouble()).add(jitter(.15)).add(skip?in.normalize().scale(.16):Vec3.ZERO);
+                var p=add(level,i%2==0?DUST+rng.nextInt(4):SMOKE+rng.nextInt(8),TINT_SMOKE,at.add(n.scale(.08)),push,.24f,.8f+.9f*rng.nextFloat(),20+rng.nextFloat()*24,.92f,vary(rgb,20),rng.nextDouble());
+                p.drag=.13f;p.lift=i%2==0?-.014f:.003f;p.wind=.5f;
+            }
+            if(close)for(int i=0;i<4;i++)level.addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,state),
+                at.x,at.y,at.z,n.x*2+(rng.nextDouble()-.5)*3,n.y*3+rng.nextDouble(),n.z*2+(rng.nextDouble()-.5)*3);
+        }
+        if(hard||target||skip&&!water){
+            Vec3 way=skip?in.normalize().subtract(n.scale(2*in.normalize().dot(n))):n;
+            for(int i=0;i<(target?6:skip?7:4)*much;i++)spark(at,way.scale(.35+.55*rng.nextDouble()).add(jitter(.5)),.6f,5+rng.nextInt(9));
+        }
+        if(charge){
+            add(level,STAR,TINT_LIGHT,at.add(n.scale(.15)),Vec3.ZERO,.6f,1.0f,2,1,0xffe0a0,0);
+            for(int i=0;i<2*much;i++)add(level,FIRE+rng.nextInt(8),TINT_FIRE,at.add(n.scale(.15)),n.scale(.05).add(jitter(.10)),.34f,.35f,3+rng.nextFloat()*3,1,0xffffff,0);
+            if(!water)add(level,CLOUD+rng.nextInt(4),TINT_SMOKE,at.add(n.scale(.2)),n.scale(.06).add(jitter(.05)),.32f,.95f,22+rng.nextFloat()*14,.8f,grey(86,40),1).late=0xaaa8a8;
+        }
+        // Three noises in one tick are enough for a whole burst.
+        if(noiseTick!=level.getGameTime()){noiseTick=level.getGameTime();noises=0;}
+        if(noises>=3||distance>120)return;
+        float loud=(float)Math.pow(1-distance/120,1.5);
+        int delay=(int)(distance/MissileSound.SPEED);
+        if(skip&&!water&&rng.nextInt(3)>0){noises++;MissileSound.cue("bullet_ricochet",at,loud*.85f,.80f+rng.nextFloat()*.35f,delay);}
+        else if(rng.nextInt(2)==0){noises++;MissileSound.cue(water?"bullet_water":target||hard?"bullet_hard":"bullet_earth",at,loud*.8f,.85f+rng.nextFloat()*.3f,delay);}
+    }
     /** One tongue of flame that stays with a moving body. */
     static void lick(ClientLevel level,Vec3 at,Vec3 v,float size){
         if(world.get()!=level||rng.nextDouble()>density())return;

@@ -196,7 +196,7 @@ final class MissileSound {
         return mc.player!=null&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow
             &&(mc.player.getVehicle() instanceof Jet||mc.player.getVehicle() instanceof Vehicle v&&v.cab!=null&&!StationHud.sight);
     }
-    private static void cue(String id,Vec3 at,float volume,float pitch,int delay){
+    static void cue(String id,Vec3 at,float volume,float pitch,int delay){
         if(volume<.006f)return;
         var sound=new SimpleSoundInstance(FlightBlocks.id(id),SoundSource.NEUTRAL,Math.min(1,volume),pitch,
             SoundInstance.createUnseededRandom(),false,0,SoundInstance.Attenuation.NONE,at.x,at.y,at.z,false);

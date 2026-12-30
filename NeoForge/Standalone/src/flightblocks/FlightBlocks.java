@@ -87,8 +87,7 @@ public final class FlightBlocks {
             AUDIO.put(k,audio.register(k,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(k))));
         for(String k:List.of(
                 "store_lock","store_unlock","intake","burner","engine_fault","burner_on","burner_off","throttle_down",
-                "spool_stop","vulcan_up","vulcan_down","blast_far","gsh","vulcan",
-                "giat","gsh_far","vulcan_far","giat_far","ru_attack","ru_threat",
+                "spool_stop","blast_far","ru_attack","ru_threat",
                 "ru_decoy","ru_g_limit","ru_engine","ru_hot","ru_fuel","ru_pull_up",
                 "ru_sink_rate","ru_too_low_gear","ua_attack","ua_threat","ua_decoy","ua_g_limit",
                 "ua_engine","ua_hot","ua_fuel","ua_pull_up","ua_sink_rate","ua_too_low_gear"))
@@ -98,8 +97,6 @@ public final class FlightBlocks {
                 String key=profile+"_"+suffix;
                 AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
             }
-        for(String key:List.of("gun_cabin","vulcan_cabin","gsh_attack","gsh_release","giat_attack","giat_release","vulcan_attack","vulcan_release"))
-            AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
         for(String key:List.of("us_speed","ru_speed"))
             AUDIO.put(key,audio.register(key,()->net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id(key))));
         for(String k:List.of("ew_power","chuika_key","drone_motor","rotor_motor","track_motor"))

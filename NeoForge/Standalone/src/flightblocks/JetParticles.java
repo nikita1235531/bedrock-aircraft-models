@@ -28,10 +28,11 @@ final class JetParticles {
         level.sendParticles(ParticleTypes.SMOKE,origin.x,origin.y,origin.z,5,.25,.06,.25,.035);
     }
 
-    static void trace(ServerLevel level,Vec3 start,Vec3 end,boolean tracer,boolean impact){
-        var trace=new Avionics.Trace(start,end,tracer,impact);
+    static void trace(ServerLevel level,Avionics.Trace trace){
+        Vec3 start=trace.start(),end=trace.end();
+        boolean tracer=trace.tracer();
         for(var observer:level.players())
-            if(tracer?observer.position().distanceToSqr(start)<256*256:observer.position().distanceToSqr(end)<96*96)
+            if(tracer?observer.position().distanceToSqr(start)<420*420:observer.position().distanceToSqr(end)<160*160)
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(observer,trace);
     }
 }

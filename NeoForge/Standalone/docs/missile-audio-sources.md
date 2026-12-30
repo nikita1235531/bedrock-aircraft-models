@@ -42,3 +42,16 @@
 | [182429](https://freesound.org/people/qubodup/sounds/182429/) | qubodup | Взрыв, видео ведомства США | все взрывы |
 | [774245](https://freesound.org/people/TheLittleCrow/sounds/774245/) | TheLittleCrow | Ракетный двигатель, шум с плёночным перегрузом | моторы, турбины |
 | [587180](https://freesound.org/people/derplayer/sounds/587180/) | derplayer | Близкий взрыв из фейерверка | удар в начале пуска, взрыв в воздухе |
+
+## Пушки, с версии 0.28.0
+
+Собирает `tools/gun_audio.py`, всё CC0. Очередь M61 настоящая и цельная. ГШ-30-1, GIAT 30 и спарка «Панциря» сложены из одиночных выстрелов автопушки и пулемёта с их настоящим темпом: 1500, 2500 и около 2300 выстрелов в минуту на ствол.
+
+| Номер | Автор | Запись | Где слышно |
+|---|---|---|---|
+| [854186](https://freesound.org/people/qubodup/sounds/854186/) | qubodup | Автопушка LAV-25, учения морской пехоты США | ГШ, GIAT, «Панцирь», попадания |
+| [239138](https://freesound.org/people/qubodup/sounds/239138/) | qubodup | Крупнокалиберный пулемёт, видео армии США | треск выстрела, эхо в конце очереди |
+| [611449](https://freesound.org/people/Seidhepriest/sounds/611449/) | Seidhepriest | M61A2, 181 выстрел | F-16C, F-22 |
+| [148840](https://freesound.org/people/cedarstudios/sounds/148840/), [148827](https://freesound.org/people/cedarstudios/sounds/148827/) | cedarstudios | Рикошеты | отскок снаряда |
+| [187533](https://freesound.org/people/rakurka/sounds/187533/) | rakurka | Рикошеты | отскок снаряда |
+| [855248](https://freesound.org/people/qubodup/sounds/855248/) | qubodup | Пролёт пули, учебный полигон | снаряд рядом с головой |

@@ -41,11 +41,19 @@ final class Avionics {
         }
         String label(){return kind==-6?"Ракета":kind>=0?FlightBlocks.NAMES[kind]:Weapon.fromEcho(kind).label;}
     }
-    record Trace(Vec3 start,Vec3 end,boolean tracer,boolean impact) implements CustomPacketPayload{
+    /** One tick of a shell. flags: 1 tracer, 2 impact, 4 it skips off, 8 water, 16 it met a target, 32 it bursts. */
+    record Trace(Vec3 start,Vec3 end,int flags,int rgb,int block,int face) implements CustomPacketPayload{
         static final Type<Trace> TYPE=new Type<>(FlightBlocks.id("trace"));
         static final StreamCodec<net.minecraft.network.FriendlyByteBuf,Trace> CODEC=StreamCodec.of((buf,t)->{
-            buf.writeVec3(t.start);buf.writeVec3(t.end);buf.writeBoolean(t.tracer);buf.writeBoolean(t.impact);
-        },buf->new Trace(buf.readVec3(),buf.readVec3(),buf.readBoolean(),buf.readBoolean()));
+            buf.writeVec3(t.start);buf.writeVec3(t.end);buf.writeByte(t.flags);buf.writeMedium(t.rgb);
+            if((t.flags&2)!=0){buf.writeVarInt(t.block);buf.writeByte(t.face);}
+        },buf->{
+            Vec3 start=buf.readVec3(),end=buf.readVec3();
+            int flags=buf.readUnsignedByte(),rgb=buf.readUnsignedMedium();
+            return new Trace(start,end,flags,rgb,(flags&2)!=0?buf.readVarInt():0,(flags&2)!=0?buf.readByte():0);
+        });
+        boolean tracer(){return (flags&1)!=0;}
+        boolean impact(){return (flags&2)!=0;}
         public Type<Trace> type(){return TYPE;}
     }
     record Sweep(int jet,List<Echo> contacts) implements CustomPacketPayload{
@@ -151,7 +159,7 @@ final class Avionics {
     float oldFlaps,flaps;
     BlockPos target,waypoint;
     List<Echo> contacts=List.of(),previousContacts=List.of();
-    final Cannon cannon=new Cannon();
+    final Cannon cannon;
     int rounds,gunHit;
     final AirframeDamage damage=new AirframeDamage();
     final EngineDamage engines;
@@ -162,7 +170,7 @@ final class Avionics {
     final Set<Entity> launches=new HashSet<>();
     Avionics(Jet j){
         engines=new EngineDamage(j.variant==FlightBlocks.F16C);
-        jet=j; rounds=Cannon.capacity(j.variant); slots=Weapon.layout(j.variant).clone();
+        jet=j; cannon=new Cannon(j); rounds=Cannon.capacity(j.variant); slots=Weapon.layout(j.variant).clone();
         ammo=new int[slots.length];
         racks=new int[slots.length];
     }
@@ -447,7 +455,7 @@ final class Avionics {
             jet.damageHull(fireDamage);
             if(jet.isRemoved())return;
         }
-        cannon.tick(jet);
+        cannon.tick();
         if(gunHit>0)gunHit--;
         if(cooldown>0)cooldown--;
         if(review>0)review--;

@@ -22,7 +22,7 @@ public final class CameraStreamCheck {
         var buffer=new FriendlyByteBuf(Unpooled.buffer());
         try{
             for(int flags=1;flags<=3;flags++){
-                var trace=new Avionics.Trace(new Vec3(1.25,4,-21),new Vec3(-2,33,-142),(flags&1)!=0,(flags&2)!=0);
+                var trace=new Avionics.Trace(new Vec3(1.25,4,-21),new Vec3(-2,33,-142),flags,0x8dff5e,(flags&2)!=0?77:0,(flags&2)!=0?3:0);
                 Avionics.Trace.CODEC.encode(buffer,trace);
                 assert trace.equals(Avionics.Trace.CODEC.decode(buffer))&&!buffer.isReadable();
             }

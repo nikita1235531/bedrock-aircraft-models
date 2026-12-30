@@ -28,6 +28,7 @@ public final class SystemsTest {
         TakeoffCheck.run();
         DamageZoneCheck.run();
         BlazeCheck.run();
+        RicochetCheck.run();
         assert Airbrake.spoiler(0,1,1)==0;
         assert Airbrake.spoiler(12,1,0)==0;
         assert Airbrake.spoiler(28,1,0)==.5f;
@@ -123,7 +124,6 @@ public final class SystemsTest {
         SonicPassCheck.main(args);
         EngineLightsCheck.main(args);
         CameraStreamCheck.main(args);
-        PerspectiveCheck.run();
         UpgradeCheck.run();
         SortieCheck.run();
         var stores=EnumSet.noneOf(Weapon.class);

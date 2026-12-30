@@ -32,15 +32,12 @@ final class WeaponCheck {
         assert WeaponSelector.next(r,new int[]{2,1,1},1)==0;
         var trigger=new GunTrigger();
         var barrel=new GunBallistics();
-        int shots=0;
         double cold=barrel.spread();
         for(int tick=0;tick<20;tick++){
             assert trigger.poll(true,true,tick==0,true)==Avionics.GUN;
-            if(barrel.fire())shots++;
-            assert !barrel.fire();
-            barrel.tick();
+            barrel.shot();barrel.tick();
         }
-        assert shots==10&&barrel.spread()>cold;
+        assert barrel.spread()>cold;
         assert trigger.poll(true,true,false,false)==0;
         assert trigger.poll(true,true,true,false)==Avionics.GUN;
         assert trigger.poll(true,false,true,true)==Avionics.FIRE;
@@ -57,7 +54,7 @@ final class WeaponCheck {
         assert GunBallistics.step(velocity).y<0;
         assert GunBallistics.step(velocity).z<velocity.z;
         var sight=GunBallistics.sight(forward,Vec3.ZERO);
-        assert sight.y<0&&sight.z>63.9&&sight.z<=64;
+        assert sight.y<0&&sight.z>119&&sight.z<=120;
         double left=GunBallistics.RANGE;
         int ticks=0;
         while(left>.001){
@@ -66,8 +63,8 @@ final class WeaponCheck {
             left-=segment.length();
             velocity=GunBallistics.step(velocity);
             ticks++;
-            assert ticks<10;
+            assert ticks<30;
         }
-        assert ticks==7;
+        assert ticks>17&&ticks<22:ticks;
     }
 }

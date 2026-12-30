@@ -50,8 +50,8 @@ final class Vehicle extends Entity {
     int recoil;
     @Override public void handleEntityEvent(byte event){
         if(event==GUN&&level().isClientSide){
-            recoil=3;GunVoice.shot(this);
-            for(int side=-1;side<=1;side+=2)MissileFx.muzzle(level(),local(muzzle(side)),aimDirection());
+            recoil=3;GunVoice.shot(this,"twin");
+            for(int side=-1;side<=1;side+=2)MissileFx.cannon(level(),local(muzzle(side)),aimDirection(),getDeltaMovement(),.9f,false);
         }
         else if(event==ROCKET&&level().isClientSide&&tor())MissileFx.tube(level(),mount().add(0,1.4,0),new Vec3(0,1,0));
         else if(event==ROCKET&&level().isClientSide)MissileFx.tube(level(),mount().add(aimDirection().scale(pantsir()?-1.3:-2.1)),aimDirection());
