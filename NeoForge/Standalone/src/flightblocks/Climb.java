@@ -30,8 +30,11 @@ public final class Climb {
     static final int ROUND=10;
 
     /** Points are the feet in the world, ticks the time between them. side: where the ladder stands. turn: tick from which the view follows yaw. cab: a door instead of a cockpit sill. */
-    record Route(Vec3[] points,int[] ticks,float yaw,int side,int turn,boolean leaving,boolean cab){
-        int total(){int n=ROUND;for(int t:ticks)n+=t;return n;}
+    record Route(Vec3[] points,int[] ticks,float yaw,int side,int turn,boolean leaving,boolean cab,Mount mount){
+        Route(Vec3[] points,int[] ticks,float yaw,int side,int turn,boolean leaving,boolean cab){this(points,ticks,yaw,side,turn,leaving,cab,null);}
+        /** Into a ground vehicle or out of it. */
+        Route(Mount m){this(new Vec3[]{m.start(),m.start()},new int[]{1},m.yaw(),0,0,m.leaving(),true,m);}
+        int total(){if(mount!=null)return mount.total();int n=ROUND;for(int t:ticks)n+=t;return n;}
         private Vec3 raw(double time){
             if(time<=0)return points[0];
             for(int i=0;i<ticks.length;i++){
@@ -42,6 +45,7 @@ public final class Climb {
         }
         /** Constant pace with soft starts, stops and corners. */
         Vec3 at(double tick){
+            if(mount!=null)return mount.at(Math.min(tick,mount.total()));
             Vec3 sum=Vec3.ZERO;
             for(int i=0;i<=ROUND;i++)sum=sum.add(raw(tick-i).scale(i==0||i==ROUND?.5:1));
             return sum.scale(1./ROUND);
@@ -56,13 +60,14 @@ public final class Climb {
             b.writeVarInt(points.length);
             for(var p:points)b.writeVec3(p);
             for(int t:ticks)b.writeVarInt(t);
-            b.writeFloat(yaw).writeVarInt(side+1).writeVarInt(turn).writeBoolean(leaving).writeBoolean(cab);
+            b.writeFloat(yaw).writeVarInt(side+1).writeVarInt(turn).writeBoolean(leaving).writeBoolean(cab).writeBoolean(mount!=null);
+            if(mount!=null)mount.write(b);
         }
         static Route read(FriendlyByteBuf b){
             int n=Math.clamp(b.readVarInt(),2,8);var p=new Vec3[n];var t=new int[n-1];
             for(int i=0;i<n;i++)p[i]=b.readVec3();
             for(int i=0;i<n-1;i++)t[i]=Math.clamp(b.readVarInt(),1,400);
-            return new Route(p,t,b.readFloat(),b.readVarInt()-1,b.readVarInt(),b.readBoolean(),b.readBoolean());
+            return new Route(p,t,b.readFloat(),b.readVarInt()-1,b.readVarInt(),b.readBoolean(),b.readBoolean(),b.readBoolean()?Mount.read(b):null);
         }
     }
     static int pace(double distance,double speed){return Math.max(3,(int)Math.ceil(distance/speed));}

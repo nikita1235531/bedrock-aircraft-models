@@ -96,7 +96,7 @@ def station(model, bones, meshes, shared, extra=(), **more):
 
 
 def pantsir():
-    b, m = dict(optic_head='tracker', door_l='door', cab_hatch=None, crew_door_l='crew_l', crew_door_r='crew_r', whip_l='whip_l', whip_r='whip_r'), dict(crew_door_l='crew_skin_l', crew_door_r='crew_skin_r', whip_l='whip_skin_l', whip_r='whip_skin_r')
+    b, m = dict(optic_head='tracker', door_l='door', cab_hatch=None, crew_door_l='crew_l', crew_door_r='crew_r', steps_l='steps_l', steps_r='steps_r', whip_l='whip_l', whip_r='whip_r'), dict(crew_door_l='crew_skin_l', crew_door_r='crew_skin_r', steps_l='steps_skin_l', steps_r='steps_skin_r', crew_rail_l='hull', crew_rail_r='hull', whip_l='whip_skin_l', whip_r='whip_skin_r')
     # tubes are emptied from the outer upper pair inwards, right side first
     for s, S, k in (('r', 'R', 0), ('l', 'L', 1)):
         b |= {f'barrel_{s}': f'guns_{s}', f'gun_tube_{s}0': f'gun_{s}0', f'gun_tube_{s}1': f'gun_{s}1', f'jack_f{s}': f'jack_0_{s}', f'jack_r{s}': f'jack_1_{s}'}; m |= {f'jack_f{s}': f'foot_0_{s}', f'jack_r{s}': f'foot_1_{s}', f'jack_f{s}_case': 'hull', f'jack_r{s}_case': 'hull'}
@@ -110,12 +110,12 @@ def pantsir():
 
 
 def tor():
-    b, m = dict(driver_hatch='door', cell_door_l='cell_l', cell_door_r='cell_r', link=None, trackL=None, trackR=None), dict(wheel='@', trackL='belt_l', trackR='belt_r', driver_hatch='door_skin', cell_door_l='cell_skin_l', cell_door_r='cell_skin_r', radar_mast='antenna_skin')
+    b, m = dict(driver_hatch='door', commander_hatch='hatch_r', cell_door_l='cell_l', cell_door_r='cell_r', link=None, trackL=None, trackR=None), dict(wheel='@', trackL='belt_l', trackR='belt_r', driver_hatch='door_skin', commander_hatch='hatch_skin_r', cell_door_l='cell_skin_l', cell_door_r='cell_skin_r', radar_mast='antenna_skin')
     for S, s in (('L', 'l'), ('R', 'r')):
         for i in range(9): b[f'wheel{S}{i}'] = f'wheel_{i}_{s}'
     for k in range(16): n = (0 if k % 2 else 8)+k//8*4+k//2 % 4+1; b[f'missile_{n}'] = f'cap_{k}'; m[f'missile_{n}'] = f'tube_{k}'      # the front pair of the inner row leaves last
-    for n in ('hull', 'front_detail', 'rear_detail', 'fenders', 'locker_l0', 'locker_l1', 'locker_r0', 'locker_r1', 'driver_hatch_ring', 'commander_hatch_ring', 'commander_hatch'): m[n] = 'hull'
-    return station('Tor-M2', b, m, (), belt=True)
+    for n in ('hull', 'front_detail', 'rear_detail', 'fenders', 'locker_l0', 'locker_l1', 'locker_r0', 'locker_r1', 'driver_hatch_ring', 'commander_hatch_ring'): m[n] = 'hull'
+    return station('Tor-M2', b, m, (), belt=True, screens=dict(screen_1=(0, 0, 96, 68), screen_2=(96, 0, 192, 68), screen_op1=(0, 256, 168, 370), screen_op2=(168, 256, 336, 370), screen_op3=(336, 256, 504, 370)))
 
 
 GREEN, AMBER, RED_ = 0x86e53a, 0xffa030, 0xff4a3c

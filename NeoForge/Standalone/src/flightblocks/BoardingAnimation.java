@@ -31,6 +31,9 @@ public final class BoardingAnimation {
         float turned(float t){return span(inside(t),route.leaving()?.45f:.35f,route.leaving()?.95f:.85f);}
     }
     private static final WeakHashMap<Player,Motion> motion=new WeakHashMap<>();
+    /** Players on their way into a ground vehicle or out of it. */
+    private static final class Way{final Mount mount;int step;Way(Mount m){mount=m;}}
+    private static final WeakHashMap<Player,Way> mounts=new WeakHashMap<>();
     private static float ease(float t){t=Mth.clamp(t,0,1);return t*t*(3-2*t);}
     private static float span(float t,float a,float b){return ease((t-a)/(b-a));}
     /** Rises from a to b and falls again to c. */
@@ -40,10 +43,23 @@ public final class BoardingAnimation {
         if(mc.level==null||!(mc.level.getEntity(track.player()) instanceof Player p))return;
         if(track.route()==null||track.route().ticks().length!=4)motion.remove(p);
         else motion.put(p,new Motion(track.route()));
+        if(track.route()!=null&&track.route().mount()!=null)mounts.put(p,new Way(track.route().mount()));else mounts.remove(p);
     }
     /** Walks the local player along the route after his own movement. Everyone else only needs the pose. */
     static void tick(net.minecraft.client.Minecraft mc){
         if(mc.level==null||mc.isPaused())return;
+        for(var it=mounts.entrySet().iterator();it.hasNext();){
+            var e=it.next();var p=e.getKey();var m=e.getValue();
+            // The last picture stays until the server has seated him.
+            if(++m.step>m.mount.total()+(m.mount.leaving()?0:20)||p.isRemoved()||p.isPassenger()&&m.step>3){it.remove();continue;}
+            if(p!=mc.player||p.isPassenger())continue;
+            p.setPos(m.mount.at(Math.min(m.step,m.mount.total())));p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);p.resetFallDistance();
+            // The view follows the body gently, the mouse still works.
+            if(!m.mount.leaving()||!m.mount.walking(m.step)){
+                p.setYRot(p.getYRot()+Mth.wrapDegrees(m.mount.facing(m.step)-p.getYRot())*.13f);
+                p.setXRot(p.getXRot()*.94f);
+            }
+        }
         for(var it=motion.entrySet().iterator();it.hasNext();){
             var e=it.next();var p=e.getKey();var m=e.getValue();
             if(++m.step>m.route.total()+(p==mc.player&&!m.route.leaving()?20:0)||p.isRemoved()||p.isPassenger()&&m.step>3){it.remove();continue;}
@@ -59,8 +75,27 @@ public final class BoardingAnimation {
             }
         }
     }
-    static void reset(){motion.clear();}
-    static boolean walking(Player p){return motion.containsKey(p);}
+    static void reset(){motion.clear();mounts.clear();}
+    static boolean walking(Player p){return motion.containsKey(p)||mounts.containsKey(p);}
+    /** Draws the climbing figure in place of the stiff player model. False when he is not climbing. */
+    static boolean figure(RenderPlayerEvent.Pre event){
+        if(!(event.getEntity() instanceof net.minecraft.client.player.AbstractClientPlayer p)||p.isPassenger())return false;
+        var way=mounts.get(p);
+        if(way==null)return false;
+        float t=event.getPartialTick();
+        var m=way.mount;
+        double now=Math.min(way.step+t,m.total());
+        var pose=m.pose(now);
+        var stack=event.getPoseStack();
+        stack.pushPose();
+        stack.translate(m.origin().x-Mth.lerp(t,p.xo,p.getX()),m.origin().y-Mth.lerp(t,p.yo,p.getY()),m.origin().z-Mth.lerp(t,p.zo,p.getZ()));
+        stack.mulPose(Axis.YP.rotationDegrees(180-m.yaw()));
+        // He watches his next hold while he climbs, and the way ahead on the ground.
+        float head=pose.yaw(),nod=m.walking(now)?4:pose.lean()>.6?-22:pose.limbs()[3].y>pose.hip().y+.45?-14:12;
+        Figure.draw(p,pose,head,nod,stack,event.getMultiBufferSource(),event.getPackedLight());
+        stack.popPose();
+        return true;
+    }
     private static Motion current(Player p){
         Motion m=motion.get(p);
         return m==null||p.isPassenger()?null:m;

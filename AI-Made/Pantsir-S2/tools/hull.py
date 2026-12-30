@@ -38,6 +38,9 @@ def cab(m):
         B = Bag()                                                                                            # бампер и подножки: лоб, скулы, ступень
         for s in SX:
             box(B, (min(s * 13, s * 18.4), 12.7, -72.4), (max(s * 13, s * 18.4), 15.4, -67.4), O, dict(u=lambda p: grille(p)), hide=''); box(B, (min(s * 14, s * 18), 15.4, -69), (max(s * 14, s * 18), C0, -67.8), O, hide='ud')
+        for s in SX:                                                                                         # нижняя подножка на стойках и поручни у двери водителя
+            box(B, (min(s * 14, s * 19), 6.6, -72.2), (max(s * 14, s * 19), 7.6, -67.6), 'iron', dict(u=lambda p: grille(p))); [box(B, (min(s * 15, s * 16), 7.6, z), (max(s * 15, s * 16), 12.7, z + .8), 'iron', hide='ud') for z in (-72, -68.6)]
+            a, b = sorted((s * (CX + .9), s * (CX + 1.7))); box(B, (a, 28, -58.6), (b, 44, -57.8), 'iron'); [box(B, (min(s * CX, s * (CX + .9)), y, -58.6), (max(s * CX, s * (CX + .9)), y + .8, -57.8), 'iron', hide='ew') for y in (28.6, 42.6)]
         A = [(-18.6, 12.4, -72.5), (-16.4, 12.4, -78.4), (16.4, 12.4, -78.4), (18.6, 12.4, -72.5)]; C = [(x, 20.6, z) for x, _, z in A]
         def bump(p): p.fill('a'); p.rect(0, 0, p.w, 1, 'h1'); p.rect(0, p.h // 2, p.w, 1, 's1'); p.rect(0, p.h // 2 + 1, p.w, 1, 'h1'); p.rect(0, p.h - 1, p.w, 1, 's1')
         B.add(loft(A, C, side=lambda i: dict(mat=O, deco=bump, bevel=False), capA=dict(mat=O, tone='s2', bevel=False), capB=dict(mat=O, deco=lambda p: (p.fill('h1'), p.rect(0, p.h - 2, p.w, 2, 'a')), bevel=False)))
@@ -106,6 +109,13 @@ def body(m):
             for y in (29.4, 40.6): box(B, (x0, y, hz - .6), (x1, y + 2, hz + .6), O, hide=q)
             for y in (30.5, 34.5, 38.5) if s < 0 else (): box(B, (min(a, s * (X + 1.6)), y, -28), (max(a, s * (X + 1.6)), y + .8, -22), 'iron', hide=q)
             box(B, (x0, 35, -28.6), (x1, 36, -26.4), 'iron', hide=q); B.put(m, 'crew_door_' + n, (s * X, 36, hz))
+        c = (s * (X + 1.3), 25.6, -24.5)                                                                      # откидная лестница: в походном положении прижата к двери
+        with m.group('steps_' + n, c):
+            B = Bag(); a, b = sorted((s * (X + 1.1), s * (X + 1.9)))
+            for z in (-28.6, -21.2): box(B, (a, 5.4, z), (b, 25.8, z + .8), 'iron')
+            for y in (6, 11.4, 16.8, 22.2): x0, x1 = sorted((s * (X + .5), s * (X + 2.5))); box(B, (x0, y, -27.8), (x1, y + .8, -21.2), 'iron', dict(u=lambda p: grille(p)), hide='ns')
+            B.put(m, 'steps_' + n, c)
+        B = Bag(); a, b = sorted((s * (X + .8), s * (X + 1.6))); box(B, (a, 29, -31.6), (b, 45, -30.8), 'iron'); [box(B, (min(s * X, s * (X + .8)), y, -31.6), (max(s * X, s * (X + .8)), y + .8, -30.8), 'iron', hide='ew') for y in (29.6, 43.6)]; B.put(m, 'crew_rail_' + n, (s * X, 36, -17))
     B = Bag()                                                                                                # лестницы и поручни на корме
     for s in SX:
         for x in (8.5, 15.5):

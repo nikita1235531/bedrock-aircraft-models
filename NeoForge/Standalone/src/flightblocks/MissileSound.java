@@ -194,7 +194,7 @@ final class MissileSound {
 
     private static boolean muffled(Minecraft mc){
         return mc.player!=null&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow
-            &&(mc.player.getVehicle() instanceof Jet||mc.player.getVehicle() instanceof Vehicle v&&v.cab!=null&&!StationHud.sight);
+            &&(mc.player.getVehicle() instanceof Jet||mc.player.getVehicle() instanceof Vehicle v&&v.cab&&!StationHud.sight);
     }
     static void cue(String id,Vec3 at,float volume,float pitch,int delay){
         if(volume<.006f)return;

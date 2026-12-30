@@ -57,6 +57,10 @@ def details(m):
         for z, o in ((z0, -1), (z1, 1)): B.add([f([(x0, 18.4, z), (x1, 18.4, z), (x1, 17.8, z), (x0, 17.8, z)], (0, 0, o), O, tone='a', bevel=False), f([(x1, 18.4, z), (x2, 15.6, z), (x2 - s * .5, 15.6, z), (x1, 17.8, z)], (0, 0, o), O, tone='a', bevel=False)])
         for z in (-38, -16, 6, 28): c = (s * (HB + 3.4), 13.6, z); B.add(cyl((s * HB, 13.6, z), (s * (HB + 7), 13.6, z), 1.5, 1.5, 8, 'x', mat='iron', capA=None))
         for z, y, _ in ROAD: B.box((min(s * (HB - .2), s * (HB + 1.6)), y - 1.4, z - 1.4), (max(s * (HB - .2), s * (HB + 1.6)), y + 1.4, z + 6), 'iron')
+        for x0, x1, y, h in ((s * BW, s * 27.6, 25.4, 1), (s * 28.9, s * 31.4, 8.4, 1)):                            # ступень на борту и подножка под полкой
+            B.box((min(x0, x1), y, -55), (max(x0, x1), y + h, -49), 'iron', dict(u=lambda p: grille(p)))
+        for z in (-54.6, -49.8): B.box((min(s * 29.4, s * 30.2), 9.4, z), (max(s * 29.4, s * 30.2), 15.8, z + .7), 'iron', hide='u')
+        a, b = sorted((s * 22.6, s * 23.4)); [B.box((a, YD, z), (b, YD + 2.4, z + .8), 'iron', hide='d') for z in (-55.6, -49.2)]; B.box((a, YD + 2.4, -55.6), (b, YD + 3.2, -48.4), 'iron')      # поручень на палубе
     B.put(m, 'fenders', (0, 18, 0))
 
 def lockers(m):

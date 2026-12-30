@@ -33,15 +33,18 @@ final class StationRenderer {
             if(part.vertices().length==0||part.material()!=0||part.name().equals("link"))continue;
             if(!near&&(part.name().startsWith("needle_")||part.name().startsWith("lamp_")))continue;
             pose.pushPose();
-            if(place(v,parts,part,t,pose))emit(out,pose,part.vertices(),part.name().startsWith("lamp_")?LightTexture.FULL_BRIGHT:part.name().startsWith("ops_")?lamps:light);
+            if(place(v,parts,part,t,pose))emit(out,pose,part.vertices(),part.name().startsWith("lamp_")?LightTexture.FULL_BRIGHT:part.name().contains("ops_")?lamps:light);
             pose.popPose();
         }
         var belt=MotionTable.belt(v.model);
         if(belt!=null)for(int side=-1;side<=1;side+=2)belt(v,belt,parts.get("link").vertices(),side,t,out,pose,light);
         for(var rider:v.getPassengers()){
-            var eye=v.eye(rider);
-            boolean inside=v.seat(rider)>0;
-            Crew.draw(rider,(float)eye.x,(float)eye.y-.17f,(float)eye.z+.12f,inside?.62f:.68f,v.getViewYRot(t),0,inside?0:.18f*v.seenSteer/33,pose,buffers,inside?lamps:light);
+            if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person==mc.player&&aboard&&mc.getCameraEntity()==person)continue;
+            int seat=v.seat(rider);
+            float grip=seat>0?0:v.tor()?Mth.lerp(t,v.dash.oldLeft,v.dash.left)-Mth.lerp(t,v.dash.oldRight,v.dash.right):Mth.lerp(t,v.oldSteer,v.seenSteer)/33;
+            var k=Mount.seated(v.tor(),seat,grip);
+            Figure.draw(person,new Mount.Pose(k.hip(),k.yaw(),k.lean(),k.scale(),k.limbs(),new boolean[4]),
+                Mth.wrapDegrees(Mth.rotLerp(t,person.yHeadRotO,person.yHeadRot)-v.getViewYRot(t)),person.getViewXRot(t),pose,buffers,seat>0&&!(v.tor()&&seat==1)?lamps:light);
         }
         // Screens glow by themselves. Only the own crew receives an air picture, other cabs show a standby page.
         if(near){
@@ -161,12 +164,16 @@ final class StationRenderer {
         };
         float tilt=Mth.lerp(t,v.oldTilt,v.seenTilt),up=Mth.lerp(t,v.oldRaise,v.raise);
         return switch(n){
-            case "crew_l" -> Axis.YP.rotationDegrees(102*swing(Mth.lerp(t,v.oldDoors[1],v.doors[1])));
-            case "crew_r" -> Axis.YP.rotationDegrees(-102*swing(Mth.lerp(t,v.oldDoors[2],v.doors[2])));
+            // First the ladder comes down, then the door opens.
+            case "crew_l" -> Axis.YP.rotationDegrees(102*swing(Mth.clamp((Mth.lerp(t,v.oldDoors[1],v.doors[1])-.4f)/.6f,0,1)));
+            case "crew_r" -> Axis.YP.rotationDegrees(-102*swing(Mth.clamp((Mth.lerp(t,v.oldDoors[2],v.doors[2])-.4f)/.6f,0,1)));
+            case "steps_l" -> Axis.ZP.rotationDegrees(-180*(1-ease(Mth.clamp(Mth.lerp(t,v.oldDoors[1],v.doors[1])/.55f,0,1))));
+            case "steps_r" -> Axis.ZP.rotationDegrees(180*(1-ease(Mth.clamp(Mth.lerp(t,v.oldDoors[2],v.doors[2])/.55f,0,1))));
+            case "hatch_r" -> Axis.XP.rotationDegrees(95*swing(Mth.lerp(t,v.oldDoors[2],v.doors[2])));
             case "whip_l","whip_r" -> v.battery==null?null:Axis.XP.rotationDegrees(v.battery.bend(t)).mul(Axis.ZP.rotationDegrees(-v.battery.lean(t)));
             case "door" -> {
                 float o=swing(Mth.lerp(t,v.oldDoors[0],v.doors[0]));
-                yield v.tor()?Axis.XP.rotationDegrees(95*o):Axis.YP.rotationDegrees(-60*o);
+                yield v.tor()?Axis.XP.rotationDegrees(95*o):Axis.YP.rotationDegrees(-82*o);
             }
             case "cell_l" -> Axis.ZP.rotationDegrees(92*ease(Mth.lerp(t,v.oldCells,v.cells)));
             case "cell_r" -> Axis.ZP.rotationDegrees(-92*ease(Mth.lerp(t,v.oldCells,v.cells)));

@@ -46,7 +46,7 @@ final class StationPanel {
         vehicle=v.getId();tick=v.tickCount;
         page(0,0);frame();scope(v);
         page(1,0);frame();target(v);
-        if(v.pantsir()){
+        if(v.places()>0){
             big(0,BIG);overview(v);
             big(1,BIG);camera(v);
             big(2,BIG);weapons(v);
@@ -198,17 +198,28 @@ final class StationPanel {
     private void weapons(Vehicle v){
         desk();
         fill(2,5,46,BH-10,BLACK);
-        for(int n=0;n<12;n++){
-            // The tube with the number n, seen from behind.
-            int side=n%2,column=n%4<2?1:0,row=2-n/4,x=side==0?28+column*9:13-column*9,y=9+row*9;
-            boolean full=v.battery==null||v.battery.closed(n);
-            box(x,y,8,8,full?OCHRE:GRID);
-            if(full)fill(x+2,y+2,4,4,OCHRE);
+        if(v.tor()){
+            // Two rows of cells on each side of the launcher, seen from above.
+            for(int n=0;n<16;n++){
+                int out=n<8?0:1,x=n%2==0?27+out*10:14-out*10,y=7+n/2%4*9;
+                boolean full=v.battery==null||v.battery.closed(n);
+                box(x,y,8,8,full?OCHRE:GRID);
+                if(full)fill(x+2,y+2,4,4,OCHRE);
+            }
+            text(v.rounds()+"/16",9,45,v.rounds()<4?RED:TEXT);
+        }else{
+            for(int n=0;n<12;n++){
+                // The tube with the number n, seen from behind.
+                int side=n%2,column=n%4<2?1:0,row=2-n/4,x=side==0?28+column*9:13-column*9,y=9+row*9;
+                boolean full=v.battery==null||v.battery.closed(n);
+                box(x,y,8,8,full?OCHRE:GRID);
+                if(full)fill(x+2,y+2,4,4,OCHRE);
+            }
+            fill(23,10,3,24,DIM);
+            int full=v.air.spec.shells(),n=v.shells();
+            fill(5,40,40,3,GRID);fill(5,40,40*n/Math.max(1,full),3,n<200?RED:TEXT);
+            text(""+n,5,45,n<200?RED:TEXT);
         }
-        fill(23,10,3,24,DIM);
-        int full=v.air.spec.shells(),n=v.shells();
-        fill(5,40,40,3,GRID);fill(5,40,40*n/Math.max(1,full),3,n<200?RED:TEXT);
-        text(""+n,5,45,n<200?RED:TEXT);
         text(tr("mode"),51,7,INK);
         String mode=tr(v.fireMode()==2?"auto":v.fireMode()==1?"assist":"manual");
         fill(50,15,33,9,v.fireMode()==2?0xb02a20:BUTTON);text(mode,51,16,v.fireMode()==2?WHITE:INK);

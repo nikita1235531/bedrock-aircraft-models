@@ -147,7 +147,7 @@ final class Boarding {
         if(event.getEntityBeingMounted() instanceof Jet j&&j.isAlive()&&!j.boarding.emergency){
             event.setCanceled(true);
             if(p instanceof ServerPlayer pilot)j.boarding.leave(pilot);
-        }else if(event.getEntityBeingMounted() instanceof Vehicle v&&v.isAlive()&&v.cab!=null&&!v.leaving){
+        }else if(event.getEntityBeingMounted() instanceof Vehicle v&&v.isAlive()&&v.cab&&!v.leaving){
             event.setCanceled(true);
             if(p instanceof ServerPlayer driver)v.leave(driver);
         }

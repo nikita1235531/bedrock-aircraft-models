@@ -14,3 +14,5 @@
 **Анимации:** `radar_spin`, `radar_stow`, `cells_open`.
 
 Пропорции сняты с модели [Tor-M2 SAM](https://sketchfab.com/3d-models/tor-m2-sam-russian-army-warno-mod-0fc2b4788fc8478fa0f6aa5d6ff862e0) автора rran81. Геометрия и текстура свои. В игре не проверялась.
+
+**Отсек оператора:** группа `operators` в `interior`: `ops_shell`, `ops_console`, `ops_seats`, экраны `screen_op1–3`, место `operator` в `pjm-vehicles.json`. Сделан по кадрам изнутри из [ролика о работе расчётов](https://archive.org/details/youtube-_rTgIVSlPgg). На борту добавлены ступени и поручни.

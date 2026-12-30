@@ -188,6 +188,7 @@ public final class Client {
     }
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
         if(event.getEntity().getVehicle() instanceof Jet||event.getEntity().getVehicle() instanceof Vehicle)event.setCanceled(true);
+        else if(BoardingAnimation.figure(event))event.setCanceled(true);
         else BoardingAnimation.face(event);
     }
     @SubscribeEvent public static void hand(RenderHandEvent event){
@@ -211,9 +212,9 @@ public final class Client {
             float yaw=rider.getViewYRot(t)+(front?180:0);
             float pitch=rider.getViewXRot(t)*(front?-1:1);
             Vec3 center=v.getPosition(t).add(0,v.rotor()?2.45:2.05,0);
-            if(!detached)return new View(v.cab!=null?v.getPosition(t).add(v.seen(v.eye(rider),t)):center,yaw,pitch,0);
+            if(!detached)return new View(v.cab?v.getPosition(t).add(v.seen(v.eye(rider),t)):center,yaw,pitch,0);
             pitch=Mth.clamp(pitch+12,-80,80);
-            Vec3 delta=Vec3.directionFromRotation(pitch,yaw).scale(v.rotor()?-9:v.cab!=null?-11:v.iskander()?-10:-8);
+            Vec3 delta=Vec3.directionFromRotation(pitch,yaw).scale(v.rotor()?-9:v.cab?-11:v.iskander()?-10:-8);
             var hit=v.level().clip(new ClipContext(center,center.add(delta),ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,v));
             return new View(hit.getType()==HitResult.Type.MISS?center.add(delta):hit.getLocation().subtract(delta.scale(.02)),yaw,pitch,0);
         }
@@ -300,6 +301,7 @@ public final class Client {
             var hit=Pylon.target(mc.player);
             if(hit==null){
                 String hint=Pylon.hint(mc.player);
+                if(hint==null&&mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult to&&to.getEntity() instanceof Vehicle v)hint=v.place(mc.player);
                 if(hint!=null){g.drawCenteredString(mc.font,hint,g.guiWidth()/2,g.guiHeight()/2+18,0xffd2a550);return;}
                 if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult target
                         &&target.getEntity() instanceof Jet parked&&parked.systems.parked()&&!mc.player.isSpectator())

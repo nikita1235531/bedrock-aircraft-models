@@ -29,6 +29,7 @@ public final class SystemsTest {
         DamageZoneCheck.run();
         BlazeCheck.run();
         RicochetCheck.run();
+        MountCheck.run();
         assert Airbrake.spoiler(0,1,1)==0;
         assert Airbrake.spoiler(12,1,0)==0;
         assert Airbrake.spoiler(28,1,0)==.5f;

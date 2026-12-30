@@ -1,9 +1,10 @@
 """Отделение управления: пол, стенки, два кресла, приборы, рычаги. И числа для мода."""
 from geo import *
 from gadgets import *
+import operators
 def build(m):
     F = []; w, zb, y1 = 16.4, -42.4, YD - .9; zi = lambda y: zg(y) + 2.2; zf = -69.6; ht = [oct8(4.1, (x, -52)) for x in SEAT]
-    F += sheet(rect(-w, zf + 5, w, zb), flat(FL), (0, 1, 0), mat='rubber', nests=[(-15, -60, -5, -46), (-2, -60, 8, -46)]) + sheet(rect(-w, FL, w, y1), wall(zb), (0, 0, -1), mat='tan', seams=[('y', 24), ('x', -4)], bolts=[(-14, 32), (14, 32)], nests=[(9, 14, 15, 30)])
+    F += sheet(rect(-w, zf + 5, w, zb), flat(FL), (0, 1, 0), mat='rubber', nests=[(-15, -60, -5, -46), (-2, -60, 8, -46)]) + sheet(rect(-w, FL, w, y1), wall(zb), (0, 0, -1), H=[operators.GATE], mat='tan', seams=[('y', 24), ('x', -4)], bolts=[(-14, 32), (14, 32)])
     F += sheet([(-w, zi(y1)), (w, zi(y1)), (w, zb), (-w, zb)], flat(y1), (0, -1, 0), H=ht, mat='tan', seams=[('z', -58)])
     for o8 in ht: F += tunnel([(a, YD - .85, b) for a, b in o8], [(a, y1, b) for a, b in o8], 'rubber')
     yb = 25.2                                                                                                # излом передней стенки
@@ -35,7 +36,7 @@ def build(m):
     B.put(m, 'seats', (0, CU, -51))
 def numbers(path, T):
     b = lambda x, y, z: [round(-x / 16, 4), round(y / 16, 4), round(-z / 16, 4)]
-    seats = [dict(name=n, position=b(x, CU, -51), eye=b(x, EYE, -54), exit=b(s * 40, 0, -52)) for n, x, s in (('driver', SEAT[0], -1), ('commander', SEAT[1], 1))]
+    seats = [dict(name=n, position=b(x, CU, -51), eye=b(x, EYE, -54), exit=b(s * 40, 0, -52)) for n, x, s in (('driver', SEAT[0], -1), ('commander', SEAT[1], 1))] + [dict(name='operator', position=b(operators.X, CU, operators.SEATZ), eye=b(*operators.EYE_), exit=b(40, 0, -52))]
     json.dump(dict(scale='16 units = 1 block', rider_scale=.85, seats=seats, screens=[dict(bone=n, center=b(x, y, z), size=[round((4.85) / 16, 4), round((3.45) / 16, 4)], normal=[round(0, 4), round(math.sin(math.radians(10)), 4), round(-math.cos(math.radians(10)), 4)]) for n, x, y, z in [('screen_1', -0.28, 23.18, -64.1), ('screen_2', 6.52, 23.18, -64.1)]], 
         controls=dict(steer_levers=dict(bones=['steer_l', 'steer_r'], swing=18), gear_lever=dict(pivot=b(-4.4, FL, -57), swing=14), control_grip=dict(pivot=b(8.6, 19.9, -62.4), swing=10), pedals=dict(bones=['pedal_brake', 'pedal_gas'], swing=14)), turret=dict(bone='turret', pivot=b(*TP)), rotors=[dict(bone='radar', pivot=b(*RP), axis='y')], missiles=[dict(bone=f'missile_{k + 1}', muzzle=b(s * x, T3, z), up=True) for k, (s, x, z) in enumerate((s, x, z) for s in SX for x in (4, 8.5) for z in (-13.6, -7, -.4, 6.2))],
         doors=[dict(bone='cell_door_' + n, pivot=b(s * (CW + 1.5), T3 + .3, -3.5), axis='z', angle=-s * 92) for s, n in ((-1, 'l'), (1, 'r'))] + [dict(bone=n, pivot=b(x, YD + .7, -47.2), axis='x', angle=95) for n, x in zip(('driver_hatch', 'commander_hatch'), SEAT)], **T.pjm()), open(path, 'w'), ensure_ascii=False, indent=1)
