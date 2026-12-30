@@ -62,6 +62,15 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
         }
         return new Shape(hull,glazing,racks,hi-lo,(top+bottom)/2,(lo+hi)/2);
     }
+    /** The whole aircraft around the origin, its length filling size. Used by the tracking camera of the launchers. */
+    static void portrait(String id,float size,PoseStack pose,MultiBufferSource buffers,int light){
+        var shape=models.computeIfAbsent(id,Miniatures::load);
+        float k=size/shape.length;
+        pose.pushPose();
+        pose.scale(k,k,k);pose.translate(0,-shape.centerY,-shape.centerZ);
+        draw(shape.hull,FlightBlocks.id("textures/bedrock/vehicle/"+id+".png"),pose,buffers,light,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,false);
+        pose.popPose();
+    }
     @Override public void renderByItem(ItemStack item,ItemDisplayContext context,PoseStack pose,
                                      MultiBufferSource buffers,int light,int overlay){
         String id=BuiltInRegistries.ITEM.getKey(item.getItem()).getPath();

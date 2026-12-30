@@ -422,5 +422,13 @@
   "flightblocks.panel.no_picture": "ВЫКЛ",
   "flightblocks.panel.range": "Д",
   "flightblocks.panel.height": "В",
-  "flightblocks.sam.hit": "Цель поражена · %s м"
+  "flightblocks.sam.hit": "Цель поражена · %s м",
+  "flightblocks.camera.title": "КАМЕРА СОПРОВОЖДЕНИЯ",
+  "flightblocks.camera.search": "ПОИСК ЦЕЛИ",
+  "flightblocks.camera.off": "КАМЕРА ВЫКЛ",
+  "flightblocks.camera.acquiring": "НАВЕДЕНИЕ",
+  "flightblocks.camera.locked": "ЗАХВАТ",
+  "flightblocks.camera.round_away": "РАКЕТА ИДЁТ",
+  "flightblocks.camera.destroyed": "ПОРАЖЕНА",
+  "flightblocks.camera.lost": "ПОТЕРЯНА"
 }

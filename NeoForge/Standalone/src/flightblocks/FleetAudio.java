@@ -7,7 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundSource;
 
 final class FleetAudio {
-    static final byte STOP=0,RUN=1,LAUNCH=2,EJECT=3;
+    static final byte STOP=0,RUN=1,LAUNCH=2,EJECT=3,HIT=4;
     static final int RANGE=300;
     // OpenAL already supplies linear distance attenuation up to RANGE.
     static float trim(double d){

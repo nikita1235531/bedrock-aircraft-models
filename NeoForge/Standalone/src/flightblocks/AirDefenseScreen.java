@@ -14,8 +14,10 @@ final class AirDefenseScreen extends Screen {
     private static final int[] SCALES=FleetScope.SCALES;
     private static final int PANEL=0xff1b1d1f,FIELD=0xff232629,BUTTON=0xff2a2d30,HOVER=0xff3a3e42,DARK=0xff141617;
     private final Vehicle station;
-    private int scale=-1,panel,span,cx,cy,radius,strip,listTop,rows,page,filter;
+    private int scale=-1,panel,span,cx,cy,radius,strip,camX,camY,camW,camH,listTop,rows,page,filter;
     private Button fire;
+    /** The scale follows the target until the operator picks one. */
+    private boolean chosen;
     AirDefenseScreen(Vehicle v){super(v.getName());station=v;}
     private static Component tr(String key,Object... args){return Component.translatable("flightblocks.sam."+key,args);}
     @Override public boolean isPauseScreen(){return false;}
@@ -41,6 +43,14 @@ final class AirDefenseScreen extends Screen {
         panel=width-pw;span=pw-16;strip=Math.clamp(height/6,34,64);
         radius=Math.max(30,Math.min((panel-20)/2,(height-strip-58)/2));
         cx=panel/2;cy=26+radius+4;
+        camW=0;
+        if(launcher()){
+            // The camera stands beside the plan view. Where there is no room the circle gives way.
+            int want=Math.clamp(panel*42/100,84,230);
+            radius=Math.max(30,Math.min(radius,(panel-want-24)/2));
+            cx=8+radius;cy=30+(height-strip-46)/2;
+            camX=2*radius+16;camW=panel-camX-8;camH=Math.min(height-strip-44,camW*4/5);camY=cy-camH/2;
+        }
         int x=panel+8,y=28,third=(span-4)/3;
         key(tr("deploy"),x,y,(span-2)/2,4,()->send(4));
         key(tr("radar"),x+(span-2)/2+2,y,span-(span-2)/2-2,5,()->send(5));
@@ -58,12 +68,13 @@ final class AirDefenseScreen extends Screen {
         rows=Math.max(1,(height-listTop-(launcher()?132:92))/18);
         if(launcher())fire=key(tr("fire"),x,height-40,span,3,()->send(3));
         key(tr("close"),x,height-20,span,-1,this::onClose);
-        key(Component.literal("-"),8,5,16,-1,()->scale=Math.min(SCALES.length-1,scale+1));
-        key(Component.literal("+"),26,5,16,-1,()->scale=Math.max(0,scale-1));
+        key(Component.literal("-"),8,5,16,-1,()->{chosen=true;scale=Math.min(SCALES.length-1,scale+1);});
+        key(Component.literal("+"),26,5,16,-1,()->{chosen=true;scale=Math.max(0,scale-1);});
         tick();
     }
     @Override public void tick(){
         if(minecraft.player==null||minecraft.player.getVehicle()!=station||station.isRemoved()){onClose();return;}
+        if(!chosen){scale=0;while(scale<SCALES.length-1&&SCALES[scale]<FleetScope.fit(station))scale++;}
         if(fire!=null){
             var t=FleetScope.track(station,station.target());
             fire.active=station.armed()&&t!=null&&!station.waiting()&&station.rounds()>0&&!t.friend();
@@ -103,6 +114,7 @@ final class AirDefenseScreen extends Screen {
         return false;
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        if(x<panel)chosen=true;
         if(x<panel)scale=Math.clamp(scale-(int)Math.signum(dy),0,SCALES.length-1);
         else page=Math.clamp(page-(int)Math.signum(dy),0,Math.max(0,(list().size()-1)/rows));
         return true;
@@ -131,6 +143,10 @@ final class AirDefenseScreen extends Screen {
             g.drawCenteredString(font,text,cx,cy-4,OCHRE);
         }
         heights(g,partial);
+        if(camW>0){
+            g.drawString(font,Component.translatable("flightblocks.camera.title"),camX,camY-11,GREY,false);
+            TargetCamera.draw(g,station,camX,camY,camW,camH,partial);
+        }
         g.fill(0,23,width,24,OCHRE);
         g.drawString(font,tr("range",(int)range()),48,9,GREY,false);
         g.drawString(font,font.plainSubstrByWidth(title.getString(),span),panel+8,9,WHITE,false);

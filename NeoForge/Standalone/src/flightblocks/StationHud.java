@@ -61,6 +61,8 @@ final class StationHud {
         if(v.armed()){
             int r=Math.clamp(g.guiHeight()/6,31,54);
             FleetScope.draw(g,v,g.guiWidth()-r-10,r+10,r,Math.max(v.radar()?512:256,FleetScope.fit(v)),false,partial);
+            // A small copy of the tracking camera under the radar while there is something to see.
+            if(!v.radar()&&!sight&&TargetCamera.busy(v)){int cw=2*r,ch=cw*3/4;TargetCamera.draw(g,v,g.guiWidth()-cw-10,2*r+18,cw,ch,partial);}
         }
         if(sight)reticle(g,mc,v,target);
         return true;

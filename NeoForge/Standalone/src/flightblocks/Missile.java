@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -332,19 +333,22 @@ final class Missile extends Entity {
         box=box.inflate(weapon.station()?2.6:1.1);
         Vec3 point=box.contains(start)?start:box.clip(start,to).orElse(null);
         if(point==null)return false;
+        tell(world,point); // while the target still exists
         if(target instanceof Missile other)other.shootDown();
         else if(target instanceof Kab500||target instanceof VehicleRound)target.discard();
         else{
             target.hurt(world.damageSources().explosion(this,shooter(world)),100);
         }
-        tell(world,point);
         burst(world,point);
         return true;
     }
     /** The crew of a launcher cannot see a hit thousands of blocks away. */
     private void tell(ServerLevel world,Vec3 at){
-        if(weapon.station()&&shooter(world) instanceof ServerPlayer p&&world.getEntity(carrier) instanceof Vehicle v)
-            p.displayClientMessage(Component.translatable("flightblocks.sam.hit",Math.round(at.distanceTo(v.position()))),true);
+        if(!weapon.station()||!(world.getEntity(carrier) instanceof Vehicle v)||!(v.getFirstPassenger() instanceof ServerPlayer p))return;
+        p.displayClientMessage(Component.translatable("flightblocks.sam.hit",Math.round(at.distanceTo(v.position()))),true);
+        // The camera shows the burst only if this was the target on its screen.
+        if(contact!=null&&world.getEntity(v.target()) instanceof Entity e&&e.getUUID().equals(contact))
+            PacketDistributor.sendToPlayer(p,new Fleet.Signal(v.getId(),at,FleetAudio.HIT));
     }
     private static Vec3 closest(Vec3 a,Vec3 b,Vec3 p){
         Vec3 d=b.subtract(a);

@@ -422,5 +422,13 @@
   "flightblocks.panel.no_picture": "OFF",
   "flightblocks.panel.range": "R",
   "flightblocks.panel.height": "H",
-  "flightblocks.sam.hit": "Target hit · %s m"
+  "flightblocks.sam.hit": "Target hit · %s m",
+  "flightblocks.camera.title": "TRACKING CAMERA",
+  "flightblocks.camera.search": "SEARCHING",
+  "flightblocks.camera.off": "CAMERA OFF",
+  "flightblocks.camera.acquiring": "ACQUIRING",
+  "flightblocks.camera.locked": "LOCKED",
+  "flightblocks.camera.round_away": "ROUND AWAY",
+  "flightblocks.camera.destroyed": "DESTROYED",
+  "flightblocks.camera.lost": "LOST"
 }

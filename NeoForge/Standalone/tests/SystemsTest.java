@@ -24,6 +24,7 @@ public final class SystemsTest {
         TrolleyCheck.run();
         MissileMotionCheck.run();
         MotorStyleCheck.run();
+        WreckCheck.run();
         assert Airbrake.spoiler(0,1,1)==0;
         assert Airbrake.spoiler(12,1,0)==0;
         assert Airbrake.spoiler(28,1,0)==.5f;

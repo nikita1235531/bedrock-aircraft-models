@@ -18,7 +18,7 @@ final class FleetScope {
         picture=air;stamp=mc.level.getGameTime();
         shown.keySet().removeIf(id->air.tracks().stream().noneMatch(t->t.id()==id));
     }
-    static void reset(){picture=null;shown.clear();}
+    static void reset(){picture=null;shown.clear();TargetCamera.reset();}
     static List<AirDefense.Track> tracks(Vehicle v){
         return picture==null||picture.station()!=v.getId()||v.level().getGameTime()-stamp>30?List.of():picture.tracks();
     }

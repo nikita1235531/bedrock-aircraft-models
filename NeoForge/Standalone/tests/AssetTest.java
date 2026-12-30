@@ -30,9 +30,9 @@ public final class AssetTest {
         }
         try(var in=resource("textures/fx/missile_fx.png")){
             var sheet=ImageIO.read(in);
-            assert sheet.getWidth()==256&&sheet.getHeight()==128;
+            assert sheet.getWidth()==256&&sheet.getHeight()==160;
             // Transparent cell borders keep neighbours from bleeding in at a distance.
-            for(int x=0;x<256;x++)for(int y=0;y<128;y++)
+            for(int x=0;x<256;x++)for(int y=0;y<160;y++)
                 if(x%32==0||x%32==31||y%32==0||y%32==31)assert sheet.getRGB(x,y)>>>24==0:x+" "+y;
         }
         try(var in=resource("sounds.json")){

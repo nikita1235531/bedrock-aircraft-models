@@ -39,8 +39,8 @@ final class MissileShard extends Particle {
         if(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(center)>256*256)return;
         int count=switch(mc.options.particles().get()){
             case MINIMAL -> 0;
-            case DECREASED -> 4;
-            default -> 9;
+            case DECREASED -> 8;
+            default -> 18;
         };
         for(int i=0;i<count;i++)
             mc.particleEngine.add(new MissileShard(mc.level,center,missile.getLookAngle(),i*Math.PI*2/count));

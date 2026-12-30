@@ -18,4 +18,16 @@
 | [189446](https://freesound.org/people/qubodup/sounds/189446/) | qubodup | Пролёт самолёта | шум воздуха |
 | [182050](https://freesound.org/people/qubodup/sounds/182050/) | qubodup | Звуковой удар истребителя | пролёт |
 
-Звуки взрывов собраны раньше и здесь не менялись.
+## Взрывы
+
+| Номер | Автор | Запись | Где слышно |
+|---|---|---|---|
+| [165808](https://freesound.org/people/sidohzen/sounds/165808/) | sidohzen | Подрыв найденных мин, 4 кг тротила, с падающими обломками | взрыв вблизи, обломки |
+| [530163](https://freesound.org/people/wyskoj/sounds/530163/) | wyskoj | Взрыв в лесу, падает дерево | взрыв вблизи, в воздухе |
+| [251401](https://freesound.org/people/felix.blume/sounds/251401/) | felix.blume | Динамит в горах, 5300 м | удар, средняя и большая дистанция, эхо |
+| [475780](https://freesound.org/people/felix.blume/sounds/475780/) | felix.blume | Взрыв в открытом карьере, Чили | дальний гул, бас |
+| [182432](https://freesound.org/people/qubodup/sounds/182432/) | qubodup | Подрыв заряда, видео ведомства США | взрыв в воздухе |
+| [160798](https://freesound.org/people/Evan%20Cruder/sounds/160798/) | Evan Cruder | Динамит на празднике, долгое горное эхо | эхо в поле |
+| [734094](https://freesound.org/people/modusmogulus/sounds/734094/) | modusmogulus | Взрыв в сосновом лесу с 200 м | эхо в лесу |
+
+Эхо среди домов и в помещении осталось от прежнего набора, его источники указаны в `tools/blast_audio.py`.

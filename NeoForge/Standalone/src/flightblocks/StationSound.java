@@ -33,6 +33,7 @@ final class StationSound extends AbstractTickableSoundInstance {
     static void receive(Fleet.Signal msg){
         var mc=Minecraft.getInstance();
         if(mc.level==null)return;
+        if(msg.cue()==FleetAudio.HIT){TargetCamera.hit(msg.id());return;}
         if(msg.cue()==FleetAudio.RUN||msg.cue()==FleetAudio.STOP){
             var old=active.get(msg.id());
             if(old!=null&&!old.isStopped()&&old.level==mc.level&&old.at.distanceToSqr(msg.pos())<.25){

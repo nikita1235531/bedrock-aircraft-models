@@ -268,7 +268,8 @@ public final class Client {
             WreckTrail.render(event);
         }
         // After the clouds, which would otherwise be drawn across tall smoke.
-        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER&&!ChuikaFeed.drawing)MissileFx.render(event);
+        if(!ChuikaFeed.drawing&&(event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES||event.getStage()==RenderLevelStageEvent.Stage.AFTER_WEATHER))
+            MissileFx.render(event,event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES);
     }
     static float stickX(){return stickX;}
     static float stickY(){return stickY;}

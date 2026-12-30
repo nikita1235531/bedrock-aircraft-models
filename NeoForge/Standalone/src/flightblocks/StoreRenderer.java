@@ -13,7 +13,7 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
     private static final Map<Weapon,Collection<JetRenderer.Part>> MODELS=new EnumMap<>(Weapon.class);
     StoreRenderer(EntityRendererProvider.Context ctx){
         super(ctx);
-        MODELS.clear();
+        MODELS.clear();WRECKS.clear();
     }
     private static ResourceLocation texture(Weapon w){
         return FlightBlocks.id("textures/bedrock/projectile/"+w.id+".png");
@@ -56,10 +56,21 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xf000f0).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
         }
     }
+    private static final Map<Weapon,MissileWreck> WRECKS=new EnumMap<>(Weapon.class);
+    /** The round cut into the pieces it breaks into. */
+    static MissileWreck wreck(Weapon w){
+        return WRECKS.computeIfAbsent(w,key->{
+            var parts=MODELS.computeIfAbsent(w,k->JetRenderer.load(FlightBlocks.id("aircraft/"+k.id+".mesh")).values());
+            return new MissileWreck(parts.stream().map(JetRenderer.Part::name).toArray(String[]::new),
+                parts.stream().map(p->new float[]{p.x(),p.y(),p.z()}).toArray(float[][]::new),
+                parts.stream().map(JetRenderer.Part::vertices).toArray(float[][]::new),MissileVisual.height(w),MissileVisual.swing(w,900));
+        });
+    }
     static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light){
         draw(w,age,stack,buffers,light,false);
     }
-    static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light,boolean rackOnly){
+    static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light,boolean rackOnly){draw(w,age,stack,buffers,light,rackOnly,-1);}
+    static void draw(Weapon w,float age,PoseStack stack,MultiBufferSource buffers,int light,boolean rackOnly,int piece){
         var model=MODELS.computeIfAbsent(w,key->JetRenderer.load(FlightBlocks.id("aircraft/"+key.id+".mesh")).values());
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture(w)));
         stack.pushPose();
@@ -69,7 +80,9 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
             stack.mulPose(Axis.ZP.rotationDegrees(3.2f*sway));
         }
         if(w.foldingCruise())stack.mulPose(Axis.XP.rotationDegrees(IntroPose.tilt(age)));
+        int index=-1;
         for(var part:model){
+            index++;
             if(rackOnly!=part.name().equals("carrier_rack"))continue;
             stack.pushPose();
             String name=part.name();
@@ -82,7 +95,7 @@ public final class StoreRenderer extends EntityRenderer<Missile> {
                 stack.scale(scale,scale,1);
             }
             stack.translate(-part.x(),-part.y(),-part.z());
-            float[] v=part.vertices();
+            float[] v=piece<0?part.vertices():wreck(w).vertices[index][piece];
             for(int i=0;i<v.length;i+=9)
                 out.addVertex(stack.last(),v[i],v[i+1],v[i+2]).setColor(0xff000000|(int)v[i+8]).setUv(v[i+3],v[i+4])
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(stack.last(),v[i+5],v[i+6],v[i+7]);
