@@ -50,6 +50,8 @@ final class MotionTable {
         var q=new Quaternionf(a[0],a[1],a[2],a[3]).nlerp(new Quaternionf(b[0],b[1],b[2],b[3]),f);
         return new LandingGear.Pose(a[4]+(b[4]-a[4])*f,a[5]+(b[5]-a[5])*f,a[6]+(b[6]-a[6])*f,1,1,q);
     }
+    /** The same for a vehicle, by the name of its model. */
+    static Quaternionf turn(String id,String bone,float angle){return named(id).turn(bone,angle);}
     /** Turn a surface about its own hinge line. */
     Quaternionf turn(String bone,float angle){
         float[] a=axis.get(bone);

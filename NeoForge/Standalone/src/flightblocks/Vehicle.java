@@ -32,6 +32,7 @@ final class Vehicle extends Entity {
     private static final Cab TRUCK=new Cab(new Vec3(-.5625,2.80,-3.60),new Vec3(-2.15,0,-4.05),new Vec3(-1.55,1.12,-4.05),new Vec3(-.95,1.05,-3.90));
     private static final Cab HATCH=new Cab(new Vec3(-.625,1.94,-3.375),new Vec3(-2.50,0,-3.25),new Vec3(-1.35,2.22,-3.25),new Vec3(-.625,2.24,-3.25));
     final Cab cab;
+    final Dashboard dash=new Dashboard();
     final AirDefense air;
     final GroundDrive drive;
     final String model;
@@ -296,6 +297,11 @@ final class Vehicle extends Entity {
             boolean still=lift()==40&&Math.abs(travel-previousTravel)<.002;
             park+=((still?1:0)-park)*(still?.07f:.3f);
             if(recoil>0)recoil--;
+            if(cab!=null){
+                double go=travel-previousTravel;
+                dash.tick(new Dashboard.State(isVehicle()||armed(),go,Math.toRadians(Mth.wrapDegrees(getYRot()-heading)),drive.profile.top(),
+                    Mth.wrapDegrees(seenTurret-oldTurret),health(),lift(),armed(),slots()==0?1:rounds()/(double)slots()),tickCount);
+            }
             return;
         }
         if(soundDelay>0)soundDelay--;

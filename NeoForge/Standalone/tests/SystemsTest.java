@@ -13,6 +13,7 @@ public final class SystemsTest {
         FleetArcCheck.run();
         ChassisCheck.run();
         StationMeshCheck.run();
+        DashboardCheck.run();
         GroundDriveCheck.run();
         PlaneCollisionCheck.main(args);
         TrainingRouteCheck.run();

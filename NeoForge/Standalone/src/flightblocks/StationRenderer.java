@@ -24,12 +24,14 @@ final class StationRenderer {
         pose.translate(0,Mth.lerp(t,v.drive.oldSink,v.drive.sink),0);
         // The mesh looks along -Z like the aircraft, so both share one attitude.
         pose.mulPose(Jet.attitude(v.getViewYRot(t),-Mth.lerp(t,v.drive.oldPitch,v.drive.pitch),-Mth.lerp(t,v.drive.oldRoll,v.drive.roll)));
+        boolean near=aboard||v.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition())<16*16;
         // From the seat the back of the armour has to be there as well.
         var out=buffers.getBuffer(aboard?RenderType.entityCutoutNoCull(skin):RenderType.entityCutout(skin));
         for(var part:parts.values()){
             if(part.vertices().length==0||part.material()!=0||part.name().equals("link"))continue;
+            if(!near&&(part.name().startsWith("needle_")||part.name().startsWith("lamp_")))continue;
             pose.pushPose();
-            if(place(v,parts,part,t,pose))emit(out,pose,part.vertices(),light);
+            if(place(v,parts,part,t,pose))emit(out,pose,part.vertices(),part.name().startsWith("lamp_")?LightTexture.FULL_BRIGHT:light);
             pose.popPose();
         }
         var belt=MotionTable.belt(v.model);
@@ -37,6 +39,17 @@ final class StationRenderer {
         for(var rider:v.getPassengers()){
             var eye=v.cab.eye();
             Crew.draw(rider,(float)eye.x,(float)eye.y-.17f,(float)eye.z+.12f,.68f,v.getViewYRot(t),0,.18f*v.seenSteer/33,pose,buffers,light);
+        }
+        // Screens glow by themselves. Only the own crew receives an air picture, other cabs show a standby page.
+        if(near){
+            boolean crew=mc.player!=null&&mc.player.getVehicle()==v;
+            if(crew)StationPanel.update(v);
+            out=buffers.getBuffer(RenderType.entityCutout(StationPanel.texture()));
+            for(var part:parts.values())if(part.material()==2){
+                float[] p=part.vertices().clone();
+                if(!crew)for(int i=0;i<p.length;i+=9)p[i+4]+=StationPanel.IDLE;
+                emit(out,pose,p,LightTexture.FULL_BRIGHT);
+            }
         }
         out=buffers.getBuffer(RenderType.entityTranslucentCull(skin));
         for(var part:parts.values()){
@@ -88,6 +101,7 @@ final class StationRenderer {
         if(parent!=null&&!place(v,parts,parent,t,pose))return false;
         String n=part.name();
         if(n.startsWith("cap_"))return Integer.parseInt(n.substring(4))<v.rounds();
+        if(n.startsWith("lamp_"))return v.dash.lit(n.charAt(5)-'0',v.drive.profile.tracked());
         if(n.startsWith("jack_")){
             pose.translate(0,-JACK*Mth.lerp(t,v.oldPark,v.park),0);
             return true;
@@ -112,6 +126,19 @@ final class StationRenderer {
             // The second axle steers along with a smaller angle, so all wheels share one turning centre.
             return tracked||axle>1?spin:Axis.YP.rotationDegrees(-Mth.lerp(t,v.oldSteer,v.seenSteer)*AXLE[axle]).mul(spin);
         }
+        var d=v.dash;
+        if(n.startsWith("needle_"))return MotionTable.turn(v.model,n,d.angle(n.charAt(7)-'0',t));
+        if(n.startsWith("ctl_"))return switch(n){
+            // Up to half a turn each way, about the sloped column.
+            case "ctl_steering_wheel" -> new org.joml.Quaternionf().rotationAxis((float)(-Mth.lerp(t,v.oldSteer,v.seenSteer)/33*Math.toRadians(200)),0,.778f,.628f);
+            case "ctl_steer_l" -> Axis.XP.rotationDegrees(22*Mth.lerp(t,d.oldLeft,d.left));
+            case "ctl_steer_r" -> Axis.XP.rotationDegrees(22*Mth.lerp(t,d.oldRight,d.right));
+            case "ctl_gear_lever" -> Axis.XP.rotationDegrees(16*Mth.lerp(t,d.oldReverse,d.reverse));
+            case "ctl_control_grip" -> Axis.ZP.rotationDegrees(-16*Mth.lerp(t,d.oldGrip,d.grip));
+            case "ctl_pedal_gas" -> Axis.XP.rotationDegrees(-16*Mth.lerp(t,d.oldGas,d.gas));
+            case "ctl_pedal_brake" -> Axis.XP.rotationDegrees(-16*Mth.lerp(t,d.oldBrake,d.brake));
+            default -> null;
+        };
         float tilt=Mth.lerp(t,v.oldTilt,v.seenTilt),up=Mth.lerp(t,v.oldRaise,v.raise);
         return switch(n){
             case "door" -> {

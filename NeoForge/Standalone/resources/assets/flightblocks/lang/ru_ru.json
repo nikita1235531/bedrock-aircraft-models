@@ -414,5 +414,12 @@
   "item.flightblocks.9m338": "9М338",
   "entity.flightblocks.9m338": "9М338",
   "item.flightblocks.tor_m2": "Тор-М2",
-  "entity.flightblocks.tor_m2": "Тор-М2"
+  "entity.flightblocks.tor_m2": "Тор-М2",
+  "flightblocks.panel.standby": "ДЕЖУР",
+  "flightblocks.panel.folded": "СЛОЖЕН",
+  "flightblocks.panel.radar_off": "РЛС НЕТ",
+  "flightblocks.panel.no_target": "НЕТ",
+  "flightblocks.panel.no_picture": "ВЫКЛ",
+  "flightblocks.panel.range": "Д",
+  "flightblocks.panel.height": "В"
 }

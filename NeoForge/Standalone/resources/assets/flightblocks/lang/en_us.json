@@ -414,5 +414,12 @@
   "item.flightblocks.9m338": "9M338",
   "entity.flightblocks.9m338": "9M338",
   "item.flightblocks.tor_m2": "Tor-M2",
-  "entity.flightblocks.tor_m2": "Tor-M2"
+  "entity.flightblocks.tor_m2": "Tor-M2",
+  "flightblocks.panel.standby": "STANDBY",
+  "flightblocks.panel.folded": "STOWED",
+  "flightblocks.panel.radar_off": "RDR OFF",
+  "flightblocks.panel.no_target": "NONE",
+  "flightblocks.panel.no_picture": "OFF",
+  "flightblocks.panel.range": "R",
+  "flightblocks.panel.height": "H"
 }

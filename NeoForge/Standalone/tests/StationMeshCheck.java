@@ -23,6 +23,16 @@ final class StationMeshCheck {
             assert !parent.containsKey("cap_"+spec.tubes());
             for(String joint:id.equals("tor_m2")?List.of("turret","antenna","antenna_fold","door","cell_l","cell_r","link","wheel_8_r"):List.of("turret","guns","antenna","antenna_fold","tracker","door","jack_1_r","wheel_3_l"))
                 assert parent.containsKey(joint):id+" "+joint;
+            boolean tor=id.equals("tor_m2");
+            for(int i=0;i<(tor?6:8);i++){
+                assert parent.containsKey("needle_"+i):id+" needle "+i;
+                // The axis of a needle points at the driver, so it turns in the plane of the dial.
+                var q=MotionTable.turn(id,"needle_"+i,1);
+                assert q.z>.4&&Math.abs(q.x)<.01:id+" "+q;
+            }
+            for(int i=0;i<(tor?4:6);i++)assert parent.containsKey("lamp_"+i):id+" lamp "+i;
+            for(String joint:tor?List.of("ctl_steer_l","ctl_steer_r","ctl_pedal_gas","live_screen_1","live_screen_2"):List.of("ctl_steering_wheel","ctl_pedal_brake","ctl_gear_lever","live_screen_1","live_screen_2"))
+                assert parent.containsKey(joint):id+" "+joint;
             for(String p:parent.values())assert p.isEmpty()||parent.containsKey(p):id+" "+p;
         }
         var belt=MotionTable.belt("tor_m2");

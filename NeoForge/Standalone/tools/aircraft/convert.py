@@ -69,6 +69,33 @@ def tread(src, bones, spec):
     assert 4 <= len(near) <= 14, len(near); return dict(x=round(T.x/16, 4), pitch=round(T.pitch/16, 5), links=[[round(float(v), 4) for v in p] for p in spots])
 
 
+def gauges(bones, sheet, spec, axis):
+    """Needles and warning lamps of the driver's panel. The painted ones are wiped off the skin and come back as small parts the game can move."""
+    c = spec['cluster']; H, W = sheet.shape[:2]; Q = [np.asarray(q) for q in bones[c['mesh']][3]]
+    q = max((q for q in Q if q[0, 7] > .9 and np.linalg.norm(q[:, :3].mean(0)*16-c['at']) < 1.2), key=lambda q: np.ptp(q[:, 0])*np.ptp(q[:, 1])); n = q[0, 5:8]
+    uv = np.round(q[:, 3:5]*(W, H)); u0, v0 = uv.min(0).astype(int); w, h = np.ptp(uv, 0).astype(int); A = np.linalg.lstsq(np.c_[uv-(u0, v0), np.ones(4)], q[:, :3], rcond=None)[0]; right, down, at = A
+    assert right[0] > 0 and down[1] < 0 and abs(np.linalg.norm(right)-np.linalg.norm(down)) < .1*np.linalg.norm(right), (right, down)
+    art = sheet[v0:v0+h, u0:u0+w]; INK, RIM, DARK, RED, WHITE = (16, 18, 20), (111, 120, 123), (43, 47, 50), (184, 48, 42), (223, 227, 224); y, x = np.argwhere((art[..., :3] == WHITE).all(-1))[0]; white = ((u0+x+.5)/W, (v0+y+.5)/H)
+    def part(name, P, colour, pivot): bones[name] = ['', pivot, 0, []]; [bones[name][3].append(np.array([[*p, *white, *n, colour] for p in p4])) for p4 in P]
+    for k, (fx, y, r) in enumerate(c['dials']):
+        x = w*fx if fx < 1 else fx if fx < 100 else w-(fx-100)
+        for j in range(h):
+            for i in range(w):
+                dx, dy = i+.5-x, j+.5-y; d = math.hypot(dx, dy)
+                if r > 4:
+                    if d < r-1 and (art[j, i, :3] == (217, 128, 31)).all(): art[j, i, :3] = INK
+                elif d <= r: art[j, i, :3] = INK if d < 2.2 else RIM if dx+dy < 0 else DARK
+        if r < 4: art[int(y+1.6), int(x+1.6), :3] = RED
+        o = at+right*x+down*y+n*(.0035+.0005*(k % 2)); a = math.tau*.375; along = right*math.cos(a)+down*math.sin(a); side = np.cross(n, along); tip, back, half = (r-2.0, 1.2, .5) if r > 4 else (1.9, .3, .32)
+        part(f'needle_{k}', [[o-along*back+side*half, o-along*back-side*half, o+along*tip-side*half, o+along*tip+side*half]], 0xf08a24, o); axis[f'needle_{k}'] = [round(float(v), 4) for v in n]
+        if r > 4: p = o+n*.001; bones[f'needle_{k}'][3].append(np.array([[*(p+right*a_+down*b_), *white, *n, 0x9aa2a4] for a_, b_ in ((-.9, .9), (.9, .9), (.9, -.9), (-.9, -.9))]))
+    a, b = c['row']; g = art[a:b, 2:w-2, :3]; lit = np.ptp(g.astype(int), axis=-1) > 60; lit |= (g == INK).all(-1); lit[:, c.get('keep', w):] = False; g[lit] = (74, 82, 86)      # wipe the painted row of lamps
+    for k, (x, y, colour) in enumerate(c['lamps']):
+        art[y:y+2, x:x+2, :3] = [int((colour >> s_ & 255)*.26) for s_ in (16, 8, 0)]; o = at+n*.004; part(f'lamp_{k}', [[o+right*(x+a_)+down*(y+b_) for a_, b_ in ((0, 2), (2, 2), (2, 0), (0, 0))]], colour, np.zeros(3))
+    for q4 in (bones[k][3] for k in bones if k.startswith(('needle_', 'lamp_'))):
+        for i, q in enumerate(q4): q4[i] = q if np.cross(q[1, :3]-q[0, :3], q[2, :3]-q[0, :3])@n > 0 else q[::-1]
+
+
 def convert(ident):
     spec = (AIRCRAFT|STATIONS)[ident]; src = REPO/'AI-Made'/spec['model']; d = json.loads((src/f"{spec['model']}.bbmodel").read_text())
     skin = np.array(Image.open(src/f"{spec['model']}.png").convert('RGBA')); H, W = skin.shape[:2]; scale = W/d['resolution']['width']
@@ -140,6 +167,8 @@ def convert(ident):
     for n, (low, up) in spec.get('raise', {}).items():                                            # a longer rod, so it still reaches its case when extended
         for q in bones[n][3]: q = q[1] if isinstance(q, tuple) else q; q[np.abs(q[:, 1]-low) < .01, 1] = up
     belt = tread(src, bones, spec) if spec.get('belt') else None
+    axis = {}
+    if spec.get('cluster'): gauges(bones, sheet, spec, axis)
     # ---- order parents before children, then write
     done, order = set(), []
     def visit(n):
@@ -168,7 +197,6 @@ def convert(ident):
                 if row and np.dot(q, row[-1][:4]) < 0: q = [-c for c in q]
                 row.append([round(float(c), 5) for c in (*q, *v[1]/16)])
             rig.setdefault(name, {})[b] = row
-    axis = {}
     for s in json.loads((src/'pjm-vehicles.json').read_text()).get('surfaces', []):
         b = spec['bones'].get(s['bone'])
         if b in bones: a = np.array([-s['axis'][0], s['axis'][1], -s['axis'][2]]); axis[b] = [round(float(c), 4) for c in a*(1 if a[0] >= 0 or abs(a[1]) > .7 else -1)]

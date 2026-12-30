@@ -91,7 +91,8 @@ def raptor():
 
 def station(model, bones, meshes, shared, extra=(), **more):
     """A ground vehicle: hull, turret, guns or cells, search antenna, wheels."""
-    return dict(model=model, shift=0, bones=dict(turret='turret', radar='antenna', radar_fold='antenna_fold')|bones, meshes=meshes, cuts={}, extra=list(extra), parents={}, screens={}, motions={}, donors={}, donor_parents={}, liveries={}, shared=shared, **more)
+    levers = ('steering_wheel', 'gear_lever', 'park_brake', 'control_grip', 'pedal_clutch', 'pedal_brake', 'pedal_gas', 'steer_l', 'steer_r')
+    return dict(model=model, shift=0, bones=dict(turret='turret', radar='antenna', radar_fold='antenna_fold')|{n: 'ctl_'+n for n in levers}|bones, meshes=meshes, cuts={}, extra=list(extra), parents={}, screens={}, motions={}, donors={}, donor_parents={}, liveries={}, shared=shared)|dict(screens=dict(screen_1=(0, 0, 192, 136), screen_2=(192, 0, 384, 136)))|more
 
 
 def pantsir():
@@ -117,5 +118,10 @@ def tor():
     return station('Tor-M2', b, m, (), belt=True)
 
 
-STATIONS = dict(pantsir_s1=pantsir(), tor_m2=tor())
+GREEN, AMBER, RED_ = 0x86e53a, 0xffa030, 0xff4a3c
+# dials: position from the left (a share of the width below one, from the right above 100), from the top, radius, in pixels of the panel
+PANELS = dict(
+    pantsir=dict(mesh='inner_cabin_front', at=(-9, 34.3, -69.2), dials=[(.29, 8.5, 6.6), (.71, 8.5, 6.6), (4.4, 5, 2.9), (4.4, 11.6, 2.9), (.5, 5, 2.9), (.5, 11.6, 2.9), (104.4, 5, 2.9), (104.4, 11.6, 2.9)], row=(16, 18), lamps=[(8, 1, AMBER), (17, 1, RED_), (26, 1, GREEN), (36, 1, GREEN), (16, 16, GREEN), (27, 16, AMBER)]),
+    tor=dict(mesh='inner_controls', at=(-10, 22.6, -64.4), dials=[(.24, 9, 6.6), (.76, 9, 6.6), (17.9, 4.4, 2.9), (17.9, 11.4, 2.9), (25.1, 4.4, 2.9), (25.1, 11.4, 2.9)], row=(16, 18), keep=20, lamps=[(3, 16, GREEN), (6, 16, GREEN), (9, 16, AMBER), (12, 16, RED_)]))
+STATIONS = dict(pantsir_s1=pantsir()|dict(cluster=PANELS['pantsir']), tor_m2=tor()|dict(cluster=PANELS['tor']))
 AIRCRAFT = dict(mig_29=mig(), su_24m=fencer(), su_30=su30(), su_33=su33(), su_34=su34(), rafale_c=rafale(), f16c=falcon(), f22=raptor())

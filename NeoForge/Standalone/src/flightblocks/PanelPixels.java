@@ -13,7 +13,7 @@ final class PanelPixels {
     static final int DARK = 0x020c13;
     boolean russian;
     // Five columns per glyph, low bit at the top. Shared Latin/Cyrillic shapes.
-    private static long glyph(char c) {
+    static long glyph(char c) {
         return switch(c) {
             case '0' -> 0x3e5149453eL;
             case '1' -> 0x00427f4000L;
@@ -66,6 +66,17 @@ final class PanelPixels {
             case 'Ы' -> 0x7f4830007fL;
             case 'Э' -> 0x224149493eL;
             case 'Я' -> 0x462919097fL;
+            case 'Б' -> 0x7f49494931L;
+            case 'Ю' -> 0x7f083e413eL;
+            case 'Й' -> 0x7e1109047eL;
+            case 'Ц' -> 0x3f2020bf60L;
+            case 'Щ' -> 0x3f203fa07fL;
+            case 'Ъ' -> 0x017f484830L;
+            case 'Ё' -> 0x7f49494941L;
+            case 'J' -> 0x2040413f01L;
+            case 'Z' -> 0x6151494543L;
+            case '.' -> 0x0060600000L;
+            case ':' -> 0x0036360000L;
             default -> 0L;
         };
     }
