@@ -12,7 +12,7 @@ st = lambda T: [(mz(z), [(x / 20, y / 20 + .17) for x, y in h]) for z, h in T]  
 O = 'skin'; tint('skin', '919ca9'); tint('low', 'cdd2d6'); tint('frame', 'dfe3e3'); tint('hot', '50545a'); tint('cover', '4b4a4a'); tint('hub', '2f6148'); tint('bomb', '9aa9b1'); tint('white', 'e6e9e8'); tint('radome', '596065'); tint('trim', '5d8481'); tint('dash', '6f9e99'); tint('steel', '74787b'); tint('amber', 'b9853a')
 material('blk', '434343 353535 353535 2b2b2b 2b2b2b 232323 232323 1c1c1c'); material('pult', '3a3b3d 2e2f31 2a2b2d 1f2022 1f2022 17181a 17181a 0e0f10'); material('soot', '6a6d70 4d5053 44474a 3a3d40 34373a 2a2c2f 222427 141517')
 # ---- кабина: лётчик слева, штурман справа
-EX_ = 6.4; EYE = (-EX_, 55.5, -95.); CU = EYE[1] - 12.2; FL = 37.4; PZ = -106.5; HOOD = U(0, 73.1, -86.5)
+EX_ = 6.4; EYE = (-EX_, 55.5, -95.); CU = EYE[1] - 12.2; FL = 37.4; PZ = -106.5; HOOD = U(0, 73.1, -86.5); HINGE = tuple(np.array(HOOD, float) + (0, 1.2, 1.48))        # ось чуть выше и дальше стыка, чтобы открытая створка не задевала гаргрот
 # ---- шасси
 MAIN = (V(.80, 2.12, 1.995), V(1.65, .475, 1.995), 7.6, 4.8); NOSE = (V(0, 1.92, -6.48), V(0, .33, -6.48), 5.3, 3.2)
 WP = V(2.56, 3.0, 1.44); SWEEP = 50.                                                       # ось поворота крыла; в покое крыло сложено, как на референсе

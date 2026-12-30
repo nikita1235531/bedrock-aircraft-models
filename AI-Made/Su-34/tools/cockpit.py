@@ -1,5 +1,6 @@
 """Кабина Су-34 по фото серийной машины: лётчик слева, штурман справа, пять экранов, стрелочная группа и тумба посередине."""
 from instruments import *
+from hull import bulkhead
 CU = EY_ - 12.2; PZ = EZ - 10.6; y0 = EY_ - 13.4; tz = lambda y: PZ - (y - y0) * .12; BTN, YEL = 'b59a63', 'd0a63a'
 MFD = [(-8.7, 3.2), (-3.55, 3.2), (1.9, 4.5), (5.25, 4.5), (8.6, 4.5)]; at_screen = lambda x, y: (x, y0 + y, tz(y0 + y) + .8)
 WALL = [(-6.55, .575, 2.785), (-5.42, .715, 2.885), (-4.87, .75, 2.955), (-3.99, .805, 3.095)]
@@ -13,7 +14,7 @@ def cockpit(m):
     zr = zs(-3.99 + 9.25); R = [(.805, FL / 16), (.805, 3.095), (.62, 3.70), (.24, 4.0)]
     def back(p):                                                                                                   # задняя стенка: проход к лежаку между кресел, зелёная обивка
         p.fill('a'); p.edge(); X, Y, _ = where(p); I = (np.abs(X) < 3.2) & (Y < 58); tone_at(p, I, 'd'); tone_at(p, (np.abs(np.abs(X) - 3.6) < .5) & (Y < 58.6), 'h1'); g = (np.abs(X) > 5) & (Y < 57) & (Y > 40); p.img[g, :3] = (74, 92, 58); p.img[g & (np.mod(np.floor(Y), 5) == 0), :3] = (58, 74, 46); p.img[g & (np.mod(np.floor(np.abs(X)), 4) == 0), :3] = (62, 79, 49)
-    F.append(f([(x * 16, y * 16, zr) for x, y in R] + [(-x * 16, y * 16, zr) for x, y in R[::-1]], (0, 0, -1), 'trim', back, bevel=False)); a, xa, ya = WALL[0]; F.append(f([(-xa * 16, FL, zs(a + 9.25)), (xa * 16, FL, zs(a + 9.25)), (xa * 16, ya * 16, zs(a + 9.25)), (-xa * 16, ya * 16, zs(a + 9.25))], (0, 0, 1), 'trim', lambda p: p.fill('s1'), bevel=False)); m.mesh('cabin_shell', F, origin=V(0, 2.5, 4.4))
+    bulkhead(F, R, zr, -1, 'trim', back); a, xa, ya = WALL[0]; F.append(f([(-xa * 16, FL, zs(a + 9.25)), (xa * 16, FL, zs(a + 9.25)), (xa * 16, ya * 16, zs(a + 9.25)), (-xa * 16, ya * 16, zs(a + 9.25))], (0, 0, 1), 'trim', lambda p: p.fill('s1'), bevel=False)); m.mesh('cabin_shell', F, origin=V(0, 2.5, 4.4))
     board(m); pedestal(m); [(place(m, c['eye'][0], c['n'])) for c in CREW]
 def paint_board(p):
     p.fill('a'); p.edge(); k = p.frame[3][0]; at2 = lambda x, y: at(p, x, y0 + y, tz(y0 + y))

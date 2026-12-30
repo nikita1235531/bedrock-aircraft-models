@@ -79,7 +79,7 @@ def canopy(m):
             e0, e1 = (1.2, .5) if j == 0 else (.5, 1.2)
             for s in SX: win(F, [mir(q, s) for q in (A[0], B[0], B[1], A[1])], (s, .3, 0), (1.0, e1, 0, e0)); win(F, [mir(q, s) for q in (A[1], B[1], B[2], A[2])], (s, 1, 0), (0, e1, 0, e0), glint=True)
             win(F, [mir(A[2], -1), A[2], B[2], mir(B[2], -1)], (0, 1, 0), (e0, 0, e1, 0), glint=j == 0)
-        m.mesh('canopy', F, origin=HOOD)
+        m.mesh('canopy', F, origin=HOOD); x, y, z = V(0, 4.03, 6.93); B = Bag(); [B.box((k - .4, y - 2.1, z - .4), (k + .4, y - 1.3, z + 6.6), 'iron') for k in (-4.6, 4.6)]; B.put(m, 'canopy_arm', HOOD)
 def details(m):
     B = Bag(); bx = lambda a, b, mat, d=None, **k: B.box(tuple(min(p, q) for p, q in zip(V(*a), V(*b))), tuple(max(p, q) for p, q in zip(V(*a), V(*b))), mat, d, **k)
     bx((-.035, 2.0, -.4), (.035, 2.07, .12), 'steel', hide='s'); bx((-.016, 2.018, -1.1), (.016, 2.052, -.4), 'steel', hide='s'); bx((.11, 3.08, 2.86), (.25, 3.22, 3.1), 'iron', dict(u=lambda p: p.edge())); bx((.13, 3.1, 2.84), (.23, 3.21, 2.86), 'glass', dict(n=pane), hide='s')                                          # ПВД и ОЛС

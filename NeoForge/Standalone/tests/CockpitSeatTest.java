@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
+import net.minecraft.world.phys.Vec3;
 
 /** Check the packed cabin cushions and the full head, including the hat layer. */
 public final class CockpitSeatTest {
@@ -55,20 +56,22 @@ public final class CockpitSeatTest {
             var glass=faces(id.replace("_ua",""),false);
             int count=v==2||v==3||v==4||v==6?2:1;
             for(int i=0;i<count;i++){
-                var seat=CockpitSeat.of(v,i!=0);
-                if(i>0)assert !seat.equals(CockpitSeat.of(v,false)):id;
-                double pixel=seat.scale()/16;
+                var pose=Mount.seated(Mount.craft(v),i,0);
+                Vec3 eye=Mount.eyes(pose),wanted=Frame.eye(v,i>0);
+                assert eye.distanceTo(wanted)<.06:id+" eyes "+eye+" instead of "+wanted;
+                double pixel=Mount.PIXEL*pose.scale(),thigh=pose.hip().y-2*pixel;
                 for(int side:new int[]{-1,1}){
-                    double thigh=seat.neckY()-14*pixel;
-                    assert cabin.stream().anyMatch(q->Math.abs(height(q,seat.x()+side*2*pixel,seat.torsoZ()-.03)-thigh)<.001):id+" cushion "+i;
+                    double x=pose.hip().x+side*2*pixel,z=pose.hip().z-.05;
+                    double gap=cabin.stream().mapToDouble(q->height(q,x,z)).filter(Double::isFinite).map(h->thigh-h).filter(h->h>-.06).min().orElse(9);
+                    assert gap<.08:id+" cushion "+i+" "+gap;
                 }
-                double top=seat.neckY()+8.5*pixel;
+                // The hood closes over him: head and hat stay below the glass.
+                var head=Body.parts(pose,0,0,false).stream().filter(q->q.name().equals("head")).findFirst().orElseThrow();
                 for(int u=-4;u<=4;u++)for(int w=-4;w<=4;w++){
-                    double x=seat.x()+u*4.5/4*pixel;
-                    double z=seat.torsoZ()+(CockpitSeat.HEAD_Z_PIXELS+w*4.5/4)*pixel;
+                    Vec3 at=head.top().add(head.side().scale(u/4.*(head.w()/2+.5*pixel))).add(head.front().scale(w/4.*(head.d()/2+.5*pixel)));
                     double roof=Double.POSITIVE_INFINITY;
-                    for(var q:glass)roof=Math.min(roof,height(q,x,z));
-                    assert Double.isFinite(roof)&&roof>top+.01:id+" head clearance "+(roof-top);
+                    for(var q:glass)roof=Math.min(roof,height(q,at.x,at.z));
+                    assert Double.isFinite(roof)&&roof>at.y+.4*pixel:id+" head clearance "+(roof-at.y);
                 }
                 checked++;
             }

@@ -11,7 +11,7 @@ import net.neoforged.neoforge.event.entity.EntityMountEvent;
 /** Model-space dimensions in blocks. UA variants use their parent airframe's hinges. */
 @EventBusSubscriber(modid="flightblocks")
 final class Boarding {
-    record Profile(float degrees,int ticks,double x,double top,double z) {
+    record Profile(float degrees,int ticks) {
         float step(float progress,boolean open){
             float next=progress+(open?1f:-1f)/ticks;
             return next>.99999f?1:next<.00001f?0:next;
@@ -23,14 +23,14 @@ final class Boarding {
     }
     static Profile profile(int variant){
         return switch(variant){
-            case 0,1 -> new Profile(47,39,.98,2.66,-4.18);
-            case 2,3 -> new Profile(47,42,1.08,3.10,-5.9);
-            case 4 -> new Profile(34,54,.96,3.12,-4.89);
-            case 5 -> new Profile(44,46,.93,3.17,-4.95);
-            case 6 -> new Profile(-88,36,0,1.79,-1.55);
-            case 7 -> new Profile(76,38,.96,2.34,-4.46);
-            case 8 -> new Profile(42,44,1.02,2.14,-2.98);
-            case 9 -> new Profile(36,50,.93,2.21,-5.92);
+            case 0,1 -> new Profile(45,39);
+            case 2,3 -> new Profile(84,42);
+            case 4 -> new Profile(40,54);
+            case 5 -> new Profile(38,46);
+            case 6 -> new Profile(-88,36);
+            case 7 -> new Profile(78,38);
+            case 8 -> new Profile(40,44);
+            case 9 -> new Profile(30,50);
             default -> throw new IllegalArgumentException("airframe "+variant);
         };
     }
@@ -46,19 +46,10 @@ final class Boarding {
     private ServerPlayer waiting,leaver;
     private boolean second;
 
-    static int climbTime(Profile profile){return Climb.pace(profile.top,.062);}
-    private Vec3 seated(ServerPlayer p,boolean second){
-        return world(jet.eye(second)).subtract(0,p.getEyeHeight(),0);
-    }
-    /** From the ground beside the nose to the seat. */
-    private Climb.Route route(ServerPlayer p,Vec3 start,boolean second){
-        int ladder=count()==2&&start.distanceToSqr(rung(1,0))<start.distanceToSqr(rung(0,0))?1:0;
-        Vec3 foot=rung(ladder,0),top=rung(ladder,1),seat=seated(p,second);
-        // Cross the sill before lowering into the seat. The Su-34 crew comes up through the floor and passes between the seats.
-        Vec3 over=jet.variant==6?world(new Vec3(0,3.51,-4.68)).subtract(0,p.getEyeHeight(),0):top.lerp(seat,.5).add(0,.17,0);
-        int side=jet.variant==6?0:ladder==1&&jet.variant!=4?-1:1,approach=Climb.pace(start.distanceTo(foot),.115),climb=climbTime(spec);
-        return new Climb.Route(new Vec3[]{start,foot,top,over,seat},new int[]{approach,climb,Math.max(15,Climb.pace(top.distanceTo(over),.045)),Math.max(15,Climb.pace(over.distanceTo(seat),.045))},
-            jet.getYRot(),side,jet.variant==6?approach:approach+climb-4,false,false);
+    /** The first on board flies. */
+    private Mount way(ServerPlayer p,int seat,boolean leaving){
+        int craft=Mount.craft(jet.variant),door=Mount.door(craft,seat);
+        return new Mount(jet.getId(),jet.position(),jet.getYRot(),jet.getXRot(),jet.roll,craft,seat,door,leaving?world(Mount.exit(craft,seat,door)):p.position(),leaving);
     }
     Boarding(Jet j){jet=j;spec=profile(j.variant);}
     boolean ready(){return jet.hood==1&&requested;}
@@ -67,13 +58,22 @@ final class Boarding {
     private Vec3 world(Vec3 local){
         return jet.position().add(Jet.transform(local,Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll)));
     }
-    Vec3 rung(int index,double t){
-        boolean bottom=jet.variant==6;
-        double side=index==1&&jet.variant!=4?-1:1;
-        double x=bottom?0:side*(spec.x+(index==1&&jet.variant==4?.46:0)+.43*(1-t));
-        double z=spec.z+(index==1&&jet.variant==4?1.49:0)+(bottom?-.35*(1-t):0);
-        return world(new Vec3(x,(spec.top-LandingGear.settle(jet.variant,jet.gear))*t,z));
+    private Vec3 local(Vec3 at){
+        return Jet.transform(at.subtract(jet.position()),Jet.attitude(jet.getYRot(),jet.getXRot(),jet.roll).conjugate());
     }
+    /** Where the way to a seat begins, on the ground. */
+    Vec3 foot(int seat){return world(Mount.foot(Mount.craft(jet.variant),seat));}
+    /** Along the ladder of a seat, 0 at the ground and 1 at the sill. */
+    private Vec3 rung(int seat,double t){
+        Vec3 f=Mount.foot(Mount.craft(jet.variant),seat);
+        return world(jet.variant==6?new Vec3(0,2*t,f.z+.45+.4*t):new Vec3(f.x*(.8-.2*t),(jet.eye(seat>0).y-.4)*t,f.z));
+    }
+    /** Close enough to the ladder and on its side of the nose, so that nobody walks through the fuselage. */
+    private boolean near(ServerPlayer p,int seat,double reach){
+        Vec3 f=Mount.foot(Mount.craft(jet.variant),seat),at=local(p.position());
+        return at.subtract(f).horizontalDistanceSqr()<reach&&Math.abs(at.y)<1.6&&(jet.variant==6||at.x*Math.signum(f.x)>.3);
+    }
+    private int next(){return jet.isVehicle()?1:0;}
     // The cockpit is several blocks ahead of the vanilla four-block body hitbox.
     static Jet target(Player player){
         Vec3 a=player.getEyePosition(),end=a.add(player.getLookAngle().scale(player.entityInteractionRange()));
@@ -103,8 +103,11 @@ final class Boarding {
     /** One click: the canopy opens and the player climbs as soon as it is out of the way. */
     void use(ServerPlayer p){
         if(!parked()||p.isPassenger()||p.isSpectator()||p.isShiftKeyDown()||Climb.busy(p)||jet.bot!=null||!jet.canAddPassenger(p))return;
-        double reach=Math.min(p.distanceToSqr(rung(0,0)),p.distanceToSqr(rung(1,0)));
-        if(reach>12){Avionics.note(p,jet.variant==6?"Подойдите к лестнице за носовым колесом":"Подойдите к носу самолёта");return;}
+        if(!near(p,next(),14)){
+            Avionics.note(p,jet.variant==6?"Подойдите к лестнице за носовым колесом":next()==0?"Подойдите к лестнице у левого борта"
+                :jet.variant==4?"Место лётчика занято, подойдите ко второй лестнице слева":"Место лётчика занято, подойдите к правому борту");
+            return;
+        }
         requested=true;
         waiting=p;
         if(!ready())Avionics.note(p,"Открываю кабину");
@@ -124,9 +127,9 @@ final class Boarding {
         if(waiting!=null){
             var p=waiting;waiting=null;
             if(!p.isAlive()||p.isRemoved()||p.level()!=jet.level()||p.isPassenger()||!jet.canAddPassenger(p)
-                ||Math.min(p.distanceToSqr(rung(0,0)),p.distanceToSqr(rung(1,0)))>16)return;
+                ||!near(p,next(),18))return;
             second=jet.isVehicle();
-            Climb.start(p,jet,route(p,p.position(),second),()->free()&&second==jet.isVehicle()&&jet.canAddPassenger(p),()->{
+            Climb.start(p,jet,way(p,next(),false),()->free()&&second==jet.isVehicle()&&jet.canAddPassenger(p),()->{
                 if(p.startRiding(jet))requested=false;
             });
         }
@@ -135,9 +138,10 @@ final class Boarding {
             if(p.getVehicle()!=jet)return;
             boolean rear=p!=jet.getFirstPassenger();
             emergency=true;p.stopRiding();emergency=false;
-            Vec3 seat=seated(p,rear);
-            p.teleportTo(seat.x,seat.y,seat.z);
-            Climb.start(p,jet,route(p,rung(0,0).add(rung(0,0).subtract(rung(0,1)).multiply(1,0,1).normalize().scale(.9)),rear).back(p.getYRot()),this::free,()->{
+            var way=way(p,rear?1:0,true);
+            Vec3 at=way.at(0);
+            p.teleportTo(at.x,at.y,at.z);
+            Climb.start(p,jet,way,this::free,()->{
                 if(!jet.isVehicle())requested=false;
             });
         }

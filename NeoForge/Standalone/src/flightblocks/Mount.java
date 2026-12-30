@@ -16,11 +16,18 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Getting into a ground vehicle and out again, set up like a stage play: every key says where the hips are, on which step
+ * Getting into a vehicle or an aircraft and out again, set up like a stage play: every key says where the hips are, on which step
  * each foot stands and what each hand holds. Server and client run through the same keys by the clock. Way out is the way in
  * backwards. Points are right, up and back from the middle of the hull, like in the model.
  */
-record Mount(int carrier,Vec3 origin,float yaw,boolean tor,int seat,int door,Vec3 start,boolean leaving) {
+record Mount(int carrier,Vec3 origin,float yaw,float pitch,float roll,int craft,int seat,int door,Vec3 start,boolean leaving) {
+    static final int PANTSIR=0,TOR=1;
+    private static final String[] CRAFT={"pantsir","tor","mig_29","su_24m","su_30","su_33","su_34","rafale_c","f16c","f22"};
+    private static final int[] VARIANT={-1,-1,0,2,4,5,6,7,8,9};
+    /** Ukrainian aircraft share the airframe with their brothers. */
+    static int craft(int variant){return variant<2?2:variant<4?3:variant;}
+    static boolean jet(int craft){return craft>TOR;}
+    private static final int FULLBACK=6;
     /** Lengths of the figure in blocks: a player is thirty two pixels of .0586. */
     static final double PIXEL=.9375/16,LEG=12*PIXEL,ARM=10*PIXEL,TORSO=12*PIXEL,EYE=1.62;
     /** Ticks the hatch or the door gets before somebody leaves through it. */
@@ -63,24 +70,26 @@ record Mount(int carrier,Vec3 origin,float yaw,boolean tor,int seat,int door,Vec
         }catch(IOException e){throw new UncheckedIOException(e);}
     }
     private static Vec3 point(JsonArray a){return new Vec3(a.get(0).getAsDouble(),a.get(1).getAsDouble(),a.get(2).getAsDouble());}
-    static List<Key> keys(boolean tor,int seat,int door){
-        var k=PLAYS.get((tor?"tor ":"pantsir ")+seat+" "+door);
-        return k!=null?k:PLAYS.get(tor?"tor 0 0":"pantsir 0 0");
+    static List<Key> keys(int craft,int seat,int door){
+        var k=PLAYS.get(CRAFT[craft]+" "+seat+" "+door);
+        return k!=null?k:PLAYS.get(CRAFT[craft]+" 0 0");
     }
 
     // ---- Seats
 
-    static Vec3 eye(boolean tor,int seat){
-        return tor?seat==0?v(-.625,1.94,-3.375):seat==1?v(.1875,1.94,-3.375):v(-.275,1.9125,-1.5875)
+    static Vec3 eye(int craft,int seat){
+        if(jet(craft))return Frame.eye(VARIANT[craft],seat>0);
+        return craft==TOR?seat==0?v(-.625,1.94,-3.375):seat==1?v(.1875,1.94,-3.375):v(-.275,1.9125,-1.5875)
             :seat==0?v(-.5625,2.71875,-3.60):v(.7625*(seat-2),2.58125,-1.0375);
     }
     /** The figure in its seat. grip: how far the wheel or the levers are turned, the hands go with them. */
-    static Pose seated(boolean tor,int seat,float grip){
-        var way=keys(tor,seat,seat==0?0:tor?2:seat==3?2:1);
+    static Pose seated(int craft,int seat,float grip){
+        var way=keys(craft,seat,door(craft,seat));
         var k=way.get(way.size()-1);
         if(seat>0||grip==0)return Pose.still(k);
         var limbs=k.limbs.clone();
-        if(tor){limbs[2]=limbs[2].add(0,0,.05*grip);limbs[3]=limbs[3].add(0,0,-.05*grip);}
+        if(jet(craft))limbs[3]=limbs[3].add(.05*grip,0,0);
+        else if(craft==TOR){limbs[2]=limbs[2].add(0,0,.05*grip);limbs[3]=limbs[3].add(0,0,-.05*grip);}
         else for(int n=2;n<4;n++){
             // Round the middle of the wheel, whose rim lies in a sloped plane.
             Vec3 c=v(-.5625,2.08,-4.07),d=limbs[n].subtract(c);
@@ -90,28 +99,37 @@ record Mount(int carrier,Vec3 origin,float yaw,boolean tor,int seat,int door,Vec
         return new Pose(k.hip,k.yaw,k.lean,k.scale,limbs,k.bend,new boolean[4]);
     }
 
+    /** The door or the ladder that belongs to a seat. */
+    static int door(int craft,int seat){return jet(craft)?craft==3||craft==4?seat:0:seat==0?0:craft==TOR||seat==3?2:1;}
+    /** Foot of the ladder of an aircraft. */
+    static Vec3 foot(int craft,int seat){var h=keys(craft,seat,door(craft,seat)).get(0).hip;return new Vec3(h.x,0,h.z);}
     /** Where somebody stands after leaving. */
-    static Vec3 exit(boolean tor,int door){return tor?v(door==2?2.9:-2.9,0,-3.25):door==0?v(-2.4,0,-4.12):v(door==2?2.6:-2.6,0,-1.53);}
+    static Vec3 exit(int craft,int seat,int door){
+        if(jet(craft)){var f=foot(craft,seat);return craft==FULLBACK?f.add(-1.5,0,.2):f.add(Math.signum(f.x)*.85,0,0);}
+        return craft==TOR?v(door==2?2.9:-2.9,0,-3.25):door==0?v(-2.4,0,-4.12):v(door==2?2.6:-2.6,0,-1.53);
+    }
 
     // ---- The clock
 
-    private List<Key> keys(){return keys(tor,seat,door);}
+    private List<Key> keys(){return keys(craft,seat,door);}
     private Vec3 world(Vec3 p){
+        if(jet(craft))return origin.add(Frame.transform(p,Frame.attitude(yaw,pitch,roll)));
         Vec3 f=Vec3.directionFromRotation(0,yaw),side=Vec3.directionFromRotation(0,yaw+90);
         return origin.add(side.scale(p.x)).add(0,p.y,0).add(f.scale(-p.z));
     }
     private Vec3 local(Vec3 p){
+        if(jet(craft))return Frame.transform(p.subtract(origin),Frame.attitude(yaw,pitch,roll).conjugate());
         Vec3 d=p.subtract(origin),f=Vec3.directionFromRotation(0,yaw),side=Vec3.directionFromRotation(0,yaw+90);
         return new Vec3(d.dot(side),d.y,-d.dot(f));
     }
     private int approach(){
         Vec3 a=local(start),b=keys().get(0).hip;
         int walk=Math.max(leaving?6:12,Climb.pace(Math.hypot(a.x-b.x,a.z-b.z),.12));
-        return leaving?walk:Math.max(walk,OPENING);
+        return leaving||jet(craft)?walk:Math.max(walk,OPENING);
     }
     /** Ticks he stands and waits until the door has swung past him. A long walk needs no wait. */
     private int hold(){
-        if(leaving)return 0;
+        if(leaving||jet(craft))return 0;
         Vec3 a=local(start),b=keys().get(0).hip;
         return approach()-Math.max(12,Climb.pace(Math.hypot(a.x-b.x,a.z-b.z),.12));
     }
@@ -134,7 +152,9 @@ record Mount(int carrier,Vec3 origin,float yaw,boolean tor,int seat,int door,Vec
             if(leaving)course+=180;
             float turn=(float)smooth(Mth.clamp((u*way-way+.55)/.55,0,1));
             float facing=way<.05?first.yaw:course+Mth.wrapDegrees(first.yaw-course)*turn;
-            return stride(ground,facing,u*way,Math.min(1,Math.min(u*way,way-u*way)*4)*(leaving?-1:1));
+            // Under the doors of the nose wheel of the Su-34 he walks bent.
+            double x=Math.abs(ground.x),duck=craft==FULLBACK?smooth(Mth.clamp((1.4-x)/.5,0,1))*smooth(Mth.clamp((x-.02)/.25,0,1)):0;
+            return stride(ground,facing,duck,u*way,Math.min(1,Math.min(u*way,way-u*way)*4)*(leaving?-1:1));
         }
         int i=1;
         while(i<k.size()-1&&t>k.get(i).ticks)t-=k.get(i++).ticks;
@@ -178,11 +198,11 @@ record Mount(int carrier,Vec3 origin,float yaw,boolean tor,int seat,int door,Vec
         return shoulder(k.hip,k.yaw,k.lean,k.scale,n-2).add(0,-ARM*.96*k.scale,0).add(front(k.yaw).scale(.05)).add(side(k.yaw).scale(n==2?-.03:.03));
     }
     /** Walking: feet roll along the ground, arms swing against them. */
-    private static Pose stride(Vec3 ground,float yaw,double way,double strength){
+    private static Pose stride(Vec3 ground,float yaw,double duck,double way,double strength){
         double phase=way*Math.PI/.78,size=Math.abs(strength);
         Vec3 f=front(yaw).scale(Math.signum(strength)==0?1:Math.signum(strength)),up=new Vec3(0,1,0);
-        Vec3 hip=ground.add(0,LEG-.035*size+.022*size*Math.cos(phase*2),0);
-        float lean=(float)(.05*size);
+        Vec3 hip=ground.add(0,LEG-.035*size+.022*size*Math.cos(phase*2)-.13*duck,0);
+        float lean=(float)(.05*size+.75*duck);
         var limbs=new Vec3[4];
         for(int n=0;n<2;n++){
             double a=phase+n*Math.PI,swing=Math.sin(a),raise=Math.max(0,Math.cos(a));
@@ -217,9 +237,9 @@ record Mount(int carrier,Vec3 origin,float yaw,boolean tor,int seat,int door,Vec
     float facing(double tick){return yaw+pose(tick).yaw;}
 
     void write(FriendlyByteBuf b){
-        b.writeVarInt(carrier);b.writeVec3(origin);b.writeFloat(yaw).writeBoolean(tor);b.writeVarInt(seat);b.writeVarInt(door);b.writeVec3(start);b.writeBoolean(leaving);
+        b.writeVarInt(carrier);b.writeVec3(origin);b.writeFloat(yaw).writeFloat(pitch).writeFloat(roll);b.writeVarInt(craft);b.writeVarInt(seat);b.writeVarInt(door);b.writeVec3(start);b.writeBoolean(leaving);
     }
     static Mount read(FriendlyByteBuf b){
-        return new Mount(b.readVarInt(),b.readVec3(),b.readFloat(),b.readBoolean(),Mth.clamp(b.readVarInt(),0,3),Mth.clamp(b.readVarInt(),0,2),b.readVec3(),b.readBoolean());
+        return new Mount(b.readVarInt(),b.readVec3(),b.readFloat(),b.readFloat(),b.readFloat(),Mth.clamp(b.readVarInt(),0,CRAFT.length-1),Mth.clamp(b.readVarInt(),0,3),Mth.clamp(b.readVarInt(),0,2),b.readVec3(),b.readBoolean());
     }
 }

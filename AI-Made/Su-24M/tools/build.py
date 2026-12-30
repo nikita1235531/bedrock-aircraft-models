@@ -19,10 +19,10 @@ up = dict(gear_nose=('matrix', gear.fold('nose'), 0, 1.4), gear_l=('matrix', gea
 sweep = {'wing_' + n: rot((0, -s * S, 0), 0, 1.6) for s, n in ((-1, 'l'), (1, 'r'))}
 anim.write(path, dict(gear_up=(2.2, 'hold', up), wings_sweep=(1.6, 'hold', sweep),
     flaps_down=(1, 'hold', {k + n: turn(wings.AX[k + n], a) for n in 'lr' for k, a in (('flap_', 28), ('flap_out_', 28), ('slat_', -16))}),
-    canopy_open=(1.6, 'hold', dict(canopy_l=rot((48, 0, 0), 0, 1.6), canopy_r=rot((48, 0, 0), 0, 1.6))), airbrake=(1, 'hold', dict(airbrake_l=rot((52, 0, 0)), airbrake_r=rot((52, 0, 0))))))
+    canopy_open=(1.6, 'hold', dict(canopy_l=rot((84, 0, 0), 0, 1.6), canopy_r=rot((84, 0, 0), 0, 1.6))), airbrake=(1, 'hold', dict(airbrake_l=rot((52, 0, 0)), airbrake_r=rot((52, 0, 0))))))
 b = lambda p: [round(-p[0] / 16, 4), round(p[1] / 16, 4), round(-p[2] / 16, 4)]; ax = lambda a: [round(-a[0], 4), round(a[1], 4), round(-a[2], 4)]
 json.dump(dict(scale='16 units = 1 block', rider_scale=.75, seats=[dict(name=nm, **({'driver': True} if s < 0 else {'gunner': True}), position=b((s * EX_, CU, EYE[2] + 1)), eye=b((s * EX_, EYE[1], EYE[2])), exit=b((s * 34, 0, EYE[2]))) for s, nm in ((-1, 'pilot'), (1, 'navigator'))],
-    doors=[dict(bone='canopy_' + n, pivot=b(tuple(U3(HOOD) + (s * 3.2, 0, 0))), axis='x', angle=48) for s, n in ((-1, 'l'), (1, 'r'))],
+    doors=[dict(bone='canopy_' + n, pivot=b(tuple(U3(HINGE) + (s * 3.2, 0, 0))), axis='x', angle=84) for s, n in ((-1, 'l'), (1, 'r'))],
     wheels=[dict(bone='wheel_nose', position=b(NOSE[1]), radius=NOSE[2] / 16, steer=True)] + [dict(bone='wheel_' + n, position=b((s * MAIN[1][0], *MAIN[1][1:])), radius=MAIN[2] / 16) for s, n in ((-1, 'l'), (1, 'r'))],
     wing_sweep=dict(bones=['wing_l', 'wing_r'], pivots=[b((s * WP[0], *WP[1:])) for s in SX], rest_leading_edge=16, swept_leading_edge=66, turn=-S),
     landing_gear=dict(animation='gear_up', legs=['gear_nose', 'gear_l', 'gear_r'], doors=list(gear.DOORS)), screens=[dict(bone=nm, center=b((EX_ - .2, y, cockpit.tz(48) + .6)), size=[4.4 / 16, 2.7 / 16], normal=[0, 0, -1]) for nm, y in (('screen_tv', 47.85), ('screen_radar', 44.45))],

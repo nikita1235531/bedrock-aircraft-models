@@ -72,7 +72,7 @@ def canopy(m):
         I = [(9.8, 58.65, -126), (12.5, 58.78, -122), (14.5, 58.9, -119), (16.4, 59, -105), (16.5, 59, -84)]; J = [(15.6, 58.8, -126), (16.9, 59, -122), (16.9, 59, -119), (16.9, 59, -105), (16.9, 59, -84)]; [patch4(F, [q(I[i], s), q(J[i], s), q(J[i + 1], s), q(I[i + 1], s)], (0, 1, 0), O, seams=[], rows=False) for i in range(4)]
     m.mesh('windscreen', F, origin=U(0, 66, -115))
     for s, n in ((-1, 'l'), (1, 'r')):
-        P0 = tuple(U3(HOOD) + (s * 3.2, 0, 0))
+        P0 = tuple(U3(HINGE) + (s * 3.2, 0, 0))
         with m.group('canopy_' + n, P0):
             F = []; a = [(*p, -104.8) for p in BOW]; b = [(*p, -86.5) for p in REAR]; e = .03; t0, t1 = (e, 72.4, -104.8), (e, 73.1, -86.5)
             win(F, [q(a[0], s), q(b[0], s), q(b[1], s), q(a[1], s)], (s, .2, 0), (1, 1.1, 0, 1.1)); win(F, [q(a[1], s), q(b[1], s), q(b[2], s), q(a[2], s)], (s, 1, 0), (0, 1.1, 0, 1.1), glint=True); win(F, [q(a[2], s), q(b[2], s), q(t1, s), q(t0, s)], (0, 1, 0), (0, 1.1, 1.1, 1.1), glint=True); m.mesh('canopy_' + n, F, origin=P0)

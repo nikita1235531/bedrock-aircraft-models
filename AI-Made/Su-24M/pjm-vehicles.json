@@ -46,21 +46,21 @@
    "bone": "canopy_l",
    "pivot": [
     0.2,
-    3.825,
-    5.405
+    3.9,
+    5.3125
    ],
    "axis": "x",
-   "angle": 48
+   "angle": 84
   },
   {
    "bone": "canopy_r",
    "pivot": [
     -0.2,
-    3.825,
-    5.405
+    3.9,
+    5.3125
    ],
    "axis": "x",
-   "angle": 48
+   "angle": 84
   }
  ],
  "wheels": [

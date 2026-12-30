@@ -189,7 +189,6 @@ public final class Client {
     @SubscribeEvent public static void rider(RenderPlayerEvent.Pre event){
         if(event.getEntity().getVehicle() instanceof Jet||event.getEntity().getVehicle() instanceof Vehicle)event.setCanceled(true);
         else if(BoardingAnimation.figure(event))event.setCanceled(true);
-        else BoardingAnimation.face(event);
     }
     @SubscribeEvent public static void hand(RenderHandEvent event){
         var player=Minecraft.getInstance().player;

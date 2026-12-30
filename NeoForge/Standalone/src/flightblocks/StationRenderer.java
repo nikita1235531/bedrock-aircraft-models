@@ -42,7 +42,7 @@ final class StationRenderer {
             if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person)||person==mc.player&&aboard&&mc.getCameraEntity()==person)continue;
             int seat=v.seat(rider);
             float grip=seat>0?0:v.tor()?Mth.lerp(t,v.dash.oldLeft,v.dash.left)-Mth.lerp(t,v.dash.oldRight,v.dash.right):Mth.lerp(t,v.oldSteer,v.seenSteer)/33;
-            var k=Mount.seated(v.tor(),seat,grip);
+            var k=Mount.seated(v.craft(),seat,grip);
             Figure.draw(person,k,
                 Mth.wrapDegrees(Mth.rotLerp(t,person.yHeadRotO,person.yHeadRot)-v.getViewYRot(t)),person.getViewXRot(t),pose,buffers,seat>0&&!(v.tor()&&seat==1)?lamps:light);
         }

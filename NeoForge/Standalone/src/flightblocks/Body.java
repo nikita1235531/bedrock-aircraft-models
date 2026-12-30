@@ -46,8 +46,8 @@ final class Body {
             Vec3 axis=goal.subtract(root).normalize();
             pole=pole.scale(Math.cos(twist)).add(axis.cross(pole).scale(Math.sin(twist))).add(axis.scale(axis.dot(pole)*(1-Math.cos(twist))));
         }
-        // Out of reach by a hand's breadth: the limb gives a little instead of letting go.
-        double b=bone*Mth.clamp(goal.distanceTo(root)/(2*bone),1,1.45);
+        // Out of reach by a finger's breadth: the limb gives a little instead of letting go.
+        double b=bone*Mth.clamp(goal.distanceTo(root)/(2*bone),1,1.06);
         Vec3 knee=joint(root,goal,b,b,pole),way=goal.subtract(knee);
         Vec3 end=knee.add((way.lengthSqr()<1e-8?new Vec3(0,-1,0):way.normalize()).scale(b));
         piece(out,"upper "+name,root,knee,side,pole,width,px,arm,true);piece(out,"lower "+name,knee,end,side,pole,width,px,arm,false);

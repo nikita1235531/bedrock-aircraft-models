@@ -38,7 +38,6 @@ final class JetRenderer extends EntityRenderer<Jet> {
     private final MotionTable rig;
     JetRenderer(EntityRendererProvider.Context context,int variant){
         super(context);
-        Crew.load(context);
         String model=FlightBlocks.IDS[variant];
         cabinSkin=FlightBlocks.id("textures/cockpit/"+model+".png");
         skin=FlightBlocks.id("textures/bedrock/vehicle/"+model+".png");
@@ -81,10 +80,13 @@ final class JetRenderer extends EntityRenderer<Jet> {
         LevelRenderer.renderLineBox(pose,buffers.getBuffer(RenderType.lines()),at.x-r,at.y-r,at.z-.52,at.x+r,at.y+r,at.z+.52,red,green,blue,alpha);
     }
     private void renderCrew(Jet jet,PoseStack stack,MultiBufferSource buffers,int light){
+        var mc=Minecraft.getInstance();
         for(var rider:jet.getPassengers()){
-            boolean pilotSeat=rider==jet.getFirstPassenger();
-            var seat=CockpitSeat.of(jet.variant,!pilotSeat);
-            Crew.draw(rider,seat.x(),seat.neckY(),seat.torsoZ(),seat.scale(),jet.getYRot(),jet.getXRot(),pilotSeat?jet.playback.bank(1)*.17f:0,stack,buffers,light);
+            if(!(rider instanceof net.minecraft.client.player.AbstractClientPlayer person))continue;
+            if(person==mc.player&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow&&mc.getCameraEntity()==person)continue;
+            int seat=rider==jet.getFirstPassenger()?0:1;
+            Figure.draw(person,Mount.seated(Mount.craft(jet.variant),seat,seat==0?jet.playback.bank(1):0),
+                Mth.wrapDegrees(person.getYHeadRot()-jet.getYRot()),person.getXRot()-jet.getXRot(),stack,buffers,light);
         }
     }
 

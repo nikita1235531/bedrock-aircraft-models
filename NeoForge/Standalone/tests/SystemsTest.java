@@ -30,6 +30,7 @@ public final class SystemsTest {
         BlazeCheck.run();
         RicochetCheck.run();
         MountCheck.run();
+        CockpitSeatTest.main(args);
         assert Airbrake.spoiler(0,1,1)==0;
         assert Airbrake.spoiler(12,1,0)==0;
         assert Airbrake.spoiler(28,1,0)==.5f;
