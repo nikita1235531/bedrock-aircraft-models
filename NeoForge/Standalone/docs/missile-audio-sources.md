@@ -31,3 +31,14 @@
 | [734094](https://freesound.org/people/modusmogulus/sounds/734094/) | modusmogulus | Взрыв в сосновом лесу с 200 м | эхо в лесу |
 
 Эхо среди домов и в помещении осталось от прежнего набора, его источники указаны в `tools/blast_audio.py`.
+
+## Набор C, с версии 0.26.1
+
+Собирает `tools/military_audio.py` из записей выше и этих, тоже CC0. Низкий удар в начале пусков и взрывов синтезирован скриптом.
+
+| Номер | Автор | Запись | Где слышно |
+|---|---|---|---|
+| [259300](https://freesound.org/people/unfa/sounds/259300/) | unfa | Большой взрыв, синтезатор | взрывы, бас |
+| [182429](https://freesound.org/people/qubodup/sounds/182429/) | qubodup | Взрыв, видео ведомства США | все взрывы |
+| [774245](https://freesound.org/people/TheLittleCrow/sounds/774245/) | TheLittleCrow | Ракетный двигатель, шум с плёночным перегрузом | моторы, турбины |
+| [587180](https://freesound.org/people/derplayer/sounds/587180/) | derplayer | Близкий взрыв из фейерверка | удар в начале пуска, взрыв в воздухе |
