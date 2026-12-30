@@ -1,5 +1,6 @@
 package flightblocks;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,6 +38,7 @@ public final class TrainingBot {
             p.sendSystemMessage(Component.literal("Для теста пожара нужен творческий режим и место пилота."));
             return 0;
         }));
+        root.then(missiles());
         root.then(Commands.literal("clear").executes(c->clear(c.getSource().getPlayerOrException(),null)));
         for(TrainingRoute role:TrainingRoute.values()){
             var mode=Commands.literal(role.name().toLowerCase(java.util.Locale.ROOT))
@@ -51,6 +53,30 @@ public final class TrainingBot {
         event.getDispatcher().register(root);
     }
 
+    /** /fbtest missile [type] [distance] [height] [count]: targets for air defence, from the direction of view. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> missiles(){
+        var node=Commands.literal("missile").executes(c->missile(c.getSource(),Weapon.STORM,DISTANCE,HEIGHT,1));
+        for(var w:Weapon.values()){
+            if(w.station()||w==Weapon.KAB500)continue;
+            node.then(Commands.literal(w.id).executes(c->missile(c.getSource(),w,DISTANCE,HEIGHT,1))
+                .then(Commands.argument("distance",IntegerArgumentType.integer(60,1000))
+                    .executes(c->missile(c.getSource(),w,IntegerArgumentType.getInteger(c,"distance"),HEIGHT,1))
+                    .then(Commands.argument("height",IntegerArgumentType.integer(5,400))
+                        .executes(c->missile(c.getSource(),w,IntegerArgumentType.getInteger(c,"distance"),IntegerArgumentType.getInteger(c,"height"),1))
+                        .then(Commands.argument("count",IntegerArgumentType.integer(1,12))
+                            .executes(c->missile(c.getSource(),w,IntegerArgumentType.getInteger(c,"distance"),IntegerArgumentType.getInteger(c,"height"),IntegerArgumentType.getInteger(c,"count")))))));
+        }
+        return node;
+    }
+    private static final int DISTANCE=400,HEIGHT=60;
+    private static int missile(net.minecraft.commands.CommandSourceStack source,Weapon w,int distance,int height,int count){
+        int n=Missile.drill(source.getLevel(),w,source.getPosition(),source.getRotation().y,distance,height,count,source.getPlayer());
+        if(n==0){source.sendFailure(Component.literal("Ракета не запущена: точка за границей мира."));return 0;}
+        source.sendSuccess(()->Component.literal("Ракета-мишень "+w.label+" × "+n+": "+distance+" бл. впереди, высота "+height+", "
+            +Math.round(Missile.drillSpeed(w)*72)+" км/ч. Урона нет. Убрать: /fbtest clear"),false);
+        return n;
+    }
+
     private static int clear(ServerPlayer p,TrainingRoute role){
         int count=0;
         for(var level:p.serverLevel().getServer().getAllLevels()){
@@ -58,7 +84,11 @@ public final class TrainingBot {
                 j->j.bot!=null&&!j.bot.mission&&j.bot.owner.equals(p.getUUID())&&(role==null||j.bot.role==role));
             for(Jet j:bots){j.discard();count++;}
         }
-        if(role==null)Avionics.note(p,"Удалено ботов: "+count);
+        if(role==null){
+            int targets=0;
+            for(var level:p.serverLevel().getServer().getAllLevels())targets+=Missile.clearDrills(level);
+            Avionics.note(p,"Удалено ботов: "+count+", ракет-мишеней: "+targets);
+        }
         return count;
     }
 

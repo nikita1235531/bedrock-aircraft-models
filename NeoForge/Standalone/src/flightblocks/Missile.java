@@ -42,6 +42,7 @@ final class Missile extends Entity {
     private Vec3 seen,decoy,decoyMotion=Vec3.ZERO,inherited=Vec3.ZERO;
     private boolean practice,flares,chaff;
     private int unseen,coasting,waiting;
+    private Drill drill;
 
     Missile(EntityType<? extends Missile> type,Level level,Weapon weapon){
         super(type,level);
@@ -149,6 +150,7 @@ final class Missile extends Entity {
         world.broadcastEntityEvent(this,INTERCEPT);
         Vec3 at=position();
         discard();
+        if(drill!=null)drill.report(world,"Сбита ",track());
         MissileBlast.show(world,at,2.4f,MissileBlast.INTERCEPT,getDeltaMovement());
     }
     @Override public void handleEntityEvent(byte event){
@@ -208,18 +210,19 @@ final class Missile extends Entity {
 
     private void drive(ServerLevel world){
         if(isRemoved())return;
-        if(!practice&&flight==null){discard();return;}
+        if(!practice&&flight==null&&drill==null){discard();return;}
         setOldPosAndRot();
         int age=age()+1;
         entityData.set(AGE,age);
         if(practice){training(world,age);return;}
+        if(drill!=null){drill.fly(world,age);return;}
         if(age>(weapon.cruise()?GROUND_LIFE:AIR_LIFE)||flight.pos.y<world.getMinBuildHeight()-16
                 ||!world.getWorldBorder().isWithinBounds(BlockPos.containing(flight.pos))){discard();return;}
         if(weapon.cruise())surface(world);
         else air(world);
     }
     /** True position of the round, also while the entity waits at the edge of unloaded land. */
-    Vec3 track(){return flight==null||level().isClientSide?position():flight.pos;}
+    Vec3 track(){return level().isClientSide?position():drill!=null?drill.at:flight==null?position():flight.pos;}
     private void apply(ServerLevel world,Vec3 next){
         // Entity.setPos loads the chunk below and would hold the whole server until it is generated.
         if(ready(world,(int)Math.floor(next.x),(int)Math.floor(next.z)))setPos(next);
@@ -453,6 +456,67 @@ final class Missile extends Entity {
         var hit=world.clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,
             weapon.cruise()?ClipContext.Fluid.ANY:ClipContext.Fluid.NONE,this));
         return hit.getType()==HitResult.Type.MISS?null:hit;
+    }
+
+    // ---- Targets for air defence
+
+    /** A harmless target that flies a straight level line over the point it was ordered for. It has no guidance and no warhead. */
+    private final class Drill {
+        private final Vec3 over,step;
+        private final UUID watcher;
+        private final int life;
+        private Vec3 at;
+        Drill(Vec3 over,Vec3 at,Vec3 step,UUID watcher,int life){this.over=over;this.at=at;this.step=step;this.watcher=watcher;this.life=life;}
+        void fly(ServerLevel world,int age){
+            Vec3 from=at,to=at.add(step);
+            if(age>life||clip(world,from,to)!=null){
+                discard();
+                report(world,age>life?"Прошла мимо ":"Врезалась в землю ",from);
+                return;
+            }
+            at=to;
+            if(ready(world,(int)Math.floor(to.x),(int)Math.floor(to.z)))setPos(to);
+            setDeltaMovement(step);
+            // The motor burns all the way, so the target stays easy to see.
+            entityData.set(LIT,Math.min(age,Math.max(1,burn()/2)));
+        }
+        void report(ServerLevel world,String what,Vec3 where){
+            if(watcher!=null&&world.getPlayerByUUID(watcher) instanceof ServerPlayer p)
+                p.sendSystemMessage(Component.literal("Цель "+weapon.label+": "+what.toLowerCase(java.util.Locale.ROOT).trim()+", "+Math.round(where.distanceTo(over))+" бл."));
+        }
+    }
+    static double drillSpeed(Weapon w){return Math.min(6,MissileProfile.of(w).top());}
+    /** Starts test targets ahead of the point, side by side, on the way over it. Returns how many got into the air. */
+    static int drill(ServerLevel world,Weapon w,Vec3 over,float yaw,int distance,int height,int count,ServerPlayer watcher){
+        Vec3 ahead=Vec3.directionFromRotation(0,yaw),side=Vec3.directionFromRotation(0,yaw+90),step=ahead.scale(-drillSpeed(w));
+        // Clear the hills that are loaded along the way.
+        double y=over.y+height;
+        for(int d=-distance/2;d<=distance;d+=8){
+            Vec3 p=over.add(ahead.scale(d));
+            int x=(int)Math.floor(p.x),z=(int)Math.floor(p.z);
+            if(ready(world,x,z))y=Math.max(y,world.getHeight(Heightmap.Types.MOTION_BLOCKING,x,z)+12);
+        }
+        int started=0;
+        for(int i=0;i<count;i++){
+            Vec3 at=over.add(ahead.scale(distance+i%2*18)).add(side.scale((i-(count-1)/2.)*16));
+            at=new Vec3(at.x,y+i%3*6,at.z);
+            if(!world.getWorldBorder().isWithinBounds(BlockPos.containing(at)))continue;
+            var m=FlightBlocks.MISSILES.get(w).get().create(world);
+            if(m==null)continue;
+            m.drill=m.new Drill(over,at,step,watcher==null?null:watcher.getUUID(),(int)Math.ceil(distance*1.6/drillSpeed(w)));
+            m.moveTo(at.x,at.y,at.z,yaw+180,0);
+            m.entityData.set(BURN,MissileProfile.of(w).burn());
+            m.setDeltaMovement(step);
+            if(!world.addFreshEntity(m))continue;
+            Keeper.add(world,m);
+            started++;
+        }
+        return started;
+    }
+    static int clearDrills(ServerLevel world){
+        int n=0;
+        for(var m:List.copyOf(Keeper.ROUNDS.getOrDefault(world,List.of())))if(m.drill!=null&&!m.isRemoved()){m.discard();n++;}
+        return n;
     }
 
     // ---- Shared warnings and training rounds
