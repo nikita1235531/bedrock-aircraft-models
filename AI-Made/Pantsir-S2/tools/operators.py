@@ -5,11 +5,11 @@ import hull
 SX = (-1, 1)
 from gadgets import *
 tint('pale', 'b9c0ba'); tint('desk', '8f9791')
-FL, CU, W, TOP = 25.6, 30.2, 18.6, 46.0                      # пол, верх подушки, полуширина, потолок
+FL, CU, W, TOP = 25.6, 28.2, 18.6, 46.0                      # пол, верх подушки, полуширина, потолок
 Z0, Z1 = S0 + 1.2, -8.4                                      # передняя стена с пультом, задняя стена
-EYE, SEAT = (CU + 12.6, -15.6), -13.4
+EYE, SEAT = (41.3, -16.6), -14.4
 AT = (-12.2, 0, 12.2)
-DOORS = rect(-29.6, 26.6, -19.4, 45)
+DOORS = rect(-31, 26.6, -18.8, 45.4)
 def knob(p, x, y, r):
     for j in range(p.h):
         for i in range(p.w):
@@ -67,7 +67,7 @@ def build(m):
     for s in (-1, 1): fine(B, (s * 16.9 - 1.3, 37.4, Z0 + 1.4), (s * 16.9 + 1.3, 42.6, Z0 + 2.8), 'desk', dict(s=lambda p: (base(p), p.rect(1, 2, p.w - 2, 6, '1d3a26'), p.rect(2, 3, p.w - 5, 1, '7ee07a'), p.rect(2, 5, p.w - 6, 1, '7ee07a'), [p.rect(1 + 3 * i, 10 + 3 * j, 2, 2, 'd9ded6') for i in range((p.w - 1) // 3) for j in range(3)])), hide='n')
     bottle(B, -16.6, FL, Z1 - 2.2); B.put(m, 'ops_console', (0, 35, Z0)); [put(m, g, n, c) for g, n, c in S]; B = Bag()
     for x in AT:
-        box(B, (x - 3.4, FL, SEAT - 3), (x + 3.4, CU - 2.6, SEAT + 2.6), 'iron', hide='d'); B.box((x - 4.7, CU - 2.6, SEAT - 5), (x + 4.7, CU, SEAT + 3), 'fabric', {k: fabric(.5) for k in 'unew'})
+        box(B, (x - 3.4, FL, SEAT - 3), (x + 3.4, CU - 2.2, SEAT + 2.6), 'iron', hide='d'); B.box((x - 4.7, CU - 2.2, SEAT - 4), (x + 4.7, CU, SEAT + 3), 'fabric', {k: fabric(.5) for k in 'unew'})
         r = dict(rot=(-6, 0, 0), o=(x, CU, SEAT + 2)); B.box((x - 4.7, CU, SEAT + 1.2), (x + 4.7, CU + 9.6, SEAT + 3.2), 'fabric', dict(n=fabric(.33, .66), s=fabric(side=True), u=fabric(), e=fabric(), w=fabric()), **r)
     B.put(m, 'ops_seats', (0, 30, SEAT))
 def seats(b):

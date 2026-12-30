@@ -6,7 +6,7 @@ tint('pale', 'aebdb8'); tint('desk', '87938f')
 W, Z0, Z1, TOP = 16.4, -41.2, -14.6, YD - 1.0
 X, SEATZ = -4.4, -21.6
 EYE_ = (X, 30.6, -25.4)
-GATE = [(9.4, FL), (15.2, FL), (15.2, 31.4), (9.4, 31.4)]                  # проём из отделения управления
+GATE = [(8.6, FL), (15.6, FL), (15.6, 31.8), (8.6, 31.8)]                  # проём из отделения управления
 def cells(p):
     """Щиток пуска: шестнадцать ячеек лампами, под ними жёлтая, красная и зелёная кнопки."""
     base(p, 'h2'); w = p.w
@@ -42,7 +42,7 @@ def build(m):
         g = Bag(); fine(g, (a + .6, y0 + .8, z + .02), (b - .6, y1 - .5, z + .06), 'case', dict(s=cover), hide='newud', **q); S.append((g, n, c))
     # ---- шкаф у задней стенки, плафон, огнетушитель у прохода
     box(B, (8.6, FL, Z1 - 6), (W - .1, 25, Z1), 'desk', dict(n=lambda p: (nest(p, 1, 1, p.w - 2, p.h - 2), p.rect(3, 4, p.w - 6, 3, '2b3331')), w=lambda p: corners(p, 1)), hide='sed')
-    box(B, (X - 1.8, TOP - .6, -27), (X + 1.8, TOP - .05, -23), 'pale', dict(d=lambda p: (p.fill('c0'), p.edge())), hide='u'); bottle(B, 13.6, FL, -34.6)
+    box(B, (X - 1.8, TOP - .6, -27), (X + 1.8, TOP - .05, -23), 'pale', dict(d=lambda p: (p.fill('c0'), p.edge())), hide='u'); bottle(B, -14.2, FL, -22)
     B.put(m, 'ops_console', (0, 22, Z0)); [put(m, g, n, c) for g, n, c in S]; B = Bag()
-    box(B, (X - 3.4, FL, SEATZ - 3), (X + 3.4, CU - 2.4, SEATZ + 2.6), 'iron', hide='d'); B.box((X - 4.8, CU - 2.4, SEATZ - 5), (X + 4.8, CU, SEATZ + 3), 'fabric', {k: fabric(.5) for k in 'unew'})
+    box(B, (X - 3.4, FL, SEATZ - 3), (X + 3.4, CU - 2.4, SEATZ + 2.6), 'iron', hide='d'); B.box((X - 4.8, CU - 2.4, SEATZ - 4), (X + 4.8, CU, SEATZ + 3), 'fabric', {k: fabric(.5) for k in 'unew'})
     B.box((X - 4.8, CU, SEATZ + 1.2), (X + 4.8, CU + 11, SEATZ + 3.4), 'fabric', dict(n=fabric(.33, .66), s=fabric(side=True), u=fabric(), e=fabric(), w=fabric()), rot=(-6, 0, 0), o=(X, CU, SEATZ + 2)); B.put(m, 'ops_seats', (0, CU, SEATZ))

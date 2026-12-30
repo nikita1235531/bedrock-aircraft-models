@@ -75,7 +75,7 @@ def body(m):
     """Отсек расчёта с дверью, решётчатый короб, корма с лестницами."""
     F = []; X = BX
     PR = [(S0, B0), (S2, B0), (S2, B1), (S1, BR), (S0, BR)]
-    HD = rect(-29.6, 26.6, -19.4, 45)                                                                        # дверь расчёта
+    HD = rect(-31, 26.6, -18.8, 45.4)                                                                        # дверь расчёта
     for s in SX:
         F += sheet(PR, side(s * X), (s, 0, 0), H=[HD], bolts=[(-31.4, 27), (-31.4, 45)], nests=[(-16.6, 34, -8, 41)] if s > 0 else [(-16.6, 28, -8, 32)])
         F += tunnel([(s * X, y, z) for z, y in HD], [(s * (X - 1.4), y, z) for z, y in HD], 'rubber', ('s1', 'a', 'b'))
@@ -115,7 +115,7 @@ def body(m):
             for z in (-28.6, -21.2): box(B, (a, 5.4, z), (b, 25.8, z + .8), 'iron')
             for y in (6, 11.4, 16.8, 22.2): x0, x1 = sorted((s * (X + .5), s * (X + 2.5))); box(B, (x0, y, -27.8), (x1, y + .8, -21.2), 'iron', dict(u=lambda p: grille(p)), hide='ns')
             B.put(m, 'steps_' + n, c)
-        B = Bag(); a, b = sorted((s * (X + .8), s * (X + 1.6))); box(B, (a, 29, -31.6), (b, 45, -30.8), 'iron'); [box(B, (min(s * X, s * (X + .8)), y, -31.6), (max(s * X, s * (X + .8)), y + .8, -30.8), 'iron', hide='ew') for y in (29.6, 43.6)]; B.put(m, 'crew_rail_' + n, (s * X, 36, -17))
+        B = Bag(); a, b = sorted((s * (X + .8), s * (X + 1.6))); box(B, (a, 29, -32.8), (b, 45, -32), 'iron'); [box(B, (min(s * X, s * (X + .8)), y, -32.8), (max(s * X, s * (X + .8)), y + .8, -32), 'iron', hide='ew') for y in (29.6, 43.6)]; B.put(m, 'crew_rail_' + n, (s * X, 36, -17))
     B = Bag()                                                                                                # лестницы и поручни на корме
     for s in SX:
         for x in (8.5, 15.5):

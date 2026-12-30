@@ -43,7 +43,7 @@ final class StationRenderer {
             int seat=v.seat(rider);
             float grip=seat>0?0:v.tor()?Mth.lerp(t,v.dash.oldLeft,v.dash.left)-Mth.lerp(t,v.dash.oldRight,v.dash.right):Mth.lerp(t,v.oldSteer,v.seenSteer)/33;
             var k=Mount.seated(v.tor(),seat,grip);
-            Figure.draw(person,new Mount.Pose(k.hip(),k.yaw(),k.lean(),k.scale(),k.limbs(),new boolean[4]),
+            Figure.draw(person,k,
                 Mth.wrapDegrees(Mth.rotLerp(t,person.yHeadRotO,person.yHeadRot)-v.getViewYRot(t)),person.getViewXRot(t),pose,buffers,seat>0&&!(v.tor()&&seat==1)?lamps:light);
         }
         // Screens glow by themselves. Only the own crew receives an air picture, other cabs show a standby page.
@@ -173,7 +173,7 @@ final class StationRenderer {
             case "whip_l","whip_r" -> v.battery==null?null:Axis.XP.rotationDegrees(v.battery.bend(t)).mul(Axis.ZP.rotationDegrees(-v.battery.lean(t)));
             case "door" -> {
                 float o=swing(Mth.lerp(t,v.oldDoors[0],v.doors[0]));
-                yield v.tor()?Axis.XP.rotationDegrees(95*o):Axis.YP.rotationDegrees(-82*o);
+                yield v.tor()?Axis.XP.rotationDegrees(95*o):Axis.YP.rotationDegrees(-106*o);
             }
             case "cell_l" -> Axis.ZP.rotationDegrees(92*ease(Mth.lerp(t,v.oldCells,v.cells)));
             case "cell_r" -> Axis.ZP.rotationDegrees(-92*ease(Mth.lerp(t,v.oldCells,v.cells)));

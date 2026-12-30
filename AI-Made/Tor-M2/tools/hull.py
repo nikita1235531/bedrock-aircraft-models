@@ -15,7 +15,7 @@ def hull(m):
     F += sheet([(-BW, -76), (BW, -76), (BW, -70), (-BW, -70)], lambda x, z: (x, 24.3 + (z + 76) * (1.7 / 6), z), (0, 1, -.3), nests=[(-12, -74.6, 12, -71.4)], bolts=[(-20, -73), (20, -73)])
     F += sheet([(LB, 26), (BW, 26), (BW, YD), (LB, YD)], lambda x, y: (x, y, zg(y)), (0, .6, -.8), H=GLS, bolts=[(22, 34.2), (12, 34.2)], seams=[('x', 10)])
     for h in GLS: F += glaze([(x, y, zg(y)) for x, y in h], (0, .615, -.789), d=.4, t=1.2, w=.6, imat='rubber')
-    hts = [oct8(4.1, (x, -52)) for x in SEAT]                                                               # палуба с люками экипажа, проём погона не нужен: он закрыт
+    hts = [oct8(5.75, (x, -52)) for x in SEAT]                                                               # палуба с люками экипажа, проём погона не нужен: он закрыт
     F += sheet(rect(-BW, ZG, BW, ZS), flat(YD), (0, 1, 0), H=hts, seams=[('z', -44), ('z', 14)], bolts=[(s * 22.6, z) for s in SX for z in (-46, -36, -26, 17, 23)] + [(22, -60)], nests=[(-23.4, -41, -15, -30), (15, -41, 23.4, -30), (-23, 16.4, -13, 24), (13, 16.4, 23, 24)])
     F += sheet(rect(-BW, YE, BW, YD), wall(ZS), (0, 0, 1), seams=[('x', -9), ('x', 9)], bolts=[(-23, 32.6), (23, 32.6)])
     G = [rect(-23, 29.6, -13.4, 41), rect(-10.6, 29.6, 10.6, 41)]
@@ -24,7 +24,7 @@ def hull(m):
     F += sheet(rect(-BW, YF, BW, YE), wall(ZR), (0, 0, 1), seams=[('x', -9), ('x', 9)], bolts=[(-23, 28), (23, 28)], nests=[(-7, 20, 7, 28)]) + sheet(rect(-HB, 14, HB, YF), lambda x, y: (x, y, 60 + (y - 14) * (2 / 3.6)), (0, -.5, 1), tone='b') + sheet([(-HB, Y0), (HB, Y0), (HB, 14), (-HB, 14)], lambda x, y: (x, y, 54 + (y - Y0) * (6 / 7.2)), (0, -.8, .6), tone='b', bolts=[(-13, 10), (13, 10)])
     F += sheet(rect(-HB, 62, HB, ZR), flat(YF), (0, -1, 0), tone='s2')
     m.mesh('hull', F, origin=(0, 20, 0)); details(m); lockers(m)
-    for n, x in zip(('driver_hatch', 'commander_hatch'), SEAT): smooth_hatch(m, n, (x, -52), YD, r=4.6, h=.5)
+    for n, x in zip(('driver_hatch', 'commander_hatch'), SEAT): smooth_hatch(m, n, (x, -52), YD, r=5.45, h=.5, bore=5.75)
 
 def details(m):
     B = Bag()                                                                                               # выступ слева с решёткой, фары, козырьки окон
@@ -57,8 +57,8 @@ def details(m):
         for z, o in ((z0, -1), (z1, 1)): B.add([f([(x0, 18.4, z), (x1, 18.4, z), (x1, 17.8, z), (x0, 17.8, z)], (0, 0, o), O, tone='a', bevel=False), f([(x1, 18.4, z), (x2, 15.6, z), (x2 - s * .5, 15.6, z), (x1, 17.8, z)], (0, 0, o), O, tone='a', bevel=False)])
         for z in (-38, -16, 6, 28): c = (s * (HB + 3.4), 13.6, z); B.add(cyl((s * HB, 13.6, z), (s * (HB + 7), 13.6, z), 1.5, 1.5, 8, 'x', mat='iron', capA=None))
         for z, y, _ in ROAD: B.box((min(s * (HB - .2), s * (HB + 1.6)), y - 1.4, z - 1.4), (max(s * (HB - .2), s * (HB + 1.6)), y + 1.4, z + 6), 'iron')
-        for x0, x1, y, h in ((s * BW, s * 27.6, 25.4, 1), (s * 28.9, s * 31.4, 8.4, 1)):                            # ступень на борту и подножка под полкой
-            B.box((min(x0, x1), y, -55), (max(x0, x1), y + h, -49), 'iron', dict(u=lambda p: grille(p)))
+        for x0, x1, y, h, q in ((s * BW, s * 27.6, 25.4, 1, 2), (s * 28.9, s * 31.4, 8.4, 1, 0)):                            # ступень на борту и подножка под полкой
+            B.box((min(x0, x1), y, -55 - q), (max(x0, x1), y + h, -49 + q), 'iron', dict(u=lambda p: grille(p)))
         for z in (-54.6, -49.8): B.box((min(s * 29.4, s * 30.2), 9.4, z), (max(s * 29.4, s * 30.2), 15.8, z + .7), 'iron', hide='u')
         a, b = sorted((s * 22.6, s * 23.4)); [B.box((a, YD, z), (b, YD + 2.4, z + .8), 'iron', hide='d') for z in (-55.6, -49.2)]; B.box((a, YD + 2.4, -55.6), (b, YD + 3.2, -48.4), 'iron')      # поручень на палубе
     B.put(m, 'fenders', (0, 18, 0))

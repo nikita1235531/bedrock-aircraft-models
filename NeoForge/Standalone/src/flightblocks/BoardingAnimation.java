@@ -91,7 +91,7 @@ public final class BoardingAnimation {
         stack.translate(m.origin().x-Mth.lerp(t,p.xo,p.getX()),m.origin().y-Mth.lerp(t,p.yo,p.getY()),m.origin().z-Mth.lerp(t,p.zo,p.getZ()));
         stack.mulPose(Axis.YP.rotationDegrees(180-m.yaw()));
         // He watches his next hold while he climbs, and the way ahead on the ground.
-        float head=pose.yaw(),nod=m.walking(now)?4:pose.lean()>.6?-22:pose.limbs()[3].y>pose.hip().y+.45?-14:12;
+        float head=pose.yaw(),nod=m.nod(now,pose);
         Figure.draw(p,pose,head,nod,stack,event.getMultiBufferSource(),event.getPackedLight());
         stack.popPose();
         return true;

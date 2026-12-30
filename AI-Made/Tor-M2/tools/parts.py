@@ -498,9 +498,9 @@ _K8 = math.tan(math.pi / 8)
 def oct8(r, c=(0, 0)):
     """Ровный восьмигранник радиуса r вокруг c: точки (x, z), первая грань смотрит вперёд."""
     return [(c[0] + x * r, c[1] + z * r) for x, z in ((-_K8, -1), (_K8, -1), (1, -_K8), (1, _K8), (_K8, 1), (-_K8, 1), (-1, _K8), (-1, -_K8))]
-def smooth_hatch(m, name, c, y, r=5.6, h=1.8, glass=False, mat='olive', inner='case'):
+def smooth_hatch(m, name, c, y, r=5.6, h=1.8, glass=False, mat='olive', inner='case', bore=None):
     """Гладкий люк на крыше высотой y: кольцо и крышка с фаской, петли, замок и выштамповка нарисованы. Крышка — кость name с осью у задней кромки. glass — приборы по кругу, кольцо 3.6."""
-    h = 3.6 if glass else h; x, z = c; y1 = y + h; U = lambda P, q: [(a, q, b) for a, b in P]; P, Q = oct8(r + 1, c), oct8(r - .5, c); F = []
+    h = 3.6 if glass else h; x, z = c; y1 = y + h; U = lambda P, q: [(a, q, b) for a, b in P]; P, Q = oct8(r + 1, c), oct8(bore or r - .5, c); F = []
     def side(p):
         p.fill('b'); p.rect(0, 0, p.w, 1, 'h1')
         if glass: p.rect(0, 1, p.w, 2, 's2'); p.glass(1, 1, p.w - 2, 2)
@@ -512,7 +512,7 @@ def smooth_hatch(m, name, c, y, r=5.6, h=1.8, glass=False, mat='olive', inner='c
     def top(p):
         p.fill('a'); X, _, Z = where(p); a, b = X - x, Z - z + .3; k = r / 5.6; e = np.maximum(abs(a) - 3.1 * k, abs(b) - 2.3 * k); e = (e > -1) & (e <= 0); tone_at(p, e, 'h1'); tone_at(p, e & ((b < -1.3 * k) | (a < -2.1 * k)), 's1')
         tone_at(p, (abs(a) < 1.5) & line_at(Z, z), 'd'); tone_at(p, (abs(abs(a) - 2 * k) < 1) & (b > 3.2 * k), 's2')
-    C = oct8(r + .2, c); piv = (x, y1 + .2, z + r + .2)
+    C = oct8(bore + .35 if bore else r + .2, c); piv = (x, y1 + .2, z + r + .2)
     with m.group(name, piv): m.mesh(name, loft(U(C, y1 + .1), U(grow(C, -1.5), y1 + 1), side=lambda i: dict(mat=mat, bevel=False, deco=lambda p: (p.fill(D[i]), p.rect(0, 0, p.w, 1, T[i]))), capA=dict(mat=inner, deco=lambda p: patch(p, T=DARK)), capB=dict(mat=mat, deco=top)), origin=piv)
 def column(c, r, y0, y1, mat='iron'):
     """Колонна мачты: кромки граней, тон по кругу от света к тени, поясок, тень под головой, фланец с болтами. Возвращает грани для Bag.add."""

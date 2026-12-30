@@ -3,7 +3,7 @@ from geo import *
 from gadgets import *
 import operators
 def build(m):
-    F = []; w, zb, y1 = 16.4, -42.4, YD - .9; zi = lambda y: zg(y) + 2.2; zf = -69.6; ht = [oct8(4.1, (x, -52)) for x in SEAT]
+    F = []; w, zb, y1 = 16.4, -42.4, YD - .9; zi = lambda y: zg(y) + 2.2; zf = -69.6; ht = [oct8(5.75, (x, -52)) for x in SEAT]
     F += sheet(rect(-w, zf + 5, w, zb), flat(FL), (0, 1, 0), mat='rubber', nests=[(-15, -60, -5, -46), (-2, -60, 8, -46)]) + sheet(rect(-w, FL, w, y1), wall(zb), (0, 0, -1), H=[operators.GATE], mat='tan', seams=[('y', 24), ('x', -4)], bolts=[(-14, 32), (14, 32)])
     F += sheet([(-w, zi(y1)), (w, zi(y1)), (w, zb), (-w, zb)], flat(y1), (0, -1, 0), H=ht, mat='tan', seams=[('z', -58)])
     for o8 in ht: F += tunnel([(a, YD - .85, b) for a, b in o8], [(a, y1, b) for a, b in o8], 'rubber')
@@ -20,9 +20,9 @@ def build(m):
     fine(B, (-3.2, 19.2, -66), (10, 19.9, -61.4), 'case', dict(u=lambda p: (base(p), keys(p, 2, 2, 9, 3, on=((0, 0), (4, 1), (7, 0))), lamps(p, p.w - 13, 3, (GRN, ORG, RED))), s=lambda p: p.fill('h1')))
     B.box((-2.4, FL, -64.5), (9.2, 19.2, -63), 'case', dict(s=lambda p: (p.edge(), nest(p, 1, 1, p.w - 2, p.h - 2))), hide='d')
     # ---- справа стойка: радиостанция и аппаратура связи, на задней стенке огнетушитель
-    B.box((11, FL, -60), (16.2, 21, -46), 'case', dict(w=lambda p: nest(p, 1, 1, p.w - 2, p.h - 2), u=lambda p: corners(p, 1), n=lambda p: corners(p, 1)), hide='des')
+    B.box((11, FL, -63), (16.2, 21, -55.6), 'case', dict(w=lambda p: nest(p, 1, 1, p.w - 2, p.h - 2), u=lambda p: corners(p, 1), n=lambda p: corners(p, 1)), hide='des')
     def radio(p): base(p); p.rect(2, 2, 14, 5, '1d4a26'); p.rect(3, 4, 9, 1, '7ee07a'); [dial(p, p.w - 5 - 8 * k, 5, 3, .8) for k in range(2)]; keys(p, 2, 9, (p.w - 3) // 4, max(1, (p.h - 10) // 4), on=((2, 0),))
-    fine(B, (11.6, 21, -58), (16, 24.6, -48), 'case', dict(w=radio, u=lambda p: base(p, 'h1')), hide='de'); bottle(B, -3.5, FL, -44.4)
+    fine(B, (11.6, 21, -62.4), (16, 24.6, -56.4), 'case', dict(w=radio, u=lambda p: base(p, 'h1')), hide='de'); bottle(B, -3.5, FL, -44.4)
     # ---- левый борт: щиток выключателей, жгут к нему, светильник под потолком
     def panel(p): base(p); keys(p, 2, 2, (p.w - 3) // 4, 2, on=((0, 0), (3, 1))); [(p.rect(x, p.h - 6, 2, 4, INK), p.rect(x, p.h - 6, 2, 2, 'b9c0bf')) for x in range(3, p.w - 3, 4)]
     fine(B, (-16.4, 24.2, -58), (-15.4, 28.4, -51.4), 'case', dict(e=panel, u=lambda p: base(p, 'h1')), hide='w'); B.tube([(-15.9, 24.2, -52.4), (-15.9, 15, -52.4), (-15.9, 15, -44)], .7, 'rubber', (1, 0, 0))
@@ -32,7 +32,7 @@ def build(m):
     for n, x, wd in (('brake', -11, 2.4), ('gas', -8.4, 1.6)): pedal(m, 'pedal_' + n, x, FL + .2, -63.4, wd)
     B = Bag()
     for x in SEAT:
-        B.box((x - 3.4, FL, -54), (x + 3.4, CU - 2.4, -48), 'iron', hide='d'); B.box((x - 5, CU - 2.4, -55.6), (x + 5, CU, -47.6), 'fabric', {k: fabric(.5) for k in 'unew'}); B.box((x - 5, CU, -49.4), (x + 5, CU + 12, -47), 'fabric', dict(n=fabric(.33, .66), s=fabric(side=True), u=fabric(), e=fabric(), w=fabric()), rot=(-6, 0, 0), o=(x, CU, -48))
+        B.box((x - 3.4, FL, -54), (x + 3.4, CU - 2.4, -48), 'iron', hide='d'); B.box((x - 5, CU - 2.4, -54.4), (x + 5, CU, -47.6), 'fabric', {k: fabric(.5) for k in 'unew'}); B.box((x - 5, CU, -49.4), (x + 5, CU + 12, -47), 'fabric', dict(n=fabric(.33, .66), s=fabric(side=True), u=fabric(), e=fabric(), w=fabric()), rot=(-6, 0, 0), o=(x, CU, -48))
     B.put(m, 'seats', (0, CU, -51))
 def numbers(path, T):
     b = lambda x, y, z: [round(-x / 16, 4), round(y / 16, 4), round(-z / 16, 4)]

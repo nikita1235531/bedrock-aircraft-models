@@ -2,8 +2,8 @@
 from geo import *
 import hull
 from gadgets import *
-FL, CU = 25, 30.4                                            # пол и верх подушки
-EYE = CU + 14
+FL, CU = 25, 28.8                                            # пол и верх подушки
+EYE = 43.5
 def build(m):
     F = []; w = CX - 1.4; y1 = C2 - 1.6
     F += sheet(rect(-w, ZF + 1.8, w, ZB + .9), flat(FL), (0, 1, 0), mat='rubber', nests=[(-15, -70, -4, -60), (4, -70, 15, -60)])
@@ -40,8 +40,8 @@ def build(m):
     for n, x, wd in (('clutch', -12.4, 1.8), ('brake', -9, 2.2), ('gas', -5.6, 1.5)): pedal(m, 'pedal_' + n, x, FL + .2, -68.4, wd)
     B = Bag()
     for x in (-9, 9):
-        B.box((x - 4.6, FL, -58), (x + 4.6, CU - 3, -52), 'iron', hide='d'); B.box((x - 5.6, CU - 3, -59.4), (x + 5.6, CU, -51.4), 'fabric', {k: fabric(.5) for k in 'unew'})
-        r = dict(rot=(-8, 0, 0), o=(x, CU, -52)); B.box((x - 5.6, CU, -52.8), (x + 5.6, CU + 12, -50.4), 'fabric', dict(n=fabric(.33, .66), s=fabric(side=True), u=fabric(), e=fabric(), w=fabric()), **r); B.box((x - 3, CU + 12, -52.6), (x + 3, CU + 15.4, -50.8), 'fabric', dict(n=fabric()), **r)
+        B.box((x - 4.6, FL, -58), (x + 4.6, CU - 2.4, -52), 'iron', hide='d'); B.box((x - 5.6, CU - 2.4, -58.4), (x + 5.6, CU, -51.4), 'fabric', {k: fabric(.5) for k in 'unew'})
+        r = dict(rot=(-8, 0, 0), o=(x, CU, -52)); B.box((x - 5.6, CU, -52.8), (x + 5.6, CU + 12, -50.4), 'fabric', dict(n=fabric(.33, .66), s=fabric(side=True), u=fabric(), e=fabric(), w=fabric()), **r); B.box((x - 3, CU + 12, -51.8), (x + 3, CU + 15.4, -50.2), 'fabric', dict(n=fabric()), **r)
     B.put(m, 'seats', (0, 30, -55))
 def numbers(path):
     b = lambda x, y, z: [round(-x / 16, 4), round(y / 16, 4), round(-z / 16, 4)]
@@ -52,4 +52,4 @@ def numbers(path):
         turret=dict(bone='turret', pivot=b(*TP)), elevation=[dict(bone='barrel_' + n, pivot=b(s * 10, EP[1], EP[2]), min=0, max=55) for s, n in ((-1, 'l'), (1, 'r'))],
         guns=[dict(bone=f'gun_tube_{n}{i}', muzzle=b(s * x, GY, 6 - 21)) for s, n in ((-1, 'l'), (1, 'r')) for i, x in enumerate((12.3, 14.3))],
         missiles=[dict(bone=f'missile_{n}{k + 1}', muzzle=b(s * x, y, TZ0)) for s, n in ((-1, 'l'), (1, 'r')) for k, (y, x) in enumerate((y, x) for y in TY for x in TX)],
-        rotors=[dict(bone='radar', pivot=b(*RP), axis='y')], doors=[dict(bone=n, pivot=b(*p), axis='y', angle=a) for n, p, a in (('door_l', (-CX, 34, zw(25.5) + 3.6), -60), ('door_r', (CX, 34, zw(25.5) + 3.6), 60), ('crew_door_l', (-BX, 36, -19.4), -100), ('crew_door_r', (BX, 36, -19.4), 100))]), open(path, 'w'), ensure_ascii=False, indent=1)
+        rotors=[dict(bone='radar', pivot=b(*RP), axis='y')], doors=[dict(bone=n, pivot=b(*p), axis='y', angle=a) for n, p, a in (('door_l', (-CX, 34, zw(25.5) + 3.6), -60), ('door_r', (CX, 34, zw(25.5) + 3.6), 60), ('crew_door_l', (-BX, 36, -18.8), -100), ('crew_door_r', (BX, 36, -18.8), 100))]), open(path, 'w'), ensure_ascii=False, indent=1)
