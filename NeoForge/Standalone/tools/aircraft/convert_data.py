@@ -89,4 +89,33 @@ def raptor():
     s['motions']['bays_open'] = 'bay'; del s['donors']['move_fb_pylon_*']; return s
 
 
+def station(model, bones, meshes, shared, extra=(), **more):
+    """A ground vehicle: hull, turret, guns or cells, search antenna, wheels."""
+    return dict(model=model, shift=0, bones=dict(turret='turret', radar='antenna', radar_fold='antenna_fold')|bones, meshes=meshes, cuts={}, extra=list(extra), parents={}, screens={}, motions={}, donors={}, donor_parents={}, liveries={}, shared=shared, **more)
+
+
+def pantsir():
+    b, m = dict(optic_head='tracker', door_l='door', cab_hatch=None), {}
+    # tubes are emptied from the outer upper pair inwards, right side first
+    for s, S, k in (('r', 'R', 0), ('l', 'L', 1)):
+        b |= {f'barrel_{s}': 'guns', f'jack_f{s}': f'jack_0_{s}', f'jack_r{s}': f'jack_1_{s}'}; m |= {f'jack_f{s}': f'foot_0_{s}', f'jack_r{s}': f'foot_1_{s}', f'jack_f{s}_case': 'hull', f'jack_r{s}_case': 'hull'}
+        for i in range(4): b[f'wheel{S}{i}'] = f'wheel_{i}_{s}'; m[f'wheel{S}{i}'] = f'tyre_{i}_{s}'
+        for i, n in enumerate((6, 5, 4, 3, 2, 1)): b[f'missile_{s}{n}'] = f'cap_{2*i+k}'; m[f'missile_{s}{n}'] = f'tube_{2*i+k}'
+    for n in ('frame', 'axles', 'tanks', 'tail', 'spare_wheel', 'spare_rack', 'cab', 'cab_detail', 'cab_hatch_ring', 'cab_hatch', 'bumper', 'door_r', 'fender', 'body', 'race', 'behind_cab', 'crew_door_l', 'crew_door_r', 'ladders', 'side_frames'): m[n] = 'hull'
+    for n in ('turret_ring', 'turret_shell', 'fire_radar', 'fire_radar_small', 'optic_base', 'turret_rear'): m[n] = 'turret_skin'
+    for n in ('gun_body', 'gun_jacket0', 'gun_jacket1', 'gun_barrel0', 'gun_barrel1', 'cradle'): m[n] = 'guns_skin'
+    m |= dict(door_l='door_skin', optic_head='tracker_skin', radar_mast='antenna_skin', radar_panel='antenna_panel', iff_strip='antenna_panel')
+    return station('Pantsir-S2', b, m, ('guns',), pivots=dict(guns=(0, 3.35, 2.375)), **{'raise': {f'foot_{i}_{s}': (.75, 1.13) for i in (0, 1) for s in 'lr'}})
+
+
+def tor():
+    b, m = dict(driver_hatch='door', cell_door_l='cell_l', cell_door_r='cell_r', link=None, trackL=None, trackR=None), dict(wheel='@', trackL='belt_l', trackR='belt_r', driver_hatch='door_skin', cell_door_l='cell_skin_l', cell_door_r='cell_skin_r', radar_mast='antenna_skin')
+    for S, s in (('L', 'l'), ('R', 'r')):
+        for i in range(9): b[f'wheel{S}{i}'] = f'wheel_{i}_{s}'
+    for k in range(16): n = (0 if k % 2 else 8)+k//8*4+k//2 % 4+1; b[f'missile_{n}'] = f'cap_{k}'; m[f'missile_{n}'] = f'tube_{k}'      # the front pair of the inner row leaves last
+    for n in ('hull', 'front_detail', 'rear_detail', 'fenders', 'locker_l0', 'locker_l1', 'locker_r0', 'locker_r1', 'driver_hatch_ring', 'commander_hatch_ring', 'commander_hatch'): m[n] = 'hull'
+    return station('Tor-M2', b, m, (), belt=True)
+
+
+STATIONS = dict(pantsir_s1=pantsir(), tor_m2=tor())
 AIRCRAFT = dict(mig_29=mig(), su_24m=fencer(), su_30=su30(), su_33=su33(), su_34=su34(), rafale_c=rafale(), f16c=falcon(), f22=raptor())

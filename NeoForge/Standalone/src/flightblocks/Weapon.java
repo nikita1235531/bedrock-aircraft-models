@@ -21,7 +21,7 @@ enum Weapon {
     MICA_EM("mica_em","MICA EM",Mode.SARH),
     KH25("kh25","Х-25",Mode.XYZ), KH69("kh69","Х-69",Mode.XYZ),
     // Rounds of the ground launchers. No aircraft carries them.
-    M9317("9m317","9М317",Mode.SARH), E57E6("57e6","57Э6",Mode.SARH);
+    M9317("9m317","9М317",Mode.SARH), E57E6("57e6","57Э6",Mode.SARH), M9338("9m338","9М338",Mode.SARH);
 
     net.minecraft.resources.ResourceLocation itemId(){
         return FlightBlocks.id(id);
@@ -66,12 +66,13 @@ enum Weapon {
             case KH59M -> 3.7;
             case M9317 -> 3.4;
             case E57E6 -> .55;
+            case M9338 -> .9;
             case STORM,SCALP -> 4.1;
         };
     }
 
     boolean ground(){return mode==Mode.XYZ;}
-    boolean station(){return this==M9317||this==E57E6;}
+    boolean station(){return this==M9317||this==E57E6||this==M9338;}
     boolean cruise(){return ground()&&this!=KAB500;}
     boolean foldingCruise(){return this==STORM||this==SCALP||this==KH69;}
     // -6 is the reserved generic contact, never a weapon ordinal.

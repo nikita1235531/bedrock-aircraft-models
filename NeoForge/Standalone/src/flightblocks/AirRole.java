@@ -11,7 +11,8 @@ enum AirRole {
     R77(8400,9.7,.60,.42,40), AIM120C(8800,9.9,.52,.35,50),
     METEOR(9600,10,.35,.28,60),
     // The launcher guides these all the way, so they never go independent.
-    M9317(2400,10.2,.42,.34,0), E57E6(1300,11.4,1.1,.6,0);
+    M9317(2400,10.2,.42,.34,0), E57E6(1300,11.4,1.1,.6,0),
+    M9338(1200,9.8,.9,.6,0);
 
     static final int RELEASE=3;
     final int range,handoff;

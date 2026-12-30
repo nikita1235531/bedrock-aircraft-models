@@ -38,7 +38,7 @@ final class FleetAudio {
     }
     static String profile(Entity e){
         if(e instanceof Vehicle v)return v.rotor()?"heli":v.buk()?"buk":
-            v.model.startsWith("iskander")?"truck":v.model.equals("d30")?"field":"panther";
+            v.tor()?"buk":v.model.startsWith("iskander")||v.pantsir()?"truck":v.model.equals("d30")?"field":"panther";
         Drone d=(Drone)e;
         return d.isKvn()?"kvn":switch(d.model){
             case "mavic_3t"->"mavic";

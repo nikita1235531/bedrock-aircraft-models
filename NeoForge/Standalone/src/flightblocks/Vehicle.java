@@ -27,6 +27,11 @@ final class Vehicle extends Entity {
     private static final EntityDataAccessor<Integer> SHELLS=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> WHEEL=SynchedEntityData.defineId(Vehicle.class,EntityDataSerializers.FLOAT);
     static final byte GUN=91,ROCKET=92;
+    /** Driver of a vehicle with a real cab: his eye, and the way in from the ground. Right, up and back from the middle of the hull. */
+    record Cab(Vec3 eye,Vec3 ground,Vec3 sill,Vec3 inside){}
+    private static final Cab TRUCK=new Cab(new Vec3(-.5625,2.80,-3.60),new Vec3(-2.15,0,-4.05),new Vec3(-1.55,1.12,-4.05),new Vec3(-.95,1.05,-3.90));
+    private static final Cab HATCH=new Cab(new Vec3(-.625,1.94,-3.375),new Vec3(-2.50,0,-3.25),new Vec3(-1.35,2.22,-3.25),new Vec3(-.625,2.24,-3.25));
+    final Cab cab;
     final AirDefense air;
     final GroundDrive drive;
     final String model;
@@ -40,13 +45,14 @@ final class Vehicle extends Entity {
         return Chassis.angle(w,Mth.lerp(t,previousTravel,travel),Mth.lerp(t,previousTurn,turn),Chassis.scale(model));
     }
     // Client pose of the moving parts.
-    float door,oldDoor,seenTurret,oldTurret,seenTilt,oldTilt,seenSteer,oldSteer,raise,oldRaise,scan,oldScan,park,oldPark;
+    float door,oldDoor,seenTurret,oldTurret,seenTilt,oldTilt,seenSteer,oldSteer,raise,oldRaise,scan,oldScan,park,oldPark,cells,oldCells;
     int recoil;
     @Override public void handleEntityEvent(byte event){
         if(event==GUN&&level().isClientSide){
             recoil=3;GunVoice.shot(this);
-            for(int side=-1;side<=1;side+=2)MissileFx.muzzle(level(),local(new Vec3(side*.875,.135,2.45)),aimDirection());
+            for(int side=-1;side<=1;side+=2)MissileFx.muzzle(level(),local(muzzle(side)),aimDirection());
         }
+        else if(event==ROCKET&&level().isClientSide&&tor())MissileFx.tube(level(),mount().add(0,1.4,0),new Vec3(0,1,0));
         else if(event==ROCKET&&level().isClientSide)MissileFx.tube(level(),mount().add(aimDirection().scale(pantsir()?-1.3:-2.1)),aimDirection());
         else super.handleEntityEvent(event);
     }
@@ -55,6 +61,7 @@ final class Vehicle extends Entity {
     Vehicle(EntityType<?> type,Level level,String name){
         super(type,level);model=name;
         var spec=AirDefense.spec(name);
+        cab=pantsir()?TRUCK:tor()?HATCH:null;
         air=spec==null?null:new AirDefense(this,spec);
         drive=rotor()?null:new GroundDrive(GroundDrive.of(name));
         entityData.set(AMMO,slots());
@@ -66,6 +73,11 @@ final class Vehicle extends Entity {
     boolean iskander(){return model.startsWith("iskander_");}
     boolean buk(){return model.startsWith("buk");}
     boolean pantsir(){return model.equals("pantsir_s1");}
+    boolean tor(){return model.equals("tor_m2");}
+    /** Middle of the twin barrels on one side, from the gun pivot. */
+    static Vec3 muzzle(int side){return new Vec3(side*.83,0,3.4);}
+    boolean cells(){return (entityData.get(FLAGS)&512)!=0;}
+    void cells(boolean open){if(cells()!=open)flag(512);}
     boolean sam(){return air!=null;}
     boolean rotor(){return model.equals("helicopter");}
     boolean radar(){return model.equals("buk_radar");}
@@ -85,9 +97,10 @@ final class Vehicle extends Entity {
     boolean friendly(Vehicle other){return owner!=null&&owner.equals(other.owner)||isAlliedTo(other);}
     void launched(){entityData.set(AMMO,rounds()-1);level().broadcastEntityEvent(this,ROCKET);}
     // Turret pivot in blocks: height and distance behind the middle of the hull.
-    private double pivotY(){return pantsir()?3.82:2.5;}
-    private double pivotZ(){return pantsir()?-2.43:.2;}
-    Vec3 mount(){return position().add(Vec3.directionFromRotation(0,getYRot()).scale(pivotZ())).add(0,pivotY(),0);}
+    private double pivotY(){return pantsir()?3.35:tor()?2.19:2.5;}
+    private double pivotZ(){return pantsir()?-1.47:tor()?.17:.2;}
+    Vec3 mount(){return position().add(Vec3.directionFromRotation(0,getYRot()).scale(pivotZ())).add(0,pivotY(),0)
+        .add(pantsir()?Vec3.directionFromRotation(0,getYRot()+turretYaw()).scale(-.905):Vec3.ZERO);}
     Vec3 aimDirection(){return Vec3.directionFromRotation(-turretPitch(),getYRot()+turretYaw());}
     /** Point given right, up and forward of the turret pivot, turned with the launcher. */
     Vec3 local(Vec3 offset){
@@ -139,24 +152,26 @@ final class Vehicle extends Entity {
                 net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,item,t->t.put("VehicleState",tag));
                 if(!p.getInventory().add(item))p.drop(item,false);
                 discard();
-            }else if(pantsir())board((net.minecraft.server.level.ServerPlayer)p);
+            }else if(cab!=null)board((net.minecraft.server.level.ServerPlayer)p);
             else if(!isVehicle()&&p.startRiding(this)){owner=p.getUUID();input=last=0;}
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
-    /** Eye of the driver and the way to him: right, up and back from the middle of the hull. */
-    static final Vec3 EYE=new Vec3(-.58,3.14,-3.70);
-    private static final Vec3 GROUND=new Vec3(-2.30,0,-3.86),SILL=new Vec3(-1.66,1.36,-3.86),INSIDE=new Vec3(-1.05,1.42,-3.80);
     boolean leaving;
     Vec3 cabin(Vec3 p,float yaw){
         Vec3 f=Vec3.directionFromRotation(0,yaw),side=Vec3.directionFromRotation(0,yaw+90);
         return side.scale(p.x).add(0,p.y,0).add(f.scale(-p.z));
     }
+    /** The same point on the drawn body, which leans and sinks with the ground. */
+    Vec3 seen(Vec3 p,float t){
+        var q=Jet.attitude(getViewYRot(t),-Mth.lerp(t,drive.oldPitch,drive.pitch),-Mth.lerp(t,drive.oldRoll,drive.roll));
+        return Jet.transform(p,q).add(0,Mth.lerp(t,drive.oldSink,drive.sink),0);
+    }
     boolean door(){return (entityData.get(FLAGS)&128)!=0;}
     private void door(boolean open){if(door()!=open){flag(128);FleetAudio.play(this,open?"door_open":"door_close",.7f);}}
     private Climb.Route route(ServerPlayer p,Vec3 start){
-        Vec3 foot=position().add(cabin(GROUND,getYRot())),sill=position().add(cabin(SILL,getYRot())),in=position().add(cabin(INSIDE,getYRot()));
-        Vec3 seat=position().add(cabin(EYE,getYRot())).subtract(0,p.getEyeHeight(),0);
+        Vec3 foot=position().add(cabin(cab.ground,getYRot())),sill=position().add(cabin(cab.sill,getYRot())),in=position().add(cabin(cab.inside,getYRot()));
+        Vec3 seat=position().add(cabin(cab.eye,getYRot())).subtract(0,p.getEyeHeight(),0);
         int approach=Math.max(14,Climb.pace(start.distanceTo(foot),.115)),up=Climb.pace(foot.distanceTo(sill),.062);
         return new Climb.Route(new Vec3[]{start,foot,sill,in,seat},new int[]{approach,up,Math.max(14,Climb.pace(sill.distanceTo(in),.05)),Math.max(16,Climb.pace(in.distanceTo(seat),.045))},getYRot(),-1,approach+up-10,false,true);
     }
@@ -172,14 +187,14 @@ final class Vehicle extends Entity {
     void leave(ServerPlayer p){
         if(getDeltaMovement().horizontalDistanceSqr()>1e-3){Avionics.note(p,"Остановите машину");return;}
         leaving=true;p.stopRiding();leaving=false;
-        Vec3 seat=position().add(cabin(EYE,getYRot())).subtract(0,p.getEyeHeight(),0);
+        Vec3 seat=position().add(cabin(cab.eye,getYRot())).subtract(0,p.getEyeHeight(),0);
         p.teleportTo(seat.x,seat.y,seat.z);
         door(true);
-        Climb.start(p,this,route(p,position().add(cabin(GROUND.add(-.5,0,0),getYRot()))).back(p.getYRot()),()->true,()->door(false));
+        Climb.start(p,this,route(p,position().add(cabin(cab.ground.add(-.5,0,0),getYRot()))).back(p.getYRot()),()->true,()->door(false));
     }
     @Override protected void positionRider(Entity rider,MoveFunction move){
-        if(!pantsir()){super.positionRider(rider,move);return;}
-        Vec3 p=position().add(cabin(EYE,getYRot()));
+        if(cab==null){super.positionRider(rider,move);return;}
+        Vec3 p=position().add(cabin(cab.eye,getYRot()));
         move.accept(rider,p.x,p.y-rider.getEyeHeight(),p.z);
     }
     /** Loading by hand: one missile per click into the next free tube, one belt box into the guns. */
@@ -254,6 +269,7 @@ final class Vehicle extends Entity {
             previousTravel=travel;previousTurn=turn;
             oldDoor=door;door=Mth.approach(door,door()?1:0,.09f);
             oldTurret=seenTurret;oldTilt=seenTilt;oldSteer=seenSteer;oldRaise=raise;oldScan=scan;oldPark=park;
+            oldCells=cells;cells=Mth.approach(cells,cells()?1:0,.10f);
             double x=getX(),y=getY(),z=getZ(),heading=getYRot();
             if(steps>0){setPos(position().lerp(end,1d/steps));setRot(Mth.rotLerp(1f/steps,getYRot(),yaw),pitch);steps--;}
             double dx=getX()-x,dz=getZ()-z;
@@ -261,7 +277,7 @@ final class Vehicle extends Entity {
             if(dx*dx+dz*dz<4&&(!rotor()||grounded)){
                 double delta=Math.toRadians(Mth.wrapDegrees(getYRot()-heading));
                 travel+=Chassis.distance(dx,dz,Math.toRadians(heading)+delta*.5);
-                if(buk()||model.equals("kf51_panther"))turn+=delta;
+                if(drive!=null&&drive.profile.tracked())turn+=delta;
             }
             if(drive!=null){drive.settle(level(),position(),getYRot(),grounded||Math.abs(getY()-y)<.6);drive.suspend(getY()-y);}
             // Ease the synced angles, the server sends them once per tick at most.
@@ -315,9 +331,9 @@ final class Vehicle extends Entity {
     @Override public float maxUpStep(){return drive==null?0:Math.abs(drive.speed)<.62?1.05f:.55f;}
     /** Ground drive: engine, steering, grip and the climb over single blocks. */
     private void roll(){
-        // The Buk stands still while its launcher is up. The Pantsir may creep and fire on the move.
+        // The Buk stands still while its launcher is up. The Pantsir and the Tor may creep and fire on the move.
         boolean crewed=isVehicle()&&healthy();
-        double limit=lift()==0?9:pantsir()?.26:0;
+        double limit=lift()==0?9:pantsir()?.26:tor()?.20:0;
         double gas=crewed&&limit>0?(input&1)-(input>>1&1):0,wheel=crewed&&limit>0?(input>>3&1)-(input>>2&1):0;
         var below=level().getBlockState(getBlockPosBelowThatAffectsMyMovement());
         double firm=onGround()||isInWater()?GroundDrive.firmness(below,isInWater(),drive.profile.tracked()):.35;

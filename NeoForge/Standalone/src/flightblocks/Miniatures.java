@@ -22,7 +22,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
     static void clear(){models.clear();panels.clear();}
     static void register(RegisterClientExtensionsEvent event){
         var ids=new ArrayList<>(List.of(FlightBlocks.IDS));
-        ids.add("pantsir_s1");
+        ids.addAll(StationRenderer.MODELS);
         for(var w:Weapon.values()){
             stores.put(w.id,w);
             ids.add(w.id);
@@ -46,7 +46,7 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                 racks.add(part.vertices());
                 continue;
             }
-            if(part.name().equals("detail_drag_chute")||part.name().equals("antenna")||part.name().startsWith("jack_")||part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1&&part.material()!=JetRenderer.PANE_MATERIAL||part.material()==0&&JetRenderer.pylon(part.name())&&table
+            if(part.name().equals("detail_drag_chute")||part.name().startsWith("antenna")||part.name().equals("radar_mirror")||part.name().equals("iff_comb")||part.name().equals("link")||part.name().startsWith("jack_")||part.name().startsWith("inner_")||part.name().startsWith("move_boarding_")||part.name().equals("carrier_rack")||part.material()>1&&part.material()!=JetRenderer.PANE_MATERIAL||part.material()==0&&JetRenderer.pylon(part.name())&&table
                     ||part.name().startsWith("move_fb_scar")||part.name().startsWith("move_fb_breakcap"))continue;
             float[] v=part.vertices();
             (part.material()==1||part.material()==JetRenderer.PANE_MATERIAL?glazing:hull).add(v);
@@ -54,6 +54,11 @@ final class Miniatures extends BlockEntityWithoutLevelRenderer {
                 lo=Math.min(lo,v[i+2]); hi=Math.max(hi,v[i+2]);
                 bottom=Math.min(bottom,v[i+1]); top=Math.max(top,v[i+1]);
             }
+        }
+        var belt=MotionTable.belt(id);
+        if(belt!=null){
+            float[] link=JetRenderer.load(FlightBlocks.id("aircraft/"+id+".mesh")).get("link").vertices();
+            for(int side=-1;side<=1;side+=2)for(float[] at:belt.links())hull.add(StationRenderer.placed(link,side*belt.x(),at));
         }
         return new Shape(hull,glazing,racks,hi-lo,(top+bottom)/2,(lo+hi)/2);
     }

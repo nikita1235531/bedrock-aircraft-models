@@ -32,11 +32,11 @@ final class MotorStyleCheck {
             assert (s.cruise(burn+200,burn)>.99f)==(MissileProfile.of(w).jet()||w==Weapon.METEOR||w==Weapon.KH31):w;
             assert s.trail(burn+60,burn)==t.after:w;
         }
-        assert wakes.size()==MotorStyle.values().length&&wakes.size()==25;
+        assert wakes.size()==MotorStyle.values().length&&wakes.size()==26;
         // Published reduced-smoke motors stay fainter than the older Russian ones.
         for(var clean:new MotorStyle[]{MotorStyle.AIM9X,MotorStyle.AIM120C,MotorStyle.AIM120D,MotorStyle.MICA})
             for(var heavy:new MotorStyle[]{MotorStyle.R27,MotorStyle.R27ER,MotorStyle.R73,MotorStyle.KH29})
                 assert clean.wake.opacity*2<heavy.wake.opacity&&clean.wake.linger<heavy.wake.linger;
-        System.out.println("25 flames and 25 trails OK");
+        System.out.println("26 flames and 26 trails OK");
     }
 }

@@ -27,6 +27,7 @@ final class MissileVisual {
             case KH25,KH29,KH31,KH59M,AGM65 -> 2.121f;
             case M9317 -> 2.775f;
             case E57E6 -> 1.58f;
+            case M9338 -> 1.47f;
             case KAB500 -> 0;
         };
     }

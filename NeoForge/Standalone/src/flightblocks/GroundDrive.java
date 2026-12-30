@@ -17,6 +17,7 @@ final class GroundDrive {
         boolean tracked(){return base==0;}
     }
     private static final Profile BUK=new Profile(.50,.20,.0085,.034,0,.040,.030,3.3,1.3);
+    private static final Profile TOR=new Profile(.54,.22,.0098,.036,0,.044,.032,3.4,1.45);
     private static final Profile TANK=new Profile(.62,.26,.0120,.042,0,.050,.036,3.2,1.5);
     private static final Profile PANTSIR=new Profile(.74,.22,.0088,.030,5.6,Math.toRadians(33),.026,3.6,1.25);
     private static final Profile ISKANDER=new Profile(.66,.20,.0068,.027,6.4,Math.toRadians(30),.022,4.4,1.3);
@@ -25,6 +26,7 @@ final class GroundDrive {
         return switch(model){
             case "kf51_panther" -> TANK;
             case "pantsir_s1" -> PANTSIR;
+            case "tor_m2" -> TOR;
             case "iskander_m","iskander_k" -> ISKANDER;
             case "d30" -> GUN;
             default -> BUK;

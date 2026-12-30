@@ -1,7 +1,7 @@
-"""Bake the rounds of the ground launchers: 9M317 (Buk) and 57E6 (Pantsir).
+"""Bake the rounds of the ground launchers: 9M317 (Buk), 57E6 (Pantsir) and 9M338 (Tor).
 
 Lengths and body diameters follow published figures: 9M317 5.55 m by 0.40 m, 57E6 3.16 m with a
-90 mm sustainer in front of a 170 mm booster. One block is one metre. Writes meshes, 128 pixel
+90 mm sustainer in front of a 170 mm booster, 9M338 2.94 m by 0.16 m. One block is one metre. Writes meshes, 128 pixel
 skins and both icons. Run from Standalone: python tools/sam_missiles.py
 """
 import gzip, io, math, struct
@@ -19,6 +19,9 @@ ROUNDS = {
     '57e6': dict(length=3.16, rings=[(0, .008), (.14, .026), (.34, .045), (1.58, .045), (1.72, .085), (3.08, .085), (3.16, .07)],
                  fins=[(.62, .74, .66, .74, .045, .12, 0), (1.36, 1.56, 1.43, 1.56, .045, .15, 0), (2.8, 3.08, 2.92, 3.1, .085, .24, 0)],
                  body=(206, 208, 196), nose=(120, 124, 122), nose_end=.33, bands=[(1.0, 1.04, (186, 150, 52)), (1.74, 1.8, (60, 64, 62)), (2.3, 2.34, (186, 150, 52))], fin=(150, 156, 148), tail=(70, 70, 70), tail_from=3.0),
+    '9m338': dict(length=2.94, rings=[(0, .01), (.10, .034), (.28, .062), (.52, .08), (2.86, .08), (2.94, .068)],
+                  fins=[(.66, .86, .74, .86, .08, .20, 0), (2.42, 2.84, 2.62, 2.88, .08, .27, 0)],
+                  body=(196, 199, 190), nose=(88, 92, 88), nose_end=.5, bands=[(.52, .56, (54, 57, 56)), (1.1, 1.14, (168, 140, 58)), (1.95, 1.99, (120, 124, 118))], fin=(142, 147, 138), tail=(66, 66, 67), tail_from=2.8),
 }
 
 

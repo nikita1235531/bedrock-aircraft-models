@@ -20,6 +20,11 @@ final class MotionTable {
     private Map<String,Map<String,float[][]>> motion;
     private Map<String,float[]> axis;
 
+    /** Track of a ground vehicle: distance from the middle, link length, and height, position and tilt of every link. */
+    record Belt(float x,float pitch,float[][] links){}
+    private Belt belt;
+    static Belt belt(String id){var table=named(id);return table==null?null:table.belt;}
+
     static boolean exists(String id){return named(id)!=null;}
     static MotionTable of(int variant){return named(FlightBlocks.IDS[variant].replace("_ua",""));}
     private static MotionTable named(String model){

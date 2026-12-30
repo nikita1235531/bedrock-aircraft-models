@@ -31,9 +31,9 @@ final class Fleet {
             item(registry,id);
         }
         item(registry,"fpv_fiber");
-        for(String id:List.of("buk_fire_station","buk_m2e","buk_radar","kf51_panther","d30","iskander_m","iskander_k","helicopter","pantsir_s1")){
+        for(String id:List.of("buk_fire_station","buk_m2e","buk_radar","kf51_panther","d30","iskander_m","iskander_k","helicopter","pantsir_s1","tor_m2")){
             vehicles.put(id,entities.register(id,()->EntityType.Builder.<Vehicle>of((type,l)->new Vehicle(type,l,id),MobCategory.MISC)
-                .sized(id.equals("pantsir_s1")?2.6f:2.4f,id.equals("pantsir_s1")?2.9f:1.8f).clientTrackingRange(32).updateInterval(1).build(FlightBlocks.id(id).toString())));
+                .sized(id.equals("pantsir_s1")?2.6f:id.equals("tor_m2")?3.0f:2.4f,id.equals("pantsir_s1")||id.equals("tor_m2")?2.9f:1.8f).clientTrackingRange(32).updateInterval(1).build(FlightBlocks.id(id).toString())));
             item(registry,id);
         }
         bus.addListener(Fleet::network);

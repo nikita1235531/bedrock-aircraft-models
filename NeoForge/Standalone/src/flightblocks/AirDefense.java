@@ -19,11 +19,13 @@ final class AirDefense {
     static final Spec BUK=new Spec(640,512,30,0,4,Weapon.M9317,3.2f,2,34,0,34);
     static final Spec DOME=new Spec(768,0,0,0,0,null,0,0,0,0,0);
     static final Spec PANTSIR=new Spec(448,336,18,Autocannon.RANGE-10,12,Weapon.E57E6,7.5f,4,14,1400,0);
+    static final Spec TOR=new Spec(400,288,14,0,16,Weapon.M9338,6.5f,4,12,0,0);
     static Spec spec(String model){
         return switch(model){
             case "buk_fire_station","buk_m2e" -> BUK;
             case "buk_radar" -> DOME;
             case "pantsir_s1" -> PANTSIR;
+            case "tor_m2" -> TOR;
             default -> null;
         };
     }
@@ -44,7 +46,7 @@ final class AirDefense {
     final Autocannon cannon;
     private final Map<Integer,Track> tracks=new LinkedHashMap<>();
     private final Map<UUID,Missile> flights=new HashMap<>();
-    private int cooldown;
+    private int cooldown,cells;
     boolean trigger;
     AirDefense(Vehicle v,Spec spec){
         this.v=v;this.spec=spec;
@@ -94,7 +96,7 @@ final class AirDefense {
         if(e instanceof Vehicle h)return h!=v&&h.isVehicle()&&!h.onGround();
         return true;
     }
-    Vec3 antenna(){return v.position().add(0,spec==PANTSIR?5.2:spec==DOME?4.4:3.6,0);}
+    Vec3 antenna(){return v.position().add(0,spec==PANTSIR?4.8:spec==TOR?4.7:spec==DOME?4.4:3.6,0);}
     /** Hills hide low targets. Columns that are not loaded count as open sky. */
     static boolean open(ServerLevel level,Vec3 from,Vec3 to){
         Vec3 d=to.subtract(from);
@@ -193,6 +195,7 @@ final class AirDefense {
 
     void tick(ServerLevel level){
         if(cooldown>0)cooldown--;
+        if(spec==TOR)hatches();
         flights.values().removeIf(m->m.isRemoved()||m.lost());
         boolean live=v.armed();
         if(!live){
@@ -212,6 +215,12 @@ final class AirDefense {
         }
         if(cannon!=null)cannon.tick(level);
         trigger=false;
+    }
+    /** The covers of the Tor stand open while it has a target and close again once the sky is clear. */
+    private void hatches(){
+        boolean want=v.armed()&&v.target()>=0&&v.rounds()>0;
+        if(want!=v.cells()&&(want||cells--<=0)){v.cells(want);FleetAudio.play(v,want?"door_open":"door_close",.5f);cells=0;}
+        if(want)cells=Math.min(60,cells+1);
     }
     private void engage(ServerLevel level){
         Entity target=level.getEntity(v.target());
@@ -239,7 +248,13 @@ final class AirDefense {
     private boolean aim(Vec3 from,Vec3 point){
         Vec3 d=point.subtract(from);
         float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z)),pitch=(float)Math.toDegrees(Math.atan2(d.y,d.horizontalDistance()));
-        float side=Mth.wrapDegrees(yaw-v.getYRot()),up=Mth.clamp(pitch,spec==BUK?12:-5,spec==BUK?70:82);
+        float side=Mth.wrapDegrees(yaw-v.getYRot());
+        if(spec==TOR){
+            // Rounds leave straight up. The turret only has to face the target.
+            turn(side,0);
+            return Math.abs(Mth.wrapDegrees(side-v.turretYaw()))<20;
+        }
+        float up=Mth.clamp(pitch,spec==BUK?12:0,spec==BUK?70:75);
         turn(side,up);
         return Math.abs(Mth.wrapDegrees(side-v.turretYaw()))<(spec==BUK?9:3.2)&&Math.abs(up-v.turretPitch())<(spec==BUK?12:3.2);
     }
@@ -252,7 +267,7 @@ final class AirDefense {
     private void burst(ServerLevel level){
         for(int side=-1;side<=1&&v.shells()>0;side+=2){
             v.shells(v.shells()-2);
-            cannon.fire(level,v.local(new Vec3(side*.875,.135,2.45)),v.aimDirection());
+            cannon.fire(level,v.local(Vehicle.muzzle(side)),v.aimDirection());
         }
         level.broadcastEntityEvent(v,Vehicle.GUN);
     }
@@ -268,9 +283,10 @@ final class AirDefense {
         if(d<spec.near)return "near";
         if(flights.size()>=spec.channels)return "busy";
         Vec3 delta=center(target).subtract(v.mount()).normalize(),axis=v.aimDirection();
-        if(axis.dot(delta)<.86)return "slewing";
+        if(spec==TOR?!aim(v.mount(),center(target))||cells<12:axis.dot(delta)<.86)return "slewing";
         int tube=v.rounds()-1;
-        Vec3 at=spec==BUK?v.local(new Vec3((tube-1.5)*.62,.35,2.2)):v.local(new Vec3((tube%2==0?1:-1)*(tube%4<2?1.56:1.26),-.30+.30*(tube/4),.8));
+        if(spec==TOR)axis=axis.multiply(1,0,1).normalize().scale(.10).add(0,1,0).normalize();
+        Vec3 at=spec==TOR?v.local(new Vec3((tube%2==0?-1:1)*(tube<8?.25:.53),.35,.68-.4125*(tube/2%4))):spec==BUK?v.local(new Vec3((tube-1.5)*.62,.35,2.2)):v.local(new Vec3((tube%2==0?1:-1)*(tube%4<2?1.36:1.10),-.26+.266*(tube/4),1.35));
         var m=Missile.launch(v,spec.round,at,axis,target,gunner);
         if(m==null)return "wait";
         flights.put(target.getUUID(),m);

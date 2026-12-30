@@ -14,7 +14,7 @@ from PIL import Image
 MOD = Path(__file__).resolve().parents[2]; REPO = MOD.parents[1]; ASSETS = MOD/'resources/assets/flightblocks'
 DONORS = '12f508d'                                                    # last commit with the previous meshes
 STEPS = 24; GLASS, LIVE = 9, 2
-from convert_data import AIRCRAFT
+from convert_data import AIRCRAFT, STATIONS
 
 
 def rotm(r):
@@ -52,14 +52,33 @@ def clip(P, axis, at, keep):
     return np.array(out) if len(out) > 2 else None
 
 
+def tread(src, bones, spec):
+    """One link of the track and its places around the wheels. The game slides the links from place to place."""
+    sys.path.insert(0, str(src/'tools')); import hull, parts                                      # sizes of the running gear live with the model
+    T = parts.Track(hull.TXC, front=hull.IDLER, rear=hull.SPROCKET, road=hull.ROAD, width=hull.TW, link=5); spots = [(p[1]/16, -p[0]/16, p[2]) for p in T.spots]; Q = bones.pop('belt_r')[3]; bones.pop('belt_l'); mid = min(range(len(spots)), key=lambda i: (round(spots[i][0], 3), abs(spots[i][1])))
+    y, z, a = spots[mid]; near = [q for q in Q if abs(q[:, 2].mean()-z) < T.pitch/32-.004 and abs(q[:, 1].mean()-y) < .12]; bones['link'] = ['', np.zeros(3), 0, []]; c, s = math.cos(-a), math.sin(-a)
+    for q in near:
+        q = np.array(q, float); q[:, 0] -= T.x/16; q[:, 1] -= y; q[:, 2] -= z
+        for k in (1, 6): q[:, k], q[:, k+1] = q[:, k]*c-q[:, k+1]*s, q[:, k]*s+q[:, k+1]*c
+        bones['link'][3].append(q)
+    skin = np.asarray(Image.open(src/f"{spec['model']}.png").convert('RGBA'))[..., 3]
+    for q in bones['link'][3]:                                                                    # close the notch in the edge of a link, else daylight shows between the links
+        if abs(q[0, 5]) < .9: continue
+        u, v = q[:, 3]*skin.shape[1], q[:, 4]*skin.shape[0]; row, a, b = int(v.min()+.5), int(round(u.min())), int(round(u.max()))
+        solid = [i for i in range(a, b) if skin[row, i]]; q[:, 3] = np.where(u < (a+b)/2, solid[0], solid[-1]+1)/skin.shape[1]
+    assert 4 <= len(near) <= 14, len(near); return dict(x=round(T.x/16, 4), pitch=round(T.pitch/16, 5), links=[[round(float(v), 4) for v in p] for p in spots])
+
+
 def convert(ident):
-    spec = AIRCRAFT[ident]; src = REPO/'AI-Made'/spec['model']; d = json.loads((src/f"{spec['model']}.bbmodel").read_text())
+    spec = (AIRCRAFT|STATIONS)[ident]; src = REPO/'AI-Made'/spec['model']; d = json.loads((src/f"{spec['model']}.bbmodel").read_text())
     skin = np.array(Image.open(src/f"{spec['model']}.png").convert('RGBA')); H, W = skin.shape[:2]; scale = W/d['resolution']['width']
     E = {e['uuid']: e for e in d['elements']}; G = {g['uuid']: g for g in d['groups']}; bones = {}; origin = {}; used = set(); shift = np.array([0, 0, spec.get('shift', 0)])
-    def bone(name, parent='', pivot=(0, 0, 0), material=0): assert name not in bones, name; bones[name] = [parent, np.array(pivot, float), material, []]
+    def bone(name, parent='', pivot=(0, 0, 0), material=0):
+        if name in bones and name in spec.get('shared', ()): return
+        assert name not in bones, name; bones[name] = [parent, np.array(pivot, float), material, []]
     def quad(P, n): P = [*P, P[-1]] if len(P) == 3 else P; return np.array([[*q, *n, 0xffffff] for q in P])
     def faces(e):
-        o = np.array(e.get('origin') or (0, 0, 0), float); assert not any(e.get('rotation') or (0, 0, 0)), e['name']; V = {k: (np.array(v, float)+o)/16+shift for k, v in e['vertices'].items()}
+        o = np.array(e.get('origin') or (0, 0, 0), float); turn = rotm(e.get('rotation') or (0, 0, 0)); V = {k: (turn@np.array(v, float)+o)/16+shift for k, v in e['vertices'].items()}
         for f in e['faces'].values():
             P = np.array([[*V[k], f['uv'][k][0]*scale, f['uv'][k][1]*scale] for k in f['vertices']]); n = np.zeros(3)
             for a, b in zip(P[1:], P[2:]): n += np.cross(a[:3]-P[0, :3], b[:3]-P[0, :3])
@@ -80,7 +99,8 @@ def convert(ident):
         for x in L:
             if isinstance(x, str):
                 e = E[x]; n = e['name']; used.add(n); w = spec['meshes'].get(n, 'inner_'+n if inside else n)
-                if w is None: continue
+                if w is None or 'vertices' not in e: continue
+                if w == '@': w = parent+'_skin'
                 if n in spec['screens']:
                     u0, v0, u1, v1 = spec['screens'][n]; P, n_, _ = next(faces(e)); lo, hi = P[:, :3].min(0), P[:, :3].max(0); t = 'live_'+n; bone(t, parent, material=LIVE)
                     Q = np.array([[*q[:3], (u0+(u1-u0)*(q[0]-lo[0])/(hi[0]-lo[0]))/512, (v0+(v1-v0)*(hi[1]-q[1])/(hi[1]-lo[1]))/512] for q in P]); bones[t][3] += list(split(Q, n_)); continue
@@ -92,7 +112,7 @@ def convert(ident):
     for n, p, o in spec['extra']: bone(n, p, o)
     walk(d['outliner'], ''); missing = {*spec['cuts'], *spec['screens']}-used; assert not missing, missing
     # ---- parts of the previous mesh: their pixels move into a strip under the new skin
-    old = read_mesh(donor(f'aircraft/{ident}.mesh')); oldskin = np.array(Image.open(io.BytesIO(donor(f'textures/bedrock/vehicle/{ident}.png'))).convert('RGBA')); oh, ow = oldskin.shape[:2]; tiles = {}
+    old = read_mesh(donor(f'aircraft/{ident}.mesh')) if spec['donors'] else {}; oldskin = np.array(Image.open(io.BytesIO(donor(f'textures/bedrock/vehicle/{ident}.png')) if spec['donors'] else src/f"{spec['model']}.png").convert('RGBA')); oh, ow = oldskin.shape[:2]; tiles = {}
     for n, tint in spec['donors'].items():
         for k in [k for k in old if k == n or (n.endswith('*') and k.startswith(n[:-1]))]:
             p, o, m, v = old[k]; assert m in (0, 3), (k, m); b = spec['donor_parents'].get(p, p); bone(k, b, o)
@@ -117,6 +137,9 @@ def convert(ident):
     for n, p in spec['parents'].items():
         if n in bones: assert p in bones or not p, p; bones[n][0] = p
     for n, p in spec.get('pivots', {}).items(): bones[n][1] = np.array(p, float)
+    for n, (low, up) in spec.get('raise', {}).items():                                            # a longer rod, so it still reaches its case when extended
+        for q in bones[n][3]: q = q[1] if isinstance(q, tuple) else q; q[np.abs(q[:, 1]-low) < .01, 1] = up
+    belt = tread(src, bones, spec) if spec.get('belt') else None
     # ---- order parents before children, then write
     done, order = set(), []
     def visit(n):
@@ -146,11 +169,11 @@ def convert(ident):
                 row.append([round(float(c), 5) for c in (*q, *v[1]/16)])
             rig.setdefault(name, {})[b] = row
     axis = {}
-    for s in json.loads((src/'pjm-vehicles.json').read_text())['surfaces']:
+    for s in json.loads((src/'pjm-vehicles.json').read_text()).get('surfaces', []):
         b = spec['bones'].get(s['bone'])
         if b in bones: a = np.array([-s['axis'][0], s['axis'][1], -s['axis'][2]]); axis[b] = [round(float(c), 4) for c in a*(1 if a[0] >= 0 or abs(a[1]) > .7 else -1)]
-    (ASSETS/f'aircraft/{ident}.rig').write_text(json.dumps(dict(motion=rig, axis=axis), separators=(',', ':'))+'\n')
+    (ASSETS/f'aircraft/{ident}.rig').write_text(json.dumps(dict(motion=rig, axis=axis)|(dict(belt=belt) if belt else {}), separators=(',', ':'))+'\n')
     print(ident, 'bones', len(order), 'quads', sum(len(b[3]) for b in bones.values()), 'atlas', (W, total), {k: len(v) for k, v in rig.items()}, 'axes', len(axis))
 
 
-if __name__ == '__main__': [convert(i) for i in sys.argv[1:] or AIRCRAFT]
+if __name__ == '__main__': [convert(i) for i in sys.argv[1:] or [*AIRCRAFT, *STATIONS]]

@@ -43,7 +43,7 @@ final class Chassis {
     static Vec3 clipBlocks(Vehicle v,Vec3 motion){
         if(motion.horizontalDistanceSqr()<1.e-12||v.noPhysics)return motion;
         var pos=v.position().add(0,motion.y,0);
-        double reach=v.iskander()||v.rotor()?4.6:v.pantsir()?6.2:4.0;
+        double reach=v.iskander()||v.rotor()?4.6:v.pantsir()?6.2:v.tor()?5.4:4.0;
         var area=new AABB(pos.x-reach,pos.y+.05,pos.z-reach,pos.x+reach,pos.y+5,pos.z+reach)
             .expandTowards(motion.x,0,motion.z);
         var blocks=new ArrayList<AABB>();
@@ -106,21 +106,33 @@ final class Chassis {
         }
     }
     // half width, bottom, top, rear, front of the hull blocks
-    private static final double[][] HULL={{1.34,1,3.5,2.85,5.15},{1.42,1.5,3.32,-.18,2.75},{1.42,1.5,2.96,-3.8,-.18},{1.42,1.5,3.0,-5.72,-3.8},{1,.5,1.5,-5.9,4.8}};
-    private static final double[] AXLES={3.62,1.74,-2.12,-3.62};
+    private static final double[][] HULL={{1.25,.8,3.1,2.7,4.75},{1.30,1.3,2.95,.4,2.7},{1.30,1.3,2.66,-4.0,.4},{1.25,1.3,2.96,-4.85,-4.0},{1,.5,1.3,-4.8,4.8}};
+    private static final double[] AXLES={3.56,1.62,-1.88,-3.25};
     private static List<PlaneCollision.OBB> pantsir(Vec3 at,float yaw,float turret,float tilt){
         var parts=new ArrayList<PlaneCollision.OBB>();
         var origin=new Vector3d(at.x,at.y,at.z);
         var rot=new Quaterniond().rotateY(-Math.toRadians(yaw));
         for(double[] b:HULL)add(parts,origin,rot,0,(b[1]+b[2])/2,(b[3]+b[4])/2,b[0],(b[2]-b[1])/2,(b[4]-b[3])/2);
         for(double z:AXLES)for(int side:new int[]{-1,1})for(int i=0;i<2;i++)
-            add(parts,origin,new Quaterniond(rot),side*1.12,.69,z,.28,i==0?.69:.3,i==0?.3:.69);
-        var pivot=rot.transform(new Vector3d(0,0,-2.43)).add(origin);
+            add(parts,origin,new Quaterniond(rot),side*1.02,.62,z,.22,i==0?.62:.27,i==0?.27:.62);
+        var pivot=rot.transform(new Vector3d(0,0,-1.47)).add(origin);
         var top=new Quaterniond(rot).rotateY(-Math.toRadians(turret));
-        add(parts,pivot,top,0,3.72,.0,.70,.58,1.75);
-        var guns=top.transform(new Vector3d(0,3.82,0)).add(pivot);
+        add(parts,pivot,top,0,3.45,.2,.75,.75,1.9);
+        var guns=top.transform(new Vector3d(0,3.35,-.905)).add(pivot);
         var up=new Quaterniond(top).rotateX(-Math.toRadians(tilt));
-        for(int side:new int[]{-1,1})add(parts,guns,up,side*1.24,-.1,.68,.52,.56,1.73);
+        for(int side:new int[]{-1,1})add(parts,guns,up,side*1.17,.02,1.35,.38,.42,1.70);
+        return parts;
+    }
+    // half width, bottom, top, rear, front
+    private static final double[][] TRACKED={{1.60,.45,2.19,-4.6,4.75},{1.89,.95,1.15,-4.0,4.25},{1.78,0,1.06,-3.4,3.9}},TURRET={{1.62,2.31,3.45,-2.4,1.2},{1.0,2.3,3.95,1.2,2.45}};
+    private static List<PlaneCollision.OBB> tor(Vec3 at,float yaw,float turret){
+        var parts=new ArrayList<PlaneCollision.OBB>();
+        var origin=new Vector3d(at.x,at.y,at.z);
+        var rot=new Quaterniond().rotateY(-Math.toRadians(yaw));
+        for(double[] b:TRACKED)add(parts,origin,rot,0,(b[1]+b[2])/2,(b[3]+b[4])/2,b[0],(b[2]-b[1])/2,(b[4]-b[3])/2);
+        var pivot=rot.transform(new Vector3d(0,0,.17)).add(origin);
+        var top=new Quaterniond(rot).rotateY(-Math.toRadians(turret));
+        for(double[] b:TURRET)add(parts,pivot,top,0,(b[1]+b[2])/2,(b[3]+b[4])/2,b[0],(b[2]-b[1])/2,(b[4]-b[3])/2);
         return parts;
     }
     private static void add(List<PlaneCollision.OBB> parts,Vector3d origin,Quaterniond rot,double x,double y,double z,double hx,double hy,double hz){
@@ -131,6 +143,7 @@ final class Chassis {
     }
     static List<PlaneCollision.OBB> boxes(String id,Vec3 at,float yaw,int lift,int rounds,float turret,float tilt){
         if(id.equals("pantsir_s1"))return pantsir(at,yaw,turret,tilt);
+        if(id.equals("tor_m2"))return tor(at,yaw,turret);
         double size=scale(id),unit=size/16;
         var origin=new Vector3d(at.x,at.y+.45*size,at.z);
         var rot=new Quaterniond().rotateY(-Math.toRadians(yaw));

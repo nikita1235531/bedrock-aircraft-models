@@ -3,7 +3,7 @@ package flightblocks;
 /** Runs the ground drive without a world: pull away, top speed, braking, turning circles and slopes. */
 final class GroundDriveCheck {
     static void run(){
-        for(String id:new String[]{"pantsir_s1","iskander_m","buk_m2e","kf51_panther","d30"}){
+        for(String id:new String[]{"pantsir_s1","tor_m2","iskander_m","buk_m2e","kf51_panther","d30"}){
             var p=GroundDrive.of(id);
             var d=new GroundDrive(p);
             int half=0;
@@ -40,7 +40,7 @@ final class GroundDriveCheck {
             assert back.speed<0&&back.speed>=-p.reverse()-1e-6:id;
             System.out.printf(java.util.Locale.ROOT,"%s half speed %.1f s, stop %.1f s, circle %.0f to %.0f blocks%n",id,half/20.,stop/20.,2*slow,2*fast);
         }
-        for(var id:new String[]{"buk_m2e","pantsir_s1","buk_radar"})assert AirDefense.spec(id)!=null;
+        for(var id:new String[]{"buk_m2e","pantsir_s1","tor_m2","buk_radar"})assert AirDefense.spec(id)!=null;
         assert AirDefense.spec("d30")==null;
         // A round fired at the lead point passes within a block of a crossing jet.
         var from=net.minecraft.world.phys.Vec3.ZERO;

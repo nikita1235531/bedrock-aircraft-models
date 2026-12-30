@@ -24,7 +24,7 @@ final class StationHud {
     /** The sight rides on the turret, a little above the launcher. */
     static Client.View view(Vehicle v,float t){
         float yaw=v.getViewYRot(t)+Mth.rotLerp(t,v.oldTurret,v.seenTurret),pitch=-Mth.lerp(t,v.oldTilt,v.seenTilt);
-        Vec3 at=v.getPosition(t).add(v.mount().subtract(v.position())).add(0,.95,0).add(Vec3.directionFromRotation(pitch,yaw).scale(1.4));
+        Vec3 at=v.getPosition(t).add(v.mount().subtract(v.position())).add(0,v.tor()?2.05:.95,0).add(Vec3.directionFromRotation(v.tor()?0:pitch,yaw).scale(v.tor()?2.5:1.4));
         var target=FleetScope.track(v,v.target());
         if(target!=null){
             // Follow the target itself. The launcher leads it.

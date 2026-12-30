@@ -408,7 +408,11 @@
   "flightblocks.sam.kind.drone": "Дрон",
   "flightblocks.sam.kind.rotor": "Вертолёт",
   "flightblocks.sam.kind.rocket": "Баллистическая",
-  "item.flightblocks.pantsir_s1": "Панцирь-С1",
-  "entity.flightblocks.pantsir_s1": "Панцирь-С1",
-  "flightblocks.ui.byHand": "РУКАМИ НА ПИЛОН"
+  "item.flightblocks.pantsir_s1": "Панцирь-С2",
+  "entity.flightblocks.pantsir_s1": "Панцирь-С2",
+  "flightblocks.ui.byHand": "РУКАМИ НА ПИЛОН",
+  "item.flightblocks.9m338": "9М338",
+  "entity.flightblocks.9m338": "9М338",
+  "item.flightblocks.tor_m2": "Тор-М2",
+  "entity.flightblocks.tor_m2": "Тор-М2"
 }

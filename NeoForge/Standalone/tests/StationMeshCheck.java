@@ -1,0 +1,36 @@
+package flightblocks;
+
+import java.io.DataInputStream;
+import java.util.*;
+import java.util.zip.GZIPInputStream;
+
+/** Meshes of the ground launchers: every joint the renderer turns exists, every tube has its cap, the track closes. */
+final class StationMeshCheck {
+    static void run() throws Exception{
+        for(String id:new String[]{"pantsir_s1","tor_m2"}){
+            var parent=new HashMap<String,String>();
+            try(var in=new DataInputStream(new GZIPInputStream(StationMeshCheck.class.getResourceAsStream("/assets/flightblocks/aircraft/"+id+".mesh")))){
+                for(int n=in.readInt();n>0;n--){
+                    String name=in.readUTF();
+                    parent.put(name,in.readUTF());
+                    in.skipNBytes(16);
+                    in.skipNBytes(36L*in.readInt());
+                }
+                assert in.read()==-1;
+            }
+            var spec=AirDefense.spec(id);
+            for(int i=0;i<spec.tubes();i++)assert parent.containsKey("cap_"+i):id+" tube "+i;
+            assert !parent.containsKey("cap_"+spec.tubes());
+            for(String joint:id.equals("tor_m2")?List.of("turret","antenna","antenna_fold","door","cell_l","cell_r","link","wheel_8_r"):List.of("turret","guns","antenna","antenna_fold","tracker","door","jack_1_r","wheel_3_l"))
+                assert parent.containsKey(joint):id+" "+joint;
+            for(String p:parent.values())assert p.isEmpty()||parent.containsKey(p):id+" "+p;
+        }
+        var belt=MotionTable.belt("tor_m2");
+        assert belt!=null&&MotionTable.belt("pantsir_s1")==null;
+        for(int i=0;i<belt.links().length;i++){
+            float[] a=belt.links()[i],b=belt.links()[(i+1)%belt.links().length];
+            double step=Math.hypot(a[0]-b[0],a[1]-b[1]);
+            assert Math.abs(step-belt.pitch())<.05:i+" "+step;
+        }
+    }
+}

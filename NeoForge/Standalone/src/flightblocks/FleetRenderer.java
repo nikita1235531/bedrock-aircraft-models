@@ -47,8 +47,8 @@ final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
         }else{
             Vehicle v=(Vehicle)e;
             var client=Minecraft.getInstance();
-            if(client.player!=null&&client.player.getVehicle()==v&&client.options.getCameraType().isFirstPerson())return;
-            if(v.pantsir()){
+            if(client.player!=null&&client.player.getVehicle()==v&&client.options.getCameraType().isFirstPerson()&&(v.cab==null||StationHud.sight))return;
+            if(v.cab!=null){
                 if(entityRenderDispatcher.shouldRenderHitBoxes())outline(v,pose,buffers);
                 StationRenderer.draw(v,t,pose,buffers,light);
                 return;

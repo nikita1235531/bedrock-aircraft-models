@@ -105,7 +105,11 @@ enum MotorStyle {
     // The booster of the Pantsir round burns for under two seconds. The slim second stage coasts.
     E57E6(flash(F.DOUBLE,.44f,4),
         plume(J.CONE,.082f,2.30f,0xfffbe6,0xffc65c,0xff7a2c).pulse(.12f,5.0f),
-        wake(W.HELIX,0xe6e4dd,.70f).size(.34f,2.9f,130).shape(.16f,.30f).lift(.006f));
+        wake(W.HELIX,0xe6e4dd,.70f).size(.34f,2.9f,130).shape(.16f,.30f).lift(.006f)),
+    // The Tor round is thrown out of its cell first and lights up above the vehicle.
+    M9338(flash(F.BLOOM,.40f,5),
+        plume(J.CONE,.078f,1.85f,0xfff8de,0xffbb58,0xff7630).pulse(.09f,4.1f).phases(.40f,.60f).vector(5),
+        wake(W.PUFF,0xdedbd3,.74f).size(.40f,2.8f,140).shape(.12f,.24f).lift(.007f));
 
     enum F { PIN, DISC, STAR, BLOOM, DOUBLE, SOFT }
     /** RAM and BOOSTED start as solid boosters and change to their cruise colours afterwards. */

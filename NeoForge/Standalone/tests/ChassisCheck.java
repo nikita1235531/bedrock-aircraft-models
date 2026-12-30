@@ -7,6 +7,16 @@ final class ChassisCheck {
     static void run(){
         assert Chassis.wheels.size()==8;
         assert Chassis.boxes("pantsir_s1",Vec3.ZERO,30,40,12,20,15).size()==24;
+        assert Chassis.boxes("tor_m2",Vec3.ZERO,30,40,16,20,0).size()==5;
+        // The boxes have to cover the drawn hull, front and rear.
+        for(String id:new String[]{"pantsir_s1","tor_m2"}){
+            double front=0,rear=0,top=0;
+            for(var b:Chassis.boxes(id,Vec3.ZERO,0,0,0,0,0)){
+                front=Math.max(front,b.center().z+b.extents().z);rear=Math.min(rear,b.center().z-b.extents().z);
+                top=Math.max(top,b.center().y+b.extents().y);
+            }
+            assert front>4.6&&front<5&&rear< -4.4&&rear> -5&&top>3.4&&top<4.6:id+" "+front+" "+rear+" "+top;
+        }
         for(var entry:Chassis.wheels.entrySet()){
             var id=entry.getKey();
             var wheels=entry.getValue();

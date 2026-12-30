@@ -39,7 +39,7 @@ final class MissileMotionCheck {
             all.add(alt);all.add(Weapon.layout(v)[i]);
             assert FlightScale.label(alt.mapCode()).equals(alt.id);
         }
-        assert all.size()==Weapon.values().length-4&&!all.contains(Weapon.KAB500)&&!all.contains(Weapon.RAVEN);
+        assert all.size()==Weapon.values().length-5&&!all.contains(Weapon.KAB500)&&!all.contains(Weapon.RAVEN);
         System.out.println("Native item IDs, "+routes+" ground routes, air contacts and range limits OK");
     }
 }
