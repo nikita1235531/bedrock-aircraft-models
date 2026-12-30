@@ -7,7 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundSource;
 
 final class FleetAudio {
-    static final byte STOP=0,RUN=1,LAUNCH=2,BUK_LAUNCH=3;
+    static final byte STOP=0,RUN=1,LAUNCH=2,EJECT=3;
     static final int RANGE=300;
     // OpenAL already supplies linear distance attenuation up to RANGE.
     static float trim(double d){
@@ -24,7 +24,7 @@ final class FleetAudio {
 
     static final String[] PROFILES="buk panther truck field heli kvn mavic lancet wing shahed".split(" ");
     static final String[] STATES="idle drive far start stop".split(" ");
-    static final String[] CUES=("launch radar_run track wheel air rocket cruise shell deploy fold reload door_open door_close brake radar_on radar_off "+
+    static final String[] CUES=("launch eject radar_run track wheel air rocket cruise shell deploy fold reload door_open door_close brake radar_on radar_off "+
         "contact alarm metal tear hull cab dirt flyby whistle approach forest open inside urban").split(" ");
     static final String[] IMPULSES="buk tank truck gun rocket burst heavy debris intercept".split(" ");
     static String state(String profile,String mode){

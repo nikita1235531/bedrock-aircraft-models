@@ -16,10 +16,12 @@ import net.minecraft.world.phys.Vec3;
 final class AirDefense {
     /** Ranges in blocks, slew in degrees per tick, gap between launches in ticks. */
     record Spec(double radar,double reach,double near,double guns,int tubes,Weapon round,float slew,int channels,int gap,int shells,float rest){}
-    static final Spec BUK=new Spec(640,512,30,0,4,Weapon.M9317,3.2f,2,34,0,34);
-    static final Spec DOME=new Spec(768,0,0,0,0,null,0,0,0,0,0);
-    static final Spec PANTSIR=new Spec(448,336,18,Autocannon.RANGE-10,12,Weapon.E57E6,7.5f,4,14,1400,0);
-    static final Spec TOR=new Spec(400,288,14,0,16,Weapon.M9338,6.5f,4,12,0,0);
+    /** Launch range of every launcher. The radar sees further, so that even a cruise missile shows up at the full launch range. */
+    static final int REACH=10000,RADAR=16200;
+    static final Spec BUK=new Spec(RADAR,REACH,30,0,4,Weapon.M9317,3.2f,2,34,0,34);
+    static final Spec DOME=new Spec(RADAR,0,0,0,0,null,0,0,0,0,0);
+    static final Spec PANTSIR=new Spec(RADAR,REACH,18,Autocannon.RANGE-10,12,Weapon.E57E6,7.5f,4,14,1400,0);
+    static final Spec TOR=new Spec(RADAR,REACH,14,0,16,Weapon.M9338,6.5f,4,12,0,0);
     static Spec spec(String model){
         return switch(model){
             case "buk_fire_station","buk_m2e" -> BUK;
@@ -100,9 +102,10 @@ final class AirDefense {
     /** Hills hide low targets. Columns that are not loaded count as open sky. */
     static boolean open(ServerLevel level,Vec3 from,Vec3 to){
         Vec3 d=to.subtract(from);
-        int n=(int)Math.ceil(d.horizontalDistance()/5);
-        for(int i=1;i<n;i++){
-            Vec3 p=from.add(d.scale(i/(double)n));
+        double flat=d.horizontalDistance();
+        // Fine steps around both ends, one per chunk on the long way between them.
+        for(double s=5;s<flat;s+=s<400||flat-s<400?5:16){
+            Vec3 p=from.add(d.scale(s/flat));
             int x=Mth.floor(p.x),z=Mth.floor(p.z);
             var chunk=level.getChunkSource().getChunkNow(x>>4,z>>4);
             if(chunk!=null&&chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x&15,z&15)>=p.y)return false;
@@ -292,7 +295,8 @@ final class AirDefense {
         flights.put(target.getUUID(),m);
         v.launched();
         cooldown=spec.gap;
-        FleetAudio.station(v,spec==BUK?FleetAudio.BUK_LAUNCH:FleetAudio.LAUNCH);
+        // The motor is heard from the round itself. Only the gas charge of the Tor belongs to the vehicle.
+        if(spec==TOR)FleetAudio.station(v,FleetAudio.EJECT);
         return null;
     }
     private void publish(){

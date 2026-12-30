@@ -24,10 +24,10 @@ final class MissileSound {
     private static Vec3 ear,earMotion=Vec3.ZERO;
     private static int crack;
 
-    /** Classical Doppler shift. Both speeds are positive while the distance shrinks. */
+    /** Doppler shift of both motions, positive while the distance shrinks. Held short of the sliding whistle of a cartoon. */
     static float doppler(double source,double listener){
         double s=Math.clamp(source,-14.,14.),l=Math.clamp(listener,-14.,14.);
-        return (float)Math.clamp((SPEED+l)/(SPEED-s),.5,2.);
+        return (float)Math.clamp((SPEED+l)/(SPEED-s),.74,1.36);
     }
     static float near(double d){return (float)(1/(1+Math.pow(d/34,2.1)));}
     static float far(double d){
@@ -36,18 +36,35 @@ final class MissileSound {
     }
     static int delay(double distance){return (int)Math.round(distance/SPEED);}
 
-    static String motor(Weapon w){return w==Weapon.M9317?"missile_motor_heavy":w==Weapon.E57E6?"missile_motor_dart":"missile_motor";}
-    static String start(Weapon w){
-        return w==Weapon.M9317?"missile_ignite_heavy":w==Weapon.E57E6?"missile_ignite_dart":MotorStyle.of(w).turbojet()?"missile_spool":"missile_ignite";
+    /** Size of the solid motor decides its voice: a small one rips like cloth, a large one rolls and booms. */
+    static String size(Weapon w){
+        return switch(w){
+            case R60,R73,AIM9,AIM9X,MICA,MICA_EM,AGM65 -> "small";
+            case R27ER,KH29,KH31 -> "large";
+            case M9317 -> "heavy";
+            case E57E6 -> "dart";
+            case M9338 -> "cell";
+            default -> "medium";
+        };
     }
-    /** Small motors burn higher, large ones lower. */
+    static String motor(Weapon w){return "missile_motor_"+size(w);}
+    static String start(Weapon w){return MotorStyle.of(w).turbojet()?"missile_spool":"missile_ignite_"+size(w);}
+    /** Every cruise missile has an engine of its own. A ramjet roars like a large motor. */
+    static String jet(Weapon w){
+        return switch(w){
+            case STORM -> "missile_jet_storm";
+            case SCALP -> "missile_jet_scalp";
+            case KH59M -> "missile_jet_kh59";
+            case KH69 -> "missile_jet_kh69";
+            default -> "missile_motor_large";
+        };
+    }
+    /** Fine difference inside one size. */
     static float tone(Weapon w){
         return switch(w){
-            case R60 -> 1.20f; case AIM9 -> 1.12f; case AIM9X -> 1.10f; case R73 -> 1.06f;
-            case MICA,MICA_EM -> 1.03f; case AIM120C -> 1f; case AIM120D -> .98f; case RAVEN -> 1.02f;
-            case R77 -> .97f; case R771 -> .95f; case METEOR -> .90f; case R27,R27ET -> .92f; case R27ER -> .85f;
-            case AGM65 -> 1.04f; case KH25 -> .94f; case KH29 -> .86f; case KH31 -> .80f;
-            case STORM -> .95f; case SCALP -> .97f; case KH59M -> .86f; case KH69 -> 1.05f;
+            case R60 -> 1.10f; case AIM9 -> 1.05f; case AIM9X -> 1.03f; case AGM65 -> .92f; case MICA,MICA_EM -> .96f;
+            case AIM120C -> 1.05f; case AIM120D -> 1.02f; case RAVEN -> 1.06f; case R771 -> .97f; case METEOR -> .95f;
+            case R27,R27ET -> .92f; case KH25 -> .94f; case R27ER -> 1.07f; case KH29 -> .96f;
             default -> 1f;
         };
     }
@@ -109,13 +126,13 @@ final class MissileSound {
             // Motor phase codes: before ignition -1, burning 0, coasting 1, steady jet 2.
             // A turbojet never sounds like a rocket: while the smoke of its starter lasts it is already running up.
             // The second stage catches with a bang of its own.
-            if(phase==0&&heard==1)cue("missile_ignite",at,near(d*.8)*.75f*gain,.86f,0);
+            if(phase==0&&heard==1)cue(start(weapon),at,near(d*.8)*.75f*gain,.86f,0);
             heard=phase;
             float burn=phase==0&&!soft?1:0,jet=soft&&phase>=0||phase==2?1:0;
             pitch*=tone(weapon);
             layer(mc,motor(weapon),at,burn*near(d)*gain,pitch);
             layer(mc,"missile_motor_far",at,burn*far(d)*gain,pitch*.98f);
-            layer(mc,"missile_jet",at,jet*near(d*.9)*.85f*gain,pitch);
+            layer(mc,jet(weapon),at,jet*near(d*.9)*(soft?.85f:.55f)*gain,pitch);
             layer(mc,"missile_jet_far",at,jet*far(d)*.62f*gain,pitch);
             float air=(float)Math.clamp((speed-1.5)/6,0,1);
             layer(mc,"missile_air",at,air*near(d*1.5)*(phase==1?.9f:.35f)*gain,Math.clamp(pitch*(.8f+.3f*air),.5f,2f));
@@ -176,7 +193,8 @@ final class MissileSound {
     }
 
     private static boolean muffled(Minecraft mc){
-        return mc.player!=null&&mc.player.getVehicle() instanceof Jet&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow;
+        return mc.player!=null&&mc.options.getCameraType().isFirstPerson()&&!Tactical.follow
+            &&(mc.player.getVehicle() instanceof Jet||mc.player.getVehicle() instanceof Vehicle v&&v.cab!=null&&!StationHud.sight);
     }
     private static void cue(String id,Vec3 at,float volume,float pitch,int delay){
         if(volume<.006f)return;

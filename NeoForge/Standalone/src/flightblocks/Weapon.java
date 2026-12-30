@@ -39,6 +39,16 @@ enum Weapon {
             default -> 0;
         };
     }
+    /** How far a winged round lays itself into a turn, in degrees. */
+    float lean(){
+        return switch(this){
+            case STORM -> 34;
+            case SCALP -> 44;
+            case KH59M -> 26;
+            case KH69 -> 66;
+            default -> 52;
+        };
+    }
     /** A data pack may set another range, zero keeps the built-in one. */
     int airRange(){
         if(ground())return 0;

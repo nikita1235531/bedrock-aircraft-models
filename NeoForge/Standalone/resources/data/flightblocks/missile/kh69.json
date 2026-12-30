@@ -3,13 +3,13 @@
   "ignition": 14,
   "burn": 30,
   "thrust": 0.13,
-  "top": 4.5,
-  "turn": 3.8,
-  "height": 14,
+  "top": 4.95,
+  "turn": 4.8,
+  "height": 9,
   "power": 5.8,
   "penetration": 2,
   "clearance": 30,
-  "dive": 38,
-  "weave": 9,
-  "grip": 0.66
+  "dive": 42,
+  "weave": 12,
+  "grip": 0.76
 }

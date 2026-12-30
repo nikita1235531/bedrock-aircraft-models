@@ -50,19 +50,9 @@
       }
     ]
   },
-  "missile_motor": {
-    "sounds": [
-      "flightblocks:missile/motor"
-    ]
-  },
   "missile_motor_far": {
     "sounds": [
       "flightblocks:missile/motor_far"
-    ]
-  },
-  "missile_jet": {
-    "sounds": [
-      "flightblocks:missile/jet"
     ]
   },
   "missile_jet_far": {
@@ -73,11 +63,6 @@
   "missile_air": {
     "sounds": [
       "flightblocks:missile/air"
-    ]
-  },
-  "missile_ignite": {
-    "sounds": [
-      "flightblocks:missile/ignite"
     ]
   },
   "missile_ignite_far": {
@@ -3645,6 +3630,74 @@
     "sounds": [
       "flightblocks:missile/echo_inside_1",
       "flightblocks:missile/echo_inside_2"
+    ]
+  },
+  "missile_ignite_small": {
+    "sounds": [
+      "flightblocks:missile/ignite_small"
+    ]
+  },
+  "missile_ignite_medium": {
+    "sounds": [
+      "flightblocks:missile/ignite_medium"
+    ]
+  },
+  "missile_ignite_large": {
+    "sounds": [
+      "flightblocks:missile/ignite_large"
+    ]
+  },
+  "missile_ignite_cell": {
+    "sounds": [
+      "flightblocks:missile/ignite_cell"
+    ]
+  },
+  "missile_motor_small": {
+    "sounds": [
+      "flightblocks:missile/motor_small"
+    ]
+  },
+  "missile_motor_medium": {
+    "sounds": [
+      "flightblocks:missile/motor_medium"
+    ]
+  },
+  "missile_motor_large": {
+    "sounds": [
+      "flightblocks:missile/motor_large"
+    ]
+  },
+  "missile_motor_cell": {
+    "sounds": [
+      "flightblocks:missile/motor_cell"
+    ]
+  },
+  "missile_jet_storm": {
+    "sounds": [
+      "flightblocks:missile/jet_storm"
+    ]
+  },
+  "missile_jet_scalp": {
+    "sounds": [
+      "flightblocks:missile/jet_scalp"
+    ]
+  },
+  "missile_jet_kh59": {
+    "sounds": [
+      "flightblocks:missile/jet_kh59"
+    ]
+  },
+  "missile_jet_kh69": {
+    "sounds": [
+      "flightblocks:missile/jet_kh69"
+    ]
+  },
+  "fleet_eject": {
+    "sounds": [
+      {
+        "name": "flightblocks:fleet/eject",
+        "attenuation_distance": 300
+      }
     ]
   }
 }

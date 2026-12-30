@@ -60,7 +60,7 @@ final class StationHud {
         }
         if(v.armed()){
             int r=Math.clamp(g.guiHeight()/6,31,54);
-            FleetScope.draw(g,v,g.guiWidth()-r-10,r+10,r,v.radar()?512:256,false,partial);
+            FleetScope.draw(g,v,g.guiWidth()-r-10,r+10,r,Math.max(v.radar()?512:256,FleetScope.fit(v)),false,partial);
         }
         if(sight)reticle(g,mc,v,target);
         return true;

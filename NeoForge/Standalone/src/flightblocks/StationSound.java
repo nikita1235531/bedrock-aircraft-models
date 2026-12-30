@@ -16,13 +16,13 @@ final class StationSound extends AbstractTickableSoundInstance {
     private float envelope;
 
     private StationSound(Fleet.Signal msg){
-        super(FlightBlocks.AUDIO.get(msg.cue()==FleetAudio.RUN?"fleet_radar_run":"fleet_launch").get(),
+        super(FlightBlocks.AUDIO.get(msg.cue()==FleetAudio.RUN?"fleet_radar_run":msg.cue()==FleetAudio.EJECT?"fleet_eject":"fleet_launch").get(),
             SoundSource.NEUTRAL,RandomSource.create());
         level=Minecraft.getInstance().level;
         at=msg.pos();
         x=at.x;y=at.y;z=at.z;
         looping=msg.cue()==FleetAudio.RUN;
-        pitch=msg.cue()==FleetAudio.BUK_LAUNCH?1.09f:looping?1f:.94f;
+        pitch=1;
         envelope=looping?.09f:1;
         volume=gain();
     }

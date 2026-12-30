@@ -32,7 +32,7 @@ final class Missile extends Entity {
     private static final byte INTERCEPT=88;
     /** Ticks a lost round may fall before it destroys itself. */
     private static final int FALL=220;
-    private static final int AIR_LIFE=1800,GROUND_LIFE=9600,MEMORY=30;
+    private static final int AIR_LIFE=1800,STATION_LIFE=3600,GROUND_LIFE=9600,MEMORY=30;
     private static final double STEER=1.1,STEER_LIMIT=140;
 
     final Weapon weapon;
@@ -193,7 +193,9 @@ final class Missile extends Entity {
             if(bank>360){bank-=360;oldBank-=360;}
         }else if(weapon.cruise()){
             float turn=Mth.wrapDegrees(yaw-getYRot());
-            bank+=(Math.clamp(turn*14,-58,58)-bank)*.16f;
+            float lean=weapon.lean();
+            // A nimble round snaps into the turn, a heavy one rolls in slowly.
+            bank+=(Math.clamp(turn*lean*.27f,-lean,lean)-bank)*(.05f+lean*.0024f);
         }
     }
     private void follow(){
@@ -216,7 +218,7 @@ final class Missile extends Entity {
         entityData.set(AGE,age);
         if(practice){training(world,age);return;}
         if(drill!=null){drill.fly(world,age);return;}
-        if(age>(weapon.cruise()?GROUND_LIFE:AIR_LIFE)||flight.pos.y<world.getMinBuildHeight()-16
+        if(age>(weapon.cruise()?GROUND_LIFE:weapon.station()?STATION_LIFE:AIR_LIFE)||flight.pos.y<world.getMinBuildHeight()-16
                 ||!world.getWorldBorder().isWithinBounds(BlockPos.containing(flight.pos))){discard();return;}
         if(weapon.cruise())surface(world);
         else air(world);
@@ -235,7 +237,8 @@ final class Missile extends Entity {
     // ---- Air to air
 
     private static Vec3 center(Entity e){
-        return e instanceof Jet?e.position().add(0,Jet.AXIS,0):e.getBoundingBox().getCenter();
+        // A missile over unloaded land flies on while its entity waits at the edge.
+        return e instanceof Missile m?m.track():e instanceof Jet?e.position().add(0,Jet.AXIS,0):e.getBoundingBox().getCenter();
     }
     private Vec3 motion(Entity e,Vec3 now){
         Vec3 step=seen==null?e.getDeltaMovement():now.subtract(seen);
@@ -319,11 +322,14 @@ final class Missile extends Entity {
                 &&(point.distanceToSqr(to)>1e-4||to.subtract(now).dot(flight.velocity.subtract(motion))>=0);
             if(!direct&&!nearby)return false;
             if(carrier!=null&&carrier.equals(jet.getUUID()))return false;
+            tell(world,point);
             strike(world,jet,point,direct,nearby,start.subtract(to));
             return true;
         }
         // A radio fuze and a rod warhead reach further than the small seeker rounds.
-        var box=target.getBoundingBox().inflate(weapon.station()?2.6:1.1);
+        var box=target.getBoundingBox();
+        if(target instanceof Missile m)box=box.move(m.track().subtract(m.position()));
+        box=box.inflate(weapon.station()?2.6:1.1);
         Vec3 point=box.contains(start)?start:box.clip(start,to).orElse(null);
         if(point==null)return false;
         if(target instanceof Missile other)other.shootDown();
@@ -331,8 +337,14 @@ final class Missile extends Entity {
         else{
             target.hurt(world.damageSources().explosion(this,shooter(world)),100);
         }
+        tell(world,point);
         burst(world,point);
         return true;
+    }
+    /** The crew of a launcher cannot see a hit thousands of blocks away. */
+    private void tell(ServerLevel world,Vec3 at){
+        if(weapon.station()&&shooter(world) instanceof ServerPlayer p&&world.getEntity(carrier) instanceof Vehicle v)
+            p.displayClientMessage(Component.translatable("flightblocks.sam.hit",Math.round(at.distanceTo(v.position()))),true);
     }
     private static Vec3 closest(Vec3 a,Vec3 b,Vec3 p){
         Vec3 d=b.subtract(a);

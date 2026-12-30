@@ -111,9 +111,11 @@ final class MissileFlight {
                 // A short climb before the target, then a steep dive onto the pin.
                 double popup=Math.max(55,speed*16);
                 double dive=Math.toRadians(profile.traits().dive()),rise=popup*.42*Math.tan(dive);
-                if(flat<popup*.42||terminal&&slope<-DIVE)terminal=true;
+                // A flat approach starts early, so the last leg keeps its small angle.
+                double start=dive<.6?Math.max(popup*.42,Math.min(160,(pos.y-target.y)/Math.tan(dive))):popup*.42;
+                if(flat<start||terminal&&slope<-DIVE)terminal=true;
                 if(terminal)pitch=slope;
-                else if(flat<popup*(1.5+Math.max(0,dive-.75)*1.6))pitch=follow(terrain,flat,Math.max(profile.height(),target.y+Math.max(popup*.40*Math.min(1,dive/.75),rise)-ground(terrain)));
+                else if(dive>=.6&&flat<popup*(1.5+Math.max(0,dive-.75)*1.6))pitch=follow(terrain,flat,Math.max(profile.height(),target.y+Math.max(popup*.40*Math.min(1,dive/.75),rise)-ground(terrain)));
                 else pitch=follow(terrain,flat,profile.height());
             }
             case HIGH -> {

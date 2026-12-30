@@ -421,5 +421,6 @@
   "flightblocks.panel.no_target": "НЕТ",
   "flightblocks.panel.no_picture": "ВЫКЛ",
   "flightblocks.panel.range": "Д",
-  "flightblocks.panel.height": "В"
+  "flightblocks.panel.height": "В",
+  "flightblocks.sam.hit": "Цель поражена · %s м"
 }

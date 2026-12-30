@@ -11,7 +11,7 @@ import static flightblocks.FleetScope.*;
 
 /** Operator console of an air defence vehicle: plan view, height view, track list and fire control. */
 final class AirDefenseScreen extends Screen {
-    private static final int[] SCALES={64,128,256,512,768};
+    private static final int[] SCALES=FleetScope.SCALES;
     private static final int PANEL=0xff1b1d1f,FIELD=0xff232629,BUTTON=0xff2a2d30,HOVER=0xff3a3e42,DARK=0xff141617;
     private final Vehicle station;
     private int scale=-1,panel,span,cx,cy,radius,strip,listTop,rows,page,filter;
@@ -36,7 +36,7 @@ final class AirDefenseScreen extends Screen {
         });
     }
     @Override protected void init(){
-        if(scale<0){scale=0;while(scale<SCALES.length-1&&SCALES[scale]<Math.max(256,station.air.spec.reach()*.7))scale++;}
+        if(scale<0){scale=0;while(scale<SCALES.length-1&&SCALES[scale]<FleetScope.fit(station))scale++;}
         int pw=Math.clamp(width*36/100,150,214);
         panel=width-pw;span=pw-16;strip=Math.clamp(height/6,34,64);
         radius=Math.max(30,Math.min((panel-20)/2,(height-strip-58)/2));
@@ -140,7 +140,7 @@ final class AirDefenseScreen extends Screen {
     /** Side view: distance to the right, height upwards, with the engagement zone. */
     private void heights(GuiGraphics g,float partial){
         int x=10,y=height-strip-6,w=panel-20,h=strip;
-        double top=256;
+        double top=range()<=512?256:range()<=3500?512:1024;
         g.fill(x,y,x+w,y+h,FIELD);
         for(int i=1;i<4;i++)g.fill(x+w*i/4,y,x+w*i/4+1,y+h,GRID);
         g.fill(x,y+h/2,x+w,y+h/2+1,GRID);

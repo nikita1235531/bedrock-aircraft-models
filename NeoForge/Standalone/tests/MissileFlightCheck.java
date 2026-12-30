@@ -158,6 +158,11 @@ final class MissileFlightCheck {
         // Storm Shadow falls on its target, the camera guided Kh-59M comes in flat.
         double storm=dive(Weapon.STORM),tv=dive(Weapon.KH59M);
         assert storm>45&&tv<40&&storm>tv+20:storm+" "+tv;
+        // Every cruise missile has a manner of its own: height of the run, pace, how sharply it turns and lays over.
+        var low=MissileProfile.of(Weapon.KH69);var high=MissileProfile.of(Weapon.KH59M);var heavy=MissileProfile.of(Weapon.STORM);
+        assert low.height()*2<high.height()&&low.top()>heavy.top()&&heavy.top()>high.top();
+        assert low.turn()>heavy.turn()*1.4&&Weapon.KH69.lean()>Weapon.STORM.lean()*1.5f;
+        for(Weapon w:Weapon.values())if(w.ground()&&w.cruise())assert MissileSound.jet(w).startsWith("missile_")&&MissileSound.start(w).startsWith("missile_");
         // A Meteor saves its ramjet for the end.
         assert MissileProfile.of(Weapon.METEOR).traits().reserve()<1;
     }
@@ -200,7 +205,7 @@ final class MissileFlightCheck {
     }
     private static void doppler(){
         assert MissileSound.doppler(0,0)==1;
-        assert MissileSound.doppler(8.5,0)==2&&MissileSound.doppler(-9,0)<.7;
+        assert MissileSound.doppler(8.5,0)<1.4&&MissileSound.doppler(8.5,0)>1.3&&MissileSound.doppler(-9,0)<.8;
         assert MissileSound.doppler(4,0)>MissileSound.doppler(2,0)&&MissileSound.doppler(0,3)>1&&MissileSound.doppler(0,-3)<1;
         // A round and a listener that fly together hear no shift.
         assert Math.abs(MissileSound.doppler(3,-3)-1)<1e-6;

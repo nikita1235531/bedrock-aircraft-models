@@ -59,7 +59,7 @@ public final class TrainingBot {
         for(var w:Weapon.values()){
             if(w.station()||w==Weapon.KAB500)continue;
             node.then(Commands.literal(w.id).executes(c->missile(c.getSource(),w,DISTANCE,HEIGHT,1))
-                .then(Commands.argument("distance",IntegerArgumentType.integer(60,1000))
+                .then(Commands.argument("distance",IntegerArgumentType.integer(60,12000))
                     .executes(c->missile(c.getSource(),w,IntegerArgumentType.getInteger(c,"distance"),HEIGHT,1))
                     .then(Commands.argument("height",IntegerArgumentType.integer(5,400))
                         .executes(c->missile(c.getSource(),w,IntegerArgumentType.getInteger(c,"distance"),IntegerArgumentType.getInteger(c,"height"),1))

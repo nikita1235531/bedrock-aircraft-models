@@ -86,7 +86,7 @@ final class StationPanel {
     // Few and large pixels: the screens stand to the side of the driver and have to be readable from there.
     private void scope(Vehicle v){
         int x=17,y=17,r=15;
-        double range=256;
+        double range=FleetScope.fit(v);
         if(!v.armed()){
             circle(W/2,y,r,GRID);
             String word=tr(v.lift()<40?"folded":"radar_off");

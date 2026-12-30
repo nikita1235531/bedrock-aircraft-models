@@ -35,6 +35,19 @@ final class FleetScope {
         shown.put(t.id(),now);
         return now;
     }
+    static final int[] SCALES={64,128,256,512,1000,2000,3500,6000,10000,16000};
+    /** Scale that shows the target, or else the nearest hostile contact. */
+    static int fit(Vehicle v){
+        double need=0;
+        var target=track(v,v.target());
+        if(target!=null)need=target.pos().subtract(v.position()).horizontalDistance();
+        else for(var t:tracks(v)){
+            double d=t.pos().subtract(v.position()).horizontalDistance();
+            if(!t.friend()&&(need==0||d<need))need=d;
+        }
+        for(int s:SCALES)if(s>=256&&s>=need*1.05)return s;
+        return SCALES[SCALES.length-1];
+    }
     static int color(Vehicle v,AirDefense.Track t){return t.id()==v.target()?RED:t.friend()?GREEN:t.hostile()?OCHRE:GREY;}
     static Component name(AirDefense.Track t){
         String code=t.code();

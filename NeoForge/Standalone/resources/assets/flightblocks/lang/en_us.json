@@ -421,5 +421,6 @@
   "flightblocks.panel.no_target": "NONE",
   "flightblocks.panel.no_picture": "OFF",
   "flightblocks.panel.range": "R",
-  "flightblocks.panel.height": "H"
+  "flightblocks.panel.height": "H",
+  "flightblocks.sam.hit": "Target hit · %s m"
 }

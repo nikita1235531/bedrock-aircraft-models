@@ -37,7 +37,7 @@ public final class AssetTest {
         }
         try(var in=resource("sounds.json")){
             var bank=com.google.gson.JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject();
-            for(String cue:"motor motor_far jet jet_far air ignite ignite_far pass blast blast_mid blast_far burst burst_far debris".split(" "))
+            for(String cue:"motor_small motor_medium motor_large motor_heavy motor_dart motor_cell motor_far ignite_small ignite_medium ignite_large ignite_heavy ignite_dart ignite_cell ignite_far jet_storm jet_scalp jet_kh59 jet_kh69 jet_far spool air pass blast blast_mid blast_far burst burst_far debris".split(" "))
                 for(var file:bank.getAsJsonObject("missile_"+cue).getAsJsonArray("sounds"))
                     try(var ogg=resource("sounds/"+file.getAsString().substring("flightblocks:".length())+".ogg")){
                         assert new String(ogg.readNBytes(4)).equals("OggS");
