@@ -10,6 +10,7 @@ import org.joml.Vector3f;
 
 /** Sewn canopy gores, suspension lines, risers and harness. */
 final class ParachuteRenderer extends EntityRenderer<Parachute> {
+    @Override protected int getSkyLightLevel(Parachute entity,net.minecraft.core.BlockPos pos){return OpenSky.light(entity.level(),pos);}
     private static final ResourceLocation CLOTH=ResourceLocation.withDefaultNamespace("textures/block/white_wool.png");
     private static final int GORES=16;
     ParachuteRenderer(EntityRendererProvider.Context context){super(context);shadowRadius=.42f;}

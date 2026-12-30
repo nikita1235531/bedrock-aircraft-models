@@ -18,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 final class JetRenderer extends EntityRenderer<Jet> {
+    @Override protected int getSkyLightLevel(Jet entity,net.minecraft.core.BlockPos pos){return OpenSky.light(entity.level(),pos);}
     private static final ResourceLocation TRIM=FlightBlocks.id("textures/avionics.png");
     private static final ResourceLocation LINING=FlightBlocks.id("textures/cockpit/trim.png");
     private static final ResourceLocation GLASS=FlightBlocks.id("textures/canopy.png");

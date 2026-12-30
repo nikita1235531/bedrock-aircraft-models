@@ -118,6 +118,12 @@ final class Dynamics {
         limitSpeed();
     }
 
+    /** The runway under the tail turns the nose down by some degrees. */
+    void lowerNose(double degrees){
+        pose.rotateX(toRadians(degrees)).normalize();
+        rates.x=max(rates.x,0);
+        pitch+=degrees;
+    }
     private void fly(double gear){
         Vector3d v=pose.transformInverse(velocity,new Vector3d()),weight=pose.transformInverse(new Vector3d(0,-G,0));
         double speed=v.length(),flow=max(speed,1e-6),alpha=atan2(-v.y,v.z),slip=asin(clamp(v.x/flow,-1.,1.));
@@ -161,7 +167,7 @@ final class Dynamics {
         double nose=-tail*(a.y/curve+close)+.02*spin;
         // Close to the runway the tail comes first.
         double room=min(climbed,height);
-        if(gear>.5&&room<4)nose=max(nose,-.3*toRadians(profile.tail()+5*max(0,room)+pitch));
+        if(gear>.5&&room<4)nose=max(nose,-.3*toRadians(profile.tail()+5*max(0,room+4*min(0,velocity.y))+pitch));
         double heading=tail*(a.x/curve+.13*finAuthority*slip)-.022*asymmetry*ease(q/.6)+.10*envelope.spin;
         double grip=ease(q/2.4)*(1-.25*ease((speed/profile.limit()-.85)/.15))*(1-.55*ease((abs(ratio)-.55)/.6));
         double turn=toRadians(profile.rollRate()/20)*bank*max(grip,.4*profile.vector()*engine.output())

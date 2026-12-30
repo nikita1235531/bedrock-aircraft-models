@@ -86,7 +86,7 @@ final class MissileHulk extends Particle {
         pose.translate(px-eye.x,py-eye.y,pz-eye.z);
         pose.mulPose(Jet.attitude(yaw+time*tumble*.35f*build,pitch+time*tumble*build,time*twist*build));
         pose.translate(-middle.x,-middle.y,-middle.z);
-        StoreRenderer.draw(weapon,start,pose,buffers,LevelRenderer.getLightColor(level,BlockPos.containing(px,py,pz)),false,piece);
+        StoreRenderer.draw(weapon,start,pose,buffers,OpenSky.packed(level,BlockPos.containing(px,py,pz)),false,piece);
         buffers.endBatch();
     }
 }

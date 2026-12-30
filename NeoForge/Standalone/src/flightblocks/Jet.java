@@ -69,9 +69,7 @@ public final class Jet extends Entity {
     double gearSupportHeight(Vec3 movement,boolean landing){
         if(landing)return getY();
         // Keep the last runway plane while the wheels clear it during rotation.
-        if(gear>=.95&&movement.y>=0&&tickCount-runwayTick<=16&&getY()-runwayHeight<=1)
-            return runwayHeight;
-        return Double.NEGATIVE_INFINITY;
+        return LandingGear.leaving(gear,movement.y,tickCount-runwayTick,getY()-runwayHeight)?runwayHeight:Double.NEGATIVE_INFINITY;
     }
 
     Jet(EntityType<? extends Jet> type,Level level,int variant){
@@ -268,10 +266,12 @@ public final class Jet extends Entity {
     float brakeTravel;
     private boolean strikeBlocks(Vec3 motion){
         var pose=attitude(getYRot(),getXRot(),roll);
+        motion=onWheels(motion);
         for(var hit:BlockStrike.contacts(this,motion,brakeTravel)){
             Vec3 at=position().add(motion.scale(hit.time()));
             int zone=hit.zone();
             if(zone<0){
+                if(hit.hull()&&scrapes(hit.point(),motion))continue;
                 setPos(at);
                 damageHull(systems.hull,hit.point());
                 return true;
@@ -285,6 +285,28 @@ public final class Jet extends Entity {
             syncSystems();
         }
         return false;
+    }
+    /** The wheels stop at the runway, so nothing above them sinks any deeper in this tick. */
+    private Vec3 onWheels(Vec3 motion){
+        if(gear<.95||motion.y>=0)return motion;
+        var from=position().add(motion.x,.05,motion.z);
+        var hit=level().clip(new ClipContext(from,from.add(0,motion.y-.05,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this));
+        if(hit.getType()==net.minecraft.world.phys.HitResult.Type.MISS)return motion;
+        return new Vec3(motion.x,Math.min(0,hit.getLocation().y-getY()),motion.z);
+    }
+    private int scraped=-100;
+    /** The tail brushes the runway with the wheels down: sparks and a scratch, not a crash. */
+    private boolean scrapes(Vec3 point,Vec3 motion){
+        var back=point.subtract(position());
+        double behind=-(back.x*flight.velocity.x+back.z*flight.velocity.z)/Math.max(.01,Math.hypot(flight.velocity.x,flight.velocity.z));
+        if(gear<.95||motion.y<-.3||flight.velocity.y<-.35||behind<2.5||Math.abs(roll)>12||back.y>.25)return false;
+        // The strip pushes the nose down again.
+        flight.lowerNose(.6);
+        if(tickCount-scraped>20){
+            scraped=tickCount;
+            damageHull(Math.min(4,Math.max(0,systems.hull-1)));
+        }
+        return true;
     }
     private void strikeWing(int zone,float value,Vec3 contact){
         int side=zone/3;

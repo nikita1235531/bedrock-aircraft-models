@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class StoreRenderer extends EntityRenderer<Missile> {
+    @Override protected int getSkyLightLevel(Missile entity,net.minecraft.core.BlockPos pos){return OpenSky.light(entity.level(),pos);}
     private static final Map<Weapon,Collection<JetRenderer.Part>> MODELS=new EnumMap<>(Weapon.class);
     StoreRenderer(EntityRendererProvider.Context ctx){
         super(ctx);

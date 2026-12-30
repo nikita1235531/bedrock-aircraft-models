@@ -33,6 +33,13 @@ final class LandingGear {
 
     /** The wheel turns with the leg and ends flat under it. */
     private static boolean twisting(Rig r){return r==FLANKER||r==FALCON||r==RAPTOR;}
+    /**
+     * Just off the runway. The main wheels sit behind the middle of the aircraft, so a rising nose presses them down onto
+     * the strip for a second or two after the lift-off.
+     */
+    static boolean leaving(float gear,double climb,int ticks,double height){
+        return gear>.3&&climb>=0&&ticks<=60&&height<=2.6;
+    }
     static float settle(int variant,float extension){
         return 0;
     }

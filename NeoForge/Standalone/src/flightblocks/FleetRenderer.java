@@ -15,6 +15,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 final class FleetRenderer<T extends Entity> extends EntityRenderer<T> {
+    @Override protected int getSkyLightLevel(T entity,net.minecraft.core.BlockPos pos){return OpenSky.light(entity.level(),pos);}
     static void register(EntityRenderersEvent.RegisterRenderers e){
         StationRenderer.reload();
         Fleet.drones.values().forEach(type->e.registerEntityRenderer(type.get(),FleetRenderer::new));

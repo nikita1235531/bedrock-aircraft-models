@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.entity.*;
 import net.minecraft.resources.ResourceLocation;
 
 final class KabRenderer extends EntityRenderer<Kab500>{
+    @Override protected int getSkyLightLevel(Kab500 entity,net.minecraft.core.BlockPos pos){return OpenSky.light(entity.level(),pos);}
     KabRenderer(EntityRendererProvider.Context ctx){super(ctx);}
     public ResourceLocation getTextureLocation(Kab500 bomb){
         return FlightBlocks.id("textures/bedrock/projectile/kab500.png");
